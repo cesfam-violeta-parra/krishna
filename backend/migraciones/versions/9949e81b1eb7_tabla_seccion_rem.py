@@ -18,6 +18,14 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# Esta es la que traduce significado a posicion, y es la que hace que todo lo demas
+# funcione.
+# Adentro del REM cada tabla tiene el encabezado repartido en dos o tres filas: una
+# dice la edad, otra el sexo. Aca queda anotado donde empieza la seccion, en que
+# columna van las etiquetas y que significa cada nivel.
+# Gracias a esto las definiciones nunca dicen 'fila 15 columna E'. Cuando el
+# Ministerio mueva las filas, se cambia una fila de esta tabla y listo.
+
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE curada.seccion_rem (

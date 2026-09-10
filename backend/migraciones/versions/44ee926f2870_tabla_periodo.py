@@ -18,6 +18,10 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# Un mes de reporte. El UNIQUE es lo importante: sin el podrian existir dos marzos
+# de 2026, cada uno con sus mediciones colgando, y al preguntar como nos fue en
+# marzo habria dos respuestas distintas sin forma de saber cual vale.
+
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE nucleo.periodo (

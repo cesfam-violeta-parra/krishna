@@ -18,6 +18,15 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# Una fila por cada casilla del Excel. Un solo libro puede generar decenas de miles.
+# Lo importante: guarda donde estaba Y que significaba.
+# La posicion (fila, columna) sirve para mostrarle al referente de donde salio el
+# numero. El significado (etiqueta_fila, ruta_encabezado) sirve para que la definicion
+# no se rompa cuando cambie el formato. Sin las dos, pierdes una.
+# El encabezado va en jsonb porque no todas las secciones tienen los mismos niveles.
+# El indice es porque esta tabla crece mucho y buscar 'la fila Neumonia' sin el
+# obliga a Postgres a revisarlas todas.
+
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE curada.celda_origen (

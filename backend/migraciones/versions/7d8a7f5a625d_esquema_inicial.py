@@ -18,6 +18,11 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# Las cuatro carpetas de la base. Cada una es una etapa del recorrido del dato:
+# llega el archivo, se descompone en casillas, se calcula, y queda listo para mostrar.
+# El downgrade las borra al reves porque indicadores apunta a nucleo: si borras
+# nucleo primero, Postgres se niega.
+
 def upgrade() -> None:
     op.execute("CREATE SCHEMA nucleo")       # maestros: usuarios, unidades, periodos
     op.execute("CREATE SCHEMA cruda")        # el archivo tal como llego

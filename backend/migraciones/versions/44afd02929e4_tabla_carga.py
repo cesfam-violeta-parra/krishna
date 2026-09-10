@@ -11,6 +11,10 @@ branch_labels = None
 depends_on = None
 
 
+# No guarda el Excel, guarda que llego: quien lo subio, cuando, de que periodo.
+# La huella es una firma del contenido. Mismo archivo, misma huella siempre. Sirve
+# para saber si alguien lo altero despues, y para detectar si suben dos veces lo mismo.
+
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE cruda.carga (

@@ -18,6 +18,12 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# El REM no es un archivo, son cuatro libros: A son atenciones, P personas bajo
+# control, BS salud bucal, D urgencias.
+# El UNIQUE va sobre codigo + año porque el Ministerio cambia el formato cada año.
+# Asi la serie A de 2026 y la de 2027 conviven, y un periodo viejo se sigue leyendo
+# con el formato que le corresponde.
+
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE curada.serie_rem (
