@@ -7,3 +7,5 @@ __pycache__/
 
 *.xlsx
 *.xlsm
+
+container-krishna-db.service
