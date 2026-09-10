@@ -27,3 +27,15 @@ def texto(hoja, fila, columna, mapa):
     if valor is None:
         return ""
     return str(valor).strip()
+
+
+def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
+    """Junta los pisos del encabezado de una columna.
+
+    filas   = [10, 11]                    en que filas esta cada piso
+    nombres = ['rango_etario', 'sexo']    como se llama cada piso
+    """
+    resultado = {}
+    for fila, nombre in zip(filas, nombres):
+        resultado[nombre] = texto(hoja, fila, columna, mapa)
+    return resultado
