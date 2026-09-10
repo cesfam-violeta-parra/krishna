@@ -19,10 +19,21 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
-    pass
+    op.execute("""
+        CREATE TABLE curada.celda_origen (
+            id              bigserial PRIMARY KEY,
+            carga_id        bigint NOT NULL REFERENCES cruda.carga(id),
+            seccion_id      bigint NOT NULL REFERENCES curada.seccion_rem(id),
+            fila            int    NOT NULL,
+            columna         int    NOT NULL,
+            etiqueta_fila   text   NOT NULL,
+            ruta_encabezado jsonb  NOT NULL,
+            valor           numeric,
+            UNIQUE (carga_id, seccion_id, fila, columna)
+        )
+    """)
+    op.execute("CREATE INDEX ix_celda_seccion ON curada.celda_origen (seccion_id, etiqueta_fila)")
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
-    pass
+    op.execute("DROP TABLE IF EXISTS curada.celda_origen")
