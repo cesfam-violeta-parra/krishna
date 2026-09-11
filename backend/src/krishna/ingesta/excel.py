@@ -62,3 +62,15 @@ def buscar_secciones(hoja, mapa, columna=1, hasta=None):
         secciones.append({"fila_inicio": fila, "fila_fin": siguiente, "titulo": titulo})
 
     return secciones
+
+
+
+def es_casilla_de_dato(hoja, fila, columna):
+    """Dice si en esta casilla escribe una persona.
+
+    El MINSAL protege las hojas del REM y deja desbloqueadas solo las casillas
+    donde se anotan datos. Los TOTAL (formulas) y las casillas que no aplican,
+    como una consulta obstetrica de un hombre, quedan bloqueadas.
+    """
+    celda = hoja.cell(row=fila, column=columna)
+    return not celda.protection.locked
