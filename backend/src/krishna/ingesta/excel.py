@@ -36,12 +36,22 @@ def texto(hoja, fila, columna, mapa):
 def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
     """Junta los pisos del encabezado de una columna.
 
-    filas   = [10, 11]                    en que filas esta cada piso
-    nombres = ['rango_etario', 'sexo']    como se llama cada piso
+    filas   = [9, 10, 11]                          en que filas esta cada piso
+    nombres = ['grupo', 'rango_etario', 'sexo']    como se llama cada piso
+
+    Si un piso es la misma celda combinada que uno de arriba, no es un piso
+    nuevo y se salta. Pasa con "Pueblos Originarios", que ocupa las tres filas.
     """
     resultado = {}
+    ya_leidas = set()
+
     for fila, nombre in zip(filas, nombres):
+        celda = mapa.get((fila, columna), (fila, columna))
+        if celda in ya_leidas:
+            continue
+        ya_leidas.add(celda)
         resultado[nombre] = texto(hoja, fila, columna, mapa)
+
     return resultado
 
 
