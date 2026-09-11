@@ -17,6 +17,8 @@ def mapa_de_combinadas(hoja):
     return mapa
 
 
+
+
 def texto(hoja, fila, columna, mapa):
     """El texto de una celda, siguiendo la equivalencia si la hay."""
     if (fila, columna) in mapa:
@@ -29,6 +31,8 @@ def texto(hoja, fila, columna, mapa):
     return str(valor).strip()
 
 
+
+
 def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
     """Junta los pisos del encabezado de una columna.
 
@@ -39,6 +43,7 @@ def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
     for fila, nombre in zip(filas, nombres):
         resultado[nombre] = texto(hoja, fila, columna, mapa)
     return resultado
+
 
 
 
@@ -65,6 +70,7 @@ def buscar_secciones(hoja, mapa, columna=1, hasta=None):
 
 
 
+
 def es_casilla_de_dato(hoja, fila, columna):
     """Dice si en esta casilla escribe una persona.
 
@@ -74,3 +80,33 @@ def es_casilla_de_dato(hoja, fila, columna):
     """
     celda = hoja.cell(row=fila, column=columna)
     return not celda.protection.locked
+
+
+
+def casillas_de_seccion(hoja, mapa, primera_fila_dato, ultima_fila,
+                        filas_encabezado, niveles_encabezado, columna_etiquetas=1):
+    """Recorre una seccion y devuelve solo las casillas donde escribe una persona.
+
+    Los parametros son los mismos datos que guarda la tabla seccion_rem:
+    donde empiezan los datos, en que filas esta el encabezado y como se llama
+    cada piso.
+    """
+    casillas = []
+    for fila in range(primera_fila_dato, ultima_fila + 1):
+        etiqueta = texto(hoja, fila, columna_etiquetas, mapa)
+
+        for columna in range(1, hoja.max_column + 1):
+            if not es_casilla_de_dato(hoja, fila, columna):
+                continue
+
+            casillas.append({
+                "fila": fila,
+                "columna": columna,
+                "etiqueta_fila": etiqueta,
+                "encabezado": encabezado_de_columna(
+                    hoja, columna, filas_encabezado, niveles_encabezado, mapa
+                ),
+                "valor": hoja.cell(row=fila, column=columna).value,
+            })
+
+    return casillas
