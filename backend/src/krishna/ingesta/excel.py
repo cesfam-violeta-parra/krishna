@@ -39,3 +39,26 @@ def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
     for fila, nombre in zip(filas, nombres):
         resultado[nombre] = texto(hoja, fila, columna, mapa)
     return resultado
+
+
+
+def buscar_secciones(hoja, mapa, columna=1, hasta=None):
+    """Encuentra las secciones de una hoja y hasta donde llega cada una.
+
+    Una seccion empieza donde dice "SECCION X:" y termina justo antes de la
+    siguiente. La ultima llega hasta el final de la hoja.
+    """
+    hasta = hasta or hoja.max_row
+    marcadores = []
+
+    for fila in range(1, hasta + 1):
+        t = texto(hoja, fila, columna, mapa)
+        if t.upper().startswith("SECCI"):
+            marcadores.append((fila, t))
+
+    secciones = []
+    for i, (fila, titulo) in enumerate(marcadores):
+        siguiente = marcadores[i + 1][0] - 1 if i + 1 < len(marcadores) else hasta
+        secciones.append({"fila_inicio": fila, "fila_fin": siguiente, "titulo": titulo})
+
+    return secciones
