@@ -8,4 +8,9 @@ __pycache__/
 *.xlsx
 *.xlsm
 
+# Excepcion: los formatos REM en blanco del MINSAL si van al repo.
+# Nunca poner aqui un REM con datos del CESFAM.
+!formatos-rem/**/*.xlsm
+
 .env
+
