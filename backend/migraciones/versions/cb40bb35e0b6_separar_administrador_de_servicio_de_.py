@@ -18,12 +18,11 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-# Metimos dos cosas distintas en un solo campo y estaba mal. A la mayoria de los
-# CESFAM los administra la municipalidad y los supervisa el Servicio de Salud; el
-# Violeta Parra es de los pocos que dependen directo del Servicio. Con un solo
-# campo no se podia representar un CESFAM municipal.
-# Los DEFAULT van porque ALTER TABLE con NOT NULL necesita que poner en las filas
-# que ya existen. Aca la tabla esta vacia, pero en produccion no lo estaria.
+# Quien administra el CESFAM (municipalidad, corporacion o el Servicio) y que Servicio
+# de Salud lo supervisa son cosas distintas. En un solo campo no se podia representar
+# un CESFAM municipal.
+# Los DEFAULT son obligatorios: agregar una columna NOT NULL a una tabla con filas
+# exige decir que valor ponerles.
 
 def upgrade() -> None:
     op.execute("""

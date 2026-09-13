@@ -18,7 +18,8 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-# Por ahora es solo un CESFAM, pero queda armado para cuando el sistema crezca.
+# Es tabla aunque haya un solo CESFAM: asi se pueden sumar establecimientos sin
+# cambiar el esquema.
 
 def upgrade() -> None:
     op.execute("""

@@ -1,4 +1,5 @@
-.venv/
+.venv
+.venv.nosync/
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -8,5 +9,10 @@ __pycache__/
 *.xlsx
 *.xlsm
 
+# Excepcion: los formatos REM en blanco del MINSAL si van al repo.
+# Nunca poner aqui un REM con datos del CESFAM.
+!formatos-rem/**/*.xlsm
+~$*
+
 .env
-container-krishna-db.service
+
