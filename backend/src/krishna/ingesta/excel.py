@@ -120,3 +120,21 @@ def casillas_de_seccion(hoja, mapa, primera_fila_dato, ultima_fila,
             })
 
     return casillas
+
+
+def identidad_del_libro(libro):
+    """Lee de la hoja NOMBRE de quien es el libro y de que mes."""
+    hoja = libro["NOMBRE"]
+    mapa = mapa_de_combinadas(hoja)
+
+    # El codigo viene un digito por celda, de C3 a H3. Hay que juntarlos.
+    codigo = ""
+    for columna in range(3, 9):
+        codigo += texto(hoja, 3, columna, mapa)
+
+    return {
+        "codigo_deis": codigo,
+        "establecimiento": hoja["B3"].value,
+        "mes": hoja["B6"].value,
+        "anio": hoja["B7"].value,
+    }
