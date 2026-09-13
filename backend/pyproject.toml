@@ -9,6 +9,7 @@ dependencies = [
     "alembic",
     "psycopg[binary]",
     "openpyxl",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]
