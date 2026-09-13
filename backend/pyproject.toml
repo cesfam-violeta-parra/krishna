@@ -10,6 +10,8 @@ dependencies = [
     "psycopg[binary]",
     "openpyxl",
     "python-dotenv",
+    "fastapi",
+    "uvicorn[standard]",
 ]
 
 [project.optional-dependencies]
