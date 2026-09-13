@@ -1,9 +1,9 @@
-# Utilidades para leer un libro de Excel sin pelear con las celdas combinadas.
+# Lectura de los libros REM con openpyxl: celdas combinadas, secciones, casillas
+# de dato y la hoja NOMBRE.
 #
-# El problema: cuando una celda es parte de un rango combinado, openpyxl devuelve
-# el valor solo en la esquina de arriba a la izquierda y None en el resto. En la
-# hoja A04 del REM eso afecta a 1.023 celdas, asi que hay que resolverlo antes de
-# leer cualquier cosa.
+# Las celdas combinadas son el primer obstaculo: openpyxl devuelve el valor solo en
+# la esquina de arriba a la izquierda y None en el resto. En la hoja A04 eso afecta
+# a 1.023 celdas.
 
 
 def mapa_de_combinadas(hoja):

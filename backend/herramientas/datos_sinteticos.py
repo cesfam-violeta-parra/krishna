@@ -1,5 +1,6 @@
-# Llena una copia del formato de la serie A con numeros inventados, para tener
-# con que probar el lector. Un REM de verdad del CESFAM nunca entra al repo.
+# Genera un libro de la serie A con datos inventados, para probar el lector sin datos
+# reales: numeros al azar en las casillas de la hoja A04 y una identidad ficticia en
+# la hoja NOMBRE. Un REM de verdad del CESFAM nunca entra al repo.
 
 import random
 from pathlib import Path
@@ -15,7 +16,8 @@ SALIDA = BACKEND / "datos" / "SA_2026_03_sintetico.xlsm"
 libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 hoja = libro["A04"]
 
-# Semilla fija: el libro sale identico todas las veces que corras esto.
+# Semilla fija: los numeros salen iguales en cada ejecucion. El archivo no, porque
+# guarda la hora en que se grabo.
 random.seed(2026)
 
 llenadas = 0
@@ -30,7 +32,8 @@ nombre = libro["NOMBRE"]
 nombre["B3"] = "CESFAM VIOLETA PARRA"
 nombre["B6"] = "MARZO"
 
-# El codigo va un digito por celda, de C3 a H3... Es inventado a proposito!!
+# Codigo DEIS ficticio, un digito por celda de C3 a H3. Obviamente falso para que
+# nadie lo confunda con uno real.
 codigo = "123456"
 columna = 3
 for digito in codigo:
