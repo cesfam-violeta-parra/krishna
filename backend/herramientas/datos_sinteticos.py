@@ -25,6 +25,20 @@ for fila in hoja.iter_rows():
             celda.value = random.randint(0, 30)
             llenadas += 1
 
+# La hoja NOMBRE dice de quien es el libro y de que mes.
+nombre = libro["NOMBRE"]
+nombre["B3"] = "CESFAM VIOLETA PARRA"
+nombre["B6"] = "MARZO"
+
+# El codigo va un digito por celda, de C3 a H3... Es inventado a proposito!!
+codigo = "123456"
+columna = 3
+for digito in codigo:
+    nombre.cell(row=3, column=columna).value = digito
+    columna += 1
+
+
+
 SALIDA.parent.mkdir(exist_ok=True)
 libro.save(SALIDA)
 print(f"{llenadas} casillas llenadas en {SALIDA}")
