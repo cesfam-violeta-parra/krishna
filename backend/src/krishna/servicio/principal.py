@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, HTTPException
+from openpyxl.utils import get_column_letter
 from sqlalchemy import create_engine, text
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
@@ -42,3 +43,32 @@ def medicion(medicion_id: int):
         raise HTTPException(status_code=404, detail="No existe esa medicion")
 
     return dict(fila)
+
+
+@app.get("/mediciones/{medicion_id}/linaje")
+def linaje(medicion_id: int):
+    """Las casillas de origen de una medicion: de donde salio cada numero."""
+    with motor.connect() as conexion:
+        filas = conexion.execute(
+            text(
+                "SELECT l.rol, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
+                "       o.etiqueta_fila, o.ruta_encabezado AS encabezado, o.valor"
+                "  FROM indicadores.linaje_medicion l"
+                "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+                "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
+                " WHERE l.medicion_id = :id"
+                " ORDER BY o.fila, o.columna"
+            ),
+            {"id": medicion_id},
+        ).mappings().all()
+
+    if not filas:
+        raise HTTPException(status_code=404, detail="No existe esa medicion o no tiene linaje")
+
+    casillas = []
+    for fila in filas:
+        casilla = dict(fila)
+        casilla["celda"] = f"{get_column_letter(fila['columna'])}{fila['fila']}"
+        casillas.append(casilla)
+
+    return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}
