@@ -2,16 +2,12 @@ from krishna.comun.tipos import Periodo, CeldaResuelta, ReferenciaCelda
 from decimal import Decimal
 
 
-# Test para verificar fechas
-
 def test_un_periodo_se_crea_con_anio_y_mes():
     p = Periodo(anio=2026, mes=3)
 
     assert p.anio == 2026
     assert p.mes == 3
 
-
-# Test para verificar que se puede guardar una celda resuelta con su referencia y valor
 
 def test_una_celda_resuelta_guarda_el_valor_y_de_donde_salio():
     busco = ReferenciaCelda(
