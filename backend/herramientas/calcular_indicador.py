@@ -1,5 +1,5 @@
 # Calcula la medicion de un indicador para una carga, siguiendo su receta
-# guardada en indicadores.definicion_indicador y componente_definicion.
+# guardada en la base, y anota las casillas de las que salio.
 
 import json
 import os
@@ -80,4 +80,25 @@ with motor.begin() as conexion:
         },
     ).scalar()
 
-print(f"{receta.codigo}: numerador {numerador}, no calculable. Medicion {medicion_id}.")
+    # 4. El linaje: las casillas exactas que formaron el numerador. Va en la
+    #    misma transaccion, asi que si falla, la medicion tampoco se guarda.
+    casillas_anotadas = 0
+    for parte in partes:
+        resultado = conexion.execute(
+            text(
+                "INSERT INTO indicadores.linaje_medicion (medicion_id, celda_origen_id, rol)"
+                " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
+                " WHERE carga_id = :carga AND seccion_id = :seccion"
+                "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+            ),
+            {
+                "medicion": medicion_id,
+                "carga": CARGA_ID,
+                "seccion": parte.seccion_id,
+                "selector": json.dumps(parte.selector),
+            },
+        )
+        casillas_anotadas += resultado.rowcount
+
+print(f"{receta.codigo}: numerador {numerador}, no calculable. "
+      f"Medicion {medicion_id}, con {casillas_anotadas} casillas de linaje.")
