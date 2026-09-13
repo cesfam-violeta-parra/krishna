@@ -11,9 +11,10 @@ branch_labels = None
 depends_on = None
 
 
-# No guarda el Excel, guarda que llego: quien lo subio, cuando, de que periodo.
-# La huella es una firma del contenido. Mismo archivo, misma huella siempre. Sirve
-# para saber si alguien lo altero despues, y para detectar si suben dos veces lo mismo.
+# Un registro por cada libro recibido: quien lo subio, cuando, de que periodo y donde quedo.
+# huella_sha256 se calcula sobre los bytes del archivo, no sobre sus datos: si alguien
+# modifica el archivo, deja de coincidir. Volver a grabar el mismo Excel tambien la
+# cambia, aunque los numeros sean iguales.
 
 def upgrade() -> None:
     op.execute("""
