@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import Evolucion from './Evolucion'
+import { MESES, dosDecimales } from './formatos'
 import PanelLateral from './PanelLateral'
 
 // Lo que responde el servicio en /mediciones.
@@ -15,8 +17,9 @@ type Resumen = {
   no_calculable: boolean
 }
 
-// Lo que responde el servicio en /mediciones/{id}.
-type Medicion = Resumen & {
+// Lo que responde el servicio en /mediciones/{id}. La familia no viene en la ficha:
+// se toma de la lista.
+type Medicion = Omit<Resumen, 'familia'> & {
   version_definicion: number
   numerador: number | null
   denominador: number | null
@@ -58,13 +61,6 @@ type Linaje = {
   casillas: Casilla[]
 }
 
-const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-]
-
-// La orientacion tecnica IAAPS pide los resultados con dos decimales.
-const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const entero = new Intl.NumberFormat('es-CL')
 const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -100,19 +96,29 @@ export default function App() {
       .catch((e) => setError(e.message))
   }, [])
 
-  // Cada vez que se elige otra medicion: traer su ficha y su historial, y olvidar
-  // las casillas de la anterior.
+  // Cada vez que se elige otra medicion: traer su ficha y su historial. Mientras
+  // llegan se sigue viendo la anterior, para que la pagina no salte al comienzo.
+  // Si se elige otra antes de que el servicio responda, la respuesta vieja se ignora.
   useEffect(() => {
     if (elegida === null) return
-    setMedicion(null)
-    setHistorial([])
-    setLinaje(null)
+    let vigente = true
     pedir(`/api/mediciones/${elegida}`)
-      .then(setMedicion)
-      .catch((e) => setError(e.message))
+      .then((m: Medicion) => {
+        if (vigente) setMedicion(m)
+      })
+      .catch((e) => {
+        if (vigente) setError(e.message)
+      })
     pedir(`/api/mediciones/${elegida}/historial`)
-      .then(setHistorial)
-      .catch((e) => setError(e.message))
+      .then((h: Version[]) => {
+        if (vigente) setHistorial(h)
+      })
+      .catch((e) => {
+        if (vigente) setError(e.message)
+      })
+    return () => {
+      vigente = false
+    }
   }, [elegida])
 
   function verCasillas() {
@@ -121,7 +127,17 @@ export default function App() {
       .catch((e) => setError(e.message))
   }
 
-  const sumaCasillas = linaje?.casillas.reduce((suma, c) => suma + (c.valor ?? 0), 0) ?? 0
+  // Los meses vigentes del mismo indicador, del mas antiguo al mas nuevo.
+  const evolucion = medicion
+    ? lista.filter((m) => m.codigo === medicion.codigo).sort((a, b) => a.anio - b.anio || a.mes - b.mes)
+    : []
+  const familia = medicion ? lista.find((m) => m.codigo === medicion.codigo)?.familia : undefined
+
+  // Las casillas y el historial se muestran solo si son de la medicion en pantalla.
+  const linajeEnPantalla = linaje !== null && linaje.medicion === medicion?.id ? linaje : null
+  const historialEnPantalla = historial.some((v) => v.id === medicion?.id) ? historial : []
+
+  const sumaCasillas = linajeEnPantalla?.casillas.reduce((suma, c) => suma + (c.valor ?? 0), 0) ?? 0
 
   return (
     <div className="app">
@@ -130,9 +146,17 @@ export default function App() {
       <div>
         <header className="barra">
           {medicion && (
-            <span className="periodo">
-              <strong>{medicion.establecimiento}</strong> · {MESES[medicion.mes - 1]} {medicion.anio} · corte {medicion.corte}
-            </span>
+            <div className="ubicacion">
+              <nav aria-label="Ubicacion">
+                <ol className="migas">
+                  <li>Indicadores</li>
+                  {familia && <li>{familia}</li>}
+                  <li>{medicion.codigo}</li>
+                  <li aria-current="page">{MESES[medicion.mes - 1]} {medicion.anio}</li>
+                </ol>
+              </nav>
+              <div className="contexto">{medicion.establecimiento} · corte {medicion.corte}</div>
+            </div>
           )}
           <span className="aviso-prueba">Datos de prueba: los libros son sinteticos</span>
         </header>
@@ -199,6 +223,10 @@ export default function App() {
                 )}
               </section>
 
+              {evolucion.length > 1 && (
+                <Evolucion codigo={medicion.codigo} meses={evolucion} elegida={elegida} alElegir={setElegida} />
+              )}
+
               <section className="tarjeta" aria-labelledby="titulo-recorrido">
                 <h2 className="titulo-seccion" id="titulo-recorrido">De donde sale</h2>
                 <div className="recorrido">
@@ -218,12 +246,12 @@ export default function App() {
                   <div className="flecha" aria-hidden="true">↓</div>
                   <div className="bloque">
                     <div className="bloque-rotulo">Casillas de origen del numerador</div>
-                    {linaje === null ? (
+                    {linajeEnPantalla === null ? (
                       <button className="boton" onClick={verCasillas}>Ver las casillas</button>
                     ) : (
                       <>
                         <p className="casillas-resumen">
-                          <span className="cifra">{entero.format(linaje.total)}</span> casillas, que suman{' '}
+                          <span className="cifra">{entero.format(linajeEnPantalla.total)}</span> casillas, que suman{' '}
                           <span className="cifra">{entero.format(sumaCasillas)}</span>
                         </p>
                         <div className="tabla-envoltura">
@@ -239,7 +267,7 @@ export default function App() {
                               </tr>
                             </thead>
                             <tbody>
-                              {linaje.casillas.map((casilla) => (
+                              {linajeEnPantalla.casillas.map((casilla) => (
                                 <tr key={`${casilla.hoja}-${casilla.celda}`}>
                                   <td>{casilla.celda}</td>
                                   <td>{casilla.hoja} · {casilla.seccion}</td>
@@ -258,7 +286,7 @@ export default function App() {
                 </div>
               </section>
 
-              {historial.length > 1 && (
+              {historialEnPantalla.length > 1 && (
                 <section className="tarjeta" aria-labelledby="titulo-historial">
                   <h2 className="titulo-seccion" id="titulo-historial">Historial</h2>
                   <div className="tabla-envoltura">
@@ -272,7 +300,7 @@ export default function App() {
                         </tr>
                       </thead>
                       <tbody>
-                        {historial.map((v) => (
+                        {historialEnPantalla.map((v) => (
                           <tr key={v.id}>
                             <td>
                               <button className="boton-texto" onClick={() => setElegida(v.id)} disabled={v.id === elegida}>
