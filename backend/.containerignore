@@ -1,0 +1,6 @@
+.env
+.venv
+.venv.nosync
+datos
+**/__pycache__
+*.egg-info
