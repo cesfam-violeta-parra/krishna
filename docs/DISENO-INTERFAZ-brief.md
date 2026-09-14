@@ -195,10 +195,11 @@ textos se midieron contra el extremo más claro. Así quedó implementado en el 
 - **Cada rama muestra cuántos indicadores contiene**, en una pastilla a la derecha.
 - **En cada período se ve solo el mes.** La cifra está en la ficha.
 - **El período elegido** se marca con fondo suave, una barra blanca a la izquierda y negrita.
-- **Parte colapsado a íconos:** la K de KRISHNA, desplegar, la lupa y los íconos de familia. Al
+- **Parte colapsado a íconos:** la K de KRISHNA, desplegar, la lupa y el ícono de Indicadores. Al
   desplegarse, el árbol parte todo cerrado. No se recuerda nada entre visitas.
-- **Colapsado**, el ícono de una familia abre un **menú flotante** con su árbol, y la lupa despliega
-  el panel con el cursor en el buscador.
+- **Colapsado**, el ícono de Indicadores abre un **menú flotante** con las familias y su árbol, y la
+  lupa despliega el panel con el cursor en el buscador. Al colapsar se borra la búsqueda, para que
+  el menú flotante no aparezca filtrado sin razón visible.
 - **Desplegado**, el botón para colapsar va junto a la marca, y el ancho se ajusta arrastrando el
   borde derecho o con las flechas del teclado.
 - **Buscador** sobre el árbol: filtra y abre lo que coincide, sin distinguir mayúsculas ni tildes.

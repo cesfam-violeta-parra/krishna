@@ -372,15 +372,24 @@ button {
   font-weight: 650;
 }
 
-.flotante .rama.nivel-2 {
+/* El menu flotante ya es Indicadores: su arbol parte en las familias, un nivel menos de sangria. */
+.flotante .rama.nivel-1 {
   padding-left: 10px;
 }
 
+.flotante .rama.nivel-2 {
+  padding-left: 28px;
+}
+
 .flotante .hoja {
-  padding-left: 38px;
+  padding-left: 56px;
 }
 
 .flotante .vacio {
+  padding-left: 46px;
+}
+
+.flotante .vacio.en-familias {
   padding-left: 10px;
 }
 
