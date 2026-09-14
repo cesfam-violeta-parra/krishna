@@ -1,122 +1,162 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Lo que responde el servicio en /mediciones/{id}.
+type Medicion = {
+  id: number
+  codigo: string
+  enunciado: string
+  establecimiento: string
+  anio: number
+  mes: number
+  corte: number
+  numerador: number | null
+  denominador: number | null
+  valor: number | null
+  no_calculable: boolean
+  causa_no_calculable: string | null
+}
+
+// Lo que responde el servicio en /mediciones/{id}/linaje.
+type Casilla = {
+  hoja: string
+  seccion: string
+  celda: string
+  etiqueta_fila: string
+  encabezado: Record<string, string>
+  valor: number | null
+}
+
+type Linaje = {
+  medicion: number
+  total: number
+  casillas: Casilla[]
+}
+
+function pedir(direccion: string) {
+  return fetch(direccion).then((respuesta) => {
+    if (!respuesta.ok) throw new Error(`el servicio respondio ${respuesta.status}`)
+    return respuesta.json()
+  })
+}
+
+export default function App() {
+  const [medicion, setMedicion] = useState<Medicion | null>(null)
+  const [linaje, setLinaje] = useState<Linaje | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    pedir('/api/mediciones/4')
+      .then(setMedicion)
+      .catch((e) => setError(e.message))
+  }, [])
+
+  function verLinaje() {
+    pedir('/api/mediciones/4/linaje')
+      .then(setLinaje)
+      .catch((e) => setError(e.message))
+  }
+
+  if (error) return <p>No se pudo cargar la medicion: {error}</p>
+  if (!medicion) return <p>Cargando...</p>
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main>
+      <h1>{medicion.codigo} · {medicion.enunciado}</h1>
+      <p>{medicion.establecimiento} · {medicion.mes}/{medicion.anio} · corte {medicion.corte}</p>
+      {medicion.no_calculable ? (
+        <>
+          <h2>No calculable</h2>
+          <p>{medicion.causa_no_calculable}</p>
+        </>
+      ) : (
+        <h2>{medicion.valor}</h2>
+      )}
+      <p>Numerador: {medicion.numerador}</p>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {linaje === null ? (
+        <button onClick={verLinaje}>Ver de donde salio</button>
+      ) : (
+        <section>
+          <h2>De donde salio: {linaje.total} casillas</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Celda</th>
+                <th>Hoja</th>
+                <th>Fila</th>
+                <th>Edad</th>
+                <th>Sexo</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {linaje.casillas.map((casilla) => (
+                <tr key={`${casilla.hoja}-${casilla.celda}`}>
+                  <td>{casilla.celda}</td>
+                  <td>{casilla.hoja} {casilla.seccion}</td>
+                  <td>{casilla.etiqueta_fila}</td>
+                  <td>{casilla.encabezado.rango_etario}</td>
+                  <td>{casilla.encabezado.sexo}</td>
+                  <td>{casilla.valor}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </main>
   )
 }
 
-export default App
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
