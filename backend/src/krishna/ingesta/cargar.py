@@ -149,7 +149,9 @@ def guardar_casillas(conexion, libro, carga):
             seccion.filas_encabezado, seccion.niveles_encabezado,
             seccion.columna_etiquetas,
         )
-        for c in casillas:
+        # Todas las casillas de la seccion van en un solo envio. Una por una, cada
+        # insercion espera su respuesta, y con la base lejos un libro tarda minutos.
+        if casillas:
             conexion.execute(
                 text(
                     "INSERT INTO curada.celda_origen"
@@ -157,15 +159,18 @@ def guardar_casillas(conexion, libro, carga):
                     " VALUES (:carga, :seccion, :fila, :columna, :etiqueta,"
                     "         CAST(:encabezado AS jsonb), :valor)"
                 ),
-                {
-                    "carga": carga["id"],
-                    "seccion": seccion.id,
-                    "fila": c["fila"],
-                    "columna": c["columna"],
-                    "etiqueta": c["etiqueta_fila"],
-                    "encabezado": json.dumps(c["encabezado"]),
-                    "valor": c["valor"],
-                },
+                [
+                    {
+                        "carga": carga["id"],
+                        "seccion": seccion.id,
+                        "fila": c["fila"],
+                        "columna": c["columna"],
+                        "etiqueta": c["etiqueta_fila"],
+                        "encabezado": json.dumps(c["encabezado"]),
+                        "valor": c["valor"],
+                    }
+                    for c in casillas
+                ],
             )
         guardadas += len(casillas)
 
