@@ -170,6 +170,104 @@ def guardar_casillas(conexion, libro, carga):
     return guardadas
 
 
+def corte_iaaps(mes):
+    # Los cortes IAAPS acumulan de enero a mayo, julio, septiembre y diciembre.
+    if mes <= 5:
+        return 1
+    if mes <= 7:
+        return 2
+    if mes <= 9:
+        return 3
+    return 4
+
+
+def calcular_mediciones(conexion, carga):
+    """Calcula cada indicador que usa secciones de esta serie, con su linaje."""
+    recetas = conexion.execute(
+        text(
+            "SELECT DISTINCT d.id, d.codigo, d.version, d.especificacion"
+            "  FROM indicadores.definicion_indicador d"
+            "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
+            "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+            " WHERE s.serie_id = :serie"
+        ),
+        {"serie": carga["serie_id"]},
+    ).all()
+
+    resultados = []
+    for receta in recetas:
+        partes = conexion.execute(
+            text(
+                "SELECT seccion_id, selector FROM indicadores.componente_definicion"
+                " WHERE definicion_id = :id AND rol = 'numerador'"
+            ),
+            {"id": receta.id},
+        ).all()
+
+        numerador = 0
+        for parte in partes:
+            suma = conexion.execute(
+                text(
+                    "SELECT sum(valor) FROM curada.celda_origen"
+                    " WHERE carga_id = :carga AND seccion_id = :seccion"
+                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                ),
+                {"carga": carga["id"], "seccion": parte.seccion_id, "selector": json.dumps(parte.selector)},
+            ).scalar()
+            numerador += suma or 0
+
+        # El sistema no tiene fuente para ningun denominador: no viene en el REM.
+        # Por RN5 la medicion queda como no calculable, con la causa que da la receta.
+        especificacion = receta.especificacion
+        causa = f"Falta el denominador: {especificacion['denominador']}."
+        if especificacion.get("advertencia"):
+            causa += " " + especificacion["advertencia"]
+
+        medicion_id = conexion.execute(
+            text(
+                "INSERT INTO indicadores.medicion"
+                "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
+                "   numerador, no_calculable, causa_no_calculable)"
+                " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
+                "         :numerador, true, :causa)"
+                " RETURNING id"
+            ),
+            {
+                "definicion": receta.id,
+                "version": receta.version,
+                "establecimiento": carga["establecimiento_id"],
+                "periodo": carga["periodo_id"],
+                "corte": corte_iaaps(carga["mes"]),
+                "numerador": numerador,
+                "causa": causa,
+            },
+        ).scalar()
+
+        anotadas = 0
+        for parte in partes:
+            resultado = conexion.execute(
+                text(
+                    "INSERT INTO indicadores.linaje_medicion (medicion_id, celda_origen_id, rol)"
+                    " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
+                    " WHERE carga_id = :carga AND seccion_id = :seccion"
+                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                ),
+                {
+                    "medicion": medicion_id,
+                    "carga": carga["id"],
+                    "seccion": parte.seccion_id,
+                    "selector": json.dumps(parte.selector),
+                },
+            )
+            anotadas += resultado.rowcount
+
+        resultados.append(
+            {"codigo": receta.codigo, "medicion": medicion_id, "numerador": numerador, "linaje": anotadas}
+        )
+
+    return resultados
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("Uso: python -m krishna.ingesta.cargar RUTA_DEL_LIBRO")
@@ -187,10 +285,13 @@ def main():
         with motor.connect() as conexion:
             carga = registrar_carga(conexion, ruta, libro)
             casillas = guardar_casillas(conexion, libro, carga)
+            resultados = calcular_mediciones(conexion, carga)
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
     print(f"Ensayo de carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas. No se guardo nada.")
+    for r in resultados:
+        print(f"  {r['codigo']}: numerador {r['numerador']}, {r['linaje']} casillas de linaje. No calculable.")
 
 
 if __name__ == "__main__":
