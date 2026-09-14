@@ -9,7 +9,7 @@ import sys
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-from krishna.ingesta.cargar import calcular_mediciones, describir
+from krishna.ingesta.cargar import LibroRechazado, calcular_mediciones, describir
 
 
 def main():
@@ -34,7 +34,11 @@ def main():
         if carga is None:
             sys.exit(f"No existe la carga {carga_id}")
 
-        resultados = calcular_mediciones(conexion, dict(carga), motivo)
+        # sys.exit dentro del with deshace la transaccion: no queda nada a medias.
+        try:
+            resultados = calcular_mediciones(conexion, dict(carga), motivo)
+        except LibroRechazado as rechazo:
+            sys.exit(f"No se recalculo nada: {rechazo}")
 
     print(f"Carga {carga_id} recalculada. Motivo: {motivo}")
     for r in resultados:

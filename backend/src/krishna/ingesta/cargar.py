@@ -183,19 +183,33 @@ def corte_iaaps(mes):
     return 4
 
 
+def parametros_de_parte(carga, parte):
+    """Los valores con que se buscan las casillas de una parte de la receta."""
+    return {
+        "carga": carga["id"],
+        "seccion": parte.seccion_id,
+        "selector": json.dumps(parte.selector),
+        "filas": parte.filas,
+    }
+
+
 def calcular_mediciones(conexion, carga, motivo=None):
     """Calcula cada indicador que usa secciones de esta serie, con su linaje.
 
     Si ya hay una medicion vigente del mismo indicador para el mismo CESFAM y
     periodo, la nueva la reemplaza y anota el motivo. La anterior no se toca.
     """
+    # De cada indicador se usa su version mas nueva. Las anteriores siguen en el
+    # catalogo porque las mediciones ya calculadas apuntan a ellas.
     recetas = conexion.execute(
         text(
-            "SELECT DISTINCT d.id, d.codigo, d.version, d.factor, d.especificacion"
+            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
+            "       d.id, d.codigo, d.anio_normativo, d.version, d.factor, d.especificacion"
             "  FROM indicadores.definicion_indicador d"
             "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
             " WHERE s.serie_id = :serie"
+            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
         ),
         {"serie": carga["serie_id"]},
     ).all()
@@ -204,22 +218,35 @@ def calcular_mediciones(conexion, carga, motivo=None):
     for receta in recetas:
         partes = conexion.execute(
             text(
-                "SELECT seccion_id, selector FROM indicadores.componente_definicion"
-                " WHERE definicion_id = :id AND rol = 'numerador'"
+                "SELECT k.seccion_id, k.selector, k.filas, s.hoja, s.codigo"
+                "  FROM indicadores.componente_definicion k"
+                "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+                " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
+                " ORDER BY k.id"
             ),
             {"id": receta.id},
         ).all()
 
         numerador = 0
         for parte in partes:
-            suma = conexion.execute(
+            cantidad, suma = conexion.execute(
                 text(
-                    "SELECT sum(valor) FROM curada.celda_origen"
+                    "SELECT count(*), sum(valor) FROM curada.celda_origen"
                     " WHERE carga_id = :carga AND seccion_id = :seccion"
                     "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                    "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
                 ),
-                {"carga": carga["id"], "seccion": parte.seccion_id, "selector": json.dumps(parte.selector)},
-            ).scalar()
+                parametros_de_parte(carga, parte),
+            ).one()
+            # Una casilla en blanco cuenta como cero, pero una parte sin casillas no:
+            # la carga se guardo antes de que su seccion estuviera en el catalogo, o el
+            # formato cambio sus etiquetas. Sumar cero ahi seria inventar un numerador.
+            if cantidad == 0:
+                raise LibroRechazado(
+                    f"La carga {carga['id']} no tiene casillas de {parte.hoja} seccion {parte.codigo}"
+                    f" que coincidan con {receta.codigo} version {receta.version}. Si la seccion se"
+                    " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
+                )
             numerador += suma or 0
 
         # El denominador no viene en el REM. La receta dice de donde sacarlo; si no
@@ -244,16 +271,24 @@ def calcular_mediciones(conexion, carga, motivo=None):
             valor = Decimal(numerador) * receta.factor / denominador
             causa = None
 
+        # La vigente puede venir de una version anterior del mismo indicador: la
+        # medicion calculada con la receta nueva la reemplaza igual.
         vigente = conexion.execute(
             text(
                 "SELECT m.id FROM indicadores.medicion m"
-                " WHERE m.definicion_id = :definicion"
+                "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+                " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
                 "   AND m.establecimiento_id = :establecimiento"
                 "   AND m.periodo_id = :periodo"
                 "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
                 " ORDER BY m.id DESC LIMIT 1"
             ),
-            {"definicion": receta.id, "establecimiento": carga["establecimiento_id"], "periodo": carga["periodo_id"]},
+            {
+                "codigo": receta.codigo,
+                "anio_normativo": receta.anio_normativo,
+                "establecimiento": carga["establecimiento_id"],
+                "periodo": carga["periodo_id"],
+            },
         ).scalar()
         motivo_reemplazo = None
         if vigente is not None:
@@ -294,13 +329,9 @@ def calcular_mediciones(conexion, carga, motivo=None):
                     " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
                     " WHERE carga_id = :carga AND seccion_id = :seccion"
                     "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                    "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
                 ),
-                {
-                    "medicion": medicion_id,
-                    "carga": carga["id"],
-                    "seccion": parte.seccion_id,
-                    "selector": json.dumps(parte.selector),
-                },
+                {"medicion": medicion_id, **parametros_de_parte(carga, parte)},
             )
             anotadas += resultado.rowcount
 

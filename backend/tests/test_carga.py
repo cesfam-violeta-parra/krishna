@@ -109,3 +109,40 @@ def test_la_base_no_deja_reemplazar_sin_motivo(conexion, catalogo, libro_de_prue
                 ),
                 {"id": medicion["medicion"]},
             )
+
+
+# IAAPS-3 version 2 suma las cinco partes de la orientacion tecnica. Con todas las
+# casillas en 1, el numerador es 379 + 2 + 34 + 36 + 34 = 485.
+
+def test_la_version_2_suma_las_cinco_partes(conexion, agregar_version_2, libro_de_prueba):
+    agregar_version_2()
+    carga, casillas = cargar(conexion, libro_de_prueba("JUNIO"))
+    [resultado] = calcular_mediciones(conexion, carga)
+
+    assert casillas == 442 + 1650 + 222 + 37 + 46
+    assert resultado["numerador"] == 485
+    assert resultado["linaje"] == 485
+
+    version = conexion.execute(
+        text("SELECT version_definicion FROM indicadores.medicion WHERE id = :id"),
+        {"id": resultado["medicion"]},
+    ).scalar()
+    assert version == 2
+
+
+def test_la_version_2_reemplaza_a_la_medicion_de_la_version_1(conexion, agregar_version_2, libro_de_prueba):
+    primera, _ = cargar(conexion, libro_de_prueba("JULIO"))
+    [anterior] = calcular_mediciones(conexion, primera)
+    agregar_version_2()
+
+    # La primera carga no guardo las secciones nuevas: recalcularla no puede
+    # completar el numerador con ceros.
+    with pytest.raises(LibroRechazado, match="no tiene casillas de A07"):
+        calcular_mediciones(conexion, primera, "Numerador completo")
+
+    segunda, _ = cargar(conexion, libro_de_prueba("JULIO", variante="b"))
+    [nueva] = calcular_mediciones(conexion, segunda)
+
+    assert anterior["numerador"] == 379
+    assert nueva["numerador"] == 485
+    assert nueva["reemplaza_a"] == anterior["medicion"]

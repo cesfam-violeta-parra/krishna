@@ -119,12 +119,13 @@ def linaje(medicion_id: int):
         filas = conexion.execute(
             text(
                 "SELECT l.rol, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
-                "       o.etiqueta_fila, o.ruta_encabezado AS encabezado, o.valor"
+                "       o.etiqueta_fila, o.ruta_encabezado AS encabezado,"
+                "       s.niveles_encabezado AS niveles, o.valor"
                 "  FROM indicadores.linaje_medicion l"
                 "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
                 "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
                 " WHERE l.medicion_id = :id"
-                " ORDER BY o.fila, o.columna"
+                " ORDER BY s.hoja, o.fila, o.columna"
             ),
             {"id": medicion_id},
         ).mappings().all()

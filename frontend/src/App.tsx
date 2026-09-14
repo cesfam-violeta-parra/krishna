@@ -52,6 +52,7 @@ type Casilla = {
   celda: string
   etiqueta_fila: string
   encabezado: Record<string, string>
+  niveles: string[]
   valor: number | null
 }
 
@@ -70,6 +71,16 @@ const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   minute: '2-digit',
   timeZone: 'America/Santiago',
 })
+
+// El encabezado de la columna de una casilla, en el orden del formato. Se omite el
+// grupo cuando se llama asi, porque repite lo mismo en toda la seccion.
+function columnaDe(casilla: Casilla) {
+  return casilla.niveles
+    .filter((nivel) => nivel !== 'grupo')
+    .map((nivel) => casilla.encabezado[nivel])
+    .filter(Boolean)
+    .join(' · ')
+}
 
 function pedir(direccion: string) {
   return fetch(direccion).then((respuesta) => {
@@ -261,8 +272,7 @@ export default function App() {
                                 <th>Celda</th>
                                 <th>Hoja y seccion</th>
                                 <th>Fila</th>
-                                <th>Edad</th>
-                                <th>Sexo</th>
+                                <th>Columna</th>
                                 <th className="numero">Valor</th>
                               </tr>
                             </thead>
@@ -272,8 +282,7 @@ export default function App() {
                                   <td>{casilla.celda}</td>
                                   <td>{casilla.hoja} · {casilla.seccion}</td>
                                   <td>{casilla.etiqueta_fila}</td>
-                                  <td>{casilla.encabezado.rango_etario}</td>
-                                  <td>{casilla.encabezado.sexo}</td>
+                                  <td>{columnaDe(casilla)}</td>
                                   <td className="numero">{casilla.valor}</td>
                                 </tr>
                               ))}
