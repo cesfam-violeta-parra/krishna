@@ -183,8 +183,12 @@ def corte_iaaps(mes):
     return 4
 
 
-def calcular_mediciones(conexion, carga):
-    """Calcula cada indicador que usa secciones de esta serie, con su linaje."""
+def calcular_mediciones(conexion, carga, motivo=None):
+    """Calcula cada indicador que usa secciones de esta serie, con su linaje.
+
+    Si ya hay una medicion vigente del mismo indicador para el mismo CESFAM y
+    periodo, la nueva la reemplaza y anota el motivo. La anterior no se toca.
+    """
     recetas = conexion.execute(
         text(
             "SELECT DISTINCT d.id, d.codigo, d.version, d.factor, d.especificacion"
@@ -240,13 +244,30 @@ def calcular_mediciones(conexion, carga):
             valor = Decimal(numerador) * receta.factor / denominador
             causa = None
 
+        vigente = conexion.execute(
+            text(
+                "SELECT m.id FROM indicadores.medicion m"
+                " WHERE m.definicion_id = :definicion"
+                "   AND m.establecimiento_id = :establecimiento"
+                "   AND m.periodo_id = :periodo"
+                "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+                " ORDER BY m.id DESC LIMIT 1"
+            ),
+            {"definicion": receta.id, "establecimiento": carga["establecimiento_id"], "periodo": carga["periodo_id"]},
+        ).scalar()
+        motivo_reemplazo = None
+        if vigente is not None:
+            motivo_reemplazo = motivo or f"Nueva carga del periodo (carga {carga['id']})"
+
         medicion_id = conexion.execute(
             text(
                 "INSERT INTO indicadores.medicion"
                 "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-                "   numerador, denominador, valor, no_calculable, causa_no_calculable)"
+                "   numerador, denominador, valor, no_calculable, causa_no_calculable,"
+                "   reemplaza_a, motivo_reemplazo)"
                 " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
-                "         :numerador, :denominador, :valor, :no_calculable, :causa)"
+                "         :numerador, :denominador, :valor, :no_calculable, :causa,"
+                "         :reemplaza_a, :motivo_reemplazo)"
                 " RETURNING id"
             ),
             {
@@ -260,6 +281,8 @@ def calcular_mediciones(conexion, carga):
                 "valor": valor,
                 "no_calculable": valor is None,
                 "causa": causa,
+                "reemplaza_a": vigente,
+                "motivo_reemplazo": motivo_reemplazo,
             },
         ).scalar()
 
@@ -288,9 +311,23 @@ def calcular_mediciones(conexion, carga):
             "denominador": denominador,
             "valor": valor,
             "linaje": anotadas,
+            "reemplaza_a": vigente,
         })
 
     return resultados
+
+
+def describir(resultado):
+    """Una linea que cuenta que paso con una medicion."""
+    r = resultado
+    if r["valor"] is None:
+        texto_valor = "no calculable"
+    else:
+        texto_valor = f"valor {r['valor']:.2f} ({r['numerador']} / {r['denominador']})"
+    texto = f"  {r['codigo']}: medicion {r['medicion']}, {texto_valor}, {r['linaje']} casillas de linaje"
+    if r["reemplaza_a"] is not None:
+        texto += f", reemplaza a la medicion {r['reemplaza_a']}"
+    return texto + "."
 
 
 def main():
@@ -317,8 +354,7 @@ def main():
 
     print(f"Carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas guardadas.")
     for r in resultados:
-        resultado = "no calculable" if r["valor"] is None else f"valor {r['valor']:.2f} ({r['numerador']} / {r['denominador']})"
-        print(f"  {r['codigo']}: medicion {r['medicion']}, {resultado}, {r['linaje']} casillas de linaje.")
+        print(describir(r))
 
 
 if __name__ == "__main__":
