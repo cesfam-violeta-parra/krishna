@@ -185,12 +185,14 @@ Gestión en las cargas pendientes; un referente en sus indicadores. Cada uno lle
 **Panel lateral en árbol**, sobre un degradado vertical que baja de azul oscuro a azul profundo. Sus
 textos se midieron contra el extremo más claro. Así quedó implementado en el incremento 1:
 
-- **Jerarquía:** familia → indicador → período. Las cuatro familias del MVP aparecen siempre,
-  aunque no tengan indicadores: «Sin indicadores todavía».
-- **Un ícono por nivel** (carpeta, gráfico y calendario) y **un color por familia**: IAAPS celeste
+- **Jerarquía:** Indicadores → familia → indicador → período. «Indicadores» es la primera rama y
+  también se despliega; las demás secciones se sumarán a su mismo nivel. Las cuatro familias del
+  MVP aparecen siempre, aunque no tengan indicadores: «Sin indicadores todavía».
+- **Un ícono por nivel** (cuadrícula, carpeta, gráfico y calendario) y **un color por familia**: IAAPS celeste
   `#7fc8f8`, COMGES lila `#c3a6ff`, Metas Sanitarias rosado `#f0a6e0` y PRAPS gris azulado
   `#b9c8d8`. Indicadores y períodos heredan el color de su familia. Estos colores nunca significan
   estados, y se eligieron lejos del verde, el ámbar y el rojo.
+- **Cada rama muestra cuántos indicadores contiene**, en una pastilla a la derecha.
 - **En cada período se ve solo el mes.** La cifra está en la ficha.
 - **El período elegido** se marca con fondo suave, una barra blanca a la izquierda y negrita.
 - **Parte colapsado a íconos:** la K de KRISHNA, desplegar, la lupa y los íconos de familia. Al
@@ -200,13 +202,21 @@ textos se midieron contra el extremo más claro. Así quedó implementado en el 
 - **Desplegado**, el botón para colapsar va junto a la marca, y el ancho se ajusta arrastrando el
   borde derecho o con las flechas del teclado.
 - **Buscador** sobre el árbol: filtra y abre lo que coincide, sin distinguir mayúsculas ni tildes.
-  Al borrar la búsqueda, todo vuelve a cerrarse.
+  Al borrar la búsqueda, todo vuelve a cerrarse. La tecla `/` lo abre desde cualquier parte,
+  salvo mientras se escribe en otro campo, y el buscador lo recuerda con una tecla dibujada.
+- **Teclado en el árbol:** ↑ y ↓ recorren; → abre una rama o baja a su primer hijo; ← la cierra o
+  sube a la rama padre; Inicio y Fin van al primero y al último.
+- **Movimiento:** las ramas aparecen con un desvanecido corto al abrirse y desaparecen al instante
+  al cerrarse, para que el recorrido con flechas nunca encuentre elementos a medio salir. Con
+  `prefers-reduced-motion` no hay animación.
 - **Pie** reservado para el usuario y el cierre de sesión, que llegan con el acceso por rol.
 
 Con el acceso por rol se suman las demás secciones: Síntesis · Cargas · Biblioteca · Definiciones
 · Auditoría · Administración.
 
-**Jerarquía:** `síntesis → familia → indicador → trazabilidad`, con migas de pan. El **período y
+**Jerarquía:** `síntesis → familia → indicador → trazabilidad`, con migas de pan. Hoy las migas
+de la barra superior dicen *Indicadores › IAAPS › IAAPS-3 › mayo 2026*, con el establecimiento y el
+corte en una línea más chica debajo. El **período y
 el corte son estado global**: viven en un selector persistente de la barra superior y no se
 reinician al cambiar de vista.
 
@@ -245,6 +255,19 @@ espacio entre avance y meta, etiquetado en puntos porcentuales. Nunca un número
 Lo primero: el valor **con numerador y denominador explícitos como fracción legible**, no solo el
 porcentaje. Debajo, definición vigente con su año normativo, evolución por período, metas por
 corte y compromisos de gestión asociados.
+
+**Evolución**, como quedó en el incremento 1:
+
+- Una tarjeta a **todo el ancho**, con el valor de cada mes sin acumular.
+- Dos **menús desplegables** junto al título: el tipo (Barras, Puntos y línea, o Tabla) y los
+  meses a comparar, con una casilla por mes y «Marcar todos». Un mes recién cargado entra solo
+  a la comparación.
+- **Las barras parten siempre en cero.** El eje de la línea se ajusta a los datos para que se
+  noten diferencias de centésimas, y la nota al pie lo dice.
+- **Un mes no calculable** se marca con `○` en un recuadro punteado, nunca como cero, y la línea
+  se corta en él.
+- **El mes abierto** va más oscuro y con un anillo. Un clic en otro mes abre su ficha, y mientras
+  llega se sigue viendo la anterior, así la página no salta al comienzo.
 
 ### 6.5 Trazabilidad
 **La pantalla que distingue al producto. Es donde hay que invertir el mejor diseño.**
@@ -305,8 +328,8 @@ mensaje técnico crudo frente a un usuario clínico.
    elevaciones, radios y los cinco estados de indicador.
 2. **Las diez pantallas** de la sección 6.
 3. **Componentes**: barra apilada de familia, fila de indicador con barra de meta y brecha, chip
-   de estado, bloque de trazabilidad, selector de período y corte, cuenta regresiva de corte,
-   informe de observaciones, paso del constructor de definiciones.
+   de estado, bloque de trazabilidad, gráfico de evolución con sus menús, selector de período y
+   corte, cuenta regresiva de corte, informe de observaciones, paso del constructor de definiciones.
 4. **Estados**: vacío, cargando, error, sin permiso, y no calculable.
 
 ## 8. Qué evitar
@@ -318,6 +341,7 @@ mensaje técnico crudo frente a un usuario clínico.
 - Vidrio esmerilado sobre tablas de datos.
 - Vocabulario de evaluación de personas.
 - Gráficos circulares, donas, medidores tipo velocímetro, cualquier cosa en 3D.
+- Barras que no parten en cero, o un eje recortado sin decirlo.
 - Cifras sin denominador ni período.
 - Proyecciones con el mismo tratamiento visual que valores observados.
 
