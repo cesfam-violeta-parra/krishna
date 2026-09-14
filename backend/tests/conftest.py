@@ -110,13 +110,14 @@ def libro_de_prueba(tmp_path_factory):
     casillas de A07, 34 de A08, 36 de A23 y 34 de A32, en total 485.
 
     Dos libros del mismo mes con distinta variante tienen distinta huella, y sirven
-    para probar una segunda carga del mismo periodo.
+    para probar una segunda carga del mismo periodo. cambios escribe valores en casillas
+    puntuales, por ejemplo {"A04!E13": "12a"}, para probar la validacion.
     """
     carpeta = tmp_path_factory.mktemp("libros")
     armados = {}
 
-    def armar(mes="MARZO", variante=""):
-        clave = (mes, variante)
+    def armar(mes="MARZO", variante="", cambios=None):
+        clave = (mes, variante, tuple(sorted((cambios or {}).items())))
         if clave not in armados:
             libro = openpyxl.load_workbook(FORMATO_SERIE_A, keep_vba=True)
             for nombre_hoja in ["A04", "A07", "A08", "A23", "A32"]:
@@ -125,6 +126,9 @@ def libro_de_prueba(tmp_path_factory):
                     for celda in fila:
                         if es_casilla_de_dato(hoja, celda.row, celda.column):
                             celda.value = 1
+            for referencia, valor in (cambios or {}).items():
+                nombre_hoja, coordenada = referencia.split("!")
+                libro[nombre_hoja][coordenada] = valor
             nombre = libro["NOMBRE"]
             nombre["B3"] = f"CESFAM DE PRUEBA {variante}".strip()
             nombre["B6"] = mes

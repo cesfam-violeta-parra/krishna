@@ -5,6 +5,7 @@
 
 import calendar
 import hashlib
+import itertools
 import json
 import os
 import sys
@@ -14,6 +15,7 @@ from getpass import getuser
 from pathlib import Path
 
 import openpyxl
+from openpyxl.utils import get_column_letter
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
@@ -23,6 +25,7 @@ from krishna.ingesta.excel import (
     identidad_del_libro,
     mapa_de_combinadas,
 )
+from krishna.ingesta.validar import es_numero, validar_casillas
 
 MESES = [
     "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
@@ -119,7 +122,11 @@ def registrar_carga(conexion, ruta, libro):
 
 
 def guardar_casillas(conexion, libro, carga):
-    """Guarda las casillas de cada seccion registrada para la serie. Devuelve cuantas."""
+    """Guarda y valida las casillas de cada seccion registrada para la serie. Devuelve cuantas.
+
+    Cada casilla que incumple una regla deja una observacion. Al final la carga queda
+    validada, o en cuarentena si alguna observacion es bloqueante.
+    """
     secciones = conexion.execute(
         text(
             "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
@@ -130,6 +137,7 @@ def guardar_casillas(conexion, libro, carga):
     ).all()
 
     guardadas = 0
+    bloqueantes = 0
     for seccion in secciones:
         hoja = libro[seccion.hoja]
         mapa = mapa_de_combinadas(hoja)
@@ -149,8 +157,12 @@ def guardar_casillas(conexion, libro, carga):
             seccion.filas_encabezado, seccion.niveles_encabezado,
             seccion.columna_etiquetas,
         )
+        observaciones = validar_casillas(casillas)
+
         # Todas las casillas de la seccion van en un solo envio. Una por una, cada
         # insercion espera su respuesta, y con la base lejos un libro tarda minutos.
+        # Lo que no es cifra se guarda como NULL, porque la columna es numerica: el
+        # libro original no se toca (RN4) y la observacion conserva el valor tal cual.
         if casillas:
             conexion.execute(
                 text(
@@ -167,14 +179,85 @@ def guardar_casillas(conexion, libro, carga):
                         "columna": c["columna"],
                         "etiqueta": c["etiqueta_fila"],
                         "encabezado": json.dumps(c["encabezado"]),
-                        "valor": c["valor"],
+                        "valor": c["valor"] if es_numero(c["valor"]) else None,
                     }
                     for c in casillas
                 ],
             )
-        guardadas += len(casillas)
+        if observaciones:
+            conexion.execute(
+                text(
+                    "INSERT INTO cruda.observacion_validacion"
+                    "  (carga_id, seccion_id, fila, columna, etiqueta_fila, regla, severidad,"
+                    "   mensaje, valor_encontrado)"
+                    " VALUES (:carga, :seccion, :fila, :columna, :etiqueta, :regla, :severidad,"
+                    "         :mensaje, :valor_encontrado)"
+                ),
+                [
+                    {
+                        "carga": carga["id"],
+                        "seccion": seccion.id,
+                        "fila": casillas[o["posicion"]]["fila"],
+                        "columna": casillas[o["posicion"]]["columna"],
+                        "etiqueta": casillas[o["posicion"]]["etiqueta_fila"],
+                        "regla": o["regla"],
+                        "severidad": o["severidad"],
+                        "mensaje": o["mensaje"],
+                        "valor_encontrado": o["valor_encontrado"],
+                    }
+                    for o in observaciones
+                ],
+            )
 
+        guardadas += len(casillas)
+        bloqueantes += sum(1 for o in observaciones if o["severidad"] == "bloqueante")
+
+    conexion.execute(
+        text("UPDATE cruda.carga SET estado = :estado WHERE id = :id"),
+        {"estado": "en_cuarentena" if bloqueantes else "validada", "id": carga["id"]},
+    )
     return guardadas
+
+
+def cantidad(numero, singular, plural=None):
+    """'1 advertencia', '3 advertencias'."""
+    return f"{numero} {singular if numero == 1 else plural or singular + 's'}"
+
+
+def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
+    """Las lineas del informe de observaciones de una carga, agrupadas por seccion."""
+    filas = conexion.execute(
+        text(
+            "SELECT s.hoja, s.codigo, o.fila, o.columna, o.etiqueta_fila, o.severidad,"
+            "       o.mensaje, o.valor_encontrado"
+            "  FROM cruda.observacion_validacion o"
+            "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
+            " WHERE o.carga_id = :carga"
+            " ORDER BY s.hoja, s.codigo, o.fila, o.columna"
+        ),
+        {"carga": carga_id},
+    ).all()
+    if not filas:
+        return ["Validacion: sin observaciones."]
+
+    bloqueantes = sum(1 for f in filas if f.severidad == "bloqueante")
+    if bloqueantes:
+        lineas = [f"Validacion: {cantidad(bloqueantes, 'bloqueante')} y"
+                  f" {cantidad(len(filas) - bloqueantes, 'advertencia')}. La carga queda en cuarentena."]
+    else:
+        lineas = [f"Validacion: {cantidad(len(filas), 'advertencia')}."]
+
+    for (hoja, codigo), grupo in itertools.groupby(filas, key=lambda f: (f.hoja, f.codigo)):
+        grupo = list(grupo)
+        lineas.append(f"  {hoja} seccion {codigo}: {cantidad(len(grupo), 'observacion', 'observaciones')}")
+        for f in grupo[:maximo_por_seccion]:
+            lineas.append(
+                f"    {get_column_letter(f.columna)}{f.fila} ({f.etiqueta_fila}), {f.severidad}:"
+                f" {f.mensaje} Dice {f.valor_encontrado!r}."
+            )
+        if len(grupo) > maximo_por_seccion:
+            lineas.append(f"    y {len(grupo) - maximo_por_seccion} mas")
+    return lineas
 
 
 def corte_iaaps(mes):
@@ -219,6 +302,16 @@ def calcular_mediciones(conexion, carga, motivo=None):
         {"serie": carga["serie_id"]},
     ).all()
 
+    # Las secciones con observaciones bloqueantes no se usan: sus indicadores no se
+    # calculan, y la medicion vigente sigue publicada hasta que llegue un libro corregido.
+    bloqueadas = set(conexion.execute(
+        text(
+            "SELECT DISTINCT seccion_id FROM cruda.observacion_validacion"
+            " WHERE carga_id = :carga AND severidad = 'bloqueante'"
+        ),
+        {"carga": carga["id"]},
+    ).scalars())
+
     resultados = []
     for receta in recetas:
         partes = conexion.execute(
@@ -231,6 +324,11 @@ def calcular_mediciones(conexion, carga, motivo=None):
             ),
             {"id": receta.id},
         ).all()
+
+        afectadas = [f"{p.hoja} {p.codigo}" for p in partes if p.seccion_id in bloqueadas]
+        if afectadas:
+            resultados.append({"codigo": receta.codigo, "omitida": True, "secciones": afectadas})
+            continue
 
         numerador = 0
         for parte in partes:
@@ -356,6 +454,11 @@ def calcular_mediciones(conexion, carga, motivo=None):
 def describir(resultado):
     """Una linea que cuenta que paso con una medicion."""
     r = resultado
+    if r.get("omitida"):
+        return (
+            f"  {r['codigo']}: no se calculo, hay observaciones bloqueantes en {', '.join(r['secciones'])}."
+            " La medicion vigente sigue publicada."
+        )
     if r["valor"] is None:
         texto_valor = "no calculable"
     else:
@@ -384,11 +487,14 @@ def main():
         with motor.begin() as conexion:
             carga = registrar_carga(conexion, ruta, libro)
             casillas = guardar_casillas(conexion, libro, carga)
+            informe = informe_de_validacion(conexion, carga["id"])
             resultados = calcular_mediciones(conexion, carga)
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
     print(f"Carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas guardadas.")
+    for linea in informe:
+        print(linea)
     for r in resultados:
         print(describir(r))
 
