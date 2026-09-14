@@ -5,6 +5,10 @@
 :root {
   --azul: #0e5a9c;
   --azul-oscuro: #0a4275;
+  --azul-profundo: #062a4a;
+  /* El panel lateral baja de azul oscuro a azul profundo. Los textos del panel se
+     midieron contra el extremo mas claro, que es el peor caso. */
+  --panel: linear-gradient(180deg, var(--azul-oscuro) 0%, var(--azul-profundo) 100%);
   --azul-claro: #e8f1f9;
   --azul-borde: #c4dbef;
   --fondo: #f4f7fa;
@@ -90,7 +94,7 @@ button {
   flex-direction: column;
   height: 100vh;
   padding: 18px 12px 0;
-  background: var(--azul-oscuro);
+  background: var(--panel);
 }
 
 .lateral.colapsado {
@@ -354,7 +358,7 @@ button {
   overflow-y: auto;
   border: 1px solid #ffffff26;
   border-radius: var(--r-tarjeta);
-  background: var(--azul-oscuro);
+  background: var(--panel);
   box-shadow: 0 12px 32px #16232e59;
 }
 
