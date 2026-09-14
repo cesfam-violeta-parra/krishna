@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
+import { MESES } from './formatos'
 
 // Lo minimo que el panel necesita saber de cada medicion para armar el arbol.
 export type EntradaDelArbol = {
@@ -22,11 +23,6 @@ const FAMILIAS = [
 ]
 const COLOR_OTRA_FAMILIA = '#cfe2f2'
 
-const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-]
-
 const ANCHO_INICIAL = 290
 const ANCHO_MINIMO = 220
 const ANCHO_MAXIMO = 480
@@ -36,10 +32,18 @@ function normalizar(texto: string) {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-type NombreIcono = 'familia' | 'indicador' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
+type NombreIcono = 'indicadores' | 'familia' | 'indicador' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
+    indicadores: (
+      <>
+        <rect x="2" y="2" width="5" height="5" rx="1.2" fill="currentColor" />
+        <rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor" />
+        <rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor" />
+        <rect x="9" y="9" width="5" height="5" rx="1.2" fill="currentColor" />
+      </>
+    ),
     familia: <path d="M1.5 4h4.2l1.6 1.6h7.2v7.4h-13z" fill="currentColor" />,
     indicador: (
       <>
@@ -81,6 +85,7 @@ function Rama(props: {
   icono: ReactNode
   abierta: boolean
   alAlternar: () => void
+  cantidad?: number
   children: ReactNode
 }) {
   return (
@@ -94,6 +99,11 @@ function Rama(props: {
         <span className="rama-glifo" aria-hidden="true">▸</span>
         {props.icono}
         <span className="rama-texto">{props.etiqueta}</span>
+        {props.cantidad !== undefined && (
+          <span className="contador" title={props.cantidad === 1 ? '1 indicador' : `${props.cantidad} indicadores`}>
+            {props.cantidad}
+          </span>
+        )}
       </button>
       {props.abierta && <ul>{props.children}</ul>}
     </li>
@@ -115,6 +125,20 @@ export default function PanelLateral(props: {
   const [flotante, setFlotante] = useState<{ familia: string; arriba: number } | null>(null)
   const buscador = useRef<HTMLInputElement>(null)
   const menuFlotante = useRef<HTMLDivElement>(null)
+
+  // La tecla / abre el buscador desde cualquier parte, salvo mientras se escribe.
+  useEffect(() => {
+    function alTeclear(evento: KeyboardEvent) {
+      if (evento.key !== '/' || evento.metaKey || evento.ctrlKey || evento.altKey) return
+      if ((evento.target as Element).closest('input, textarea, select, [contenteditable="true"]')) return
+      evento.preventDefault()
+      setColapsado(false)
+      setFlotante(null)
+      setTimeout(() => buscador.current?.focus(), 0)
+    }
+    document.addEventListener('keydown', alTeclear)
+    return () => document.removeEventListener('keydown', alTeclear)
+  }, [])
 
   // El menu flotante se cierra al hacer clic afuera o con Escape.
   useEffect(() => {
@@ -154,6 +178,37 @@ export default function PanelLateral(props: {
       else despues.add(clave)
       return despues
     })
+  }
+
+  // Flechas arriba y abajo recorren el arbol; derecha abre o baja al primer hijo;
+  // izquierda cierra o sube al padre. Inicio y Fin van al primero y al ultimo.
+  function navegarConTeclado(evento: TecladoReact<HTMLElement>) {
+    const botones = Array.from(evento.currentTarget.querySelectorAll<HTMLButtonElement>('.rama, .hoja'))
+    const actual = document.activeElement as HTMLButtonElement
+    const indice = botones.indexOf(actual)
+    if (indice === -1) return
+
+    function enfocar(posicion: number) {
+      evento.preventDefault()
+      botones[Math.max(0, Math.min(botones.length - 1, posicion))].focus()
+    }
+
+    const esRama = actual.classList.contains('rama')
+    const abierta = actual.getAttribute('aria-expanded') === 'true'
+
+    if (evento.key === 'ArrowDown') enfocar(indice + 1)
+    else if (evento.key === 'ArrowUp') enfocar(indice - 1)
+    else if (evento.key === 'Home') enfocar(0)
+    else if (evento.key === 'End') enfocar(botones.length - 1)
+    else if (evento.key === 'ArrowRight' && esRama) {
+      evento.preventDefault()
+      if (!abierta) actual.click()
+      else enfocar(indice + 1)
+    } else if (evento.key === 'ArrowLeft') {
+      evento.preventDefault()
+      if (esRama && abierta && !buscando) actual.click()
+      else actual.closest('ul')?.closest('li')?.querySelector<HTMLButtonElement>(':scope > .rama')?.focus()
+    }
   }
 
   function indicadoresDe(familia: string): [string, string][] {
@@ -234,7 +289,7 @@ export default function PanelLateral(props: {
         <button className="boton-riel" onClick={() => desplegar(false)} title="Desplegar el panel" aria-label="Desplegar el panel">
           <Icono nombre="desplegar" />
         </button>
-        <button className="boton-riel" onClick={() => desplegar(true)} title="Buscar indicador" aria-label="Buscar indicador">
+        <button className="boton-riel" onClick={() => desplegar(true)} title="Buscar indicador (tecla /)" aria-label="Buscar indicador">
           <Icono nombre="buscar" />
         </button>
         <div className="riel-separador" />
@@ -256,7 +311,14 @@ export default function PanelLateral(props: {
         <div className="pie-usuario" />
 
         {flotante && familiaFlotante && (
-          <div className="flotante" ref={menuFlotante} style={{ top: flotante.arriba }} role="dialog" aria-label={familiaFlotante.nombre}>
+          <div
+            className="flotante"
+            ref={menuFlotante}
+            style={{ top: flotante.arriba }}
+            role="dialog"
+            aria-label={familiaFlotante.nombre}
+            onKeyDown={navegarConTeclado}
+          >
             <div className="flotante-titulo">
               <Icono nombre="familia" color={familiaFlotante.color} />
               {familiaFlotante.nombre}
@@ -294,24 +356,34 @@ export default function PanelLateral(props: {
             if (evento.target.value.trim() === '') setAbiertas(new Set())
           }}
         />
+        <kbd className="atajo" aria-hidden="true">/</kbd>
       </label>
 
-      <nav className="arbol" aria-label="Indicadores">
-        <div className="arbol-rotulo">Indicadores</div>
+      <nav className="arbol" aria-label="Navegacion" onKeyDown={navegarConTeclado}>
         <ul>
-          {familiasVisibles.map((f) => (
-            <Rama
-              key={f.nombre}
-              etiqueta={f.nombre}
-              nivel={1}
-              icono={<Icono nombre="familia" color={f.color} />}
-              abierta={estaAbierta(`familia:${f.nombre}`)}
-              alAlternar={() => alternar(`familia:${f.nombre}`)}
-            >
-              {ramasDe(f)}
-            </Rama>
-          ))}
-          {buscando && familiasVisibles.length === 0 && <li className="vacio">Nada coincide con "{busqueda}"</li>}
+          <Rama
+            etiqueta="Indicadores"
+            nivel={0}
+            icono={<Icono nombre="indicadores" />}
+            abierta={estaAbierta('seccion:indicadores')}
+            alAlternar={() => alternar('seccion:indicadores')}
+            cantidad={new Set(entradas.map((e) => e.codigo)).size}
+          >
+            {familiasVisibles.map((f) => (
+              <Rama
+                key={f.nombre}
+                etiqueta={f.nombre}
+                nivel={1}
+                icono={<Icono nombre="familia" color={f.color} />}
+                abierta={estaAbierta(`familia:${f.nombre}`)}
+                alAlternar={() => alternar(`familia:${f.nombre}`)}
+                cantidad={new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size}
+              >
+                {ramasDe(f)}
+              </Rama>
+            ))}
+            {buscando && familiasVisibles.length === 0 && <li className="vacio en-familias">Nada coincide con "{busqueda}"</li>}
+          </Rama>
         </ul>
       </nav>
 
