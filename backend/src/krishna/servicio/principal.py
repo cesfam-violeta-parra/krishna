@@ -26,8 +26,8 @@ def mediciones():
     with motor.connect() as conexion:
         filas = conexion.execute(
             text(
-                "SELECT m.id, d.codigo, e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
-                "       m.valor, m.no_calculable"
+                "SELECT m.id, d.codigo, d.familia, d.enunciado, e.nombre AS establecimiento,"
+                "       p.anio, p.mes, m.corte, m.valor, m.no_calculable"
                 "  FROM indicadores.medicion m"
                 "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
                 "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
@@ -51,7 +51,10 @@ def medicion(medicion_id: int):
                 "       m.numerador, m.denominador, m.valor,"
                 "       m.no_calculable, m.causa_no_calculable, m.calculado_en,"
                 "       d.especificacion->>'advertencia' AS advertencia,"
+                "       d.especificacion->>'numerador' AS numerador_descripcion,"
+                "       d.especificacion->>'denominador' AS denominador_descripcion,"
                 "       pob.fuente AS fuente_denominador,"
+                "       pob.anio AS anio_poblacion,"
                 "       m.reemplaza_a, m.motivo_reemplazo,"
                 "       (SELECT r.id FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS reemplazada_por"
                 "  FROM indicadores.medicion m"
