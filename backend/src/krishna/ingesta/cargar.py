@@ -1,4 +1,5 @@
-# Carga un libro REM de la serie A en la base.
+# Carga un libro REM de la serie A: registra la carga, guarda sus casillas y
+# calcula sus indicadores, todo en una sola transaccion.
 #
 # Uso:  python -m krishna.ingesta.cargar RUTA_DEL_LIBRO
 
@@ -280,18 +281,20 @@ def main():
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
     libro = openpyxl.load_workbook(ruta, data_only=True)
 
-    # Ensayo: connect() sin commit deshace todo al salir, asi que no se guarda nada.
+    # begin() confirma todo junto al final. Si algo falla a la mitad, deshace lo
+    # que alcanzo a guardar: nunca queda una carga sin sus casillas o sin su medicion.
     try:
-        with motor.connect() as conexion:
+        with motor.begin() as conexion:
             carga = registrar_carga(conexion, ruta, libro)
             casillas = guardar_casillas(conexion, libro, carga)
             resultados = calcular_mediciones(conexion, carga)
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
-    print(f"Ensayo de carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas. No se guardo nada.")
+    print(f"Carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas guardadas.")
     for r in resultados:
-        print(f"  {r['codigo']}: numerador {r['numerador']}, {r['linaje']} casillas de linaje. No calculable.")
+        print(f"  {r['codigo']}: medicion {r['medicion']}, numerador {r['numerador']},"
+              f" {r['linaje']} casillas de linaje. No calculable.")
 
 
 if __name__ == "__main__":
