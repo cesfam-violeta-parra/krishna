@@ -73,6 +73,42 @@ def medicion(medicion_id: int):
     return dict(fila)
 
 
+@app.get("/mediciones/{medicion_id}/historial")
+def historial(medicion_id: int):
+    """Todas las versiones de una medicion, de la mas nueva a la mas antigua.
+
+    Sigue las flechas de reemplazo hacia atras y hacia adelante desde la medicion
+    pedida, asi da lo mismo cual version se consulte: la fila sale completa.
+    """
+    with motor.connect() as conexion:
+        filas = conexion.execute(
+            text(
+                "WITH RECURSIVE"
+                "  atras AS ("
+                "    SELECT id, reemplaza_a FROM indicadores.medicion WHERE id = :id"
+                "    UNION ALL"
+                "    SELECT m.id, m.reemplaza_a FROM indicadores.medicion m JOIN atras a ON m.id = a.reemplaza_a"
+                "  ),"
+                "  adelante AS ("
+                "    SELECT id FROM indicadores.medicion WHERE id = :id"
+                "    UNION ALL"
+                "    SELECT m.id FROM indicadores.medicion m JOIN adelante a ON m.reemplaza_a = a.id"
+                "  )"
+                " SELECT m.id, m.calculado_en, m.valor, m.no_calculable, m.motivo_reemplazo,"
+                "        NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS vigente"
+                "   FROM indicadores.medicion m"
+                "  WHERE m.id IN (SELECT id FROM atras UNION SELECT id FROM adelante)"
+                "  ORDER BY m.id DESC"
+            ),
+            {"id": medicion_id},
+        ).mappings().all()
+
+    if not filas:
+        raise HTTPException(status_code=404, detail="No existe esa medicion")
+
+    return [dict(fila) for fila in filas]
+
+
 @app.get("/mediciones/{medicion_id}/linaje")
 def linaje(medicion_id: int):
     """Las casillas de origen de una medicion: de donde salio cada numero."""
