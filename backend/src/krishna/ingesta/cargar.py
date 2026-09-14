@@ -1,0 +1,301 @@
+# Carga un libro REM de la serie A: registra la carga, guarda sus casillas y
+# calcula sus indicadores, todo en una sola transaccion.
+#
+# Uso:  python -m krishna.ingesta.cargar RUTA_DEL_LIBRO
+
+import calendar
+import hashlib
+import json
+import os
+import sys
+from datetime import date
+from getpass import getuser
+from pathlib import Path
+
+import openpyxl
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+
+from krishna.ingesta.excel import (
+    buscar_secciones,
+    casillas_de_seccion,
+    identidad_del_libro,
+    mapa_de_combinadas,
+)
+
+MESES = [
+    "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
+]
+
+
+class LibroRechazado(Exception):
+    """El libro no se puede cargar, por una razon que hay que contarle a quien lo subio."""
+
+
+def huella_del_archivo(ruta):
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+
+def registrar_carga(conexion, ruta, libro):
+    """Busca de quien es y de que mes, y anota la carga. Devuelve sus datos."""
+    identidad = identidad_del_libro(libro)
+    anio = identidad["anio"]
+    nombre_mes = str(identidad["mes"] or "").strip().upper()
+    if nombre_mes not in MESES:
+        raise LibroRechazado(f"La hoja NOMBRE no dice un mes valido: {identidad['mes']!r}")
+    mes = MESES.index(nombre_mes) + 1
+
+    establecimiento_id = conexion.execute(
+        text("SELECT id FROM nucleo.establecimiento WHERE codigo_deis = :codigo"),
+        {"codigo": identidad["codigo_deis"]},
+    ).scalar()
+    if establecimiento_id is None:
+        raise LibroRechazado(f"No existe un establecimiento con codigo DEIS {identidad['codigo_deis']!r}")
+
+    serie_id = conexion.execute(
+        text("SELECT id FROM curada.serie_rem WHERE codigo = 'A' AND anio_normativo = :anio"),
+        {"anio": anio},
+    ).scalar()
+    if serie_id is None:
+        raise LibroRechazado(f"No hay formato de la serie A registrado para {anio}")
+
+    huella = huella_del_archivo(ruta)
+    repetida = conexion.execute(
+        text("SELECT id FROM cruda.carga WHERE huella_sha256 = :huella"),
+        {"huella": huella},
+    ).scalar()
+    if repetida is not None:
+        raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
+
+    # El periodo es un mes del calendario: si todavia no existe, se crea.
+    conexion.execute(
+        text(
+            "INSERT INTO nucleo.periodo (anio, mes, inicio, fin)"
+            " VALUES (:anio, :mes, :inicio, :fin)"
+            " ON CONFLICT (anio, mes) DO NOTHING"
+        ),
+        {
+            "anio": anio,
+            "mes": mes,
+            "inicio": date(anio, mes, 1),
+            "fin": date(anio, mes, calendar.monthrange(anio, mes)[1]),
+        },
+    )
+    periodo_id = conexion.execute(
+        text("SELECT id FROM nucleo.periodo WHERE anio = :anio AND mes = :mes"),
+        {"anio": anio, "mes": mes},
+    ).scalar()
+
+    carga_id = conexion.execute(
+        text(
+            "INSERT INTO cruda.carga"
+            "  (establecimiento_id, serie_id, periodo_id, archivo_ruta,"
+            "   huella_sha256, cargado_por, version_esquema, estado)"
+            " VALUES (:establecimiento, :serie, :periodo, :ruta,"
+            "         :huella, :usuario, :version, 'recibida')"
+            " RETURNING id"
+        ),
+        {
+            "establecimiento": establecimiento_id,
+            "serie": serie_id,
+            "periodo": periodo_id,
+            "ruta": str(ruta.resolve()),
+            "huella": huella,
+            "usuario": getuser(),
+            "version": str(libro["NOMBRE"]["A9"].value),
+        },
+    ).scalar()
+
+    return {
+        "id": carga_id,
+        "establecimiento_id": establecimiento_id,
+        "serie_id": serie_id,
+        "periodo_id": periodo_id,
+        "anio": anio,
+        "mes": mes,
+    }
+
+
+def guardar_casillas(conexion, libro, carga):
+    """Guarda las casillas de cada seccion registrada para la serie. Devuelve cuantas."""
+    secciones = conexion.execute(
+        text(
+            "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
+            "       columna_etiquetas, primera_fila_dato"
+            "  FROM curada.seccion_rem WHERE serie_id = :serie"
+        ),
+        {"serie": carga["serie_id"]},
+    ).all()
+
+    guardadas = 0
+    for seccion in secciones:
+        hoja = libro[seccion.hoja]
+        mapa = mapa_de_combinadas(hoja)
+
+        ultima_fila = None
+        for s in buscar_secciones(hoja, mapa):
+            if s["fila_inicio"] == seccion.fila_marcador:
+                ultima_fila = s["fila_fin"]
+        if ultima_fila is None:
+            raise LibroRechazado(
+                f"En la hoja {seccion.hoja} no hay una seccion en la fila {seccion.fila_marcador}"
+            )
+
+        casillas = casillas_de_seccion(
+            hoja, mapa,
+            seccion.primera_fila_dato, ultima_fila,
+            seccion.filas_encabezado, seccion.niveles_encabezado,
+            seccion.columna_etiquetas,
+        )
+        for c in casillas:
+            conexion.execute(
+                text(
+                    "INSERT INTO curada.celda_origen"
+                    "  (carga_id, seccion_id, fila, columna, etiqueta_fila, ruta_encabezado, valor)"
+                    " VALUES (:carga, :seccion, :fila, :columna, :etiqueta,"
+                    "         CAST(:encabezado AS jsonb), :valor)"
+                ),
+                {
+                    "carga": carga["id"],
+                    "seccion": seccion.id,
+                    "fila": c["fila"],
+                    "columna": c["columna"],
+                    "etiqueta": c["etiqueta_fila"],
+                    "encabezado": json.dumps(c["encabezado"]),
+                    "valor": c["valor"],
+                },
+            )
+        guardadas += len(casillas)
+
+    return guardadas
+
+
+def corte_iaaps(mes):
+    # Los cortes IAAPS acumulan de enero a mayo, julio, septiembre y diciembre.
+    if mes <= 5:
+        return 1
+    if mes <= 7:
+        return 2
+    if mes <= 9:
+        return 3
+    return 4
+
+
+def calcular_mediciones(conexion, carga):
+    """Calcula cada indicador que usa secciones de esta serie, con su linaje."""
+    recetas = conexion.execute(
+        text(
+            "SELECT DISTINCT d.id, d.codigo, d.version, d.especificacion"
+            "  FROM indicadores.definicion_indicador d"
+            "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
+            "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+            " WHERE s.serie_id = :serie"
+        ),
+        {"serie": carga["serie_id"]},
+    ).all()
+
+    resultados = []
+    for receta in recetas:
+        partes = conexion.execute(
+            text(
+                "SELECT seccion_id, selector FROM indicadores.componente_definicion"
+                " WHERE definicion_id = :id AND rol = 'numerador'"
+            ),
+            {"id": receta.id},
+        ).all()
+
+        numerador = 0
+        for parte in partes:
+            suma = conexion.execute(
+                text(
+                    "SELECT sum(valor) FROM curada.celda_origen"
+                    " WHERE carga_id = :carga AND seccion_id = :seccion"
+                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                ),
+                {"carga": carga["id"], "seccion": parte.seccion_id, "selector": json.dumps(parte.selector)},
+            ).scalar()
+            numerador += suma or 0
+
+        # El sistema no tiene fuente para ningun denominador: no viene en el REM.
+        # Por RN5 la medicion queda como no calculable, con la causa que da la receta.
+        especificacion = receta.especificacion
+        causa = f"Falta el denominador: {especificacion['denominador']}."
+        if especificacion.get("advertencia"):
+            causa += " " + especificacion["advertencia"]
+
+        medicion_id = conexion.execute(
+            text(
+                "INSERT INTO indicadores.medicion"
+                "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
+                "   numerador, no_calculable, causa_no_calculable)"
+                " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
+                "         :numerador, true, :causa)"
+                " RETURNING id"
+            ),
+            {
+                "definicion": receta.id,
+                "version": receta.version,
+                "establecimiento": carga["establecimiento_id"],
+                "periodo": carga["periodo_id"],
+                "corte": corte_iaaps(carga["mes"]),
+                "numerador": numerador,
+                "causa": causa,
+            },
+        ).scalar()
+
+        anotadas = 0
+        for parte in partes:
+            resultado = conexion.execute(
+                text(
+                    "INSERT INTO indicadores.linaje_medicion (medicion_id, celda_origen_id, rol)"
+                    " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
+                    " WHERE carga_id = :carga AND seccion_id = :seccion"
+                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                ),
+                {
+                    "medicion": medicion_id,
+                    "carga": carga["id"],
+                    "seccion": parte.seccion_id,
+                    "selector": json.dumps(parte.selector),
+                },
+            )
+            anotadas += resultado.rowcount
+
+        resultados.append(
+            {"codigo": receta.codigo, "medicion": medicion_id, "numerador": numerador, "linaje": anotadas}
+        )
+
+    return resultados
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("Uso: python -m krishna.ingesta.cargar RUTA_DEL_LIBRO")
+
+    ruta = Path(sys.argv[1])
+    if not ruta.is_file():
+        sys.exit(f"No existe el archivo {ruta}")
+
+    load_dotenv()
+    motor = create_engine(os.environ["KRISHNA_BD_URL"])
+    libro = openpyxl.load_workbook(ruta, data_only=True)
+
+    # begin() confirma todo junto al final. Si algo falla a la mitad, deshace lo
+    # que alcanzo a guardar: nunca queda una carga sin sus casillas o sin su medicion.
+    try:
+        with motor.begin() as conexion:
+            carga = registrar_carga(conexion, ruta, libro)
+            casillas = guardar_casillas(conexion, libro, carga)
+            resultados = calcular_mediciones(conexion, carga)
+    except LibroRechazado as motivo:
+        sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
+
+    print(f"Carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas guardadas.")
+    for r in resultados:
+        print(f"  {r['codigo']}: medicion {r['medicion']}, numerador {r['numerador']},"
+              f" {r['linaje']} casillas de linaje. No calculable.")
+
+
+if __name__ == "__main__":
+    main()
