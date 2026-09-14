@@ -23,8 +23,10 @@ services:
 
   pantalla:
     build: ./frontend
+    # La pantalla se abre a la red: se entra por parra.chillan.ubiobio.cl:8006.
+    # La base, en cambio, sigue escuchando solo dentro de parra (127.0.0.1:8005).
     ports:
-      - "127.0.0.1:8006:80"
+      - "8006:80"
     depends_on:
       - servicio
     restart: unless-stopped

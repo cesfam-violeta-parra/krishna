@@ -1,0 +1,57 @@
+# Despliega develop en parra cuando termina bien el CI de un push a develop.
+# GitHub entra por SSH a parra y ahi trae el codigo, actualiza la base y reinicia.
+
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - develop
+
+# Si llegan dos push seguidos, el segundo despliegue espera a que termine el primero.
+concurrency:
+  group: despliegue-parra
+  cancel-in-progress: false
+
+jobs:
+  despliegue:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Desplegar en parra
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        with:
+          host: parra.chillan.ubiobio.cl
+          username: alejandroortiz2101
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: COMMIT
+          command_timeout: 30m
+          script: |
+            set -e
+            cd ~/krishna
+
+            # El commit exacto que paso el CI. El .env con la clave de la base no esta
+            # en git, asi que reset --hard no lo toca.
+            git fetch origin develop
+            git reset --hard "$COMMIT"
+
+            podman compose build servicio pantalla
+            podman compose run --rm servicio alembic upgrade head
+            podman compose up -d --force-recreate servicio pantalla
+
+            for intento in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8006/api/ > /dev/null; then
+                echo "KRISHNA responde."
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "KRISHNA no respondio en 60 segundos. Ultimas lineas del servicio:" >&2
+            podman logs --tail 50 krishna_servicio_1 >&2
+            exit 1

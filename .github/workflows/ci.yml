@@ -1,0 +1,61 @@
+# Prueba el backend y el frontend en cada push y en cada pull request hacia develop.
+
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+
+    # Una base PostgreSQL desechable, solo para las pruebas. Su nombre termina en
+    # _prueba, como exige conftest.py.
+    services:
+      base:
+        image: postgres:16
+        env:
+          POSTGRES_USER: krishna
+          POSTGRES_PASSWORD: krishna_prueba
+          POSTGRES_DB: krishna_prueba
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U krishna -d krishna_prueba"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      KRISHNA_BD_PRUEBA_URL: postgresql+psycopg://krishna:krishna_prueba@localhost:5432/krishna_prueba
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Instalar el backend
+        working-directory: backend
+        run: pip install ".[dev]"
+
+      - name: Pruebas del backend
+        working-directory: backend
+        run: python -m pytest -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Revisar y armar el frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx oxlint src
+          npm run build
