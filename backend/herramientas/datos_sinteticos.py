@@ -3,22 +3,30 @@
 # la hoja NOMBRE. Un REM de verdad del CESFAM nunca entra al repo.
 
 import random
+import sys
 from pathlib import Path
 
 import openpyxl
 
+from krishna.ingesta.cargar import MESES
 from krishna.ingesta.excel import es_casilla_de_dato
+
+if len(sys.argv) != 2 or sys.argv[1].upper() not in MESES:
+    sys.exit("Uso: python herramientas/datos_sinteticos.py MES   (por ejemplo: ABRIL)")
+
+MES = sys.argv[1].upper()
+NUMERO_MES = MESES.index(MES) + 1
 
 BACKEND = Path(__file__).parents[1]
 FORMATO = BACKEND.parent / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
-SALIDA = BACKEND / "datos" / "SA_2026_03_sintetico.xlsm"
+SALIDA = BACKEND / "datos" / f"SA_2026_{NUMERO_MES:02d}_sintetico.xlsm"
 
 libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 hoja = libro["A04"]
 
 # Semilla fija: los numeros salen iguales en cada ejecucion. El archivo no, porque
 # guarda la hora en que se grabo.
-random.seed(2026)
+random.seed(2026 * 100 + NUMERO_MES)
 
 llenadas = 0
 for fila in hoja.iter_rows():
@@ -30,7 +38,7 @@ for fila in hoja.iter_rows():
 # La hoja NOMBRE dice de quien es el libro y de que mes.
 nombre = libro["NOMBRE"]
 nombre["B3"] = "CESFAM VIOLETA PARRA"
-nombre["B6"] = "MARZO"
+nombre["B6"] = MES
 
 # Codigo DEIS ficticio, un digito por celda de C3 a H3. Obviamente falso para que
 # nadie lo confunda con uno real.
