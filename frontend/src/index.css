@@ -192,6 +192,16 @@ button {
   color: #a9cbe6;
 }
 
+.atajo {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid #ffffff40;
+  border-radius: 4px;
+  color: #a9cbe6;
+  font-family: inherit;
+  font-size: 11px;
+}
+
 .arbol {
   flex: 1;
   min-height: 0;
@@ -203,15 +213,6 @@ button {
 .arbol ul,
 .flotante ul {
   list-style: none;
-}
-
-.arbol-rotulo {
-  padding: 0 8px 6px;
-  color: #a9cbe6;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .rama,
@@ -256,16 +257,47 @@ button {
   text-overflow: ellipsis;
 }
 
+.contador {
+  flex: none;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #ffffff1f;
+  color: #cfe2f2;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Las ramas se abren con un desvanecido corto. */
+.rama + ul {
+  animation: aparecer 0.16s ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+.rama.nivel-0 {
+  color: #fff;
+  font-weight: 650;
+}
+
 .rama.nivel-1 {
+  padding-left: 26px;
   font-weight: 550;
 }
 
 .rama.nivel-2 {
-  padding-left: 28px;
+  padding-left: 44px;
 }
 
 .hoja {
-  padding-left: 56px;
+  padding-left: 72px;
 }
 
 /* El mes elegido: fondo suave y una barra blanca a la izquierda. */
@@ -277,10 +309,14 @@ button {
 }
 
 .vacio {
-  padding: 4px 10px 8px 46px;
+  padding: 4px 10px 8px 62px;
   color: #a9cbe6;
   font-size: 12px;
   font-style: italic;
+}
+
+.vacio.en-familias {
+  padding-left: 44px;
 }
 
 /* Espacio reservado para el usuario y cerrar sesion, que llegan con el acceso por rol. */
@@ -359,14 +395,34 @@ button {
   backdrop-filter: blur(16px) saturate(1.4);
 }
 
-.periodo {
+.ubicacion {
+  display: grid;
+  gap: 1px;
+}
+
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
   color: var(--texto-medio);
   font-size: 13px;
 }
 
-.periodo strong {
+.migas li + li::before {
+  content: '›';
+  margin-right: 6px;
+  color: var(--texto-tenue);
+}
+
+.migas [aria-current] {
   color: var(--texto);
   font-weight: 600;
+}
+
+.contexto {
+  color: var(--texto-tenue);
+  font-size: 12px;
 }
 
 .aviso-prueba {
@@ -629,6 +685,248 @@ button {
   text-align: right;
 }
 
+/* Evolucion: el titulo con sus menus, y abajo el dibujo o la tabla. */
+.cabecera-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.cabecera-tarjeta .titulo-seccion {
+  margin-bottom: 0;
+}
+
+.controles-grafico {
+  display: flex;
+  gap: 8px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.desplegable {
+  position: relative;
+}
+
+.desplegable-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 550;
+  transition: border-color 0.16s;
+}
+
+.desplegable-boton:hover,
+.desplegable-boton[aria-expanded='true'] {
+  border-color: var(--azul);
+}
+
+.desplegable-flecha {
+  color: var(--texto-tenue);
+  font-size: 11px;
+  transition: transform 0.16s;
+}
+
+.desplegable-boton[aria-expanded='true'] .desplegable-flecha {
+  transform: rotate(180deg);
+}
+
+.desplegable-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 10px 28px #16232e24;
+  animation: aparecer 0.16s ease-out;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--r-chip);
+  color: var(--texto);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--azul-claro);
+}
+
+.opcion[aria-pressed='true'] {
+  color: var(--azul-oscuro);
+  font-weight: 600;
+}
+
+.opcion input {
+  accent-color: var(--azul);
+}
+
+.opcion-marca {
+  width: 12px;
+  color: var(--azul);
+  font-weight: 700;
+}
+
+.desplegable-pie {
+  margin-top: 4px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--borde-suave);
+  font-size: 13px;
+}
+
+.vacio-grafico {
+  padding: 40px 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+  text-align: center;
+}
+
+.lienzo-envoltura {
+  overflow-x: auto;
+}
+
+.lienzo {
+  position: relative;
+}
+
+.lienzo svg {
+  display: block;
+}
+
+.zona-mes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-control);
+}
+
+.zona-mes:hover {
+  background: #0e5a9c0a;
+}
+
+.zona-mes:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+.g-rejilla {
+  stroke: var(--borde);
+  stroke-dasharray: 2 4;
+}
+
+.g-base {
+  stroke: var(--borde);
+}
+
+.g-eje {
+  fill: var(--texto-tenue);
+  font-size: 11px;
+}
+
+.g-barra,
+.g-punto {
+  fill: var(--azul);
+}
+
+.g-punto {
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.elegida .g-barra,
+.elegida .g-punto {
+  fill: var(--azul-oscuro);
+}
+
+.g-anillo {
+  fill: none;
+  stroke: var(--azul-oscuro);
+  stroke-width: 2;
+}
+
+.g-linea {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* El borde blanco alrededor de las cifras las separa de la linea que pasa detras. */
+.g-valor {
+  fill: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.g-valor.sin-valor {
+  fill: var(--sin-dato);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.elegida .g-valor {
+  fill: var(--azul-oscuro);
+}
+
+.g-sin-dato {
+  fill: none;
+  stroke: #7d8b96;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.g-sin-dato-glifo {
+  fill: var(--sin-dato);
+  font-size: 13px;
+}
+
+.g-mes {
+  fill: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.g-mes.elegida {
+  fill: var(--azul-oscuro);
+  font-weight: 650;
+}
+
+.sin-valor-tabla {
+  color: var(--sin-dato);
+}
+
 .cargando,
 .error {
   color: var(--texto-medio);
@@ -637,5 +935,6 @@ button {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
