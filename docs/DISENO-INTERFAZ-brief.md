@@ -110,7 +110,8 @@ distintas y nadie sabría cuál mirar.
 | Token | Valor | Uso |
 |---|---|---|
 | `--azul` | `#0e5a9c` | Acentos, botones y rótulos |
-| `--azul-oscuro` | `#0a4275` | Panel lateral y cifras principales |
+| `--azul-oscuro` | `#0a4275` | Inicio del degradado del panel lateral y cifras principales |
+| `--azul-profundo` | `#062a4a` | Final del degradado del panel lateral |
 | `--azul-claro` | `#e8f1f9` | Notas y chips neutros |
 | `--azul-borde` | `#c4dbef` | Bordes de elementos azules |
 | `--fondo` | `#f4f7fa` | Fondo de la aplicación |
@@ -181,7 +182,8 @@ menor peso tipográfico y color atenuado, con trazo punteado en los gráficos y 
 **Entrada según rol.** Dirección aterriza en el cuadro síntesis; la U. Información para la
 Gestión en las cargas pendientes; un referente en sus indicadores. Cada uno llega donde trabaja.
 
-**Panel lateral en árbol**, sobre azul oscuro. Así quedó implementado en el incremento 1:
+**Panel lateral en árbol**, sobre un degradado vertical que baja de azul oscuro a azul profundo. Sus
+textos se midieron contra el extremo más claro. Así quedó implementado en el incremento 1:
 
 - **Jerarquía:** familia → indicador → período. Las cuatro familias del MVP aparecen siempre,
   aunque no tengan indicadores: «Sin indicadores todavía».
