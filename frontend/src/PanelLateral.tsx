@@ -122,7 +122,8 @@ export default function PanelLateral(props: {
   const [ancho, setAncho] = useState(ANCHO_INICIAL)
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
   const [busqueda, setBusqueda] = useState('')
-  const [flotante, setFlotante] = useState<{ familia: string; arriba: number } | null>(null)
+  // Colapsado, el icono de Indicadores abre un menu flotante a la altura del boton.
+  const [flotante, setFlotante] = useState<{ arriba: number } | null>(null)
   const buscador = useRef<HTMLInputElement>(null)
   const menuFlotante = useRef<HTMLDivElement>(null)
 
@@ -145,7 +146,7 @@ export default function PanelLateral(props: {
     if (flotante === null) return
     function alPresionar(evento: PointerEvent) {
       const objetivo = evento.target as Element
-      if (!menuFlotante.current?.contains(objetivo) && !objetivo.closest('.riel-familia')) setFlotante(null)
+      if (!menuFlotante.current?.contains(objetivo) && !objetivo.closest('.riel-seccion')) setFlotante(null)
     }
     function alTeclear(evento: KeyboardEvent) {
       if (evento.key === 'Escape') setFlotante(null)
@@ -254,6 +255,28 @@ export default function PanelLateral(props: {
     ))
   }
 
+  // Las familias con su arbol, que van dentro de Indicadores en el panel y en el menu flotante.
+  function ramasDeFamilias() {
+    return (
+      <>
+        {familiasVisibles.map((f) => (
+          <Rama
+            key={f.nombre}
+            etiqueta={f.nombre}
+            nivel={1}
+            icono={<Icono nombre="familia" color={f.color} />}
+            abierta={estaAbierta(`familia:${f.nombre}`)}
+            alAlternar={() => alternar(`familia:${f.nombre}`)}
+            cantidad={new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size}
+          >
+            {ramasDe(f)}
+          </Rama>
+        ))}
+        {buscando && familiasVisibles.length === 0 && <li className="vacio en-familias">Nada coincide con "{busqueda}"</li>}
+      </>
+    )
+  }
+
   function empezarArrastre(evento: PunteroReact<HTMLDivElement>) {
     evento.preventDefault()
     const inicioX = evento.clientX
@@ -282,7 +305,6 @@ export default function PanelLateral(props: {
   }
 
   if (colapsado) {
-    const familiaFlotante = flotante ? familias.find((f) => f.nombre === flotante.familia) : undefined
     return (
       <aside className="lateral colapsado">
         <div className="marca-k" title="KRISHNA — Plataforma de Gobernanza de Indicadores para la APS">K</div>
@@ -293,37 +315,34 @@ export default function PanelLateral(props: {
           <Icono nombre="buscar" />
         </button>
         <div className="riel-separador" />
-        {familias.map((f) => (
-          <button
-            key={f.nombre}
-            className="boton-riel riel-familia"
-            aria-expanded={flotante?.familia === f.nombre}
-            aria-label={f.nombre}
-            title={f.nombre}
-            onClick={(evento) => {
-              const arriba = evento.currentTarget.getBoundingClientRect().top
-              setFlotante(flotante?.familia === f.nombre ? null : { familia: f.nombre, arriba })
-            }}
-          >
-            <Icono nombre="familia" color={f.color} />
-          </button>
-        ))}
+        <button
+          className="boton-riel riel-seccion"
+          aria-expanded={flotante !== null}
+          aria-label="Indicadores"
+          title="Indicadores"
+          onClick={(evento) => {
+            const arriba = evento.currentTarget.getBoundingClientRect().top
+            setFlotante(flotante === null ? { arriba } : null)
+          }}
+        >
+          <Icono nombre="indicadores" />
+        </button>
         <div className="pie-usuario" />
 
-        {flotante && familiaFlotante && (
+        {flotante && (
           <div
             className="flotante"
             ref={menuFlotante}
             style={{ top: flotante.arriba }}
             role="dialog"
-            aria-label={familiaFlotante.nombre}
+            aria-label="Indicadores"
             onKeyDown={navegarConTeclado}
           >
             <div className="flotante-titulo">
-              <Icono nombre="familia" color={familiaFlotante.color} />
-              {familiaFlotante.nombre}
+              <Icono nombre="indicadores" />
+              Indicadores
             </div>
-            <ul>{ramasDe(familiaFlotante)}</ul>
+            <ul>{ramasDeFamilias()}</ul>
           </div>
         )}
       </aside>
@@ -337,7 +356,15 @@ export default function PanelLateral(props: {
           <div className="marca">KRISHNA</div>
           <div className="marca-sub">Plataforma de Gobernanza de Indicadores para la APS</div>
         </div>
-        <button className="boton-riel" onClick={() => setColapsado(true)} title="Colapsar el panel" aria-label="Colapsar el panel">
+        <button
+          className="boton-riel"
+          onClick={() => {
+            setColapsado(true)
+            setBusqueda('')
+          }}
+          title="Colapsar el panel"
+          aria-label="Colapsar el panel"
+        >
           <Icono nombre="colapsar" />
         </button>
       </div>
@@ -369,20 +396,7 @@ export default function PanelLateral(props: {
             alAlternar={() => alternar('seccion:indicadores')}
             cantidad={new Set(entradas.map((e) => e.codigo)).size}
           >
-            {familiasVisibles.map((f) => (
-              <Rama
-                key={f.nombre}
-                etiqueta={f.nombre}
-                nivel={1}
-                icono={<Icono nombre="familia" color={f.color} />}
-                abierta={estaAbierta(`familia:${f.nombre}`)}
-                alAlternar={() => alternar(`familia:${f.nombre}`)}
-                cantidad={new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size}
-              >
-                {ramasDe(f)}
-              </Rama>
-            ))}
-            {buscando && familiasVisibles.length === 0 && <li className="vacio en-familias">Nada coincide con "{busqueda}"</li>}
+            {ramasDeFamilias()}
           </Rama>
         </ul>
       </nav>
