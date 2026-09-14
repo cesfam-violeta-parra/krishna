@@ -1,0 +1,136 @@
+# Carga un libro REM de la serie A en la base.
+#
+# Uso:  python -m krishna.ingesta.cargar RUTA_DEL_LIBRO
+
+import calendar
+import hashlib
+import os
+import sys
+from datetime import date
+from getpass import getuser
+from pathlib import Path
+
+import openpyxl
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+
+from krishna.ingesta.excel import identidad_del_libro
+
+MESES = [
+    "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
+]
+
+
+class LibroRechazado(Exception):
+    """El libro no se puede cargar, por una razon que hay que contarle a quien lo subio."""
+
+
+def huella_del_archivo(ruta):
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+
+def registrar_carga(conexion, ruta, libro):
+    """Busca de quien es y de que mes, y anota la carga. Devuelve sus datos."""
+    identidad = identidad_del_libro(libro)
+    anio = identidad["anio"]
+    nombre_mes = str(identidad["mes"] or "").strip().upper()
+    if nombre_mes not in MESES:
+        raise LibroRechazado(f"La hoja NOMBRE no dice un mes valido: {identidad['mes']!r}")
+    mes = MESES.index(nombre_mes) + 1
+
+    establecimiento_id = conexion.execute(
+        text("SELECT id FROM nucleo.establecimiento WHERE codigo_deis = :codigo"),
+        {"codigo": identidad["codigo_deis"]},
+    ).scalar()
+    if establecimiento_id is None:
+        raise LibroRechazado(f"No existe un establecimiento con codigo DEIS {identidad['codigo_deis']!r}")
+
+    serie_id = conexion.execute(
+        text("SELECT id FROM curada.serie_rem WHERE codigo = 'A' AND anio_normativo = :anio"),
+        {"anio": anio},
+    ).scalar()
+    if serie_id is None:
+        raise LibroRechazado(f"No hay formato de la serie A registrado para {anio}")
+
+    huella = huella_del_archivo(ruta)
+    repetida = conexion.execute(
+        text("SELECT id FROM cruda.carga WHERE huella_sha256 = :huella"),
+        {"huella": huella},
+    ).scalar()
+    if repetida is not None:
+        raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
+
+    # El periodo es un mes del calendario: si todavia no existe, se crea.
+    conexion.execute(
+        text(
+            "INSERT INTO nucleo.periodo (anio, mes, inicio, fin)"
+            " VALUES (:anio, :mes, :inicio, :fin)"
+            " ON CONFLICT (anio, mes) DO NOTHING"
+        ),
+        {
+            "anio": anio,
+            "mes": mes,
+            "inicio": date(anio, mes, 1),
+            "fin": date(anio, mes, calendar.monthrange(anio, mes)[1]),
+        },
+    )
+    periodo_id = conexion.execute(
+        text("SELECT id FROM nucleo.periodo WHERE anio = :anio AND mes = :mes"),
+        {"anio": anio, "mes": mes},
+    ).scalar()
+
+    carga_id = conexion.execute(
+        text(
+            "INSERT INTO cruda.carga"
+            "  (establecimiento_id, serie_id, periodo_id, archivo_ruta,"
+            "   huella_sha256, cargado_por, version_esquema, estado)"
+            " VALUES (:establecimiento, :serie, :periodo, :ruta,"
+            "         :huella, :usuario, :version, 'recibida')"
+            " RETURNING id"
+        ),
+        {
+            "establecimiento": establecimiento_id,
+            "serie": serie_id,
+            "periodo": periodo_id,
+            "ruta": str(ruta.resolve()),
+            "huella": huella,
+            "usuario": getuser(),
+            "version": str(libro["NOMBRE"]["A9"].value),
+        },
+    ).scalar()
+
+    return {
+        "id": carga_id,
+        "establecimiento_id": establecimiento_id,
+        "serie_id": serie_id,
+        "periodo_id": periodo_id,
+        "anio": anio,
+        "mes": mes,
+    }
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("Uso: python -m krishna.ingesta.cargar RUTA_DEL_LIBRO")
+
+    ruta = Path(sys.argv[1])
+    if not ruta.is_file():
+        sys.exit(f"No existe el archivo {ruta}")
+
+    load_dotenv()
+    motor = create_engine(os.environ["KRISHNA_BD_URL"])
+    libro = openpyxl.load_workbook(ruta, data_only=True)
+
+    # Ensayo: connect() sin commit deshace todo al salir, asi que no se guarda nada.
+    try:
+        with motor.connect() as conexion:
+            carga = registrar_carga(conexion, ruta, libro)
+    except LibroRechazado as motivo:
+        sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
+
+    print(f"Ensayo de carga {carga['id']}: {carga['mes']}/{carga['anio']}. No se guardo nada.")
+
+
+if __name__ == "__main__":
+    main()
