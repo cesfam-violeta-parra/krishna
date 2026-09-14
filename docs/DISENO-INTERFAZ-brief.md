@@ -88,71 +88,60 @@ No son preferencias. Salen de la especificación del proyecto y varias son requi
 
 ---
 
-## 3. Dirección visual: selva con niebla
+## 3. Dirección visual: azul, blanco y rojo
 
-La atmósfera del producto es **un bosque con niebla**: oscuro pero no negro, con sensación de
-descanso y tranquilidad.
+La dirección es **limpia e institucional, reconocible como de un servicio de salud**. Reemplaza
+a la primera dirección, «selva con niebla», que se descartó en septiembre de 2026.
 
-Esto no es decoración. Tiene tres razones:
+### Un color, un significado
 
-- **Le da sentido al vidrio esmerilado.** La niebla es la atmósfera del producto, no un efecto
-  aplicado encima. Justifica dónde hay blur y dónde no.
-- **Ancla el producto en su lugar.** Ñuble es territorio de bosque, cordillera y valle.
-- **Es coherente con lo que el sistema debe evitar.** Una herramienta que la gente teme que se
-  use para evaluarla no puede sentirse como un panel de control. La calma es una decisión
-  política, no solo estética.
-
-### Territorios del color
-
-| Territorio | Rol |
+| Color | Rol |
 |---|---|
-| **Verdes desaturados profundos** | Atmósfera: fondos, superficies, capas, niebla. **Nunca significan «cumplido»** |
-| **Escala cálida** — ámbar, terracota, arena | Estados de indicador. Cálidos sobre base fría: no compiten con el fondo |
-| **Celeste pálido** | El estado bueno. Luz fría sobre verde, se distingue a la primera |
-| **Azul UBB `#005C8A`** | Acento de identidad institucional, uso escaso |
+| **Azul** | Identidad y navegación: panel lateral, títulos, acentos y botones |
+| **Blanco** | Las superficies donde viven las cifras: tarjetas, fichas y tablas |
+| **Rojo** | **Solo** el estado «bajo lo esperado». Nunca decoración ni color de marca |
+| **Gris** | «No calculable». La falta de dato no es un error del establecimiento |
 
-Nunca negro puro ni azul-negro. La base es verde.
+Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
+distintas y nadie sabría cuál mirar.
+
+### Tokens
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--azul` | `#0e5a9c` | Acentos, botones y rótulos |
+| `--azul-oscuro` | `#0a4275` | Panel lateral y cifras principales |
+| `--azul-claro` | `#e8f1f9` | Notas y chips neutros |
+| `--azul-borde` | `#c4dbef` | Bordes de elementos azules |
+| `--fondo` | `#f4f7fa` | Fondo de la aplicación |
+| `--superficie` | `#ffffff` | Tarjetas, fichas y tablas |
+| `--borde` | `#dce5ed` | Bordes de tarjetas |
+| `--texto` | `#16232e` | Texto principal |
+| `--texto-medio` | `#4a5c6b` | Texto secundario |
+| `--texto-tenue` | `#63737f` | Rótulos y fechas |
+
+Los colores de los estados están en la sección 4, y los de las familias en la sección 5.
 
 ### La regla del contraste
 
-Es la regla más importante del sistema visual, porque resuelve una tensión real: la bruma pide
-contraste bajo y la accesibilidad exige lo contrario.
-
-> **Bruma en el ambiente, nítido en el dato.**
->
-> Los fondos, el panel lateral, las capas, los espacios entre bloques y las transiciones viven
-> en contraste bajo y límites difusos. El texto, las cifras, los chips de estado y los controles
-> cumplen **4.5:1 sin excepción**.
->
-> La sensación de calma la da el entorno. El dato siempre se lee.
-
-### Territorios del blur
-
-| Con vidrio esmerilado | Sin blur, superficie opaca |
-|---|---|
-| Barra superior | Tablas de indicadores |
-| Panel lateral de navegación | Fichas de indicador |
-| Modales y menús flotantes | Vista de trazabilidad |
-| Encabezados adheridos al hacer scroll | Informes de observaciones |
-| Tarjetas de contexto sobre gráficos | Cualquier superficie con cifras |
-
-Especificación: `backdrop-filter: blur(16–24px)` con `saturate(1.5)`, capa de color al 70–80 % de
-opacidad debajo, y borde de 1 px muy sutil para definir el canto — el vidrio sin borde se lee
-como suciedad. Siempre con fallback opaco.
+Texto, cifras, chips y controles cumplen **4,5:1 sin excepción** (RNF06). Íconos y demás
+elementos gráficos, **3:1**. El contraste se mide, no se estima a ojo: en la primera versión de
+esta paleta, el texto tenue y el chip de «no calculable» no llegaban al mínimo y se corrigieron.
 
 ### Resto del sistema
 
 | | |
 |---|---|
-| **Tema** | Claro y oscuro. **Oscuro por defecto** |
-| **Tipografía** | Sans neutra moderna (Inter, Geist o similar). **Cifras tabulares obligatorias.** Una familia, dos pesos |
-| **Movimiento** | Lento y a la deriva: 300–400 ms, desvanecidos antes que desplazamientos, gradiente de niebla que respira muy lentamente de fondo. Respetar `prefers-reduced-motion` |
-| **Elevación** | Sombras suaves, largas, de baja opacidad. Tres niveles: base, tarjeta, flotante |
-| **Radios** | 12 px tarjetas, 8 px controles, 6 px celdas y chips |
+| **Tema** | Claro. El tema oscuro no está definido |
+| **Tipografía** | Sans neutra moderna (Inter, o la del sistema). **Cifras tabulares obligatorias** |
+| **Vidrio** | Solo en la barra superior adherida al hacer scroll (`blur(16px)`). Nunca sobre tablas, fichas ni cifras |
+| **Movimiento** | Transiciones cortas, de unos 160 ms, al pasar el mouse y al abrir ramas. Respetar `prefers-reduced-motion` |
+| **Elevación** | Sombras suaves de baja opacidad. Tres niveles: base, tarjeta y flotante |
+| **Radios** | 12 px tarjetas, 8 px controles, 6 px chips |
 | **Densidad** | Dos densidades conmutables: cómoda (Dirección) y compacta (referentes y U. Información) |
 | **Dispositivos** | Escritorio y tablet. Sin móvil en el MVP |
-| **Accesibilidad** | WCAG 2.1 AA declarado: 4.5:1 en texto, teclado completo con foco visible, textos alternativos, nada codificado solo por color |
-| **Cifras** | Español de Chile: decimales con coma, miles con punto, fechas `31 ago 2026`, porcentajes con un decimal |
+| **Accesibilidad** | WCAG 2.1 AA: 4,5:1 en texto, teclado completo con foco visible, textos alternativos, nada codificado solo por color |
+| **Cifras** | Español de Chile: decimales con coma, miles con punto, fechas `31 ago 2026`, porcentajes con un decimal. Los indicadores IAAPS van con dos decimales, como pide su orientación técnica |
 
 ---
 
@@ -165,21 +154,25 @@ Cinco estados. El vocabulario evita «incumplido» y «fallido»: lenguaje de pr
 Codificación **triple y simultánea**, siempre: color de fondo del chip, **etiqueta textual**, y
 una forma o glifo distinto por estado. Orden consistente en toda leyenda.
 
-El rojo se permite reservado y desaturado — un rojo apagado, nunca alarma. Indica distancia
-respecto de una meta, jamás falla de una persona. «No calculable» usa gris neutro, nunca rojo:
-la falta de dato no es un error del establecimiento.
+| Estado | Color | Fondo |
+|---|---|---|
+| **Cumplido** | verde azulado `#0e7c66` | `#e6f4f0` |
+| **En rango** | verde `#2a7a4b` | `#e9f5ee` |
+| **En riesgo** | ámbar `#a35c00` | `#fdf3e3` |
+| **Bajo lo esperado** | rojo `#c0392b` | `#fcecea` |
+| **No calculable** | gris `#56646f` | `#f1f4f7` |
+
+El rojo indica distancia respecto de una meta, jamás falla de una persona, y nunca se usa como
+alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
+establecimiento. Hoy solo existe «no calculable», con el glifo `○`; los demás estados llegan con
+las metas y los cortes del incremento 2.
 
 ### Proyección frente a valor observado
-
 La distinción más importante del producto. Confundirlas es un riesgo identificado.
 
-> **Niebla sobre lo proyectado.** Lo observado es nítido; lo proyectado se difumina
-> progresivamente, como si entrara en la bruma. La metáfora del sistema comunica la
-> incertidumbre.
-
-Y encima de eso, dos señales convencionales: trazo punteado en los gráficos y la palabra
-**«proyectado»** junto a la cifra, nunca escondida en un tooltip. La proyección jamás usa el
-mismo peso tipográfico que el valor observado.
+**Lo proyectado se ve atenuado.** Lo observado va nítido y con todo su peso; lo proyectado va con
+menor peso tipográfico y color atenuado, con trazo punteado en los gráficos y la palabra
+**«proyectado»** junto a la cifra, nunca escondida en un tooltip.
 
 ---
 
@@ -188,8 +181,28 @@ mismo peso tipográfico que el valor observado.
 **Entrada según rol.** Dirección aterriza en el cuadro síntesis; la U. Información para la
 Gestión en las cargas pendientes; un referente en sus indicadores. Cada uno llega donde trabaja.
 
-**Panel lateral con niebla**, colapsable, con las secciones que corresponden al rol: Síntesis ·
-Familias · Cargas · Biblioteca · Definiciones · Auditoría · Administración.
+**Panel lateral en árbol**, sobre azul oscuro. Así quedó implementado en el incremento 1:
+
+- **Jerarquía:** familia → indicador → período. Las cuatro familias del MVP aparecen siempre,
+  aunque no tengan indicadores: «Sin indicadores todavía».
+- **Un ícono por nivel** (carpeta, gráfico y calendario) y **un color por familia**: IAAPS celeste
+  `#7fc8f8`, COMGES lila `#c3a6ff`, Metas Sanitarias rosado `#f0a6e0` y PRAPS gris azulado
+  `#b9c8d8`. Indicadores y períodos heredan el color de su familia. Estos colores nunca significan
+  estados, y se eligieron lejos del verde, el ámbar y el rojo.
+- **En cada período se ve solo el mes.** La cifra está en la ficha.
+- **El período elegido** se marca con fondo suave, una barra blanca a la izquierda y negrita.
+- **Parte colapsado a íconos:** la K de KRISHNA, desplegar, la lupa y los íconos de familia. Al
+  desplegarse, el árbol parte todo cerrado. No se recuerda nada entre visitas.
+- **Colapsado**, el ícono de una familia abre un **menú flotante** con su árbol, y la lupa despliega
+  el panel con el cursor en el buscador.
+- **Desplegado**, el botón para colapsar va junto a la marca, y el ancho se ajusta arrastrando el
+  borde derecho o con las flechas del teclado.
+- **Buscador** sobre el árbol: filtra y abre lo que coincide, sin distinguir mayúsculas ni tildes.
+  Al borrar la búsqueda, todo vuelve a cerrarse.
+- **Pie** reservado para el usuario y el cierre de sesión, que llegan con el acceso por rol.
+
+Con el acceso por rol se suman las demás secciones: Síntesis · Cargas · Biblioteca · Definiciones
+· Auditoría · Administración.
 
 **Jerarquía:** `síntesis → familia → indicador → trazabilidad`, con migas de pan. El **período y
 el corte son estado global**: viven en un selector persistente de la barra superior y no se
@@ -207,9 +220,8 @@ selector existe en el diseño, pero permanece oculto mientras haya uno solo. Cre
 ## 6. Las pantallas
 
 ### 6.1 Acceso
-Atmosférica, a pantalla completa: bosque con niebla, el nombre KRISHNA con su descriptor, y el
-formulario sobre vidrio esmerilado. Es la única oportunidad de mostrar el concepto sin competir
-con datos.
+Pendiente de diseñar con la dirección azul y blanca. La propuesta anterior, un bosque con niebla a
+pantalla completa, se descartó junto con esa dirección.
 
 ### 6.2 Cuadro síntesis institucional
 La vista de Dirección y del Comité Directivo.
@@ -287,8 +299,8 @@ mensaje técnico crudo frente a un usuario clínico.
 
 ## 7. Qué entregar
 
-1. **Sistema de diseño**: paleta en claro y oscuro con tokens, escala tipográfica, elevaciones,
-   radios, especificación del vidrio con sus fallbacks, y los cinco estados de indicador.
+1. **Sistema de diseño**: la paleta clara con sus tokens (sección 3), escala tipográfica,
+   elevaciones, radios y los cinco estados de indicador.
 2. **Las diez pantallas** de la sección 6.
 3. **Componentes**: barra apilada de familia, fila de indicador con barra de meta y brecha, chip
    de estado, bloque de trazabilidad, selector de período y corte, cuenta regresiva de corte,
@@ -298,7 +310,8 @@ mensaje técnico crudo frente a un usuario clínico.
 ## 8. Qué evitar
 
 - Un número grande de «cumplimiento general del establecimiento». No existe y no debe inventarse.
-- Verde con significado de estado. El verde es la atmósfera.
+- Rojo para cualquier cosa que no sea «bajo lo esperado».
+- Colores de familia usados como estados, o colores de estado usados para familias.
 - Semáforos como único canal.
 - Vidrio esmerilado sobre tablas de datos.
 - Vocabulario de evaluación de personas.
@@ -308,12 +321,11 @@ mensaje técnico crudo frente a un usuario clínico.
 
 ## 9. Imágenes adjuntas
 
-1. Fotografías de bosque con niebla del sur de Chile — fijan la paleta mejor que cualquier
-   descripción.
-2. Hoja del REM serie A **en blanco** — muestra los encabezados jerárquicos y las celdas
+1. Hoja del REM serie A **en blanco** — muestra los encabezados jerárquicos y las celdas
    combinadas reales que la pantalla de trazabilidad debe representar.
-3. Dashboards actuales en Power BI de la U. Gestión Estratégica — lo que existe hoy.
-4. Organigrama de la Estructura Interna — roles y alcances.
+2. Dashboards actuales en Power BI de la U. Gestión Estratégica — lo que existe hoy.
+3. Organigrama de la Estructura Interna — roles y alcances.
+4. Capturas de la pantalla actual de KRISHNA — el sistema visual y el panel lateral ya implementados.
 
 > No se adjunta ninguna captura de sistemas clínicos ni archivo con datos de personas. Todo el
 > material es de formatos oficiales en blanco y documentos normativos públicos.
