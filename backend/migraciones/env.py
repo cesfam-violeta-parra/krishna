@@ -6,6 +6,12 @@ from sqlalchemy import pool
 from alembic import context
 
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# La direccion de la base sale del .env de backend, igual que en los scripts.
+load_dotenv(Path(__file__).parents[1] / ".env")
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

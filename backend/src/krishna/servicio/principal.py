@@ -20,6 +20,25 @@ def estado():
     return {"sistema": "KRISHNA", "estado": "funcionando"}
 
 
+@app.get("/mediciones")
+def mediciones():
+    """Las mediciones calculadas, de la mas reciente a la mas antigua."""
+    with motor.connect() as conexion:
+        filas = conexion.execute(
+            text(
+                "SELECT m.id, d.codigo, e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
+                "       m.valor, m.no_calculable"
+                "  FROM indicadores.medicion m"
+                "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+                "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
+                "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+                " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
+            )
+        ).mappings().all()
+
+    return [dict(fila) for fila in filas]
+
+
 @app.get("/mediciones/{medicion_id}")
 def medicion(medicion_id: int):
     """Una medicion con su indicador, su establecimiento y su periodo."""
@@ -29,11 +48,17 @@ def medicion(medicion_id: int):
                 "SELECT m.id, d.codigo, d.enunciado, m.version_definicion,"
                 "       e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
                 "       m.numerador, m.denominador, m.valor,"
-                "       m.no_calculable, m.causa_no_calculable, m.calculado_en"
+                "       m.no_calculable, m.causa_no_calculable, m.calculado_en,"
+                "       d.especificacion->>'advertencia' AS advertencia,"
+                "       pob.fuente AS fuente_denominador"
                 "  FROM indicadores.medicion m"
                 "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
                 "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
                 "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+                "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
+                "         ON m.denominador IS NOT NULL"
+                "        AND pob.establecimiento_id = m.establecimiento_id"
+                "        AND pob.anio = p.anio - 1"
                 " WHERE m.id = :id"
             ),
             {"id": medicion_id},
