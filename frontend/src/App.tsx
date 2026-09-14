@@ -20,6 +20,9 @@ type Medicion = Resumen & {
   causa_no_calculable: string | null
   advertencia: string | null
   fuente_denominador: string | null
+  reemplaza_a: number | null
+  motivo_reemplazo: string | null
+  reemplazada_por: number | null
 }
 
 // Lo que responde el servicio en /mediciones/{id}/linaje.
@@ -107,6 +110,19 @@ export default function App() {
         <section>
           <h1>{medicion.codigo} · {medicion.enunciado}</h1>
           <p>{medicion.establecimiento} · {MESES[medicion.mes - 1]} {medicion.anio} · corte {medicion.corte}</p>
+
+          {medicion.reemplazada_por !== null && (
+            <p>
+              <strong>Version anterior.</strong> Fue reemplazada por la medicion {medicion.reemplazada_por}.{' '}
+              <button onClick={() => setElegida(medicion.reemplazada_por)}>Ver la vigente</button>
+            </p>
+          )}
+          {medicion.reemplaza_a !== null && (
+            <p>
+              Reemplaza a la medicion {medicion.reemplaza_a}. Motivo: {medicion.motivo_reemplazo}{' '}
+              <button onClick={() => setElegida(medicion.reemplaza_a)}>Ver la anterior</button>
+            </p>
+          )}
 
           {medicion.no_calculable ? (
             <>
