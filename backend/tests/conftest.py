@@ -5,6 +5,7 @@
 # trabaja dentro de una transaccion que se deshace al terminar, asi la base queda
 # limpia para la siguiente. Si no hay base de pruebas, esas pruebas se saltan.
 
+import importlib.util
 import os
 from pathlib import Path
 
@@ -97,35 +98,55 @@ def catalogo(conexion):
         " VALUES (:definicion, 'numerador', :seccion, CAST(:selector AS jsonb))"
     ), {"definicion": definicion_id, "seccion": seccion_id, "selector": '{"grupo": "RANGO ETARIO Y SEXO"}'})
 
-    return {"establecimiento_id": establecimiento_id, "definicion_id": definicion_id}
+    return {"establecimiento_id": establecimiento_id, "serie_id": serie_id, "definicion_id": definicion_id}
 
 
 @pytest.fixture(scope="session")
 def libro_de_prueba(tmp_path_factory):
-    """Arma un libro de la serie A donde todas las casillas de A04 valen 1.
+    """Arma un libro de la serie A donde valen 1 todas las casillas de las hojas de IAAPS-3.
 
-    Asi los resultados se saben de antemano: la seccion A tiene 442 casillas y
-    379 de ellas son de edad y sexo, el numerador de IAAPS-3.
+    Asi los resultados se saben de antemano. La seccion A de A04 tiene 442 casillas y
+    379 son de edad y sexo: el numerador de la version 1. La version 2 suma ademas 2
+    casillas de A07, 34 de A08, 36 de A23 y 34 de A32, en total 485.
+
+    Dos libros del mismo mes con distinta variante tienen distinta huella, y sirven
+    para probar una segunda carga del mismo periodo.
     """
     carpeta = tmp_path_factory.mktemp("libros")
     armados = {}
 
-    def armar(mes="MARZO"):
-        if mes not in armados:
+    def armar(mes="MARZO", variante=""):
+        clave = (mes, variante)
+        if clave not in armados:
             libro = openpyxl.load_workbook(FORMATO_SERIE_A, keep_vba=True)
-            hoja = libro["A04"]
-            for fila in hoja.iter_rows():
-                for celda in fila:
-                    if es_casilla_de_dato(hoja, celda.row, celda.column):
-                        celda.value = 1
+            for nombre_hoja in ["A04", "A07", "A08", "A23", "A32"]:
+                hoja = libro[nombre_hoja]
+                for fila in hoja.iter_rows():
+                    for celda in fila:
+                        if es_casilla_de_dato(hoja, celda.row, celda.column):
+                            celda.value = 1
             nombre = libro["NOMBRE"]
-            nombre["B3"] = "CESFAM DE PRUEBA"
+            nombre["B3"] = f"CESFAM DE PRUEBA {variante}".strip()
             nombre["B6"] = mes
             for i, digito in enumerate("123456"):
                 nombre.cell(row=3, column=3 + i).value = digito
-            ruta = carpeta / f"SA_2026_{mes}.xlsm"
+            ruta = carpeta / f"SA_2026_{mes}{variante}.xlsm"
             libro.save(ruta)
-            armados[mes] = ruta
-        return armados[mes]
+            armados[clave] = ruta
+        return armados[clave]
 
     return armar
+
+
+@pytest.fixture
+def agregar_version_2(conexion, catalogo):
+    """Devuelve una funcion que agrega IAAPS-3 version 2 con la receta de su migracion.
+
+    Se usa la funcion de la migracion y no una copia, para que las pruebas verifiquen
+    las mismas etiquetas que van a llegar a la base.
+    """
+    ruta = next((BACKEND / "migraciones" / "versions").glob("*_iaaps_3_version_2.py"))
+    especificacion = importlib.util.spec_from_file_location("migracion_iaaps_3_version_2", ruta)
+    migracion = importlib.util.module_from_spec(especificacion)
+    especificacion.loader.exec_module(migracion)
+    return lambda: migracion.agregar_version_2(conexion)
