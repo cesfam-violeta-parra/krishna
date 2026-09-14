@@ -4,6 +4,7 @@
 
 import calendar
 import hashlib
+import json
 import os
 import sys
 from datetime import date
@@ -14,7 +15,12 @@ import openpyxl
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-from krishna.ingesta.excel import identidad_del_libro
+from krishna.ingesta.excel import (
+    buscar_secciones,
+    casillas_de_seccion,
+    identidad_del_libro,
+    mapa_de_combinadas,
+)
 
 MESES = [
     "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
@@ -110,6 +116,60 @@ def registrar_carga(conexion, ruta, libro):
     }
 
 
+def guardar_casillas(conexion, libro, carga):
+    """Guarda las casillas de cada seccion registrada para la serie. Devuelve cuantas."""
+    secciones = conexion.execute(
+        text(
+            "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
+            "       columna_etiquetas, primera_fila_dato"
+            "  FROM curada.seccion_rem WHERE serie_id = :serie"
+        ),
+        {"serie": carga["serie_id"]},
+    ).all()
+
+    guardadas = 0
+    for seccion in secciones:
+        hoja = libro[seccion.hoja]
+        mapa = mapa_de_combinadas(hoja)
+
+        ultima_fila = None
+        for s in buscar_secciones(hoja, mapa):
+            if s["fila_inicio"] == seccion.fila_marcador:
+                ultima_fila = s["fila_fin"]
+        if ultima_fila is None:
+            raise LibroRechazado(
+                f"En la hoja {seccion.hoja} no hay una seccion en la fila {seccion.fila_marcador}"
+            )
+
+        casillas = casillas_de_seccion(
+            hoja, mapa,
+            seccion.primera_fila_dato, ultima_fila,
+            seccion.filas_encabezado, seccion.niveles_encabezado,
+            seccion.columna_etiquetas,
+        )
+        for c in casillas:
+            conexion.execute(
+                text(
+                    "INSERT INTO curada.celda_origen"
+                    "  (carga_id, seccion_id, fila, columna, etiqueta_fila, ruta_encabezado, valor)"
+                    " VALUES (:carga, :seccion, :fila, :columna, :etiqueta,"
+                    "         CAST(:encabezado AS jsonb), :valor)"
+                ),
+                {
+                    "carga": carga["id"],
+                    "seccion": seccion.id,
+                    "fila": c["fila"],
+                    "columna": c["columna"],
+                    "etiqueta": c["etiqueta_fila"],
+                    "encabezado": json.dumps(c["encabezado"]),
+                    "valor": c["valor"],
+                },
+            )
+        guardadas += len(casillas)
+
+    return guardadas
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("Uso: python -m krishna.ingesta.cargar RUTA_DEL_LIBRO")
@@ -126,10 +186,11 @@ def main():
     try:
         with motor.connect() as conexion:
             carga = registrar_carga(conexion, ruta, libro)
+            casillas = guardar_casillas(conexion, libro, carga)
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
-    print(f"Ensayo de carga {carga['id']}: {carga['mes']}/{carga['anio']}. No se guardo nada.")
+    print(f"Ensayo de carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas. No se guardo nada.")
 
 
 if __name__ == "__main__":
