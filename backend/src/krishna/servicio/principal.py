@@ -140,3 +140,46 @@ def linaje(medicion_id: int):
         casillas.append(casilla)
 
     return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}
+
+
+@app.get("/mediciones/{medicion_id}/carga")
+def carga_de_la_medicion(medicion_id: int):
+    """La carga de donde salieron las casillas de una medicion, con sus observaciones."""
+    with motor.connect() as conexion:
+        carga = conexion.execute(
+            text(
+                "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, p.anio, p.mes"
+                "  FROM indicadores.linaje_medicion l"
+                "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+                "  JOIN cruda.carga c ON c.id = o.carga_id"
+                "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+                " WHERE l.medicion_id = :id"
+            ),
+            {"id": medicion_id},
+        ).mappings().one_or_none()
+
+        if carga is None:
+            raise HTTPException(status_code=404, detail="No existe esa medicion o no tiene linaje")
+
+        observaciones = conexion.execute(
+            text(
+                "SELECT s.hoja, s.codigo AS seccion, obs.fila, obs.columna, obs.etiqueta_fila,"
+                "       obs.severidad, obs.mensaje, obs.valor_encontrado"
+                "  FROM cruda.observacion_validacion obs"
+                "  JOIN curada.seccion_rem s ON s.id = obs.seccion_id"
+                " WHERE obs.carga_id = :carga"
+                " ORDER BY s.hoja, s.codigo, obs.fila, obs.columna"
+            ),
+            {"carga": carga["id"]},
+        ).mappings().all()
+
+    respuesta = dict(carga)
+    respuesta["observaciones"] = []
+    for fila in observaciones:
+        observacion = dict(fila)
+        observacion["celda"] = f"{get_column_letter(fila['columna'])}{fila['fila']}"
+        respuesta["observaciones"].append(observacion)
+
+    respuesta["medicion"] = medicion_id
+    return respuesta
+
