@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from datetime import date
+from decimal import Decimal
 from getpass import getuser
 from pathlib import Path
 
@@ -186,7 +187,7 @@ def calcular_mediciones(conexion, carga):
     """Calcula cada indicador que usa secciones de esta serie, con su linaje."""
     recetas = conexion.execute(
         text(
-            "SELECT DISTINCT d.id, d.codigo, d.version, d.especificacion"
+            "SELECT DISTINCT d.id, d.codigo, d.version, d.factor, d.especificacion"
             "  FROM indicadores.definicion_indicador d"
             "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
@@ -217,20 +218,35 @@ def calcular_mediciones(conexion, carga):
             ).scalar()
             numerador += suma or 0
 
-        # El sistema no tiene fuente para ningun denominador: no viene en el REM.
-        # Por RN5 la medicion queda como no calculable, con la causa que da la receta.
+        # El denominador no viene en el REM. La receta dice de donde sacarlo; si no
+        # esta, por RN5 la medicion queda como no calculable, con la causa.
         especificacion = receta.especificacion
-        causa = f"Falta el denominador: {especificacion['denominador']}."
-        if especificacion.get("advertencia"):
-            causa += " " + especificacion["advertencia"]
+        denominador = None
+        if especificacion.get("denominador_fuente") == "poblacion_inscrita_validada_anio_anterior":
+            denominador = conexion.execute(
+                text(
+                    "SELECT cantidad FROM nucleo.poblacion_inscrita_validada"
+                    " WHERE establecimiento_id = :establecimiento AND anio = :anio"
+                ),
+                {"establecimiento": carga["establecimiento_id"], "anio": carga["anio"] - 1},
+            ).scalar()
+
+        if denominador is None:
+            valor = None
+            causa = f"Falta el denominador: {especificacion['denominador']} {carga['anio'] - 1}."
+            if especificacion.get("advertencia"):
+                causa += " " + especificacion["advertencia"]
+        else:
+            valor = Decimal(numerador) * receta.factor / denominador
+            causa = None
 
         medicion_id = conexion.execute(
             text(
                 "INSERT INTO indicadores.medicion"
                 "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-                "   numerador, no_calculable, causa_no_calculable)"
+                "   numerador, denominador, valor, no_calculable, causa_no_calculable)"
                 " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
-                "         :numerador, true, :causa)"
+                "         :numerador, :denominador, :valor, :no_calculable, :causa)"
                 " RETURNING id"
             ),
             {
@@ -240,6 +256,9 @@ def calcular_mediciones(conexion, carga):
                 "periodo": carga["periodo_id"],
                 "corte": corte_iaaps(carga["mes"]),
                 "numerador": numerador,
+                "denominador": denominador,
+                "valor": valor,
+                "no_calculable": valor is None,
                 "causa": causa,
             },
         ).scalar()
@@ -262,9 +281,14 @@ def calcular_mediciones(conexion, carga):
             )
             anotadas += resultado.rowcount
 
-        resultados.append(
-            {"codigo": receta.codigo, "medicion": medicion_id, "numerador": numerador, "linaje": anotadas}
-        )
+        resultados.append({
+            "codigo": receta.codigo,
+            "medicion": medicion_id,
+            "numerador": numerador,
+            "denominador": denominador,
+            "valor": valor,
+            "linaje": anotadas,
+        })
 
     return resultados
 
@@ -293,8 +317,8 @@ def main():
 
     print(f"Carga {carga['id']}: {carga['mes']}/{carga['anio']}, {casillas} casillas guardadas.")
     for r in resultados:
-        print(f"  {r['codigo']}: medicion {r['medicion']}, numerador {r['numerador']},"
-              f" {r['linaje']} casillas de linaje. No calculable.")
+        resultado = "no calculable" if r["valor"] is None else f"valor {r['valor']:.2f} ({r['numerador']} / {r['denominador']})"
+        print(f"  {r['codigo']}: medicion {r['medicion']}, {resultado}, {r['linaje']} casillas de linaje.")
 
 
 if __name__ == "__main__":
