@@ -1,0 +1,111 @@
+from decimal import Decimal
+from pathlib import Path
+
+import openpyxl
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from krishna.ingesta.cargar import (
+    LibroRechazado,
+    calcular_mediciones,
+    guardar_casillas,
+    registrar_carga,
+)
+
+FORMATO_SERIE_A = Path(__file__).parents[2] / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
+
+
+def cargar(conexion, ruta):
+    libro = openpyxl.load_workbook(ruta, data_only=True)
+    carga = registrar_carga(conexion, ruta, libro)
+    casillas = guardar_casillas(conexion, libro, carga)
+    return carga, casillas
+
+
+# En el libro de prueba todas las casillas valen 1: la seccion A de A04 tiene 442
+# casillas y 379 son de edad y sexo, asi que el numerador de IAAPS-3 es 379.
+
+def test_sin_poblacion_la_medicion_queda_no_calculable(conexion, catalogo, libro_de_prueba):
+    carga, casillas = cargar(conexion, libro_de_prueba("MARZO"))
+    [resultado] = calcular_mediciones(conexion, carga)
+
+    assert casillas == 442
+    assert resultado["numerador"] == 379
+    assert resultado["valor"] is None
+    assert resultado["linaje"] == 379
+
+    causa = conexion.execute(
+        text("SELECT causa_no_calculable FROM indicadores.medicion WHERE id = :id"),
+        {"id": resultado["medicion"]},
+    ).scalar()
+    assert causa.startswith("Falta el denominador")
+
+
+def test_el_mismo_libro_no_se_carga_dos_veces(conexion, catalogo, libro_de_prueba):
+    ruta = libro_de_prueba("MARZO")
+    cargar(conexion, ruta)
+
+    with pytest.raises(LibroRechazado, match="ya se cargo"):
+        cargar(conexion, ruta)
+
+
+def test_un_libro_sin_mes_se_rechaza(conexion, catalogo):
+    with pytest.raises(LibroRechazado, match="mes valido"):
+        cargar(conexion, FORMATO_SERIE_A)
+
+
+def test_con_poblacion_se_calcula_el_valor(conexion, catalogo, libro_de_prueba):
+    conexion.execute(
+        text(
+            "INSERT INTO nucleo.poblacion_inscrita_validada"
+            "   (establecimiento_id, anio, cantidad, fuente, registrado_por)"
+            " VALUES (:establecimiento, 2025, 1000, 'Poblacion de prueba', 'pytest')"
+        ),
+        {"establecimiento": catalogo["establecimiento_id"]},
+    )
+    carga, _ = cargar(conexion, libro_de_prueba("ABRIL"))
+    [resultado] = calcular_mediciones(conexion, carga)
+
+    assert resultado["denominador"] == 1000
+    assert resultado["valor"] == Decimal("0.379")
+
+
+# RN3: recalcular crea una medicion nueva que reemplaza a la vigente, nunca a
+# una que ya fue reemplazada, y guarda el motivo.
+
+def test_recalcular_reemplaza_a_la_vigente_con_su_motivo(conexion, catalogo, libro_de_prueba):
+    carga, _ = cargar(conexion, libro_de_prueba("MAYO"))
+
+    [primera] = calcular_mediciones(conexion, carga)
+    [segunda] = calcular_mediciones(conexion, carga, "motivo uno")
+    [tercera] = calcular_mediciones(conexion, carga, "motivo dos")
+
+    assert primera["reemplaza_a"] is None
+    assert segunda["reemplaza_a"] == primera["medicion"]
+    assert tercera["reemplaza_a"] == segunda["medicion"]
+
+    motivo = conexion.execute(
+        text("SELECT motivo_reemplazo FROM indicadores.medicion WHERE id = :id"),
+        {"id": tercera["medicion"]},
+    ).scalar()
+    assert motivo == "motivo dos"
+
+
+def test_la_base_no_deja_reemplazar_sin_motivo(conexion, catalogo, libro_de_prueba):
+    carga, _ = cargar(conexion, libro_de_prueba("MARZO"))
+    [medicion] = calcular_mediciones(conexion, carga)
+
+    with pytest.raises(IntegrityError):
+        with conexion.begin_nested():
+            conexion.execute(
+                text(
+                    "INSERT INTO indicadores.medicion"
+                    "   (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
+                    "    no_calculable, causa_no_calculable, reemplaza_a)"
+                    " SELECT definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
+                    "        true, 'prueba', id"
+                    "   FROM indicadores.medicion WHERE id = :id"
+                ),
+                {"id": medicion["medicion"]},
+            )
