@@ -62,6 +62,30 @@ type Linaje = {
   casillas: Casilla[]
 }
 
+// Lo que responde el servicio en /mediciones/{id}/carga.
+type Observacion = {
+  hoja: string
+  seccion: string
+  celda: string
+  etiqueta_fila: string
+  severidad: 'bloqueante' | 'advertencia'
+  mensaje: string
+  valor_encontrado: string | null
+}
+
+type Carga = {
+  medicion: number
+  id: number
+  cargado_en: string
+  cargado_por: string
+  estado: 'recibida' | 'validada' | 'en_cuarentena'
+  anio: number
+  mes: number
+  observaciones: Observacion[]
+}
+
+
+
 const entero = new Intl.NumberFormat('es-CL')
 const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -71,6 +95,13 @@ const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   minute: '2-digit',
   timeZone: 'America/Santiago',
 })
+
+// Lo que significa el estado de una carga, dicho para quien mira la ficha.
+const ESTADOS_DE_CARGA: Record<Carga['estado'], string> = {
+  validada: 'Validada: el libro paso la revision sin observaciones bloqueantes',
+  en_cuarentena: 'En cuarentena: el libro tiene observaciones bloqueantes',
+  recibida: 'Sin validar: se cargo antes de que existiera la revision',
+}
 
 // El encabezado de la columna de una casilla, en el orden del formato. Se omite el
 // grupo cuando se llama asi, porque repite lo mismo en toda la seccion.
@@ -95,6 +126,7 @@ export default function App() {
   const [medicion, setMedicion] = useState<Medicion | null>(null)
   const [historial, setHistorial] = useState<Version[]>([])
   const [linaje, setLinaje] = useState<Linaje | null>(null)
+  const [carga, setCarga] = useState<Carga | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Al abrirse: la lista de mediciones vigentes, y se elige la mas reciente.
@@ -127,6 +159,14 @@ export default function App() {
       .catch((e) => {
         if (vigente) setError(e.message)
       })
+
+    pedir(`/api/mediciones/${elegida}/carga`)
+      .then((c: Carga) => {
+        if (vigente) setCarga(c)
+      })
+      .catch((e) => {
+        if (vigente) setError(e.message)
+      })
     return () => {
       vigente = false
     }
@@ -147,6 +187,8 @@ export default function App() {
   // Las casillas y el historial se muestran solo si son de la medicion en pantalla.
   const linajeEnPantalla = linaje !== null && linaje.medicion === medicion?.id ? linaje : null
   const historialEnPantalla = historial.some((v) => v.id === medicion?.id) ? historial : []
+  
+  const cargaEnPantalla = carga !== null && carga.medicion === medicion?.id ? carga : null
 
   const sumaCasillas = linajeEnPantalla?.casillas.reduce((suma, c) => suma + (c.valor ?? 0), 0) ?? 0
 
@@ -292,6 +334,30 @@ export default function App() {
                       </>
                     )}
                   </div>
+                  {cargaEnPantalla && (
+                    <>
+                      <div className="flecha" aria-hidden="true">↓</div>
+                      <div className="bloque">
+                        <div className="bloque-rotulo">Libro de origen</div>
+                        <p className="casillas-resumen">
+                          Carga {cargaEnPantalla.id} · {MESES[cargaEnPantalla.mes - 1]} {cargaEnPantalla.anio} ·
+                          cargada el {fechaYHora.format(new Date(cargaEnPantalla.cargado_en))} por {cargaEnPantalla.cargado_por}
+                        </p>
+                        <span className={cargaEnPantalla.estado === 'validada' ? 'chip neutro' : 'chip sin-dato'}>
+                          {ESTADOS_DE_CARGA[cargaEnPantalla.estado]}
+                        </span>
+                        {cargaEnPantalla.observaciones.length > 0 && (
+                          <ul>
+                            {cargaEnPantalla.observaciones.map((o) => (
+                              <li key={`${o.hoja}-${o.celda}-${o.mensaje}`}>
+                                {o.hoja} · {o.seccion} · {o.celda} ({o.etiqueta_fila}), {o.severidad}: {o.mensaje} Dice «{o.valor_encontrado}».
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               </section>
 
