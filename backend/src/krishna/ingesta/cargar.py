@@ -1,23 +1,26 @@
-# Carga un libro REM de la serie A: registra la carga, guarda sus casillas y
+# Carga un libro REM de la serie A: registra la carga, guarda y valida sus casillas y
 # calcula sus indicadores, todo en una sola transaccion.
+#
+# Este archivo ordena los pasos. La regla del indicador vive en dominio, el SQL en
+# almacen, y la lectura del Excel y sus reglas de validacion en los otros archivos de
+# ingesta.
 #
 # Uso:  python -m krishna.ingesta.cargar RUTA_DEL_LIBRO
 
-import calendar
 import hashlib
 import itertools
 import json
 import os
 import sys
-from datetime import date
 from getpass import getuser
 from pathlib import Path
 
 import openpyxl
 from openpyxl.utils import get_column_letter
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 
+from krishna.almacen import repositorios
 from krishna.dominio.motor import Definicion, ParteDelNumerador, ParteSinCasillas, calcular
 from krishna.ingesta.excel import (
     buscar_secciones,
@@ -50,66 +53,30 @@ def registrar_carga(conexion, ruta, libro):
         raise LibroRechazado(f"La hoja NOMBRE no dice un mes valido: {identidad['mes']!r}")
     mes = MESES.index(nombre_mes) + 1
 
-    establecimiento_id = conexion.execute(
-        text("SELECT id FROM nucleo.establecimiento WHERE codigo_deis = :codigo"),
-        {"codigo": identidad["codigo_deis"]},
-    ).scalar()
+    establecimiento_id = repositorios.establecimiento_por_deis(conexion, identidad["codigo_deis"])
     if establecimiento_id is None:
         raise LibroRechazado(f"No existe un establecimiento con codigo DEIS {identidad['codigo_deis']!r}")
 
-    serie_id = conexion.execute(
-        text("SELECT id FROM curada.serie_rem WHERE codigo = 'A' AND anio_normativo = :anio"),
-        {"anio": anio},
-    ).scalar()
+    serie_id = repositorios.serie_del_anio(conexion, "A", anio)
     if serie_id is None:
         raise LibroRechazado(f"No hay formato de la serie A registrado para {anio}")
 
     huella = huella_del_archivo(ruta)
-    repetida = conexion.execute(
-        text("SELECT id FROM cruda.carga WHERE huella_sha256 = :huella"),
-        {"huella": huella},
-    ).scalar()
+    repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
     if repetida is not None:
         raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
 
-    # El periodo es un mes del calendario: si todavia no existe, se crea.
-    conexion.execute(
-        text(
-            "INSERT INTO nucleo.periodo (anio, mes, inicio, fin)"
-            " VALUES (:anio, :mes, :inicio, :fin)"
-            " ON CONFLICT (anio, mes) DO NOTHING"
-        ),
-        {
-            "anio": anio,
-            "mes": mes,
-            "inicio": date(anio, mes, 1),
-            "fin": date(anio, mes, calendar.monthrange(anio, mes)[1]),
-        },
+    periodo_id = repositorios.periodo(conexion, anio, mes)
+    carga_id = repositorios.anotar_carga(
+        conexion,
+        establecimiento_id=establecimiento_id,
+        serie_id=serie_id,
+        periodo_id=periodo_id,
+        ruta=str(ruta.resolve()),
+        huella=huella,
+        usuario=getuser(),
+        version=str(libro["NOMBRE"]["A9"].value),
     )
-    periodo_id = conexion.execute(
-        text("SELECT id FROM nucleo.periodo WHERE anio = :anio AND mes = :mes"),
-        {"anio": anio, "mes": mes},
-    ).scalar()
-
-    carga_id = conexion.execute(
-        text(
-            "INSERT INTO cruda.carga"
-            "  (establecimiento_id, serie_id, periodo_id, archivo_ruta,"
-            "   huella_sha256, cargado_por, version_esquema, estado)"
-            " VALUES (:establecimiento, :serie, :periodo, :ruta,"
-            "         :huella, :usuario, :version, 'recibida')"
-            " RETURNING id"
-        ),
-        {
-            "establecimiento": establecimiento_id,
-            "serie": serie_id,
-            "periodo": periodo_id,
-            "ruta": str(ruta.resolve()),
-            "huella": huella,
-            "usuario": getuser(),
-            "version": str(libro["NOMBRE"]["A9"].value),
-        },
-    ).scalar()
 
     return {
         "id": carga_id,
@@ -127,18 +94,9 @@ def guardar_casillas(conexion, libro, carga):
     Cada casilla que incumple una regla deja una observacion. Al final la carga queda
     validada, o en cuarentena si alguna observacion es bloqueante.
     """
-    secciones = conexion.execute(
-        text(
-            "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
-            "       columna_etiquetas, primera_fila_dato"
-            "  FROM curada.seccion_rem WHERE serie_id = :serie"
-        ),
-        {"serie": carga["serie_id"]},
-    ).all()
-
     guardadas = 0
     bloqueantes = 0
-    for seccion in secciones:
+    for seccion in repositorios.secciones_de_la_serie(conexion, carga["serie_id"]):
         hoja = libro[seccion.hoja]
         mapa = mapa_de_combinadas(hoja)
 
@@ -159,62 +117,40 @@ def guardar_casillas(conexion, libro, carga):
         )
         observaciones = validar_casillas(casillas)
 
-        # Todas las casillas de la seccion van en un solo envio. Una por una, cada
-        # insercion espera su respuesta, y con la base lejos un libro tarda minutos.
         # Lo que no es cifra se guarda como NULL, porque la columna es numerica: el
         # libro original no se toca (RN4) y la observacion conserva el valor tal cual.
-        if casillas:
-            conexion.execute(
-                text(
-                    "INSERT INTO curada.celda_origen"
-                    "  (carga_id, seccion_id, fila, columna, etiqueta_fila, ruta_encabezado, valor)"
-                    " VALUES (:carga, :seccion, :fila, :columna, :etiqueta,"
-                    "         CAST(:encabezado AS jsonb), :valor)"
-                ),
-                [
-                    {
-                        "carga": carga["id"],
-                        "seccion": seccion.id,
-                        "fila": c["fila"],
-                        "columna": c["columna"],
-                        "etiqueta": c["etiqueta_fila"],
-                        "encabezado": json.dumps(c["encabezado"]),
-                        "valor": c["valor"] if es_numero(c["valor"]) else None,
-                    }
-                    for c in casillas
-                ],
-            )
-        if observaciones:
-            conexion.execute(
-                text(
-                    "INSERT INTO cruda.observacion_validacion"
-                    "  (carga_id, seccion_id, fila, columna, etiqueta_fila, regla, severidad,"
-                    "   mensaje, valor_encontrado)"
-                    " VALUES (:carga, :seccion, :fila, :columna, :etiqueta, :regla, :severidad,"
-                    "         :mensaje, :valor_encontrado)"
-                ),
-                [
-                    {
-                        "carga": carga["id"],
-                        "seccion": seccion.id,
-                        "fila": casillas[o["posicion"]]["fila"],
-                        "columna": casillas[o["posicion"]]["columna"],
-                        "etiqueta": casillas[o["posicion"]]["etiqueta_fila"],
-                        "regla": o["regla"],
-                        "severidad": o["severidad"],
-                        "mensaje": o["mensaje"],
-                        "valor_encontrado": o["valor_encontrado"],
-                    }
-                    for o in observaciones
-                ],
-            )
+        repositorios.guardar_celdas(conexion, [
+            {
+                "carga": carga["id"],
+                "seccion": seccion.id,
+                "fila": c["fila"],
+                "columna": c["columna"],
+                "etiqueta": c["etiqueta_fila"],
+                "encabezado": json.dumps(c["encabezado"]),
+                "valor": c["valor"] if es_numero(c["valor"]) else None,
+            }
+            for c in casillas
+        ])
+        repositorios.guardar_observaciones(conexion, [
+            {
+                "carga": carga["id"],
+                "seccion": seccion.id,
+                "fila": casillas[o["posicion"]]["fila"],
+                "columna": casillas[o["posicion"]]["columna"],
+                "etiqueta": casillas[o["posicion"]]["etiqueta_fila"],
+                "regla": o["regla"],
+                "severidad": o["severidad"],
+                "mensaje": o["mensaje"],
+                "valor_encontrado": o["valor_encontrado"],
+            }
+            for o in observaciones
+        ])
 
         guardadas += len(casillas)
         bloqueantes += sum(1 for o in observaciones if o["severidad"] == "bloqueante")
 
-    conexion.execute(
-        text("UPDATE cruda.carga SET estado = :estado WHERE id = :id"),
-        {"estado": "en_cuarentena" if bloqueantes else "validada", "id": carga["id"]},
+    repositorios.marcar_estado_de_carga(
+        conexion, carga["id"], "en_cuarentena" if bloqueantes else "validada"
     )
     return guardadas
 
@@ -226,17 +162,7 @@ def cantidad(numero, singular, plural=None):
 
 def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     """Las lineas del informe de observaciones de una carga, agrupadas por seccion."""
-    filas = conexion.execute(
-        text(
-            "SELECT s.hoja, s.codigo, o.fila, o.columna, o.etiqueta_fila, o.severidad,"
-            "       o.mensaje, o.valor_encontrado"
-            "  FROM cruda.observacion_validacion o"
-            "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
-            " WHERE o.carga_id = :carga"
-            " ORDER BY s.hoja, s.codigo, o.fila, o.columna"
-        ),
-        {"carga": carga_id},
-    ).all()
+    filas = repositorios.observaciones_de_la_carga(conexion, carga_id)
     if not filas:
         return ["Validacion: sin observaciones."]
 
@@ -271,95 +197,42 @@ def corte_iaaps(mes):
     return 4
 
 
-def parametros_de_parte(carga, parte):
-    """Los valores con que se buscan las casillas de una parte de la receta."""
-    return {
-        "carga": carga["id"],
-        "seccion": parte.seccion_id,
-        "selector": json.dumps(parte.selector),
-        "filas": parte.filas,
-    }
-
-
 def calcular_mediciones(conexion, carga, motivo=None):
     """Calcula cada indicador que usa secciones de esta serie, con su linaje.
 
     Si ya hay una medicion vigente del mismo indicador para el mismo CESFAM y
     periodo, la nueva la reemplaza y anota el motivo. La anterior no se toca.
     """
-    # De cada indicador se usa su version mas nueva. Las anteriores siguen en el
-    # catalogo porque las mediciones ya calculadas apuntan a ellas.
-    recetas = conexion.execute(
-        text(
-            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
-            "       d.id, d.codigo, d.anio_normativo, d.version, d.factor, d.especificacion"
-            "  FROM indicadores.definicion_indicador d"
-            "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
-            "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE s.serie_id = :serie"
-            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
-        ),
-        {"serie": carga["serie_id"]},
-    ).all()
-
     # Las secciones con observaciones bloqueantes no se usan: sus indicadores no se
     # calculan, y la medicion vigente sigue publicada hasta que llegue un libro corregido.
-    bloqueadas = set(conexion.execute(
-        text(
-            "SELECT DISTINCT seccion_id FROM cruda.observacion_validacion"
-            " WHERE carga_id = :carga AND severidad = 'bloqueante'"
-        ),
-        {"carga": carga["id"]},
-    ).scalars())
+    bloqueadas = repositorios.secciones_bloqueadas(conexion, carga["id"])
 
     resultados = []
-    for receta in recetas:
-        partes = conexion.execute(
-            text(
-                "SELECT k.seccion_id, k.selector, k.filas, s.hoja, s.codigo"
-                "  FROM indicadores.componente_definicion k"
-                "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-                " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
-                " ORDER BY k.id"
-            ),
-            {"id": receta.id},
-        ).all()
+    for receta in repositorios.recetas_de_la_serie(conexion, carga["serie_id"]):
+        partes = repositorios.partes_del_numerador(conexion, receta.id)
 
         afectadas = [f"{p.hoja} {p.codigo}" for p in partes if p.seccion_id in bloqueadas]
         if afectadas:
             resultados.append({"codigo": receta.codigo, "omitida": True, "secciones": afectadas})
             continue
 
-        # Esta parte solo busca datos: las casillas de cada parte del numerador y el
-        # denominador. Sumar y dividir es cosa del dominio.
+        # Aca solo se buscan datos: las casillas de cada parte y el denominador, que no
+        # viene en el REM. Sumar y dividir es cosa del dominio.
         casillas_por_parte = [
             ParteDelNumerador(
                 parte.hoja,
                 parte.codigo,
-                list(conexion.execute(
-                    text(
-                        "SELECT valor FROM curada.celda_origen"
-                        " WHERE carga_id = :carga AND seccion_id = :seccion"
-                        "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
-                        "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
-                    ),
-                    parametros_de_parte(carga, parte),
-                ).scalars()),
+                repositorios.valores_de_la_parte(conexion, carga["id"], parte),
             )
             for parte in partes
         ]
 
-        # El denominador no viene en el REM. La receta dice de donde sacarlo.
         especificacion = receta.especificacion
         denominador = None
         if especificacion.get("denominador_fuente") == "poblacion_inscrita_validada_anio_anterior":
-            denominador = conexion.execute(
-                text(
-                    "SELECT cantidad FROM nucleo.poblacion_inscrita_validada"
-                    " WHERE establecimiento_id = :establecimiento AND anio = :anio"
-                ),
-                {"establecimiento": carga["establecimiento_id"], "anio": carga["anio"] - 1},
-            ).scalar()
+            denominador = repositorios.poblacion_inscrita_validada(
+                conexion, carga["establecimiento_id"], carga["anio"] - 1
+            )
 
         definicion = Definicion(
             codigo=receta.codigo,
@@ -379,69 +252,33 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
             ) from falta
 
-        # La vigente puede venir de una version anterior del mismo indicador: la
-        # medicion calculada con la receta nueva la reemplaza igual.
-        vigente = conexion.execute(
-            text(
-                "SELECT m.id FROM indicadores.medicion m"
-                "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
-                " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
-                "   AND m.establecimiento_id = :establecimiento"
-                "   AND m.periodo_id = :periodo"
-                "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
-                " ORDER BY m.id DESC LIMIT 1"
-            ),
-            {
-                "codigo": receta.codigo,
-                "anio_normativo": receta.anio_normativo,
-                "establecimiento": carga["establecimiento_id"],
-                "periodo": carga["periodo_id"],
-            },
-        ).scalar()
+        vigente = repositorios.medicion_vigente(
+            conexion, receta.codigo, receta.anio_normativo,
+            carga["establecimiento_id"], carga["periodo_id"],
+        )
         motivo_reemplazo = None
         if vigente is not None:
             motivo_reemplazo = motivo or f"Nueva carga del periodo (carga {carga['id']})"
 
-        medicion_id = conexion.execute(
-            text(
-                "INSERT INTO indicadores.medicion"
-                "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-                "   numerador, denominador, valor, no_calculable, causa_no_calculable,"
-                "   reemplaza_a, motivo_reemplazo)"
-                " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
-                "         :numerador, :denominador, :valor, :no_calculable, :causa,"
-                "         :reemplaza_a, :motivo_reemplazo)"
-                " RETURNING id"
-            ),
-            {
-                "definicion": receta.id,
-                "version": receta.version,
-                "establecimiento": carga["establecimiento_id"],
-                "periodo": carga["periodo_id"],
-                "corte": corte_iaaps(carga["mes"]),
-                "numerador": calculada.numerador,
-                "denominador": calculada.denominador,
-                "valor": calculada.valor,
-                "no_calculable": calculada.no_calculable,
-                "causa": calculada.causa_no_calculable,
-                "reemplaza_a": vigente,
-                "motivo_reemplazo": motivo_reemplazo,
-            },
-        ).scalar()
+        medicion_id = repositorios.anotar_medicion(conexion, {
+            "definicion": receta.id,
+            "version": receta.version,
+            "establecimiento": carga["establecimiento_id"],
+            "periodo": carga["periodo_id"],
+            "corte": corte_iaaps(carga["mes"]),
+            "numerador": calculada.numerador,
+            "denominador": calculada.denominador,
+            "valor": calculada.valor,
+            "no_calculable": calculada.no_calculable,
+            "causa": calculada.causa_no_calculable,
+            "reemplaza_a": vigente,
+            "motivo_reemplazo": motivo_reemplazo,
+        })
 
-        anotadas = 0
-        for parte in partes:
-            resultado = conexion.execute(
-                text(
-                    "INSERT INTO indicadores.linaje_medicion (medicion_id, celda_origen_id, rol)"
-                    " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
-                    " WHERE carga_id = :carga AND seccion_id = :seccion"
-                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
-                    "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
-                ),
-                {"medicion": medicion_id, **parametros_de_parte(carga, parte)},
-            )
-            anotadas += resultado.rowcount
+        anotadas = sum(
+            repositorios.anotar_linaje(conexion, medicion_id, carga["id"], parte)
+            for parte in partes
+        )
 
         resultados.append({
             "codigo": receta.codigo,

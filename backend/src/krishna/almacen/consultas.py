@@ -1,0 +1,134 @@
+# Las consultas que responden las pantallas: aqui vive el SQL de lectura del servicio.
+#
+# Cada funcion recibe la conexion abierta y devuelve filas tal como salen de la base.
+# Traducirlas a JSON, o responder 404 cuando no hay nada, es cosa del servicio.
+
+from sqlalchemy import text
+
+
+def mediciones_vigentes(conexion):
+    """Las mediciones vigentes, de la mas reciente a la mas antigua.
+
+    Vigente es la que nadie reemplazo todavia (RN3).
+    """
+    return conexion.execute(
+        text(
+            "SELECT m.id, d.codigo, d.familia, d.enunciado, e.nombre AS establecimiento,"
+            "       p.anio, p.mes, m.corte, m.valor, m.no_calculable"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
+            "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            " WHERE NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+            " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
+        )
+    ).mappings().all()
+
+
+def ficha_de_medicion(conexion, medicion_id):
+    """Una medicion con su indicador, su establecimiento, su periodo y su denominador."""
+    return conexion.execute(
+        text(
+            "SELECT m.id, d.codigo, d.enunciado, m.version_definicion,"
+            "       e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
+            "       m.numerador, m.denominador, m.valor,"
+            "       m.no_calculable, m.causa_no_calculable, m.calculado_en,"
+            "       d.especificacion->>'advertencia' AS advertencia,"
+            "       d.especificacion->>'numerador' AS numerador_descripcion,"
+            "       d.especificacion->>'denominador' AS denominador_descripcion,"
+            "       pob.fuente AS fuente_denominador,"
+            "       pob.anio AS anio_poblacion,"
+            "       m.reemplaza_a, m.motivo_reemplazo,"
+            "       (SELECT r.id FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS reemplazada_por"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
+            "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
+            "         ON m.denominador IS NOT NULL"
+            "        AND pob.establecimiento_id = m.establecimiento_id"
+            "        AND pob.anio = p.anio - 1"
+            " WHERE m.id = :id"
+        ),
+        {"id": medicion_id},
+    ).mappings().one_or_none()
+
+
+def versiones_de_medicion(conexion, medicion_id):
+    """Todas las versiones de una medicion, de la mas nueva a la mas antigua.
+
+    Sigue las flechas de reemplazo hacia atras y hacia adelante desde la medicion
+    pedida, asi da lo mismo cual version se consulte: la fila sale completa.
+    """
+    return conexion.execute(
+        text(
+            "WITH RECURSIVE"
+            "  atras AS ("
+            "    SELECT id, reemplaza_a FROM indicadores.medicion WHERE id = :id"
+            "    UNION ALL"
+            "    SELECT m.id, m.reemplaza_a FROM indicadores.medicion m JOIN atras a ON m.id = a.reemplaza_a"
+            "  ),"
+            "  adelante AS ("
+            "    SELECT id FROM indicadores.medicion WHERE id = :id"
+            "    UNION ALL"
+            "    SELECT m.id FROM indicadores.medicion m JOIN adelante a ON m.reemplaza_a = a.id"
+            "  )"
+            " SELECT m.id, m.calculado_en, m.valor, m.no_calculable, m.motivo_reemplazo,"
+            "        NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS vigente"
+            "   FROM indicadores.medicion m"
+            "  WHERE m.id IN (SELECT id FROM atras UNION SELECT id FROM adelante)"
+            "  ORDER BY m.id DESC"
+        ),
+        {"id": medicion_id},
+    ).mappings().all()
+
+
+def casillas_de_medicion(conexion, medicion_id):
+    """Las casillas de origen de una medicion: de donde salio cada numero."""
+    return conexion.execute(
+        text(
+            "SELECT l.rol, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
+            "       o.etiqueta_fila, o.ruta_encabezado AS encabezado,"
+            "       s.niveles_encabezado AS niveles, o.valor"
+            "  FROM indicadores.linaje_medicion l"
+            "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+            "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
+            " WHERE l.medicion_id = :id"
+            " ORDER BY s.hoja, o.fila, o.columna"
+        ),
+        {"id": medicion_id},
+    ).mappings().all()
+
+
+def carga_de_medicion(conexion, medicion_id):
+    """La carga de donde salieron las casillas de una medicion.
+
+    El camino es medicion -> sus casillas -> la carga que las trajo. Como todas vienen
+    de la misma carga, DISTINCT deja una sola fila.
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, p.anio, p.mes"
+            "  FROM indicadores.linaje_medicion l"
+            "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+            "  JOIN cruda.carga c ON c.id = o.carga_id"
+            "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            " WHERE l.medicion_id = :id"
+        ),
+        {"id": medicion_id},
+    ).mappings().one_or_none()
+
+
+def observaciones_de_carga(conexion, carga_id):
+    """Las observaciones de validacion de una carga, con su hoja y su seccion."""
+    return conexion.execute(
+        text(
+            "SELECT s.hoja, s.codigo AS seccion, obs.fila, obs.columna, obs.etiqueta_fila,"
+            "       obs.severidad, obs.mensaje, obs.valor_encontrado"
+            "  FROM cruda.observacion_validacion obs"
+            "  JOIN curada.seccion_rem s ON s.id = obs.seccion_id"
+            " WHERE obs.carga_id = :carga"
+            " ORDER BY s.hoja, s.codigo, obs.fila, obs.columna"
+        ),
+        {"carga": carga_id},
+    ).mappings().all()
