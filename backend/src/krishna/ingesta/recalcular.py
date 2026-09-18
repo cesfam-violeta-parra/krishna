@@ -9,7 +9,7 @@ import sys
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-from krishna.ingesta.cargar import LibroRechazado, calcular_mediciones, describir
+from krishna.servicio.cargas import LibroRechazado, calcular_mediciones, describir
 
 
 def main():

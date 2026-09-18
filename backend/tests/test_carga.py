@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from krishna.ingesta.cargar import (
+from krishna.servicio.cargas import (
     LibroRechazado,
     calcular_mediciones,
     guardar_casillas,
