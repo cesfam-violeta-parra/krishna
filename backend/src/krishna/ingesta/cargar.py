@@ -10,7 +10,6 @@ import json
 import os
 import sys
 from datetime import date
-from decimal import Decimal
 from getpass import getuser
 from pathlib import Path
 
@@ -19,6 +18,7 @@ from openpyxl.utils import get_column_letter
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
+from krishna.dominio.motor import Definicion, ParteDelNumerador, ParteSinCasillas, calcular
 from krishna.ingesta.excel import (
     buscar_secciones,
     casillas_de_seccion,
@@ -330,30 +330,26 @@ def calcular_mediciones(conexion, carga, motivo=None):
             resultados.append({"codigo": receta.codigo, "omitida": True, "secciones": afectadas})
             continue
 
-        numerador = 0
-        for parte in partes:
-            cantidad, suma = conexion.execute(
-                text(
-                    "SELECT count(*), sum(valor) FROM curada.celda_origen"
-                    " WHERE carga_id = :carga AND seccion_id = :seccion"
-                    "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
-                    "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
-                ),
-                parametros_de_parte(carga, parte),
-            ).one()
-            # Una casilla en blanco cuenta como cero, pero una parte sin casillas no:
-            # la carga se guardo antes de que su seccion estuviera en el catalogo, o el
-            # formato cambio sus etiquetas. Sumar cero ahi seria inventar un numerador.
-            if cantidad == 0:
-                raise LibroRechazado(
-                    f"La carga {carga['id']} no tiene casillas de {parte.hoja} seccion {parte.codigo}"
-                    f" que coincidan con {receta.codigo} version {receta.version}. Si la seccion se"
-                    " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
-                )
-            numerador += suma or 0
+        # Esta parte solo busca datos: las casillas de cada parte del numerador y el
+        # denominador. Sumar y dividir es cosa del dominio.
+        casillas_por_parte = [
+            ParteDelNumerador(
+                parte.hoja,
+                parte.codigo,
+                list(conexion.execute(
+                    text(
+                        "SELECT valor FROM curada.celda_origen"
+                        " WHERE carga_id = :carga AND seccion_id = :seccion"
+                        "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
+                        "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
+                    ),
+                    parametros_de_parte(carga, parte),
+                ).scalars()),
+            )
+            for parte in partes
+        ]
 
-        # El denominador no viene en el REM. La receta dice de donde sacarlo; si no
-        # esta, por RN5 la medicion queda como no calculable, con la causa.
+        # El denominador no viene en el REM. La receta dice de donde sacarlo.
         especificacion = receta.especificacion
         denominador = None
         if especificacion.get("denominador_fuente") == "poblacion_inscrita_validada_anio_anterior":
@@ -365,14 +361,23 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 {"establecimiento": carga["establecimiento_id"], "anio": carga["anio"] - 1},
             ).scalar()
 
-        if denominador is None:
-            valor = None
-            causa = f"Falta el denominador: {especificacion['denominador']} {carga['anio'] - 1}."
-            if especificacion.get("advertencia"):
-                causa += " " + especificacion["advertencia"]
-        else:
-            valor = Decimal(numerador) * receta.factor / denominador
-            causa = None
+        definicion = Definicion(
+            codigo=receta.codigo,
+            version=receta.version,
+            factor=receta.factor,
+            denominador=especificacion["denominador"],
+            advertencia=especificacion.get("advertencia"),
+        )
+        try:
+            calculada = calcular(definicion, casillas_por_parte, denominador, carga["anio"] - 1)
+        except ParteSinCasillas as falta:
+            # El dominio solo sabe que la parte llego vacia. Que eso pasa porque la
+            # seccion se agrego al catalogo despues de guardar la carga es cosa de aca.
+            raise LibroRechazado(
+                f"La carga {carga['id']} no tiene casillas de {falta.hoja} seccion {falta.seccion}"
+                f" que coincidan con {receta.codigo} version {receta.version}. Si la seccion se"
+                " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
+            ) from falta
 
         # La vigente puede venir de una version anterior del mismo indicador: la
         # medicion calculada con la receta nueva la reemplaza igual.
@@ -414,11 +419,11 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 "establecimiento": carga["establecimiento_id"],
                 "periodo": carga["periodo_id"],
                 "corte": corte_iaaps(carga["mes"]),
-                "numerador": numerador,
-                "denominador": denominador,
-                "valor": valor,
-                "no_calculable": valor is None,
-                "causa": causa,
+                "numerador": calculada.numerador,
+                "denominador": calculada.denominador,
+                "valor": calculada.valor,
+                "no_calculable": calculada.no_calculable,
+                "causa": calculada.causa_no_calculable,
                 "reemplaza_a": vigente,
                 "motivo_reemplazo": motivo_reemplazo,
             },
@@ -441,9 +446,9 @@ def calcular_mediciones(conexion, carga, motivo=None):
         resultados.append({
             "codigo": receta.codigo,
             "medicion": medicion_id,
-            "numerador": numerador,
-            "denominador": denominador,
-            "valor": valor,
+            "numerador": calculada.numerador,
+            "denominador": calculada.denominador,
+            "valor": calculada.valor,
             "linaje": anotadas,
             "reemplaza_a": vigente,
         })
