@@ -31,6 +31,10 @@ services:
       - servicio
     restart: unless-stopped
 
+# La base guarda sus archivos en este volumen, que administra el propio compose: si
+# no existe lo crea, y si ya existe lo reutiliza con sus datos. name fija el nombre
+# real del volumen en Podman, asi compose no le antepone el nombre del proyecto y
+# sigue usando el volumen que ya tenia los datos.
 volumes:
   krishna-datos:
-    external: true
+    name: krishna-datos
