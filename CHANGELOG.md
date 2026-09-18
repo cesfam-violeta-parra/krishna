@@ -14,7 +14,9 @@ que es del incremento 4.
 
 - **Cargar un libro desde la pantalla.** Se arrastra el archivo y responde con la carga,
   el informe de validación y las mediciones calculadas. El archivo original se guarda tal
-  cual y no se modifica nunca (RN4).
+  cual y no se modifica nunca (RN4), y queda anotado quién lo cargó.
+- **El mismo archivo no entra dos veces.** Lo avisa una consulta antes de empezar, y lo
+  impide un índice único de la base.
 - **Validación por reglas (RF02).** Texto donde va una cifra, números negativos y números
   con decimales dejan una observación bloqueante por casilla, con su celda. Una sección con
   observaciones bloqueantes no se calcula, y la medición vigente sigue publicada.
@@ -40,7 +42,7 @@ que es del incremento 4.
   sección, etiqueta de fila y encabezado— y nunca a «fila 15, columna E».
 - **Definiciones versionadas (RN2).** IAAPS-3 va en su versión 2; la 1 sigue en el catálogo
   con las mediciones que produjo.
-- **28 pruebas automáticas**, 16 de ellas sin base de datos.
+- **37 pruebas automáticas**, 24 de ellas sin base de datos.
 - **Despliegue automático.** Cada push a `develop` se prueba y se despliega solo en parra,
   migraciones incluidas.
 
