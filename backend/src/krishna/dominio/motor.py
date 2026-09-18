@@ -54,6 +54,20 @@ class ParteSinCasillas(ErrorDeDominio):
         super().__init__(f"La seccion {seccion} de {hoja} no trajo casillas")
 
 
+def corte_iaaps(mes: int) -> int:
+    """A que corte pertenece un mes.
+
+    Los cortes IAAPS acumulan de enero a mayo, a julio, a septiembre y a diciembre.
+    """
+    if mes <= 5:
+        return 1
+    if mes <= 7:
+        return 2
+    if mes <= 9:
+        return 3
+    return 4
+
+
 def calcular(
     definicion: Definicion,
     partes: list[ParteDelNumerador],

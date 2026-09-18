@@ -14,6 +14,23 @@ type Resultado = {
 
 const entero = new Intl.NumberFormat('es-CL')
 
+// El mismo limite que ponen nginx y el servicio.
+const TAMANO_MAXIMO = 25 * 1024 * 1024
+
+// nginx corta los archivos demasiado grandes antes de que lleguen al servicio, y
+// responde una pagina HTML. Leerla como JSON da un error incomprensible, asi que
+// primero se mira el codigo y solo despues se intenta leer la explicacion.
+async function motivoDelRechazo(respuesta: Response) {
+  if (respuesta.status === 413) return 'El archivo pesa mas de 25 MB.'
+  try {
+    const contenido = await respuesta.json()
+    if (typeof contenido?.detail === 'string') return contenido.detail
+  } catch {
+    // La respuesta no era JSON.
+  }
+  return `El servicio respondio ${respuesta.status}.`
+}
+
 export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
   const [estado, setEstado] = useState<'esperando' | 'cargando' | 'listo' | 'rechazado'>('esperando')
   const [resultado, setResultado] = useState<Resultado | null>(null)
@@ -22,23 +39,29 @@ export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
   const selector = useRef<HTMLInputElement>(null)
 
   async function enviar(archivo: File) {
-    setEstado('cargando')
     setResultado(null)
     setMotivo(null)
+
+    // Un archivo demasiado grande se avisa aqui mismo, sin hacerlo viajar para nada.
+    if (archivo.size > TAMANO_MAXIMO) {
+      setMotivo('El archivo pesa mas de 25 MB.')
+      setEstado('rechazado')
+      return
+    }
+
+    setEstado('cargando')
 
     const sobre = new FormData()
     sobre.append('archivo', archivo)
 
     try {
       const respuesta = await fetch('/api/cargas', { method: 'POST', body: sobre })
-      const contenido = await respuesta.json()
       if (!respuesta.ok) {
-        // El servicio explica en 'detail' por que rechazo el libro.
-        setMotivo(contenido.detail ?? `El servicio respondio ${respuesta.status}`)
+        setMotivo(await motivoDelRechazo(respuesta))
         setEstado('rechazado')
         return
       }
-      setResultado(contenido)
+      setResultado(await respuesta.json())
       setEstado('listo')
       // La lista del panel tiene que mostrar la medicion recien calculada.
       alCargar()

@@ -7,7 +7,9 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
+
+from krishna.almacen import repositorios
 
 from krishna.servicio.cargas import LibroRechazado, calcular_mediciones, describir
 
@@ -23,14 +25,7 @@ def main():
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
     with motor.begin() as conexion:
-        carga = conexion.execute(
-            text(
-                "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes"
-                "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
-                " WHERE c.id = :id"
-            ),
-            {"id": carga_id},
-        ).mappings().one_or_none()
+        carga = repositorios.carga(conexion, carga_id)
         if carga is None:
             sys.exit(f"No existe la carga {carga_id}")
 

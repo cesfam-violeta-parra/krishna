@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import repositorios
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
     LibroRechazado,
@@ -18,7 +19,7 @@ FORMATO_SERIE_A = Path(__file__).parents[2] / "formatos-rem" / "2026" / "SA_26_V
 
 def cargar(conexion, ruta):
     fuente = LibroREM(ruta)
-    carga = registrar_carga(conexion, fuente)
+    carga = registrar_carga(conexion, fuente, "pytest")
     casillas = guardar_casillas(conexion, fuente, carga)
     return carga, casillas
 
@@ -146,3 +147,22 @@ def test_la_version_2_reemplaza_a_la_medicion_de_la_version_1(conexion, agregar_
     assert anterior["numerador"] == 379
     assert nueva["numerador"] == 485
     assert nueva["reemplaza_a"] == anterior["medicion"]
+
+
+def test_la_base_no_deja_dos_cargas_del_mismo_archivo(conexion, catalogo, libro_de_prueba):
+    """El aviso amable lo da la consulta previa; que no pase, lo garantiza la base."""
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga, _ = cargar(conexion, libro_de_prueba("MARZO"))
+
+    with pytest.raises(IntegrityError):
+        with conexion.begin_nested():
+            repositorios.anotar_carga(
+                conexion,
+                establecimiento_id=catalogo["establecimiento_id"],
+                serie_id=carga["serie_id"],
+                periodo_id=carga["periodo_id"],
+                ruta="otra/ruta.xlsm",
+                huella=fuente.huella(),
+                usuario="pytest",
+                version="prueba",
+            )
