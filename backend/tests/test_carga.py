@@ -1,11 +1,11 @@
 from decimal import Decimal
 from pathlib import Path
 
-import openpyxl
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
     LibroRechazado,
     calcular_mediciones,
@@ -17,9 +17,9 @@ FORMATO_SERIE_A = Path(__file__).parents[2] / "formatos-rem" / "2026" / "SA_26_V
 
 
 def cargar(conexion, ruta):
-    libro = openpyxl.load_workbook(ruta, data_only=True)
-    carga = registrar_carga(conexion, ruta, libro)
-    casillas = guardar_casillas(conexion, libro, carga)
+    fuente = LibroREM(ruta)
+    carga = registrar_carga(conexion, fuente)
+    casillas = guardar_casillas(conexion, fuente, carga)
     return carga, casillas
 
 
