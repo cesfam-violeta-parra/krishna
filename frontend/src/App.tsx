@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CargarLibro from './CargarLibro'
 import Evolucion from './Evolucion'
 import { MESES, dosDecimales } from './formatos'
 import PanelLateral from './PanelLateral'
@@ -128,6 +129,7 @@ export default function App() {
   const [linaje, setLinaje] = useState<Linaje | null>(null)
   const [carga, setCarga] = useState<Carga | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [vista, setVista] = useState<'indicador' | 'carga'>('indicador')
 
   // Al abrirse: la lista de mediciones vigentes, y se elige la mas reciente.
   useEffect(() => {
@@ -172,6 +174,13 @@ export default function App() {
     }
   }, [elegida])
 
+  // Despues de cargar un libro, la lista tiene que traer la medicion recien calculada.
+  function recargarLista() {
+    pedir('/api/mediciones')
+      .then(setLista)
+      .catch((e) => setError(e.message))
+  }
+
   function verCasillas() {
     pedir(`/api/mediciones/${elegida}/linaje`)
       .then(setLinaje)
@@ -194,11 +203,30 @@ export default function App() {
 
   return (
     <div className="app">
-      <PanelLateral entradas={lista} elegida={elegida} alElegir={setElegida} />
+      <PanelLateral
+        entradas={lista}
+        elegida={elegida}
+        alElegir={(id) => {
+          setElegida(id)
+          setVista('indicador')
+        }}
+        vista={vista}
+        alCambiarVista={setVista}
+      />
 
       <div>
         <header className="barra">
-          {medicion && (
+          {vista === 'carga' && (
+            <div className="ubicacion">
+              <nav aria-label="Ubicacion">
+                <ol className="migas">
+                  <li aria-current="page">Cargar libro</li>
+                </ol>
+              </nav>
+              <div className="contexto">Serie A · libros del CESFAM</div>
+            </div>
+          )}
+          {vista === 'indicador' && medicion && (
             <div className="ubicacion">
               <nav aria-label="Ubicacion">
                 <ol className="migas">
@@ -216,9 +244,10 @@ export default function App() {
 
         <main className="contenido">
           {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
-          {!error && medicion === null && <p className="cargando">Cargando...</p>}
+          {vista === 'carga' && <CargarLibro alCargar={recargarLista} />}
+          {vista === 'indicador' && !error && medicion === null && <p className="cargando">Cargando...</p>}
 
-          {medicion && (
+          {vista === 'indicador' && medicion && (
             <>
               {medicion.reemplazada_por !== null && (
                 <div className="nota">

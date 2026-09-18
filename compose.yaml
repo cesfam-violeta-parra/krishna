@@ -17,6 +17,11 @@ services:
     build: ./backend
     environment:
       KRISHNA_BD_URL: postgresql+psycopg://krishna:${KRISHNA_DB_CLAVE}@base:5432/krishna
+      KRISHNA_LIBROS: /libros
+    volumes:
+      # Los libros REM que llegan por la pantalla se guardan tal cual y no se tocan
+      # nunca mas (RN4), asi que viven fuera del contenedor.
+      - krishna-libros:/libros
     depends_on:
       - base
     restart: unless-stopped
@@ -38,3 +43,5 @@ services:
 volumes:
   krishna-datos:
     name: krishna-datos
+  krishna-libros:
+    name: krishna-libros

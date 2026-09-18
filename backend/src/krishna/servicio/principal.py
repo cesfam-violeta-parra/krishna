@@ -4,18 +4,27 @@
 # lo que necesita y arma la respuesta.
 
 import os
+from datetime import UTC, datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
 from sqlalchemy import create_engine
 
 from krishna.almacen import consultas
 from krishna.ingesta.excel import nombre_de_celda
+from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
+
+# Donde quedan guardados los libros que llegan por la pantalla. En parra es un volumen
+# aparte de la base; en el computador de quien programa, lo que diga KRISHNA_LIBROS.
+CARPETA_DE_LIBROS = Path(os.environ.get("KRISHNA_LIBROS", "/libros"))
+EXTENSIONES_DE_LIBRO = {".xlsm", ".xlsx"}
+TAMANO_MAXIMO = 25 * 1024 * 1024
 
 app = FastAPI(title="KRISHNA")
 
@@ -94,3 +103,44 @@ def carga_de_la_medicion(medicion_id: int):
 
     respuesta["medicion"] = medicion_id
     return respuesta
+
+
+@app.post("/cargas", status_code=201)
+async def cargar(archivo: UploadFile):
+    """Recibe un libro REM, lo guarda tal cual y lo carga.
+
+    Es el mismo camino del comando de terminal: registrar, validar y calcular en una
+    sola transaccion. Si el libro se rechaza no queda nada guardado, ni en la base ni
+    en el disco.
+    """
+    nombre = Path(archivo.filename or "").name
+    if Path(nombre).suffix.lower() not in EXTENSIONES_DE_LIBRO:
+        raise HTTPException(status_code=400, detail="El archivo tiene que ser un libro REM .xlsm o .xlsx")
+
+    contenido = await archivo.read(TAMANO_MAXIMO + 1)
+    if len(contenido) > TAMANO_MAXIMO:
+        raise HTTPException(status_code=413, detail="El archivo pesa mas de 25 MB")
+
+    # El original se guarda tal cual y no se toca nunca mas (RN4). La fecha y la hora
+    # en el nombre evitan que dos libros que se llaman igual se pisen.
+    CARPETA_DE_LIBROS.mkdir(parents=True, exist_ok=True)
+    ruta = CARPETA_DE_LIBROS / f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{nombre}"
+    ruta.write_bytes(contenido)
+
+    try:
+        resultado = cargar_libro(motor, ruta)
+    except LibroRechazado as motivo:
+        ruta.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except Exception:
+        ruta.unlink(missing_ok=True)
+        raise
+
+    return {
+        "carga": resultado.carga["id"],
+        "anio": resultado.carga["anio"],
+        "mes": resultado.carga["mes"],
+        "casillas": resultado.casillas,
+        "informe": resultado.informe,
+        "mediciones": [describir(m).strip() for m in resultado.mediciones],
+    }
