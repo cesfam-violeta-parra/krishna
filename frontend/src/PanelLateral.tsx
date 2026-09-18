@@ -32,7 +32,7 @@ function normalizar(texto: string) {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-type NombreIcono = 'indicadores' | 'familia' | 'indicador' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
+type NombreIcono = 'indicadores' | 'subir' | 'familia' | 'indicador' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -42,6 +42,13 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor" />
         <rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor" />
         <rect x="9" y="9" width="5" height="5" rx="1.2" fill="currentColor" />
+      </>
+    ),
+    subir: (
+      <>
+        <path d="M8 2.5v8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M4.8 5.7L8 2.5l3.2 3.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M2.5 11.5v1.2a1 1 0 001 1h9a1 1 0 001-1v-1.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </>
     ),
     familia: <path d="M1.5 4h4.2l1.6 1.6h7.2v7.4h-13z" fill="currentColor" />,
@@ -114,8 +121,10 @@ export default function PanelLateral(props: {
   entradas: EntradaDelArbol[]
   elegida: number | null
   alElegir: (id: number) => void
+  vista: 'indicador' | 'carga'
+  alCambiarVista: (vista: 'indicador' | 'carga') => void
 }) {
-  const { entradas, elegida, alElegir } = props
+  const { entradas, elegida, alElegir, vista, alCambiarVista } = props
 
   // Parte colapsado a iconos, y al desplegarse el arbol parte con todo cerrado.
   const [colapsado, setColapsado] = useState(true)
@@ -316,6 +325,15 @@ export default function PanelLateral(props: {
         </button>
         <div className="riel-separador" />
         <button
+          className="boton-riel"
+          aria-current={vista === 'carga' ? 'page' : undefined}
+          onClick={() => alCambiarVista('carga')}
+          title="Cargar libro"
+          aria-label="Cargar libro"
+        >
+          <Icono nombre="subir" />
+        </button>
+        <button
           className="boton-riel riel-seccion"
           aria-expanded={flotante !== null}
           aria-label="Indicadores"
@@ -398,6 +416,17 @@ export default function PanelLateral(props: {
           >
             {ramasDeFamilias()}
           </Rama>
+          <li>
+            <button
+              className={vista === 'carga' ? 'rama nivel-0 plana activo' : 'rama nivel-0 plana'}
+              aria-current={vista === 'carga' ? 'page' : undefined}
+              onClick={() => alCambiarVista('carga')}
+            >
+              <span className="rama-glifo" aria-hidden="true" />
+              <Icono nombre="subir" />
+              <span className="rama-texto">Cargar libro</span>
+            </button>
+          </li>
         </ul>
       </nav>
 
