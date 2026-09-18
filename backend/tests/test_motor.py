@@ -4,7 +4,13 @@ from decimal import Decimal
 
 import pytest
 
-from krishna.dominio.motor import Definicion, ParteDelNumerador, ParteSinCasillas, calcular
+from krishna.dominio.motor import (
+    Definicion,
+    ParteDelNumerador,
+    ParteSinCasillas,
+    calcular,
+    corte_iaaps,
+)
 
 IAAPS_3 = Definicion(
     codigo="IAAPS-3",
@@ -69,3 +75,13 @@ def test_una_parte_sin_casillas_detiene_el_calculo():
 
     assert falla.value.hoja == "A23"
     assert falla.value.seccion == "D"
+
+
+# Los cortes IAAPS acumulan de enero a mayo, a julio, a septiembre y a diciembre.
+
+@pytest.mark.parametrize(
+    "mes, corte",
+    [(1, 1), (5, 1), (6, 2), (7, 2), (8, 3), (9, 3), (10, 4), (12, 4)],
+)
+def test_cada_mes_cae_en_su_corte(mes, corte):
+    assert corte_iaaps(mes) == corte

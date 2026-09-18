@@ -79,6 +79,18 @@ def anotar_carga(conexion, establecimiento_id, serie_id, periodo_id, ruta, huell
     ).scalar()
 
 
+def carga(conexion, carga_id):
+    """Los datos de una carga ya guardada, o None."""
+    return conexion.execute(
+        text(
+            "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes"
+            "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            " WHERE c.id = :id"
+        ),
+        {"id": carga_id},
+    ).mappings().one_or_none()
+
+
 def marcar_estado_de_carga(conexion, carga_id, estado):
     """Deja la carga como validada o en cuarentena."""
     conexion.execute(

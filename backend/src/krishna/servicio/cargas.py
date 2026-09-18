@@ -8,10 +8,17 @@
 import itertools
 import json
 from dataclasses import dataclass
-from getpass import getuser
+
+from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import repositorios
-from krishna.dominio.motor import Definicion, ParteDelNumerador, ParteSinCasillas, calcular
+from krishna.dominio.motor import (
+    Definicion,
+    ParteDelNumerador,
+    ParteSinCasillas,
+    calcular,
+    corte_iaaps,
+)
 from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.validar import es_numero, validar_casillas
@@ -36,8 +43,12 @@ class ResultadoDeCarga:
     mediciones: list[dict]
 
 
-def registrar_carga(conexion, fuente):
-    """Busca de quien es y de que mes lo que trae la fuente, y anota la carga."""
+def registrar_carga(conexion, fuente, usuario):
+    """Busca de quien es y de que mes lo que trae la fuente, y anota la carga.
+
+    usuario queda anotado como responsable de la carga: "pantalla" cuando el libro
+    llega por la web, y el usuario del sistema cuando lo sube el comando.
+    """
     identidad = fuente.identidad()
     anio = identidad["anio"]
     nombre_mes = str(identidad["mes"] or "").strip().upper()
@@ -66,7 +77,7 @@ def registrar_carga(conexion, fuente):
         periodo_id=periodo_id,
         ruta=fuente.origen(),
         huella=huella,
-        usuario=getuser(),
+        usuario=usuario,
         version=str(identidad.get("version")),
     )
 
@@ -174,17 +185,6 @@ def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     return lineas
 
 
-def corte_iaaps(mes):
-    # Los cortes IAAPS acumulan de enero a mayo, julio, septiembre y diciembre.
-    if mes <= 5:
-        return 1
-    if mes <= 7:
-        return 2
-    if mes <= 9:
-        return 3
-    return 4
-
-
 def calcular_mediciones(conexion, carga, motivo=None):
     """Calcula cada indicador que usa secciones de esta serie, con su linaje.
 
@@ -281,17 +281,23 @@ def calcular_mediciones(conexion, carga, motivo=None):
     return resultados
 
 
-def cargar_libro(motor, fuente):
+def cargar_libro(motor, fuente, usuario):
     """Carga entera lo que trae una fuente, y devuelve lo que paso.
 
     begin() confirma todo junto al final. Si algo falla a la mitad, deshace lo que
     alcanzo a guardar: nunca queda una carga sin sus casillas o sin su medicion.
     """
-    with motor.begin() as conexion:
-        carga = registrar_carga(conexion, fuente)
-        casillas = guardar_casillas(conexion, fuente, carga)
-        informe = informe_de_validacion(conexion, carga["id"])
-        mediciones = calcular_mediciones(conexion, carga)
+    try:
+        with motor.begin() as conexion:
+            carga = registrar_carga(conexion, fuente, usuario)
+            casillas = guardar_casillas(conexion, fuente, carga)
+            informe = informe_de_validacion(conexion, carga["id"])
+            mediciones = calcular_mediciones(conexion, carga)
+    except IntegrityError as choque:
+        # La base tiene una huella unica por carga. Si dos cargas del mismo archivo
+        # llegan a la vez, la consulta previa no alcanza a ver a la otra y es la base
+        # la que frena a la segunda.
+        raise LibroRechazado("Este mismo archivo se esta cargando o ya se cargo.") from choque
 
     return ResultadoDeCarga(carga=carga, casillas=casillas, informe=informe, mediciones=mediciones)
 

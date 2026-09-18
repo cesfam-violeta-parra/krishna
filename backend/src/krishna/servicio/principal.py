@@ -129,7 +129,9 @@ async def cargar(archivo: UploadFile):
     ruta.write_bytes(contenido)
 
     try:
-        resultado = cargar_libro(motor, LibroREM(ruta))
+        # Mientras no haya inicio de sesion, una carga hecha desde la web queda a
+        # nombre de la pantalla y no del usuario del contenedor, que seria root.
+        resultado = cargar_libro(motor, LibroREM(ruta), "pantalla")
     except LibroRechazado as motivo:
         ruta.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo

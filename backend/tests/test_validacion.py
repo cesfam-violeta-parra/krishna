@@ -8,7 +8,7 @@ from krishna.ingesta.validar import validar_casillas
 
 def cargar(conexion, ruta):
     fuente = LibroREM(ruta)
-    carga = registrar_carga(conexion, fuente)
+    carga = registrar_carga(conexion, fuente, "pytest")
     guardar_casillas(conexion, fuente, carga)
     return carga
 

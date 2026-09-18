@@ -7,6 +7,7 @@
 
 import os
 import sys
+from getpass import getuser
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -28,7 +29,7 @@ def main():
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
     try:
-        resultado = cargar_libro(motor, LibroREM(ruta))
+        resultado = cargar_libro(motor, LibroREM(ruta), getuser())
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
