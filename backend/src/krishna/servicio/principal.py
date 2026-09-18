@@ -10,10 +10,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, HTTPException
-from openpyxl.utils import get_column_letter
 from sqlalchemy import create_engine
 
 from krishna.almacen import consultas
+from krishna.ingesta.excel import nombre_de_celda
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
@@ -70,7 +70,7 @@ def linaje(medicion_id: int):
     casillas = []
     for fila in filas:
         casilla = dict(fila)
-        casilla["celda"] = f"{get_column_letter(fila['columna'])}{fila['fila']}"
+        casilla["celda"] = nombre_de_celda(fila["fila"], fila["columna"])
         casillas.append(casilla)
 
     return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}
@@ -89,7 +89,7 @@ def carga_de_la_medicion(medicion_id: int):
     respuesta["observaciones"] = []
     for fila in observaciones:
         observacion = dict(fila)
-        observacion["celda"] = f"{get_column_letter(fila['columna'])}{fila['fila']}"
+        observacion["celda"] = nombre_de_celda(fila["fila"], fila["columna"])
         respuesta["observaciones"].append(observacion)
 
     respuesta["medicion"] = medicion_id

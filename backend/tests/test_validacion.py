@@ -2,7 +2,7 @@ import openpyxl
 import pytest
 from sqlalchemy import text
 
-from krishna.ingesta.cargar import calcular_mediciones, guardar_casillas, registrar_carga
+from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
 from krishna.ingesta.validar import validar_casillas
 
 

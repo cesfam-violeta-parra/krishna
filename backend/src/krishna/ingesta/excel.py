@@ -5,6 +5,19 @@
 # la esquina de arriba a la izquierda y None en el resto. En la hoja A04 eso afecta
 # a 1.023 celdas.
 
+import openpyxl
+from openpyxl.utils import get_column_letter
+
+
+def abrir_libro(ruta):
+    """Abre un libro REM ya calculado: de las formulas interesa su resultado."""
+    return openpyxl.load_workbook(ruta, data_only=True)
+
+
+def nombre_de_celda(fila, columna):
+    """La fila 41 y la columna 7 se llaman G41 en Excel."""
+    return f"{get_column_letter(columna)}{fila}"
+
 
 def mapa_de_combinadas(hoja):
     """Arma la lista de equivalencias: que celda hay que mirar en vez de cual."""
