@@ -8,7 +8,7 @@ from pathlib import Path
 
 import openpyxl
 
-from krishna.ingesta.cargar import MESES
+from krishna.servicio.cargas import MESES
 from krishna.ingesta.excel import es_casilla_de_dato
 
 if len(sys.argv) != 2 or sys.argv[1].upper() not in MESES:
