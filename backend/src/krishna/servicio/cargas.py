@@ -5,7 +5,6 @@
 # dominio, el SQL en almacen y la lectura del Excel en ingesta. Lo llama el comando de
 # terminal y lo va a llamar la pantalla: los dos hacen exactamente lo mismo.
 
-import hashlib
 import itertools
 import json
 from dataclasses import dataclass
@@ -13,14 +12,8 @@ from getpass import getuser
 
 from krishna.almacen import repositorios
 from krishna.dominio.motor import Definicion, ParteDelNumerador, ParteSinCasillas, calcular
-from krishna.ingesta.excel import (
-    abrir_libro,
-    buscar_secciones,
-    casillas_de_seccion,
-    identidad_del_libro,
-    mapa_de_combinadas,
-    nombre_de_celda,
-)
+from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
+from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.validar import es_numero, validar_casillas
 
 MESES = [
@@ -43,13 +36,9 @@ class ResultadoDeCarga:
     mediciones: list[dict]
 
 
-def huella_del_archivo(ruta):
-    return hashlib.sha256(ruta.read_bytes()).hexdigest()
-
-
-def registrar_carga(conexion, ruta, libro):
-    """Busca de quien es y de que mes, y anota la carga. Devuelve sus datos."""
-    identidad = identidad_del_libro(libro)
+def registrar_carga(conexion, fuente):
+    """Busca de quien es y de que mes lo que trae la fuente, y anota la carga."""
+    identidad = fuente.identidad()
     anio = identidad["anio"]
     nombre_mes = str(identidad["mes"] or "").strip().upper()
     if nombre_mes not in MESES:
@@ -64,7 +53,7 @@ def registrar_carga(conexion, ruta, libro):
     if serie_id is None:
         raise LibroRechazado(f"No hay formato de la serie A registrado para {anio}")
 
-    huella = huella_del_archivo(ruta)
+    huella = fuente.huella()
     repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
     if repetida is not None:
         raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
@@ -75,10 +64,10 @@ def registrar_carga(conexion, ruta, libro):
         establecimiento_id=establecimiento_id,
         serie_id=serie_id,
         periodo_id=periodo_id,
-        ruta=str(ruta.resolve()),
+        ruta=fuente.origen(),
         huella=huella,
         usuario=getuser(),
-        version=str(libro["NOMBRE"]["A9"].value),
+        version=str(identidad.get("version")),
     )
 
     return {
@@ -91,33 +80,29 @@ def registrar_carga(conexion, ruta, libro):
     }
 
 
-def guardar_casillas(conexion, libro, carga):
+def guardar_casillas(conexion, fuente, carga):
     """Guarda y valida las casillas de cada seccion registrada para la serie. Devuelve cuantas.
 
-    Cada casilla que incumple una regla deja una observacion. Al final la carga queda
-    validada, o en cuarentena si alguna observacion es bloqueante.
+    Las casillas se le piden a la fuente, sea un libro Excel o cualquier otra cosa que
+    cumpla el puerto. Cada casilla que incumple una regla deja una observacion, y al
+    final la carga queda validada o en cuarentena.
     """
     guardadas = 0
     bloqueantes = 0
     for seccion in repositorios.secciones_de_la_serie(conexion, carga["serie_id"]):
-        hoja = libro[seccion.hoja]
-        mapa = mapa_de_combinadas(hoja)
-
-        ultima_fila = None
-        for s in buscar_secciones(hoja, mapa):
-            if s["fila_inicio"] == seccion.fila_marcador:
-                ultima_fila = s["fila_fin"]
-        if ultima_fila is None:
-            raise LibroRechazado(
-                f"En la hoja {seccion.hoja} no hay una seccion en la fila {seccion.fila_marcador}"
-            )
-
-        casillas = casillas_de_seccion(
-            hoja, mapa,
-            seccion.primera_fila_dato, ultima_fila,
-            seccion.filas_encabezado, seccion.niveles_encabezado,
-            seccion.columna_etiquetas,
+        pedida = Seccion(
+            hoja=seccion.hoja,
+            fila_marcador=seccion.fila_marcador,
+            filas_encabezado=seccion.filas_encabezado,
+            niveles_encabezado=seccion.niveles_encabezado,
+            columna_etiquetas=seccion.columna_etiquetas,
+            primera_fila_dato=seccion.primera_fila_dato,
         )
+        try:
+            casillas = fuente.casillas_de(pedida)
+        except SeccionNoEncontrada as falta:
+            raise LibroRechazado(str(falta)) from falta
+
         observaciones = validar_casillas(casillas)
 
         # Lo que no es cifra se guarda como NULL, porque la columna es numerica: el
@@ -296,16 +281,15 @@ def calcular_mediciones(conexion, carga, motivo=None):
     return resultados
 
 
-def cargar_libro(motor, ruta):
-    """Carga un libro entero y devuelve lo que paso.
+def cargar_libro(motor, fuente):
+    """Carga entera lo que trae una fuente, y devuelve lo que paso.
 
     begin() confirma todo junto al final. Si algo falla a la mitad, deshace lo que
     alcanzo a guardar: nunca queda una carga sin sus casillas o sin su medicion.
     """
-    libro = abrir_libro(ruta)
     with motor.begin() as conexion:
-        carga = registrar_carga(conexion, ruta, libro)
-        casillas = guardar_casillas(conexion, libro, carga)
+        carga = registrar_carga(conexion, fuente)
+        casillas = guardar_casillas(conexion, fuente, carga)
         informe = informe_de_validacion(conexion, carga["id"])
         mediciones = calcular_mediciones(conexion, carga)
 

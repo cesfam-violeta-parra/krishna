@@ -16,6 +16,7 @@ from sqlalchemy import create_engine
 
 from krishna.almacen import consultas
 from krishna.ingesta.excel import nombre_de_celda
+from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
@@ -128,7 +129,7 @@ async def cargar(archivo: UploadFile):
     ruta.write_bytes(contenido)
 
     try:
-        resultado = cargar_libro(motor, ruta)
+        resultado = cargar_libro(motor, LibroREM(ruta))
     except LibroRechazado as motivo:
         ruta.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo

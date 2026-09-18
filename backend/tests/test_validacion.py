@@ -1,15 +1,15 @@
-import openpyxl
 import pytest
 from sqlalchemy import text
 
+from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
 from krishna.ingesta.validar import validar_casillas
 
 
 def cargar(conexion, ruta):
-    libro = openpyxl.load_workbook(ruta, data_only=True)
-    carga = registrar_carga(conexion, ruta, libro)
-    guardar_casillas(conexion, libro, carga)
+    fuente = LibroREM(ruta)
+    carga = registrar_carga(conexion, fuente)
+    guardar_casillas(conexion, fuente, carga)
     return carga
 
 

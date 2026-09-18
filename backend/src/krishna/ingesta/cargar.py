@@ -12,6 +12,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
+from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
 
 
@@ -27,7 +28,7 @@ def main():
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
     try:
-        resultado = cargar_libro(motor, ruta)
+        resultado = cargar_libro(motor, LibroREM(ruta))
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
