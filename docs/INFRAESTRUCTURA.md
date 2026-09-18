@@ -1,7 +1,12 @@
 # Infraestructura de KRISHNA
 
-Cómo está montado el entorno donde corre el sistema: la máquina virtual, el dominio, el
-túnel y los servicios. Escrito el 5 de septiembre de 2026.
+Cómo está montado el entorno de demostración que corre en un portátil: la máquina
+virtual, el dominio, el túnel y los servicios. Escrito el 5 de septiembre de 2026.
+
+> **KRISHNA ya no corre aquí.** Desde el 14 de septiembre de 2026 vive en el servidor
+> parra de la Universidad del Bío-Bío, y se despliega solo con cada push. Eso está en
+> [`DESPLIEGUE-PARRA.md`](DESPLIEGUE-PARRA.md). Este documento se conserva porque
+> describe el entorno de demostración y cómo se publica un sitio con un túnel.
 
 > **Esto no es producción.** Es un entorno de desarrollo y demostración que vive en un
 > portátil. Al final del documento está lo que cambiaría en un servidor real.
