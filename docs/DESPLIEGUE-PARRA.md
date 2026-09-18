@@ -1,0 +1,152 @@
+# Despliegue de KRISHNA en parra
+
+Dónde vive el sistema, cómo llega el código hasta allá y qué mirar cuando algo falla.
+Escrito el 18 de septiembre de 2026.
+
+> **Esto no es producción todavía.** La pantalla no tiene inicio de sesión y todos los
+> datos son sintéticos. Lo que falta está al final.
+
+---
+
+## 1 · Dónde vive
+
+| | |
+|---|---|
+| **Servidor** | `parra.chillan.ubiobio.cl`, de la Universidad del Bío-Bío |
+| **Usuario** | `alejandroortiz2101`, sin permisos de administrador |
+| **Sistema** | Rocky Linux 9.8, Podman 5.8 sin root, `Linger=yes` |
+| **Se entra por** | `http://parra.chillan.ubiobio.cl:8006` |
+| **Código** | `~/krishna`, clonado con una llave de despliegue de solo lectura |
+
+El nombre público apunta a **146.83.196.166**, que es la entrada de la red de la
+universidad. Parra, por dentro, es **10.10.6.22**. La universidad deja pasar la 22 (SSH)
+y la 8006 (la pantalla).
+
+> Desde el propio parra, pedir su nombre público no funciona: la entrada de la
+> universidad no devuelve al que sale por ella. Para saber si la puerta está abierta hay
+> que probar **desde afuera**.
+
+---
+
+## 2 · Las tres cajas
+
+`compose.yaml` levanta tres contenedores:
+
+```
+   navegador
+      │  http://parra.chillan.ubiobio.cl:8006
+      ▼
+   krishna_pantalla_1     nginx: entrega la pantalla y pasa /api/ al servicio
+      │
+      ▼
+   krishna_servicio_1     FastAPI: responde los datos y recibe los libros
+      │
+      ▼
+   krishna_base_1         PostgreSQL 16
+```
+
+| Caja | Puerta | Volumen |
+|---|---|---|
+| `krishna_base_1` | `127.0.0.1:8005`, cerrada hacia afuera | `krishna-datos`, los datos |
+| `krishna_servicio_1` | ninguna: solo la alcanza la pantalla | `krishna-libros`, los libros REM originales |
+| `krishna_pantalla_1` | `8006`, abierta a la red | — |
+
+La clave de la base vive en `~/krishna/.env` (`KRISHNA_DB_CLAVE`), que no está en git.
+
+---
+
+## 3 · Cómo llega el código
+
+Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Actions:
+
+```
+   push a develop
+        │
+        ▼
+   .github/workflows/ci.yml        en una máquina de GitHub
+        │   pruebas del backend contra un PostgreSQL desechable
+        │   revisión y armado del frontend
+        │
+        │  si queda en verde
+        ▼
+   .github/workflows/cd.yml        entra por SSH a parra
+        1. git reset --hard al commit que pasó el CI
+        2. podman compose build servicio pantalla
+        3. podman compose run --rm servicio alembic upgrade head
+        4. podman compose up -d --force-recreate servicio pantalla
+        5. comprueba que 127.0.0.1:8006/api/ responde
+```
+
+En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
+tocar parra.
+
+**La llave.** El CD entra a parra con `appleboy/ssh-action` y el secreto
+`SSH_PRIVATE_KEY` del repositorio. Es una llave creada solo para esto, sin frase de
+paso, y su parte pública está en `~/.ssh/authorized_keys` de parra.
+
+**Las migraciones.** El paso 3 las aplica dentro de parra. Nadie las corre a mano, y
+nunca se baja una migración en parra.
+
+---
+
+## 4 · Los libros cargados
+
+Un libro que llega por la pantalla se guarda **tal cual** en el volumen
+`krishna-libros`, con la fecha y la hora en el nombre. No se modifica nunca (RN4): si
+hay que corregir algo, se carga un libro nuevo y el anterior queda como estaba.
+
+Si el libro se rechaza —porque está repetido, porque no dice el mes o porque no es de
+un establecimiento conocido— no queda nada: ni la carga en la base, ni el archivo en el
+disco.
+
+---
+
+## 5 · Qué mirar cuando algo falla
+
+Todo esto se corre **en parra**.
+
+```bash
+podman ps --format "{{.Names}}  {{.Status}}  {{.Ports}}"
+```
+
+Las tres cajas tienen que estar `Up`, y la pantalla en `0.0.0.0:8006->80/tcp`.
+
+```bash
+podman logs --tail 50 krishna_servicio_1
+```
+
+Lo último que dijo el servicio. Los errores de una carga aparecen aquí.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8006/api/
+```
+
+Un `200` significa que la pantalla alcanza al servicio y el servicio a la base.
+
+**Si parra se reinicia**, las cajas sin root no se levantan solas. Hay que volver a
+entrar y correr `cd ~/krishna && podman compose up -d`.
+
+---
+
+## 6 · Respaldos
+
+```bash
+podman exec krishna_base_1 pg_dump -U krishna krishna > ~/krishna-respaldo-$(date +%F).sql
+```
+
+Hoy se hace a mano antes de cada cambio grande del catálogo. Los archivos que ya
+existen son `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2.sql`.
+
+---
+
+## 7 · Qué falta para que esto sea producción
+
+- **Inicio de sesión y acceso por rol.** Hoy cualquiera que llegue a la dirección ve los
+  indicadores y puede cargar un libro. Llega en el incremento 2 (RF14, RN7).
+- **HTTPS.** La pantalla viaja sin cifrar. Con datos sintéticos es tolerable; con datos
+  del establecimiento no.
+- **Respaldos automáticos**, en vez de un `pg_dump` a mano.
+- **Que las cajas se levanten solas** después de un reinicio del servidor.
+- **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
+  infraestructura de la Unidad TIC del establecimiento, no en un servidor de la
+  universidad.

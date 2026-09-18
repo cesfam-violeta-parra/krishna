@@ -294,6 +294,16 @@ Zona de arrastre, y **procesamiento por etapas visibles**: leyendo hojas → val
 calculando indicadores → publicando. Cada etapa se marca al completarse. Convierte una espera
 opaca en algo comprensible, y da confianza en un proceso que hoy se hace a mano.
 
+Así quedó en el incremento 1:
+
+- **Zona de arrastre** con su botón para elegir el archivo, y el límite dicho antes de subir:
+  serie A, `.xlsm` o `.xlsx`, hasta 25 MB.
+- **El resultado en la misma pantalla**: la carga con su mes, cuántas casillas se guardaron, el
+  informe de validación por sección y las mediciones calculadas.
+- **Un libro rechazado no deja nada** —ni carga ni archivo— y el aviso dice por qué, en gris y no
+  en rojo: el rojo sigue reservado para «bajo lo esperado».
+- **Falta** el avance por etapas mientras se procesa: hoy la espera se anuncia con una sola línea.
+
 ### 6.7 Informe de observaciones
 **Dos bloques con la acción al lado.** Arriba, errores bloqueantes agrupados por sección del
 formulario, con la celda exacta y qué hay que corregir. Abajo, advertencias plegadas. Debe

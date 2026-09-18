@@ -18,28 +18,30 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/ESQUEMA-FUNCIONAL-CESFAM.md`](docs/ESQUEMA-FUNCIONAL-CESFAM.md) | Las 101 funciones de un CESFAM y quién las cubre hoy |
 | [`docs/STACK-Y-ARQUITECTURA.md`](docs/STACK-Y-ARQUITECTURA.md) | Stack, base de datos, warehouse y arquitectura |
 | [`docs/DISENO-INTERFAZ-brief.md`](docs/DISENO-INTERFAZ-brief.md) | Brief de diseño de la interfaz |
-| [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Servidor, dominio, túnel y servicios |
+| [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
+| [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
 
-## Requisitos
+## Dónde corre
 
-- Python 3.12 o superior
+El sistema vive en el servidor **parra** de la universidad y se entra por
+**http://parra.chillan.ubiobio.cl:8006**. Ahí se consultan los indicadores y se cargan
+los libros REM, sin instalar nada. El detalle está en
+[`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md).
+
+**Cada push a `develop` se prueba y se despliega solo**: `.github/workflows/ci.yml` corre
+las pruebas y `.github/workflows/cd.yml` actualiza parra, migraciones incluidas. Nadie
+despliega a mano.
+
+## Requisitos para programar
+
+- Python 3.14 o superior
+- Node 24 o superior
 - Podman
 
-## Levantar el entorno
+## Levantar el entorno de desarrollo
 
-**1 · La base de datos**
-
-```bash
-podman run -d --name krishna-db \
-  -e POSTGRES_DB=krishna \
-  -e POSTGRES_USER=krishna \
-  -e POSTGRES_PASSWORD=krishna_dev \
-  -p 5432:5432 \
-  postgres:16
-```
-
-**2 · El entorno de Python**
+**1 · El entorno de Python**
 
 ```bash
 cd backend
@@ -50,34 +52,61 @@ python3 -m venv .venv
 > El entorno virtual **no se copia entre carpetas ni entre máquinas**: guarda
 > rutas absolutas adentro. Cada quien crea el suyo donde va a trabajar.
 
+**2 · La base de pruebas**
+
+Las pruebas necesitan un PostgreSQL propio, que se puede tirar y volver a crear. Nunca
+se prueba contra la base de parra:
+
+```bash
+podman run -d --name krishna-pruebas \
+  -e POSTGRES_DB=krishna_prueba \
+  -e POSTGRES_USER=krishna \
+  -e POSTGRES_PASSWORD=krishna_prueba \
+  -p 127.0.0.1:5433:5432 \
+  postgres:16
+```
+
 **3 · La conexión**
 
 Crear `backend/.env` — este archivo nunca entra al repositorio:
 
 ```
-KRISHNA_BD_URL=postgresql+psycopg://krishna:krishna_dev@localhost:5432/krishna
+KRISHNA_BD_PRUEBA_URL=postgresql+psycopg://krishna:krishna_prueba@localhost:5433/krishna_prueba
 ```
 
-En el servidor esa misma variable la entrega systemd o el contenedor. El código
-no sabe a qué base se conecta: se lo pregunta al entorno donde corre.
+El nombre de la base **tiene que terminar en `_prueba`** o las pruebas se niegan a
+correr. El esquema lo aplican ellas mismas con las migraciones.
 
-**4 · Aplicar el esquema**
+**4 · La pantalla**
 
 ```bash
-cd backend
-export $(grep -v '^#' .env | xargs)
-.venv/bin/alembic upgrade head
+cd frontend
+npm install
+npm run dev
 ```
 
 ## Correr las pruebas
 
 ```bash
 cd backend
-.venv/bin/python -m pytest tests/ -q
+.venv/bin/python -m pytest -q
 ```
 
-Las pruebas del núcleo **no necesitan base de datos**: el motor de cálculo recibe
-los datos, no va a buscarlos. Por eso corren en milésimas.
+Las pruebas del núcleo **no necesitan base de datos**: el motor de cálculo recibe los
+datos, no va a buscarlos. Por eso corren en milésimas. Las demás se saltan solas si la
+base de pruebas no está levantada.
+
+## Datos para probar
+
+El generador arma un libro REM de un mes con cifras inventadas:
+
+```bash
+cd backend
+.venv/bin/python herramientas/datos_sinteticos.py junio
+```
+
+El archivo queda en `backend/datos/` y se carga arrastrándolo en la pantalla
+«Cargar libro».
 
 ## Estructura
 
@@ -87,8 +116,8 @@ backend/
     comun/      tipos y errores compartidos
     dominio/    catálogo, motor de cálculo, linaje
     ingesta/    lector REM y validación
-    almacen/    acceso a datos
-    servicio/   API
+    almacen/    acceso a datos: todo el SQL
+    servicio/   API y el paso a paso de una carga
   migraciones/  Alembic
   tests/
 docs/           documentación del proyecto
