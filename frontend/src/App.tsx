@@ -611,34 +611,17 @@ export default function App() {
                 <h1 className="titulo" id="titulo-indicador">
                   {codigoAbierto} · {lista.find((m) => m.codigo === codigoAbierto)?.enunciado}
                 </h1>
-                {/* La formula y la version salen de la medicion mas reciente, que se
-                    pide al entrar aqui. Mientras llega, la pantalla ya sirve. */}
+                {/* La version de la definicion sale de la medicion mas reciente, que se
+                    pide al entrar aqui. Mientras llega, la pantalla ya sirve. La formula
+                    y el denominador no van aqui: son de cada mes y estan en su pantalla. */}
                 {medicion?.codigo === codigoAbierto && (
                   <>
                     <p className="subtitulo">
                       Definicion version {medicion.version_definicion} · familia {familiaAbierta}
                     </p>
-                    <dl className="procedencia">
-                      <div>
-                        <dt>Formula</dt>
-                        <dd>
-                          {medicion.numerador_descripcion} ÷ {medicion.denominador_descripcion}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Denominador</dt>
-                        <dd>
-                          {medicion.denominador_descripcion} del ano anterior · {medicion.fuente_denominador}
-                        </dd>
-                      </div>
-                    </dl>
                     {medicion.advertencia && <div className="nota">{medicion.advertencia}</div>}
                   </>
                 )}
-                <p className="pie">
-                  Cada mes se calcula por separado, sin acumular. Entra a un mes para ver su cifra,
-                  sus casillas de origen y el libro del que salio.
-                </p>
               </section>
 
               {evolucion.length > 1 && (

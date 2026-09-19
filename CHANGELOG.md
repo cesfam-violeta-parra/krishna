@@ -18,8 +18,8 @@ ficha de una medición. Ahora los dos llevan al mismo lugar, en cuatro pisos:
   grandes, cada una con qué es y cuántos indicadores tiene. Aparecen siempre, también
   las que todavía no tienen ninguno: así se ve de una mirada lo que hay y lo que falta.
 - **Una familia** muestra sus indicadores.
-- **Un indicador** muestra su fórmula, la versión de su definición, su evolución entre
-  meses, y los meses con medición agrupados por año.
+- **Un indicador** muestra la versión de su definición, su evolución entre meses, y los
+  meses con medición agrupados por año.
 - **Un mes** muestra lo de ese mes y nada más: la cifra con su numerador y denominador,
   las casillas de origen, el libro del que salió con su validación, y el historial de
   reemplazos.
