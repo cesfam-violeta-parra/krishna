@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
-import { MESES } from './formatos'
+import { MESES, familiasDe } from './formatos'
+
+// Las pantallas del dashboard. Las tres primeras son los pisos del mismo recorrido:
+// las familias, los indicadores de una, y la ficha de una medicion.
+// Los pisos del recorrido, los mismos del arbol: las familias, los indicadores de una
+// familia, un indicador con sus meses, y el detalle de un mes.
+export type Vista = 'indicadores' | 'familia' | 'indicador' | 'mes' | 'carga'
 
 // Lo minimo que el panel necesita saber de cada medicion para armar el arbol.
 export type EntradaDelArbol = {
@@ -11,17 +17,6 @@ export type EntradaDelArbol = {
   anio: number
   mes: number
 }
-
-// Las cuatro familias del producto minimo viable, con su color. Aparecen aunque
-// todavia no tengan indicadores. Los colores evitan el verde, el ambar y el rojo,
-// que ya significan estados del indicador, y se ven sobre el azul del panel.
-const FAMILIAS = [
-  { nombre: 'IAAPS', color: '#7fc8f8' },
-  { nombre: 'COMGES', color: '#c3a6ff' },
-  { nombre: 'Metas Sanitarias', color: '#f0a6e0' },
-  { nombre: 'PRAPS', color: '#b9c8d8' },
-]
-const COLOR_OTRA_FAMILIA = '#cfe2f2'
 
 const ANCHO_INICIAL = 290
 const ANCHO_MINIMO = 220
@@ -107,12 +102,14 @@ function Rama(props: {
   abierta: boolean
   alAlternar: () => void
   cantidad?: { valor: number; titulo: string }
+  activa?: boolean
   children: ReactNode
 }) {
   return (
     <li>
       <button
-        className={`rama nivel-${props.nivel}`}
+        className={props.activa ? `rama nivel-${props.nivel} activo` : `rama nivel-${props.nivel}`}
+        aria-current={props.activa ? 'page' : undefined}
         aria-expanded={props.abierta}
         onClick={props.alAlternar}
         title={props.titulo ?? props.etiqueta}
@@ -135,10 +132,17 @@ export default function PanelLateral(props: {
   entradas: EntradaDelArbol[]
   elegida: number | null
   alElegir: (id: number) => void
-  vista: 'indicador' | 'carga'
-  alCambiarVista: (vista: 'indicador' | 'carga') => void
+  vista: Vista
+  alCambiarVista: (vista: Vista) => void
+  familiaAbierta: string | null
+  alAbrirFamilia: (familia: string) => void
+  codigoAbierto: string | null
+  alAbrirIndicador: (codigo: string) => void
 }) {
-  const { entradas, elegida, alElegir, vista, alCambiarVista } = props
+  const {
+    entradas, elegida, alElegir, vista, alCambiarVista,
+    familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador,
+  } = props
 
   // Parte colapsado a iconos, y al desplegarse el arbol parte con todo cerrado.
   const [colapsado, setColapsado] = useState(true)
@@ -182,12 +186,7 @@ export default function PanelLateral(props: {
     }
   }, [flotante])
 
-  const familias = [
-    ...FAMILIAS,
-    ...Array.from(new Set(entradas.map((e) => e.familia)))
-      .filter((nombre) => !FAMILIAS.some((f) => f.nombre === nombre))
-      .map((nombre) => ({ nombre, color: COLOR_OTRA_FAMILIA })),
-  ]
+  const familias = familiasDe(entradas.map((e) => e.familia))
 
   const consulta = normalizar(busqueda.trim())
   const buscando = consulta.length > 0
@@ -269,7 +268,13 @@ export default function PanelLateral(props: {
         nivel={2}
         icono={<Icono nombre="indicador" color={familia.color} />}
         abierta={estaAbierta(`indicador:${codigo}`)}
-        alAlternar={() => alternar(`indicador:${codigo}`)}
+        activa={vista === 'indicador' && codigoAbierto === codigo}
+        alAlternar={() => {
+          alternar(`indicador:${codigo}`)
+          // El dashboard sigue al arbol: abrir el indicador muestra sus meses.
+          alAbrirIndicador(codigo)
+          setFlotante(null)
+        }}
       >
         {aniosDe(codigo).map(([anio, meses]) => (
           <Rama
@@ -314,7 +319,13 @@ export default function PanelLateral(props: {
             nivel={1}
             icono={<Icono nombre="familia" color={f.color} />}
             abierta={estaAbierta(`familia:${f.nombre}`)}
-            alAlternar={() => alternar(`familia:${f.nombre}`)}
+            activa={vista === 'familia' && familiaAbierta === f.nombre}
+            alAlternar={() => {
+              alternar(`familia:${f.nombre}`)
+              // El dashboard sigue al arbol: abrir la familia aqui la abre alla.
+              alAbrirFamilia(f.nombre)
+              setFlotante(null)
+            }}
             cantidad={contar(
               new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size,
               'indicador', 'indicadores',
@@ -378,11 +389,13 @@ export default function PanelLateral(props: {
         <button
           className="boton-riel riel-seccion"
           aria-expanded={flotante !== null}
+          aria-current={vista === 'indicadores' ? 'page' : undefined}
           aria-label="Indicadores"
           title="Indicadores"
           onClick={(evento) => {
             const arriba = evento.currentTarget.getBoundingClientRect().top
             setFlotante(flotante === null ? { arriba } : null)
+            alCambiarVista('indicadores')
           }}
         >
           <Icono nombre="indicadores" />
@@ -453,7 +466,13 @@ export default function PanelLateral(props: {
             nivel={0}
             icono={<Icono nombre="indicadores" />}
             abierta={estaAbierta('seccion:indicadores')}
-            alAlternar={() => alternar('seccion:indicadores')}
+            activa={vista === 'indicadores'}
+            alAlternar={() => {
+              alternar('seccion:indicadores')
+              // Ademas de abrir el arbol, muestra la portada: que es un indicador y
+              // cuales hay.
+              alCambiarVista('indicadores')
+            }}
             cantidad={contar(new Set(entradas.map((e) => e.codigo)).size, 'indicador', 'indicadores')}
           >
             {ramasDeFamilias()}

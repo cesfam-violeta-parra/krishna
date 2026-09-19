@@ -442,6 +442,15 @@ button {
   font-weight: 600;
 }
 
+.miga {
+  color: var(--texto-medio);
+}
+
+.miga:hover {
+  color: var(--azul);
+  text-decoration: underline;
+}
+
 .contexto {
   color: var(--texto-tenue);
   font-size: 12px;
@@ -619,7 +628,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1080px;
+  max-width: 1400px;
   padding: 28px 32px 48px;
 }
 
@@ -645,9 +654,255 @@ button {
 }
 
 .subtitulo {
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   color: var(--texto-tenue);
   font-size: 13px;
+}
+
+/* Portada de Indicadores: titulo grande y una familia por cuadro. */
+.titulo-portada {
+  margin-bottom: 6px;
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.bajada {
+  max-width: 62ch;
+  margin-bottom: 26px;
+  color: var(--texto-medio);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.sin-nada {
+  max-width: 62ch;
+  color: var(--texto-tenue);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* Dos por fila, los mismos cuadros en los dos pisos del recorrido: con cuatro familias
+   queda parejo y cada cuadro alcanza a ser grande. En pantallas angostas, uno abajo de
+   otro. */
+.cuadros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 820px) {
+  .cuadros {
+    grid-template-columns: 1fr;
+  }
+}
+
+.familia-cuadro,
+.cuadro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  padding: 26px 28px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+  text-align: left;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+/* El color de la familia entra como un resplandor en la esquina. Decora y no informa:
+   lo que hay que saber esta escrito, porque estos colores no alcanzan el contraste
+   que exige un dato. */
+.familia-cuadro::before,
+.cuadro::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--color-familia);
+  opacity: 0.32;
+  filter: blur(30px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.familia-cuadro > *,
+.cuadro > * {
+  position: relative;
+  z-index: 1;
+}
+
+.familia-cuadro:hover,
+.cuadro:hover {
+  border-color: var(--azul-borde);
+  box-shadow: 0 8px 24px #16232e1a;
+  transform: translateY(-2px);
+}
+
+.familia-cuadro:hover::before,
+.cuadro:hover::before {
+  opacity: 0.55;
+  transform: scale(1.2);
+}
+
+.familia-nombre {
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.familia-descripcion {
+  color: var(--texto-medio);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.familia-cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.familia-flecha {
+  color: var(--azul);
+  font-size: 16px;
+  transition: transform 0.18s;
+}
+
+.familia-cuadro:hover .familia-flecha,
+.cuadro:hover .familia-flecha {
+  transform: translateX(4px);
+}
+
+/* El titulo de los meses, dentro de la pantalla del indicador. */
+.titulo-meses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.titulo-meses-nota {
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+/* Los meses de un indicador: cuadros chicos, muchos, agrupados por anio. */
+.anio + .anio {
+  margin-top: 26px;
+}
+
+.anio-rotulo {
+  margin-bottom: 12px;
+  color: var(--texto-tenue);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.meses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+
+.mes-cuadro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+  text-align: left;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.mes-cuadro::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--color-familia);
+  opacity: 0.28;
+  filter: blur(26px);
+  transition: opacity 0.18s;
+}
+
+.mes-cuadro > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mes-cuadro:hover {
+  border-color: var(--azul-borde);
+  box-shadow: 0 6px 18px #16232e16;
+  transform: translateY(-2px);
+}
+
+.mes-cuadro:hover::before {
+  opacity: 0.5;
+}
+
+.mes-nombre {
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mes-cifra {
+  color: var(--texto);
+  font-size: 25px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.mes-cuadro .chip {
+  align-self: start;
+  margin: 2px 0;
+}
+
+.mes-pie {
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.cuadro-cifra {
+  margin-top: 6px;
+  color: var(--texto);
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+/* El chip de no calculable no se estira: se queda de su porte. */
+.cuadro .chip {
+  align-self: start;
+  margin-top: 6px;
 }
 
 /* La cifra, siempre acompanada de su fraccion. */

@@ -6,7 +6,28 @@ abre el `0.2.0`.
 
 ## v0.1.2 — 19 de septiembre de 2026
 
-La barra superior deja de ser un rótulo y pasa a servir para algo.
+Dos cosas en la pantalla: el dashboard se puede recorrer, y la barra superior deja de
+ser un rótulo para servir de algo.
+
+### El dashboard se recorre como el árbol
+
+Antes el panel lateral era la única forma de moverse y el dashboard mostraba siempre la
+ficha de una medición. Ahora los dos llevan al mismo lugar, en cuatro pisos:
+
+- **Indicadores** muestra las cuatro familias del producto mínimo viable como cuadros
+  grandes, cada una con qué es y cuántos indicadores tiene. Aparecen siempre, también
+  las que todavía no tienen ninguno: así se ve de una mirada lo que hay y lo que falta.
+- **Una familia** muestra sus indicadores.
+- **Un indicador** muestra su fórmula, la versión de su definición, su evolución entre
+  meses, y los meses con medición agrupados por año.
+- **Un mes** muestra lo de ese mes y nada más: la cifra con su numerador y denominador,
+  las casillas de origen, el libro del que salió con su validación, y el historial de
+  reemplazos.
+- **Las migas de la barra son botones**: desde un mes se vuelve al indicador, a la
+  familia o al comienzo. Abrir una rama en el panel lateral abre esa misma pantalla en
+  el dashboard, y queda marcada.
+
+### Barra superior
 
 - **La cifra te sigue.** La ficha es larga: al bajar a mirar las 485 casillas del linaje,
   la cifra quedaba arriba y se perdía de vista. Ahora, cuando la tarjeta sale de pantalla,
