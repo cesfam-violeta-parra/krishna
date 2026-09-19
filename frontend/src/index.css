@@ -300,8 +300,12 @@ button {
   padding-left: 44px;
 }
 
+.rama.nivel-3 {
+  padding-left: 62px;
+}
+
 .hoja {
-  padding-left: 72px;
+  padding-left: 90px;
 }
 
 /* El mes elegido: fondo suave y una barra blanca a la izquierda. */
@@ -381,8 +385,12 @@ button {
   padding-left: 28px;
 }
 
+.flotante .rama.nivel-3 {
+  padding-left: 46px;
+}
+
 .flotante .hoja {
-  padding-left: 56px;
+  padding-left: 74px;
 }
 
 .flotante .vacio {
