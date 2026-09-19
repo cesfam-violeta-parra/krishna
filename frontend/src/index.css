@@ -407,8 +407,9 @@ button {
   top: 0;
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 8px 20px;
   padding: 13px 32px;
   border-bottom: 1px solid var(--borde);
   background: #ffffffd9;
@@ -446,15 +447,172 @@ button {
   font-size: 12px;
 }
 
-.aviso-prueba {
+/* Los dos lados de la barra: a la izquierda donde estoy, a la derecha que puedo hacer. */
+.barra-izquierda {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.barra-derecha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
-  padding: 3px 10px;
+}
+
+/* Saltar al mes de al lado sin abrir el arbol. */
+.salto-mes {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.boton-icono {
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-chip);
+  background: var(--superficie);
+  color: var(--texto-medio);
+  font-size: 15px;
+  line-height: 1;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.boton-icono:hover:not(:disabled) {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.boton-icono:disabled,
+.boton-barra:disabled {
+  border-color: var(--borde-suave);
+  color: #a8b4be;
+  cursor: default;
+}
+
+/* La cifra, cuando la tarjeta se fue de pantalla. */
+.cifra-barra {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--borde);
+  animation: aparecer 0.16s ease-out;
+}
+
+.cifra-barra .cifra {
+  color: var(--texto);
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.cifra-barra-rotulo {
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.boton-barra {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.boton-barra:hover:not(:disabled) {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+/* El aviso no es un boton ni un estado del indicador: es una nota. Va en azul, que es
+   el color de la identidad, y dice lo justo. Lo demas esta en su titulo. */
+.aviso-prueba {
+  flex: none;
+  padding: 4px 10px;
   border: 1px solid var(--azul-borde);
   border-radius: var(--r-chip);
   background: var(--azul-claro);
   color: var(--azul-oscuro);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 500;
+}
+
+/* El panel que pide el motivo, colgando de su boton. */
+.accion-con-panel {
+  position: relative;
+}
+
+.panel-motivo {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 12px 32px #16232e1f;
+  text-align: left;
+  animation: aparecer 0.16s ease-out;
+}
+
+.panel-motivo label {
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.panel-nota {
+  color: var(--texto-medio);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.panel-motivo input {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  font-size: 13px;
+}
+
+.panel-motivo input:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+.panel-error {
+  color: var(--bajo);
+  font-size: 12px;
+}
+
+.panel-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.panel-botones .boton:disabled {
+  background: #a8bed4;
+  cursor: default;
+}
+
+/* El salto al libro de origen no lo puede tapar la barra. */
+#libro-de-origen {
+  scroll-margin-top: 76px;
 }
 
 .contenido {
