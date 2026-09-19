@@ -118,6 +118,7 @@ backend/
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
+    comandos/   los dos comandos de terminal: cargar y recalcular
   migraciones/  Alembic
   tests/
 docs/           documentación del proyecto
