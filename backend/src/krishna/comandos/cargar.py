@@ -3,7 +3,7 @@
 # Aqui no hay reglas ni consultas: solo lee los argumentos, llama al paso a paso de
 # servicio/cargas.py y escribe en pantalla lo que paso.
 #
-# Uso:  python -m krishna.ingesta.cargar RUTA_DEL_LIBRO
+# Uso:  python -m krishna.comandos.cargar RUTA_DEL_LIBRO
 
 import os
 import sys
@@ -19,7 +19,7 @@ from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("Uso: python -m krishna.ingesta.cargar RUTA_DEL_LIBRO")
+        sys.exit("Uso: python -m krishna.comandos.cargar RUTA_DEL_LIBRO")
 
     ruta = Path(sys.argv[1])
     if not ruta.is_file():

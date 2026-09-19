@@ -302,6 +302,20 @@ def cargar_libro(motor, fuente, usuario):
     return ResultadoDeCarga(carga=carga, casillas=casillas, informe=informe, mediciones=mediciones)
 
 
+def recalcular_carga(motor, carga_id, motivo):
+    """Vuelve a calcular las mediciones de una carga ya guardada, sin leer el Excel.
+
+    La transaccion se abre aqui, igual que en cargar_libro: si algo falla, no queda
+    una medicion nueva sin su linaje. Cada medicion reemplaza a la vigente y deja
+    anotado el motivo (RN3).
+    """
+    with motor.begin() as conexion:
+        carga = repositorios.carga(conexion, carga_id)
+        if carga is None:
+            raise LibroRechazado(f"No existe la carga {carga_id}.")
+        return calcular_mediciones(conexion, dict(carga), motivo)
+
+
 def describir(resultado):
     """Una linea que cuenta que paso con una medicion."""
     r = resultado
