@@ -85,7 +85,7 @@ button {
 /* Estructura: panel lateral azul y contenido. */
 .app {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -93,6 +93,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
   max-width: 1400px;
   padding: 20px 32px 48px;
 }
