@@ -1,0 +1,150 @@
+/* La pantalla de un mes: las dos columnas, la cifra con su procedencia, y el recorrido
+   de trazabilidad hasta la casilla. */
+
+/* La pantalla del mes en dos columnas: a la izquierda el recorrido, que es largo y se
+   explora; a la derecha la identidad del mes, que se queda fija acompanando. */
+.dos-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+.columna-principal {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.columna-contexto {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 20px;
+}
+
+/* Angosto: una sola columna, y la cifra primero. */
+@media (max-width: 1100px) {
+  .dos-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columna-principal,
+  .columna-contexto {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+  }
+}
+
+/* El salto al libro de origen no lo puede tapar nada. */
+#libro-de-origen {
+  scroll-margin-top: 20px;
+}
+
+.valor-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.valor {
+  color: var(--azul-oscuro);
+  font-size: 44px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.fraccion {
+  color: var(--texto-medio);
+  font-size: 15px;
+}
+
+.fraccion .barra-div {
+  margin: 0 6px;
+  color: var(--texto-tenue);
+}
+
+.causa {
+  flex-basis: 100%;
+  color: var(--texto-medio);
+  font-size: 14px;
+}
+
+.procedencia {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.procedencia div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+}
+
+.procedencia dt {
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.procedencia dd {
+  color: var(--texto);
+  font-size: 13px;
+}
+
+/* El recorrido de trazabilidad: de la cifra a la formula y a las casillas. */
+.recorrido {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.bloque {
+  padding: 14px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+}
+
+.bloque-rotulo {
+  margin-bottom: 6px;
+  color: var(--azul);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bloque-cifra {
+  color: var(--azul-oscuro);
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.formula {
+  color: var(--texto);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13.5px;
+}
+
+.flecha {
+  padding: 6px 0;
+  color: var(--azul-borde);
+  font-size: 18px;
+  text-align: center;
+}
+
+.casillas-resumen {
+  margin-bottom: 12px;
+  color: var(--texto-medio);
+  font-size: 13px;
+}

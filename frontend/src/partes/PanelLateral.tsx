@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
-import { MESES, familiasDe } from './formatos'
-
-// Las pantallas del dashboard. Las tres primeras son los pisos del mismo recorrido:
-// las familias, los indicadores de una, y la ficha de una medicion.
-// Los pisos del recorrido, los mismos del arbol: las familias, los indicadores de una
-// familia, un indicador con sus meses, y el detalle de un mes.
-export type Vista = 'indicadores' | 'familia' | 'indicador' | 'mes' | 'carga'
+import { MESES, familiasDe } from '../formatos'
+import type { Vista } from '../navegacion/rutas'
+import '../estilos/panel.css'
 
 // Lo minimo que el panel necesita saber de cada medicion para armar el arbol.
 export type EntradaDelArbol = {
@@ -28,7 +24,8 @@ function normalizar(texto: string) {
 }
 
 type NombreIcono =
-  | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
+  | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
+  | 'desplegar' | 'chevron'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -80,6 +77,9 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
     desplegar: (
       <path d="M6.5 3.5L11 8l-4.5 4.5M3 3.5L7.5 8 3 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     ),
+    chevron: (
+      <path d="M6.25 4L10.25 8l-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    ),
   }
   return (
     <svg className="icono" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={color ? { color } : undefined}>
@@ -93,7 +93,9 @@ function contar(valor: number, singular: string, plural: string) {
   return { valor, titulo: `${valor} ${valor === 1 ? singular : plural}` }
 }
 
-// Una rama del arbol: se abre y se cierra con un clic.
+// Una rama del arbol, con dos botones que hacen cosas distintas: la flecha despliega y
+// contrae, y el nombre abre esa pantalla en el dashboard. Antes el clic hacia las dos
+// cosas a la vez y no se podia mirar el arbol sin cambiar lo que se estaba viendo.
 function Rama(props: {
   etiqueta: string
   titulo?: string
@@ -101,28 +103,39 @@ function Rama(props: {
   icono: ReactNode
   abierta: boolean
   alAlternar: () => void
+  // Sin esto, el nombre tambien despliega: es el caso de las ramas que no tienen
+  // pantalla propia, como el anio.
+  alAbrir?: () => void
   cantidad?: { valor: number; titulo: string }
   activa?: boolean
   children: ReactNode
 }) {
   return (
     <li>
-      <button
-        className={props.activa ? `rama nivel-${props.nivel} activo` : `rama nivel-${props.nivel}`}
-        aria-current={props.activa ? 'page' : undefined}
-        aria-expanded={props.abierta}
-        onClick={props.alAlternar}
-        title={props.titulo ?? props.etiqueta}
-      >
-        <span className="rama-glifo" aria-hidden="true">▸</span>
-        {props.icono}
-        <span className="rama-texto">{props.etiqueta}</span>
-        {props.cantidad !== undefined && (
-          <span className="contador" title={props.cantidad.titulo}>
-            {props.cantidad.valor}
-          </span>
-        )}
-      </button>
+      <div className={props.activa ? `rama-fila nivel-${props.nivel} activa` : `rama-fila nivel-${props.nivel}`}>
+        <button
+          className="rama-glifo"
+          aria-expanded={props.abierta}
+          aria-label={`${props.abierta ? 'Contraer' : 'Desplegar'} ${props.etiqueta}`}
+          onClick={props.alAlternar}
+        >
+          <Icono nombre="chevron" />
+        </button>
+        <button
+          className="rama"
+          aria-current={props.activa ? 'page' : undefined}
+          onClick={props.alAbrir ?? props.alAlternar}
+          title={props.titulo ?? props.etiqueta}
+        >
+          {props.icono}
+          <span className="rama-texto">{props.etiqueta}</span>
+          {props.cantidad !== undefined && (
+            <span className="contador" title={props.cantidad.titulo}>
+              {props.cantidad.valor}
+            </span>
+          )}
+        </button>
+      </div>
       {props.abierta && <ul>{props.children}</ul>}
     </li>
   )
@@ -216,8 +229,10 @@ export default function PanelLateral(props: {
       botones[Math.max(0, Math.min(botones.length - 1, posicion))].focus()
     }
 
+    // El que despliega es el boton de la flecha, al lado del nombre.
     const esRama = actual.classList.contains('rama')
-    const abierta = actual.getAttribute('aria-expanded') === 'true'
+    const flecha = actual.previousElementSibling as HTMLButtonElement | null
+    const abierta = flecha?.getAttribute('aria-expanded') === 'true'
 
     if (evento.key === 'ArrowDown') enfocar(indice + 1)
     else if (evento.key === 'ArrowUp') enfocar(indice - 1)
@@ -225,12 +240,18 @@ export default function PanelLateral(props: {
     else if (evento.key === 'End') enfocar(botones.length - 1)
     else if (evento.key === 'ArrowRight' && esRama) {
       evento.preventDefault()
-      if (!abierta) actual.click()
+      if (!abierta) flecha?.click()
       else enfocar(indice + 1)
     } else if (evento.key === 'ArrowLeft') {
       evento.preventDefault()
-      if (esRama && abierta && !buscando) actual.click()
-      else actual.closest('ul')?.closest('li')?.querySelector<HTMLButtonElement>(':scope > .rama')?.focus()
+      if (esRama && abierta && !buscando) flecha?.click()
+      else {
+        actual
+          .closest('ul')
+          ?.closest('li')
+          ?.querySelector<HTMLButtonElement>(':scope > .rama-fila > .rama')
+          ?.focus()
+      }
     }
   }
 
@@ -269,9 +290,8 @@ export default function PanelLateral(props: {
         icono={<Icono nombre="indicador" color={familia.color} />}
         abierta={estaAbierta(`indicador:${codigo}`)}
         activa={vista === 'indicador' && codigoAbierto === codigo}
-        alAlternar={() => {
-          alternar(`indicador:${codigo}`)
-          // El dashboard sigue al arbol: abrir el indicador muestra sus meses.
+        alAlternar={() => alternar(`indicador:${codigo}`)}
+        alAbrir={() => {
           alAbrirIndicador(codigo)
           setFlotante(null)
         }}
@@ -320,9 +340,8 @@ export default function PanelLateral(props: {
             icono={<Icono nombre="familia" color={f.color} />}
             abierta={estaAbierta(`familia:${f.nombre}`)}
             activa={vista === 'familia' && familiaAbierta === f.nombre}
-            alAlternar={() => {
-              alternar(`familia:${f.nombre}`)
-              // El dashboard sigue al arbol: abrir la familia aqui la abre alla.
+            alAlternar={() => alternar(`familia:${f.nombre}`)}
+            alAbrir={() => {
               alAbrirFamilia(f.nombre)
               setFlotante(null)
             }}
@@ -467,26 +486,26 @@ export default function PanelLateral(props: {
             icono={<Icono nombre="indicadores" />}
             abierta={estaAbierta('seccion:indicadores')}
             activa={vista === 'indicadores'}
-            alAlternar={() => {
-              alternar('seccion:indicadores')
-              // Ademas de abrir el arbol, muestra la portada: que es un indicador y
-              // cuales hay.
-              alCambiarVista('indicadores')
-            }}
+            alAlternar={() => alternar('seccion:indicadores')}
+            alAbrir={() => alCambiarVista('indicadores')}
             cantidad={contar(new Set(entradas.map((e) => e.codigo)).size, 'indicador', 'indicadores')}
           >
             {ramasDeFamilias()}
           </Rama>
           <li>
-            <button
-              className={vista === 'carga' ? 'rama nivel-0 plana activo' : 'rama nivel-0 plana'}
-              aria-current={vista === 'carga' ? 'page' : undefined}
-              onClick={() => alCambiarVista('carga')}
-            >
+            {/* Cargar libro no despliega nada: deja el lugar de la flecha vacio para
+                que su icono quede alineado con el de las ramas. */}
+            <div className={vista === 'carga' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
               <span className="rama-glifo" aria-hidden="true" />
-              <Icono nombre="subir" />
-              <span className="rama-texto">Cargar libro</span>
-            </button>
+              <button
+                className="rama"
+                aria-current={vista === 'carga' ? 'page' : undefined}
+                onClick={() => alCambiarVista('carga')}
+              >
+                <Icono nombre="subir" />
+                <span className="rama-texto">Cargar libro</span>
+              </button>
+            </div>
           </li>
         </ul>
       </nav>

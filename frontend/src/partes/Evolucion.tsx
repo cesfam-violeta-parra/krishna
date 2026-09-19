@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { MESES, dosDecimales } from './formatos'
+import { MESES, dosDecimales } from '../formatos'
+import '../estilos/evolucion.css'
 
 // Un mes del indicador, tal como viene en la lista de mediciones vigentes.
 export type MesDeEvolucion = {

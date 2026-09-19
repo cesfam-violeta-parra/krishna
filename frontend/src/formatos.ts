@@ -45,3 +45,16 @@ export function familiasDe(familiasEnUso: string[]) {
 
 // La orientacion tecnica IAAPS pide los resultados con dos decimales.
 export const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// Los conteos van enteros y con separador de miles.
+export const entero = new Intl.NumberFormat('es-CL')
+
+// La hora local del establecimiento, no la del computador de quien mira.
+export const fechaYHora = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'America/Santiago',
+})

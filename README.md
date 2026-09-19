@@ -121,6 +121,13 @@ backend/
     comandos/   los dos comandos de terminal: cargar y recalcular
   migraciones/  Alembic
   tests/
+frontend/
+  src/
+    datos/      tipos del servicio y las llamadas
+    navegacion/ las rutas y la dirección del navegador
+    pantallas/  una por piso del recorrido: portada, familia, indicador, mes, carga
+    partes/     lo compartido: panel lateral, evolución, encabezado, acciones
+    estilos/    una hoja por pantalla
 docs/           documentación del proyecto
 ```
 

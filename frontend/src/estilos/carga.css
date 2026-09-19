@@ -1,0 +1,57 @@
+/* La pantalla de carga de libros REM. */
+
+/* Pantalla de carga de libros: la zona donde se suelta el archivo y su resultado. */
+.zona-de-arrastre {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  border: 2px dashed var(--azul-borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie-2);
+  text-align: center;
+  transition: border-color 0.16s, background 0.16s;
+}
+
+.zona-de-arrastre.encima {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+}
+
+.zona-texto {
+  color: var(--texto-medio);
+  font-size: 14px;
+}
+
+.zona-de-arrastre .pie {
+  margin-top: 0;
+}
+
+.resultado-carga {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+}
+
+.lineas-informe {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  list-style: none;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.nota-rechazo {
+  border-left-color: var(--sin-dato);
+  background: var(--sin-dato-bg);
+  color: var(--texto);
+}
+
+
+.cargando,
+.error {
+  color: var(--texto-medio);
+}

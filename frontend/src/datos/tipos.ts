@@ -1,0 +1,90 @@
+// Lo que responde el servicio, dicho en tipos. Una forma por ruta, con el nombre de la
+// ruta al lado: si el servicio cambia, se corrige aqui y el compilador muestra donde.
+
+// GET /mediciones
+export type Resumen = {
+  id: number
+  codigo: string
+  familia: string
+  enunciado: string
+  establecimiento: string
+  anio: number
+  mes: number
+  corte: number
+  valor: number | null
+  no_calculable: boolean
+}
+
+// GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.
+export type Medicion = Omit<Resumen, 'familia'> & {
+  version_definicion: number
+  numerador: number | null
+  denominador: number | null
+  causa_no_calculable: string | null
+  calculado_en: string
+  advertencia: string | null
+  numerador_descripcion: string | null
+  denominador_descripcion: string | null
+  fuente_denominador: string | null
+  anio_poblacion: number | null
+  reemplaza_a: number | null
+  motivo_reemplazo: string | null
+  reemplazada_por: number | null
+}
+
+// GET /mediciones/{id}/historial: una fila por version.
+export type Version = {
+  id: number
+  calculado_en: string
+  valor: number | null
+  no_calculable: boolean
+  motivo_reemplazo: string | null
+  vigente: boolean
+}
+
+// GET /mediciones/{id}/linaje
+export type Casilla = {
+  hoja: string
+  seccion: string
+  celda: string
+  etiqueta_fila: string
+  encabezado: Record<string, string>
+  niveles: string[]
+  valor: number | null
+}
+
+export type Linaje = {
+  medicion: number
+  total: number
+  casillas: Casilla[]
+}
+
+// GET /mediciones/{id}/carga
+export type Observacion = {
+  hoja: string
+  seccion: string
+  celda: string
+  etiqueta_fila: string
+  severidad: 'bloqueante' | 'advertencia'
+  mensaje: string
+  valor_encontrado: string | null
+}
+
+export type Carga = {
+  medicion: number
+  id: number
+  cargado_en: string
+  cargado_por: string
+  estado: 'recibida' | 'validada' | 'en_cuarentena'
+  anio: number
+  mes: number
+  observaciones: Observacion[]
+}
+
+// POST /cargas/{id}/recalcular. Una seccion en cuarentena no se recalcula: esa viene
+// con medicion en null.
+export type Recalculo = {
+  carga: number
+  motivo: string
+  mediciones: { codigo: string; medicion: number | null; resumen: string }[]
+}
