@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import CargarLibro from './CargarLibro'
+import Catalogo from './Catalogo'
 import Evolucion from './Evolucion'
 import { MESES, dosDecimales } from './formatos'
 import PanelLateral from './PanelLateral'
+import type { Vista } from './PanelLateral'
 
 // Lo que responde el servicio en /mediciones.
 type Resumen = {
@@ -169,7 +171,10 @@ export default function App() {
   const [linaje, setLinaje] = useState<Linaje | null>(null)
   const [carga, setCarga] = useState<Carga | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [vista, setVista] = useState<'indicador' | 'carga'>('indicador')
+  const [vista, setVista] = useState<Vista>('mes')
+  // La familia y el indicador que se estan recorriendo en el dashboard.
+  const [familiaAbierta, setFamiliaAbierta] = useState<string | null>(null)
+  const [codigoAbierto, setCodigoAbierto] = useState<string | null>(null)
   // La cifra esta a la vista o se fue de pantalla al bajar por la ficha.
   const [cifraALaVista, setCifraALaVista] = useState(true)
   const [copiado, setCopiado] = useState<'si' | 'no' | null>(null)
@@ -228,12 +233,13 @@ export default function App() {
   // La direccion lleva la medicion que se esta mirando. Sirve para dos cosas: compartir
   // el enlace de una cifra, y que el boton de atras del navegador vuelva a la anterior.
   useEffect(() => {
-    if (elegida === null) return
+    // La direccion nombra al mes. En los otros pisos no hay nada que compartir todavia.
+    if (elegida === null || vista !== 'mes') return
     const direccion = `#/medicion/${elegida}`
     if (window.location.hash === direccion) return
     if (window.location.hash === '') window.history.replaceState(null, '', direccion)
     else window.history.pushState(null, '', direccion)
-  }, [elegida])
+  }, [elegida, vista])
 
   // Atras y adelante del navegador: la direccion manda de vuelta.
   useEffect(() => {
@@ -241,7 +247,7 @@ export default function App() {
       const pedida = medicionDeLaDireccion()
       if (pedida === null) return
       setElegida(pedida)
-      setVista('indicador')
+      setVista('mes')
     }
     window.addEventListener('popstate', alVolver)
     return () => window.removeEventListener('popstate', alVolver)
@@ -249,7 +255,10 @@ export default function App() {
 
   // La ficha es larga: al bajar a mirar las casillas, la cifra queda arriba y se pierde
   // de vista. Cuando eso pasa, la barra la muestra, porque la barra si acompana.
-  const hayFicha = medicion !== null
+  // Cuenta la vista, no solo si hay medicion: al ir a la portada la fila del valor se
+  // desmonta, y al volver es otra. Si el observador se quedara mirando la vieja, la
+  // cifra se quedaria pegada en la barra para siempre.
+  const hayFicha = vista === 'mes' && medicion !== null
   useEffect(() => {
     const fila = filaDelValor.current
     if (fila === null) return
@@ -311,6 +320,38 @@ export default function App() {
   const mesAnterior = posicion > 0 ? evolucion[posicion - 1] : null
   const mesSiguiente = posicion !== -1 && posicion < evolucion.length - 1 ? evolucion[posicion + 1] : null
 
+  const establecimiento = lista[0]?.establecimiento ?? 'Sin mediciones todavia'
+
+  function irAIndicadores() {
+    setFamiliaAbierta(null)
+    setCodigoAbierto(null)
+    setVista('indicadores')
+  }
+
+  function irAFamilia(nombre: string) {
+    setFamiliaAbierta(nombre)
+    setCodigoAbierto(null)
+    setVista('familia')
+  }
+
+  // El indicador: su definicion, su evolucion y sus meses. La familia se saca de la
+  // lista, porque se puede llegar aqui desde el arbol sin pasar por la familia.
+  //
+  // Ademas se elige su medicion mas reciente aunque no se muestre la ficha: de ahi
+  // salen la formula y la version de la definicion que van arriba.
+  function irAIndicador(codigo: string) {
+    const suyas = lista.filter((m) => m.codigo === codigo)
+    setFamiliaAbierta(suyas[0]?.familia ?? familiaAbierta)
+    setCodigoAbierto(codigo)
+    if (suyas.length > 0) setElegida(suyas[0].id)
+    setVista('indicador')
+  }
+
+  function irAMes(id: number) {
+    setElegida(id)
+    setVista('mes')
+  }
+
   function nombreDelMes(m: Resumen) {
     return `${MESES[m.mes - 1]} ${m.anio}`
   }
@@ -365,12 +406,16 @@ export default function App() {
       <PanelLateral
         entradas={lista}
         elegida={elegida}
-        alElegir={(id) => {
-          setElegida(id)
-          setVista('indicador')
-        }}
+        alElegir={irAMes}
         vista={vista}
-        alCambiarVista={setVista}
+        alCambiarVista={(cual) => {
+          if (cual === 'indicadores') irAIndicadores()
+          else setVista(cual)
+        }}
+        familiaAbierta={familiaAbierta}
+        alAbrirFamilia={irAFamilia}
+        codigoAbierto={codigoAbierto}
+        alAbrirIndicador={irAIndicador}
       />
 
       <div>
@@ -386,14 +431,47 @@ export default function App() {
                 <div className="contexto">Serie A · libros del CESFAM</div>
               </div>
             )}
-            {vista === 'indicador' && medicion && (
+            {(vista === 'indicadores' || vista === 'familia' || vista === 'indicador') && (
+              <div className="ubicacion">
+                <nav aria-label="Ubicacion">
+                  <ol className="migas">
+                    {vista === 'indicadores' ? (
+                      <li aria-current="page">Indicadores</li>
+                    ) : (
+                      <li>
+                        <button className="miga" onClick={irAIndicadores}>Indicadores</button>
+                      </li>
+                    )}
+                    {familiaAbierta && vista === 'familia' && <li aria-current="page">{familiaAbierta}</li>}
+                    {familiaAbierta && vista === 'indicador' && (
+                      <li>
+                        <button className="miga" onClick={() => irAFamilia(familiaAbierta)}>{familiaAbierta}</button>
+                      </li>
+                    )}
+                    {vista === 'indicador' && <li aria-current="page">{codigoAbierto}</li>}
+                  </ol>
+                </nav>
+                <div className="contexto">{establecimiento}</div>
+              </div>
+            )}
+            {vista === 'mes' && medicion && (
               <>
                 <div className="ubicacion">
                   <nav aria-label="Ubicacion">
                     <ol className="migas">
-                      <li>Indicadores</li>
-                      {familia && <li>{familia}</li>}
-                      <li>{medicion.codigo}</li>
+                      <li>
+                        <button className="miga" onClick={irAIndicadores}>Indicadores</button>
+                      </li>
+                      {familia && (
+                        <li>
+                          <button className="miga" onClick={() => irAFamilia(familia)}>{familia}</button>
+                        </li>
+                      )}
+                      <li>
+                        <button className="miga" onClick={() => irAIndicador(medicion.codigo)}>
+                          {medicion.codigo}
+                        </button>
+                      </li>
                       <li aria-current="page">{MESES[medicion.mes - 1]} {medicion.anio}</li>
                     </ol>
                   </nav>
@@ -444,7 +522,7 @@ export default function App() {
           {/* A la derecha van las acciones. Es el lugar donde entra el usuario y el
               cerrar sesion cuando llegue el acceso por rol. */}
           <div className="barra-derecha">
-            {vista === 'indicador' && medicion && (
+            {vista === 'mes' && medicion && (
               <>
                 <button className="boton-barra" onClick={copiarEnlace} title="Copiar la direccion de esta medicion">
                   {copiado === null && 'Copiar enlace'}
@@ -517,9 +595,70 @@ export default function App() {
         <main className="contenido">
           {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
           {vista === 'carga' && <CargarLibro alCargar={recargarLista} />}
-          {vista === 'indicador' && !error && medicion === null && <p className="cargando">Cargando...</p>}
+          {(vista === 'indicadores' || vista === 'familia') && (
+            <Catalogo
+              entradas={lista}
+              familia={vista === 'indicadores' ? null : familiaAbierta}
+              codigo={null}
+              alAbrirFamilia={irAFamilia}
+              alAbrirIndicador={irAIndicador}
+              alAbrirMes={irAMes}
+            />
+          )}
+          {vista === 'indicador' && codigoAbierto && (
+            <>
+              <section className="tarjeta" aria-labelledby="titulo-indicador">
+                <h1 className="titulo" id="titulo-indicador">
+                  {codigoAbierto} · {lista.find((m) => m.codigo === codigoAbierto)?.enunciado}
+                </h1>
+                {/* La formula y la version salen de la medicion mas reciente, que se
+                    pide al entrar aqui. Mientras llega, la pantalla ya sirve. */}
+                {medicion?.codigo === codigoAbierto && (
+                  <>
+                    <p className="subtitulo">
+                      Definicion version {medicion.version_definicion} · familia {familiaAbierta}
+                    </p>
+                    <dl className="procedencia">
+                      <div>
+                        <dt>Formula</dt>
+                        <dd>
+                          {medicion.numerador_descripcion} ÷ {medicion.denominador_descripcion}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Denominador</dt>
+                        <dd>
+                          {medicion.denominador_descripcion} del ano anterior · {medicion.fuente_denominador}
+                        </dd>
+                      </div>
+                    </dl>
+                    {medicion.advertencia && <div className="nota">{medicion.advertencia}</div>}
+                  </>
+                )}
+                <p className="pie">
+                  Cada mes se calcula por separado, sin acumular. Entra a un mes para ver su cifra,
+                  sus casillas de origen y el libro del que salio.
+                </p>
+              </section>
 
-          {vista === 'indicador' && medicion && (
+              {evolucion.length > 1 && (
+                <Evolucion codigo={codigoAbierto} meses={evolucion} elegida={elegida} alElegir={irAMes} />
+              )}
+
+              <Catalogo
+                entradas={lista}
+                familia={familiaAbierta}
+                codigo={codigoAbierto}
+                alAbrirFamilia={irAFamilia}
+                alAbrirIndicador={irAIndicador}
+                alAbrirMes={irAMes}
+              />
+            </>
+          )}
+
+          {vista === 'mes' && !error && medicion === null && <p className="cargando">Cargando...</p>}
+
+          {vista === 'mes' && medicion && (
             <>
               {medicion.reemplazada_por !== null && (
                 <div className="nota">
@@ -576,10 +715,6 @@ export default function App() {
                   </p>
                 )}
               </section>
-
-              {evolucion.length > 1 && (
-                <Evolucion codigo={medicion.codigo} meses={evolucion} elegida={elegida} alElegir={setElegida} />
-              )}
 
               <section className="tarjeta" aria-labelledby="titulo-recorrido">
                 <h2 className="titulo-seccion" id="titulo-recorrido">De donde sale</h2>
