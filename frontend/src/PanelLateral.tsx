@@ -32,7 +32,8 @@ function normalizar(texto: string) {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-type NombreIcono = 'indicadores' | 'subir' | 'familia' | 'indicador' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
+type NombreIcono =
+  | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar' | 'desplegar'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -57,6 +58,13 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <rect x="2" y="8" width="3" height="6" rx="0.6" fill="currentColor" />
         <rect x="6.5" y="4.5" width="3" height="9.5" rx="0.6" fill="currentColor" />
         <rect x="11" y="2" width="3" height="12" rx="0.6" fill="currentColor" />
+      </>
+    ),
+    anio: (
+      <>
+        <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M2.25 6.75h11.5" stroke="currentColor" strokeWidth="1.5" />
+        <rect x="4.75" y="9" width="6.5" height="2.75" rx="0.8" fill="currentColor" />
       </>
     ),
     mes: (
@@ -85,14 +93,20 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   )
 }
 
+// El numero de la insignia con lo que significa, para el titulo.
+function contar(valor: number, singular: string, plural: string) {
+  return { valor, titulo: `${valor} ${valor === 1 ? singular : plural}` }
+}
+
 // Una rama del arbol: se abre y se cierra con un clic.
 function Rama(props: {
   etiqueta: string
+  titulo?: string
   nivel: number
   icono: ReactNode
   abierta: boolean
   alAlternar: () => void
-  cantidad?: number
+  cantidad?: { valor: number; titulo: string }
   children: ReactNode
 }) {
   return (
@@ -101,14 +115,14 @@ function Rama(props: {
         className={`rama nivel-${props.nivel}`}
         aria-expanded={props.abierta}
         onClick={props.alAlternar}
-        title={props.etiqueta}
+        title={props.titulo ?? props.etiqueta}
       >
         <span className="rama-glifo" aria-hidden="true">▸</span>
         {props.icono}
         <span className="rama-texto">{props.etiqueta}</span>
         {props.cantidad !== undefined && (
-          <span className="contador" title={props.cantidad === 1 ? '1 indicador' : `${props.cantidad} indicadores`}>
-            {props.cantidad}
+          <span className="contador" title={props.cantidad.titulo}>
+            {props.cantidad.valor}
           </span>
         )}
       </button>
@@ -231,35 +245,60 @@ export default function PanelLateral(props: {
     (f) => !buscando || normalizar(f.nombre).includes(consulta) || indicadoresDe(f.nombre).length > 0,
   )
 
+  // Los periodos de un indicador agrupados por anio, del mas nuevo al mas viejo.
+  // El orden lo trae la lista: viene por anio y mes descendentes.
+  function aniosDe(codigo: string): [number, EntradaDelArbol[]][] {
+    const anios = new Map<number, EntradaDelArbol[]>()
+    for (const entrada of entradas.filter((e) => e.codigo === codigo)) {
+      const meses = anios.get(entrada.anio)
+      if (meses) meses.push(entrada)
+      else anios.set(entrada.anio, [entrada])
+    }
+    return Array.from(anios)
+  }
+
   function ramasDe(familia: { nombre: string; color: string }) {
     const indicadores = indicadoresDe(familia.nombre)
     if (indicadores.length === 0) return <li className="vacio">Sin indicadores todavia</li>
+    // La rama muestra el codigo del indicador; el enunciado completo queda en el titulo.
     return indicadores.map(([codigo, enunciado]) => (
       <Rama
         key={codigo}
-        etiqueta={`${codigo} · ${enunciado}`}
+        etiqueta={codigo}
+        titulo={enunciado}
         nivel={2}
         icono={<Icono nombre="indicador" color={familia.color} />}
         abierta={estaAbierta(`indicador:${codigo}`)}
         alAlternar={() => alternar(`indicador:${codigo}`)}
       >
-        {entradas
-          .filter((e) => e.codigo === codigo)
-          .map((e) => (
-            <li key={e.id}>
-              <button
-                className={e.id === elegida ? 'hoja activo' : 'hoja'}
-                aria-current={e.id === elegida ? 'page' : undefined}
-                onClick={() => {
-                  alElegir(e.id)
-                  setFlotante(null)
-                }}
-              >
-                <Icono nombre="mes" color={familia.color} />
-                <span>{MESES[e.mes - 1]} {e.anio}</span>
-              </button>
-            </li>
-          ))}
+        {aniosDe(codigo).map(([anio, meses]) => (
+          <Rama
+            key={anio}
+            etiqueta={String(anio)}
+            nivel={3}
+            icono={<Icono nombre="anio" color={familia.color} />}
+            abierta={estaAbierta(`anio:${codigo}:${anio}`)}
+            alAlternar={() => alternar(`anio:${codigo}:${anio}`)}
+            cantidad={contar(meses.length, 'mes', 'meses')}
+          >
+            {meses.map((e) => (
+              <li key={e.id}>
+                <button
+                  className={e.id === elegida ? 'hoja activo' : 'hoja'}
+                  aria-current={e.id === elegida ? 'page' : undefined}
+                  onClick={() => {
+                    alElegir(e.id)
+                    setFlotante(null)
+                  }}
+                >
+                  <Icono nombre="mes" color={familia.color} />
+                  {/* El anio ya lo dice la rama de arriba. */}
+                  <span>{MESES[e.mes - 1]}</span>
+                </button>
+              </li>
+            ))}
+          </Rama>
+        ))}
       </Rama>
     ))
   }
@@ -276,7 +315,10 @@ export default function PanelLateral(props: {
             icono={<Icono nombre="familia" color={f.color} />}
             abierta={estaAbierta(`familia:${f.nombre}`)}
             alAlternar={() => alternar(`familia:${f.nombre}`)}
-            cantidad={new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size}
+            cantidad={contar(
+              new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size,
+              'indicador', 'indicadores',
+            )}
           >
             {ramasDe(f)}
           </Rama>
@@ -412,7 +454,7 @@ export default function PanelLateral(props: {
             icono={<Icono nombre="indicadores" />}
             abierta={estaAbierta('seccion:indicadores')}
             alAlternar={() => alternar('seccion:indicadores')}
-            cantidad={new Set(entradas.map((e) => e.codigo)).size}
+            cantidad={contar(new Set(entradas.map((e) => e.codigo)).size, 'indicador', 'indicadores')}
           >
             {ramasDeFamilias()}
           </Rama>
