@@ -1,0 +1,533 @@
+/* Lo comun a las pantallas del recorrido: el encabezado de pagina con sus migas y sus
+   acciones, los cuadros de la portada, las filas de una familia y los meses de un
+   indicador. */
+
+/* Encabezado de pantalla: donde estoy, como se llama esto y que puedo hacer aqui.
+   Va dentro del contenido y se va con el scroll. Antes esto era una barra fija arriba;
+   se saco porque no hacia nada mas que repetir lo que ya dice el arbol. */
+.encabezado {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.migas li + li::before {
+  content: '›';
+  margin-right: 6px;
+  color: var(--texto-tenue);
+}
+
+.miga {
+  color: var(--texto-medio);
+  font-size: 12.5px;
+  transition: color 0.16s;
+}
+
+.miga:hover {
+  color: var(--azul);
+}
+
+.encabezado-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Las acciones van pegadas al titulo, no en la otra punta de la pantalla: son de esto
+   que estoy mirando. */
+.titulo-pagina {
+  min-width: 0;
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.encabezado-acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Saltar al mes de al lado sin volver al indicador. */
+.salto-mes {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.boton-icono {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-chip);
+  color: var(--texto-medio);
+  font-size: 16px;
+  line-height: 1;
+  transition: background 0.16s, color 0.16s;
+}
+
+.boton-icono:hover:not(:disabled),
+.boton-icono[aria-expanded='true'] {
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.boton-icono:disabled {
+  color: #c3ccd4;
+  cursor: default;
+}
+
+.accion-con-panel {
+  position: relative;
+  flex: none;
+}
+
+/* Las tres acciones del mes, detras del boton de los tres puntos. */
+.menu-acciones {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 180px;
+  padding: 5px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 10px 28px #16232e1f;
+  animation: aparecer 0.16s ease-out;
+}
+
+.menu-acciones button {
+  padding: 8px 10px;
+  border-radius: var(--r-chip);
+  color: var(--texto);
+  font-size: 13px;
+  text-align: left;
+  transition: background 0.16s;
+}
+
+.menu-acciones button:hover:not(:disabled) {
+  background: var(--azul-claro);
+}
+
+.menu-acciones button:disabled {
+  color: var(--texto-tenue);
+  cursor: default;
+}
+
+/* Lo que paso al copiar, dicho al lado del boton y no dentro de el. */
+.aviso-copiado {
+  flex: none;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  animation: aparecer 0.16s ease-out;
+}
+
+/* El panel que pide el motivo antes de recalcular, colgando del boton. */
+.panel-motivo {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 12px 32px #16232e1f;
+  text-align: left;
+  animation: aparecer 0.16s ease-out;
+}
+
+.panel-motivo label {
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.panel-nota {
+  color: var(--texto-medio);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.panel-motivo input {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  font-size: 13px;
+}
+
+.panel-motivo input:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+.panel-error {
+  color: var(--bajo);
+  font-size: 12px;
+}
+
+.panel-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* El boton que no es el principal: mismo porte, sin peso. */
+.boton-suave {
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.16s, color 0.16s;
+}
+
+.boton-suave:hover {
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.panel-botones .boton:disabled {
+  background: #a8bed4;
+  cursor: default;
+}
+
+/* Portada de Indicadores: una familia por cuadro. */
+.bajada {
+  max-width: 70ch;
+  color: var(--texto-medio);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.sin-nada {
+  max-width: 62ch;
+  color: var(--texto-tenue);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* Dos por fila, los mismos cuadros en los dos pisos del recorrido: con cuatro familias
+   queda parejo y cada cuadro alcanza a ser grande. En pantallas angostas, uno abajo de
+   otro. */
+.cuadros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 820px) {
+  .cuadros {
+    grid-template-columns: 1fr;
+  }
+}
+
+.familia-cuadro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  padding: 26px 28px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+  text-align: left;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+/* El color de la familia entra como un resplandor en la esquina. Decora y no informa:
+   lo que hay que saber esta escrito, porque estos colores no alcanzan el contraste
+   que exige un dato. */
+.familia-cuadro::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--color-familia);
+  opacity: 0.32;
+  filter: blur(30px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.familia-cuadro > * {
+  position: relative;
+  z-index: 1;
+}
+
+.familia-cuadro:hover {
+  border-color: var(--azul-borde);
+  box-shadow: 0 8px 24px #16232e1a;
+  transform: translateY(-2px);
+}
+
+.familia-cuadro:hover::before {
+  opacity: 0.55;
+  transform: scale(1.2);
+}
+
+.familia-nombre {
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.familia-descripcion {
+  color: var(--texto-medio);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.familia-cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.familia-flecha {
+  color: var(--azul);
+  font-size: 16px;
+  transition: transform 0.18s;
+}
+
+.familia-cuadro:hover .familia-flecha {
+  transform: translateX(4px);
+}
+
+/* Los indicadores de una familia van en filas, no en cuadros: aqui se comparan, y con
+   los diez de la trayectoria una grilla de tarjetas seria ilegible. */
+.lista-indicadores {
+  list-style: none;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+  overflow: hidden;
+}
+
+.lista-indicadores li + li .fila-indicador {
+  border-top: 1px solid var(--borde-suave);
+}
+
+.fila-indicador {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 110px 160px 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 20px;
+  text-align: left;
+  transition: background 0.16s;
+}
+
+.fila-indicador:hover {
+  background: var(--superficie-2);
+}
+
+.fila-codigo {
+  color: var(--azul);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.fila-enunciado {
+  overflow: hidden;
+  color: var(--texto);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-cifra {
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.fila-cifra .chip {
+  font-size: 11px;
+}
+
+.fila-periodo {
+  display: grid;
+  gap: 2px;
+  color: var(--texto-medio);
+  font-size: 12.5px;
+}
+
+.fila-meses {
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+}
+
+.fila-flecha {
+  color: var(--azul);
+  font-size: 15px;
+  text-align: right;
+  transition: transform 0.16s;
+}
+
+.fila-indicador:hover .fila-flecha {
+  transform: translateX(3px);
+}
+
+/* Angosto: la fila se apila y deja de ser una grilla. */
+@media (max-width: 860px) {
+  .fila-indicador {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .fila-cifra {
+    text-align: left;
+  }
+
+  .fila-flecha {
+    display: none;
+  }
+}
+
+/* El titulo de los meses, dentro de la pantalla del indicador. */
+.titulo-meses {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.titulo-meses-cuenta {
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* El anio separa las filas con una linea, en vez de ser un rotulo suelto. */
+.anio-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.anio-linea {
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
+}
+
+/* Los meses de un indicador: cuadros chicos, muchos, agrupados por anio. */
+.anio + .anio {
+  margin-top: 28px;
+}
+
+.meses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 12px;
+}
+
+.mes-cuadro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 18px 20px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+  text-align: left;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.mes-cuadro::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--color-familia);
+  opacity: 0.28;
+  filter: blur(26px);
+  transition: opacity 0.18s;
+}
+
+.mes-cuadro > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mes-cuadro:hover {
+  border-color: var(--azul-borde);
+  box-shadow: 0 6px 18px #16232e16;
+  transform: translateY(-2px);
+}
+
+.mes-cuadro:hover::before {
+  opacity: 0.5;
+}
+
+.mes-nombre {
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mes-cifra {
+  color: var(--texto);
+  font-size: 27px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.mes-cuadro .chip {
+  align-self: start;
+  margin: 2px 0;
+}
+
+.mes-pie {
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+

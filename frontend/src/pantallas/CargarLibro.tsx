@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 
-import { MESES } from './formatos'
+import { MESES } from '../formatos'
+import '../estilos/carga.css'
 
 // Lo que responde el servicio en POST /cargas.
 type Resultado = {

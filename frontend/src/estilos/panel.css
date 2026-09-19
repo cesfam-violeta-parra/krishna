@@ -1,0 +1,385 @@
+/* El panel lateral: el arbol de familias, indicadores y meses, su buscador y su menu
+   flotante cuando esta colapsado. */
+
+/* Panel lateral: arbol de familias, indicadores y meses. Parte colapsado a
+   iconos; desplegado, el ancho se ajusta arrastrando su borde derecho. */
+.lateral {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 18px 12px 0;
+  background: var(--panel);
+}
+
+.lateral.colapsado {
+  align-items: center;
+  width: 60px;
+  padding: 16px 8px 0;
+}
+
+.cabecera-lateral {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.marca {
+  padding: 0 8px 2px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+}
+
+.marca-sub {
+  padding: 0 8px;
+  color: #a9cbe6;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.marca-k {
+  margin-bottom: 10px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.icono {
+  flex: none;
+}
+
+.boton-riel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  color: #cfe2f2;
+  transition: background 0.16s, color 0.16s;
+}
+
+.boton-riel:hover,
+.boton-riel[aria-expanded='true'] {
+  background: #ffffff17;
+  color: #fff;
+}
+
+.boton-riel:focus-visible {
+  outline-color: #fff;
+}
+
+.riel-separador {
+  width: 28px;
+  height: 1px;
+  margin: 8px 0;
+  background: #ffffff26;
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 14px;
+  padding: 7px 10px;
+  border: 1px solid #ffffff2e;
+  border-radius: var(--r-control);
+  background: #ffffff12;
+  color: #a9cbe6;
+}
+
+.buscador:focus-within {
+  border-color: #fff;
+}
+
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.buscador input::placeholder {
+  color: #a9cbe6;
+}
+
+.atajo {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid #ffffff40;
+  border-radius: 4px;
+  color: #a9cbe6;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.arbol {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+}
+
+.arbol ul,
+.flotante ul {
+  list-style: none;
+}
+
+.rama-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-radius: var(--r-control);
+}
+
+/* La rama que se esta mirando: fondo suave y una barra blanca al borde del panel, con
+   aire arriba y abajo para que no se pegue al icono ni a las filas de al lado. */
+.rama-fila.activa {
+  background: #ffffff1f;
+}
+
+.rama-fila.activa::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #fff;
+}
+
+.rama-fila.activa .rama {
+  color: #fff;
+  font-weight: 600;
+}
+
+.rama,
+.hoja {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px 7px 0;
+  border-radius: var(--r-control);
+  color: #cfe2f2;
+  font-size: 13px;
+  text-align: left;
+  transition: background 0.16s, color 0.16s;
+}
+
+.rama:hover,
+.hoja:hover {
+  background: #ffffff17;
+  color: #fff;
+}
+
+.rama:focus-visible,
+.hoja:focus-visible {
+  outline-color: #fff;
+}
+
+/* La flecha es un boton aparte: despliega y contrae, y no toca el dashboard. Apunta a
+   la derecha cuando la rama esta cerrada, y hacia abajo cuando esta abierta. */
+.rama-glifo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  border-radius: var(--r-chip);
+  color: #a9cbe6;
+  transition: background 0.16s, color 0.16s;
+}
+
+.rama-glifo:hover {
+  background: #ffffff2b;
+  color: #fff;
+}
+
+.rama-glifo:focus-visible {
+  outline-color: #fff;
+}
+
+.rama-glifo .icono {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.16s;
+}
+
+.rama-glifo[aria-expanded='true'] .icono {
+  transform: rotate(90deg);
+}
+
+.rama-texto {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.contador {
+  flex: none;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #ffffff1f;
+  color: #cfe2f2;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Las ramas se abren con un desvanecido corto. */
+.rama-fila + ul {
+  animation: aparecer 0.16s ease-out;
+}
+
+.rama-fila.nivel-0 .rama {
+  color: #fff;
+  font-weight: 650;
+}
+
+/* El hueco que deja una seccion sin ramas, para que los iconos sigan alineados. */
+span.rama-glifo {
+  display: block;
+}
+
+.rama-fila.nivel-1 {
+  padding-left: 26px;
+}
+
+.rama-fila.nivel-1 .rama {
+  font-weight: 550;
+}
+
+.rama-fila.nivel-2 {
+  padding-left: 44px;
+}
+
+.rama-fila.nivel-3 {
+  padding-left: 62px;
+}
+
+.hoja {
+  padding-left: 90px;
+}
+
+/* El mes elegido lleva la misma marca que la rama. */
+.hoja {
+  position: relative;
+}
+
+.hoja.activo {
+  background: #ffffff1f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.hoja.activo::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #fff;
+}
+
+.vacio {
+  padding: 4px 10px 8px 62px;
+  color: #a9cbe6;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.vacio.en-familias {
+  padding-left: 44px;
+}
+
+/* Espacio reservado para el usuario y cerrar sesion, que llegan con el acceso por rol. */
+.pie-usuario {
+  flex: none;
+  align-self: stretch;
+  height: 56px;
+  margin-top: auto;
+  border-top: 1px solid #ffffff26;
+}
+
+.tirador {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.tirador:hover,
+.tirador:focus-visible {
+  outline: none;
+  background: #ffffff40;
+}
+
+/* Menu flotante de una familia, con el panel colapsado. */
+.flotante {
+  position: fixed;
+  left: 64px;
+  z-index: 20;
+  width: 290px;
+  max-height: 70vh;
+  padding: 10px 8px;
+  overflow-y: auto;
+  border: 1px solid #ffffff26;
+  border-radius: var(--r-tarjeta);
+  background: var(--panel);
+  box-shadow: 0 12px 32px #16232e59;
+}
+
+.flotante-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* El menu flotante ya es Indicadores: su arbol parte en las familias, un nivel menos de sangria. */
+.flotante .rama-fila.nivel-1 {
+  padding-left: 10px;
+}
+
+.flotante .rama-fila.nivel-2 {
+  padding-left: 28px;
+}
+
+.flotante .rama-fila.nivel-3 {
+  padding-left: 46px;
+}
+
+.flotante .hoja {
+  padding-left: 74px;
+}
+
+.flotante .vacio {
+  padding-left: 46px;
+}
+
+.flotante .vacio.en-familias {
+  padding-left: 10px;
+}

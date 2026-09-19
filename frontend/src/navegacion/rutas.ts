@@ -1,0 +1,32 @@
+// La direccion del navegador guarda en que piso del recorrido se esta parado, no solo
+// que medicion se mira. Asi el boton de atras devuelve al lugar donde uno venia —el
+// indicador, la familia— y no al mes anterior.
+
+// Los pisos del recorrido, los mismos del arbol: las familias, los indicadores de una
+// familia, un indicador con sus meses, y el detalle de un mes.
+export type Vista = 'indicadores' | 'familia' | 'indicador' | 'mes' | 'carga'
+
+export type Ruta = { vista: Vista; familia?: string; codigo?: string; medicion?: number }
+
+export function rutaDeLaDireccion(): Ruta | null {
+  const partes = window.location.hash.replace(/^#\//, '').split('/')
+  const que = partes[1] === undefined ? undefined : decodeURIComponent(partes[1])
+
+  if (partes[0] === 'indicadores') return { vista: 'indicadores' }
+  if (partes[0] === 'carga') return { vista: 'carga' }
+  if (partes[0] === 'familia' && que) return { vista: 'familia', familia: que }
+  if (partes[0] === 'indicador' && que) return { vista: 'indicador', codigo: que }
+  if (partes[0] === 'medicion' && que && /^\d+$/.test(que)) {
+    return { vista: 'mes', medicion: Number(que) }
+  }
+  return null
+}
+
+export function direccionDe(ruta: Ruta): string | null {
+  if (ruta.vista === 'indicadores') return '#/indicadores'
+  if (ruta.vista === 'carga') return '#/carga'
+  if (ruta.vista === 'familia' && ruta.familia) return `#/familia/${encodeURIComponent(ruta.familia)}`
+  if (ruta.vista === 'indicador' && ruta.codigo) return `#/indicador/${encodeURIComponent(ruta.codigo)}`
+  if (ruta.vista === 'mes' && ruta.medicion) return `#/medicion/${ruta.medicion}`
+  return null
+}

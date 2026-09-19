@@ -135,7 +135,7 @@ esta paleta, el texto tenue y el chip de «no calculable» no llegaban al mínim
 |---|---|
 | **Tema** | Claro. El tema oscuro no está definido |
 | **Tipografía** | Sans neutra moderna (Inter, o la del sistema). **Cifras tabulares obligatorias** |
-| **Vidrio** | Solo en la barra superior adherida al hacer scroll (`blur(16px)`). Nunca sobre tablas, fichas ni cifras |
+| **Vidrio** | No se usa. Estaba previsto para la barra superior adherida, y esa barra ya no existe |
 | **Movimiento** | Transiciones cortas, de unos 160 ms, al pasar el mouse y al abrir ramas. Respetar `prefers-reduced-motion` |
 | **Elevación** | Sombras suaves de baja opacidad. Tres niveles: base, tarjeta y flotante |
 | **Radios** | 12 px tarjetas, 8 px controles, 6 px chips |
@@ -186,7 +186,10 @@ Gestión en las cargas pendientes; un referente en sus indicadores. Cada uno lle
 textos se midieron contra el extremo más claro. Así quedó implementado en el incremento 1:
 
 - **Jerarquía:** Indicadores → familia → indicador → período. «Indicadores» es la primera rama y
-  también se despliega; las demás secciones se sumarán a su mismo nivel. Las cuatro familias del
+  también se despliega; las demás secciones se sumarán a su mismo nivel.
+- **Dos clics distintos en cada rama.** La flecha de la izquierda es un botón propio y solo
+  despliega o contrae; el nombre, al lado, abre esa pantalla en el dashboard. Antes el clic hacía
+  las dos cosas a la vez y no se podía recorrer el árbol sin cambiar lo que se estaba mirando. Las cuatro familias del
   MVP aparecen siempre, aunque no tengan indicadores: «Sin indicadores todavía».
 - **Un ícono por nivel** (cuadrícula, carpeta, gráfico y calendario) y **un color por familia**: IAAPS celeste
   `#7fc8f8`, COMGES lila `#c3a6ff`, Metas Sanitarias rosado `#f0a6e0` y PRAPS gris azulado
@@ -215,15 +218,27 @@ textos se midieron contra el extremo más claro. Así quedó implementado en el 
 Con el acceso por rol se suman las demás secciones: Síntesis · Cargas · Biblioteca · Definiciones
 · Auditoría · Administración.
 
-**Jerarquía:** `síntesis → familia → indicador → trazabilidad`, con migas de pan. Hoy las migas
-de la barra superior dicen *Indicadores › IAAPS › IAAPS-3 › mayo 2026*, con el establecimiento y el
-corte en una línea más chica debajo. El **período y
-el corte son estado global**: viven en un selector persistente de la barra superior y no se
-reinician al cambiar de vista.
+**Jerarquía:** `síntesis → familia → indicador → trazabilidad`, con migas de pan. Así quedó
+implementado al cierre del incremento 1:
 
-**Cuenta regresiva serena** del próximo corte, siempre visible en la barra superior. Es la
-promesa del producto hecha interfaz: llegar antes. Tratada con calma, sin alarma, sin
-interrumpir.
+- **No hay barra superior.** Se diseñó una —migas, selector de período y cuenta regresiva— y se
+  construyó cinco veces con distinta forma, pero sin el selector ni la cuenta regresiva, que
+  dependen de las metas y los cortes del incremento 2, quedaba como una franja fija que solo
+  repetía lo que ya dice el árbol. Se eliminó el 19 de septiembre de 2026.
+- **Cada pantalla trae su propio encabezado**, dentro del contenido y no fijo arriba: las migas
+  como una línea pequeña, el título grande debajo, y a su lado las acciones de esa pantalla. Se
+  va con el scroll, como cualquier otro título.
+- **El recorrido es el mismo en el árbol y en el dashboard**, en cuatro pisos: las familias, los
+  indicadores de una familia, un indicador con su evolución y sus meses, y un mes con todo su
+  detalle. Abrir una rama del árbol abre esa misma pantalla, y las migas suben de piso.
+- **La dirección del navegador nombra el piso** —`#/familia/IAAPS`, `#/indicador/IAAPS-3`,
+  `#/medicion/903`—, así que el enlace de cualquier pantalla se puede compartir y el botón de
+  atrás devuelve al piso anterior, no al mes anterior.
+- **El período no es estado global todavía.** Se eligió pantalla por pantalla. El selector
+  persistente y la **cuenta regresiva serena** del próximo corte —la promesa del producto hecha
+  interfaz: llegar antes— siguen en pie como diseño y llegan con las metas y los cortes del
+  incremento 2. El lugar donde vivirán se decidirá entonces, con contenido que justifique el
+  espacio.
 
 **Escala preparada pero oculta:** la estructura contempla múltiples establecimientos y el
 selector existe en el diseño, pero permanece oculto mientras haya uno solo. Crece sin rediseño.
@@ -247,15 +262,26 @@ lista corta de brechas mayores ordenada por magnitud.
 **Sin número global. Sin puntaje del establecimiento.**
 
 ### 6.3 Familia
-**Tabla densa y ordenable**, no tarjetas: aquí se comparan filas. Una fila por indicador con
+**Filas, no tarjetas: aquí se comparan.** Hoy es una lista de una fila por indicador con su
+código, su enunciado, la última cifra y su período. Al llegar las metas del incremento 2 crece a
+la **tabla densa y ordenable** que sigue: Una fila por indicador con
 meta, avance acumulado, brecha, proyección y subdirección responsable, y la barra de avance
 contra meta dentro de la propia celda. La meta se marca como una línea vertical; la brecha es el
 espacio entre avance y meta, etiquetado en puntos porcentuales. Nunca un número negativo en rojo.
 
 ### 6.4 Ficha de indicador
-Lo primero: el valor **con numerador y denominador explícitos como fracción legible**, no solo el
-porcentaje. Debajo, definición vigente con su año normativo, evolución por período, metas por
-corte y compromisos de gestión asociados.
+Al cierre del incremento 1 son **dos pantallas**, porque mezclarlas obligaba a repetir la cifra
+arriba para no perderla de vista:
+
+- **El indicador** —su enunciado, su evolución entre meses, y sus meses con medición agrupados
+  por año—. Es lo que compara períodos.
+- **El mes**, en dos columnas: a la izquierda el recorrido de trazabilidad, que es largo y se
+  explora; a la derecha, fija mientras la izquierda hace scroll, la identidad del mes: el valor
+  **con numerador y denominador explícitos como fracción legible**, su procedencia, y el
+  historial de reemplazos. Así la cifra acompaña al recorrer las 485 casillas.
+
+Con el incremento 2 se suman, en el indicador, la definición vigente con su año normativo, las
+metas por corte y los compromisos de gestión asociados.
 
 **Evolución**, como quedó en el incremento 1:
 

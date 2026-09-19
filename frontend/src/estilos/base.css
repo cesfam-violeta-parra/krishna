@@ -1,0 +1,249 @@
+/* Lo que comparten todas las pantallas: los tokens del sistema visual, el armazon de
+   la pagina, y las piezas que se repiten en todas partes —tarjetas, chips, botones y
+   tablas—. Se carga primero: lo de cada pantalla se apoya en esto. */
+
+/* Sistema visual de KRISHNA: azul para identidad y navegacion, blanco para las
+   superficies donde viven las cifras, y el rojo reservado solo para el estado
+   "bajo lo esperado". Los contrastes de texto cumplen 4.5:1 (RNF06). */
+
+:root {
+  --azul: #0e5a9c;
+  --azul-oscuro: #0a4275;
+  --azul-profundo: #062a4a;
+  /* El panel lateral baja de azul oscuro a azul profundo. Los textos del panel se
+     midieron contra el extremo mas claro, que es el peor caso. */
+  --panel: linear-gradient(180deg, var(--azul-oscuro) 0%, var(--azul-profundo) 100%);
+  --azul-claro: #e8f1f9;
+  --azul-borde: #c4dbef;
+  --fondo: #f4f7fa;
+  --superficie: #fff;
+  --superficie-2: #fafcfe;
+  --borde: #dce5ed;
+  --borde-suave: #eaf0f5;
+  --texto: #16232e;
+  --texto-medio: #4a5c6b;
+  --texto-tenue: #63737f;
+
+  /* Estados del indicador. Cada uno va siempre con etiqueta y glifo, nunca solo color. */
+  --cumplido: #0e7c66;
+  --cumplido-bg: #e6f4f0;
+  --cumplido-bd: #b8e0d5;
+  --en-rango: #2a7a4b;
+  --en-rango-bg: #e9f5ee;
+  --en-rango-bd: #bedfcb;
+  --riesgo: #a35c00;
+  --riesgo-bg: #fdf3e3;
+  --riesgo-bd: #f0d9ae;
+  --bajo: #c0392b;
+  --bajo-bg: #fcecea;
+  --bajo-bd: #f2c7c1;
+  --sin-dato: #56646f;
+  --sin-dato-bg: #f1f4f7;
+  --sin-dato-bd: #d9e1e8;
+
+  --r-tarjeta: 12px;
+  --r-control: 8px;
+  --r-chip: 6px;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+/* Las cifras siempre con digitos de igual ancho, para que se alineen en columna. */
+.cifra,
+.tabla td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Estructura: panel lateral azul y contenido. */
+.app {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  min-height: 100vh;
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1400px;
+  padding: 20px 32px 48px;
+}
+
+.tarjeta {
+  padding: 24px 26px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+}
+
+.titulo {
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.titulo-seccion {
+  margin-bottom: 16px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.subtitulo {
+  margin-bottom: 20px;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-chip);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chip .glifo {
+  font-size: 10px;
+}
+
+.chip.neutro {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.chip.sin-dato {
+  border-color: var(--sin-dato-bd);
+  background: var(--sin-dato-bg);
+  color: var(--sin-dato);
+}
+
+.nota {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--azul);
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+  background: var(--azul-claro);
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.contenido > .nota {
+  margin-top: 0;
+}
+
+.pie {
+  margin-top: 14px;
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.boton {
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--azul);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.boton:hover {
+  background: var(--azul-oscuro);
+}
+
+.boton-texto {
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.boton-texto:disabled {
+  color: var(--texto);
+  cursor: default;
+}
+
+/* Tablas densas: aqui se comparan filas. */
+.tabla-envoltura {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r-control);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabla th {
+  position: sticky;
+  top: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borde);
+  background: var(--superficie-2);
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tabla td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.tabla .numero {
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Lo que aparece —ramas, menus, paneles— entra con un desvanecido corto. */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}

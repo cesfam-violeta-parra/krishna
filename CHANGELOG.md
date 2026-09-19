@@ -6,8 +6,8 @@ abre el `0.2.0`.
 
 ## v0.1.2 — 19 de septiembre de 2026
 
-Dos cosas en la pantalla: el dashboard se puede recorrer, y la barra superior deja de
-ser un rótulo para servir de algo.
+La pantalla se reestructuró entera: el dashboard se puede recorrer como el árbol, y la
+barra superior dejó de existir.
 
 ### El dashboard se recorre como el árbol
 
@@ -17,9 +17,9 @@ ficha de una medición. Ahora los dos llevan al mismo lugar, en cuatro pisos:
 - **Indicadores** muestra las cuatro familias del producto mínimo viable como cuadros
   grandes, cada una con qué es y cuántos indicadores tiene. Aparecen siempre, también
   las que todavía no tienen ninguno: así se ve de una mirada lo que hay y lo que falta.
-- **Una familia** muestra sus indicadores.
-- **Un indicador** muestra la versión de su definición, su evolución entre meses, y los
-  meses con medición agrupados por año.
+- **Una familia** muestra sus indicadores en filas, no en tarjetas: aquí se comparan.
+- **Un indicador** muestra su evolución entre meses y los meses con medición agrupados por
+  año.
 - **Un mes** muestra lo de ese mes y nada más: la cifra con su numerador y denominador,
   las casillas de origen, el libro del que salió con su validación, y el historial de
   reemplazos.
@@ -27,21 +27,48 @@ ficha de una medición. Ahora los dos llevan al mismo lugar, en cuatro pisos:
   familia o al comienzo. Abrir una rama en el panel lateral abre esa misma pantalla en
   el dashboard, y queda marcada.
 
-### Barra superior
+### Se fue la barra superior
 
-- **La cifra te sigue.** La ficha es larga: al bajar a mirar las 485 casillas del linaje,
-  la cifra quedaba arriba y se perdía de vista. Ahora, cuando la tarjeta sale de pantalla,
-  el valor aparece en la barra. Un mes no calculable se muestra con su ○, nunca con un cero.
-- **Saltar de mes sin abrir el árbol.** Dos flechas en la barra van al mes anterior y al
-  siguiente del mismo indicador, y se apagan cuando no hay ninguno al lado.
-- **Cada medición tiene su dirección.** La barra del navegador ahora dice qué medición se
-  está mirando, así que el enlace se puede copiar y mandar, y el botón de atrás vuelve a
-  la medición anterior. El botón «Copiar enlace» avisa si el navegador no lo deja copiar,
-  que es lo que pasa sin HTTPS en algunos casos.
-- **Bajar al libro de origen** de un clic, desde la barra.
+Se diseñó, se construyó y se rehízo cinco veces. Sin el selector de período ni la cuenta
+regresiva al próximo corte —que dependen de las metas del incremento 2— era una franja
+fija que solo repetía lo que ya dice el árbol. Lo que llevaba encontró mejor lugar:
+
+- **Cada pantalla trae su encabezado**: las migas como una línea pequeña, el título grande
+  debajo, y a su lado las acciones de esa pantalla. Se va con el scroll, como cualquier
+  otro título.
+- **La pantalla de un mes va en dos columnas.** A la izquierda el recorrido de
+  trazabilidad, que es largo y se explora; a la derecha, fija mientras la izquierda hace
+  scroll, la cifra con su procedencia y su historial. Así la cifra acompaña al recorrer
+  las 485 casillas, que era lo único que la barra hacía falta que hiciera.
+- **Saltar de mes** con dos flechas junto al título, que se apagan cuando no hay mes al lado.
+- **Las acciones del mes** —copiar el enlace, bajar al libro de origen y recalcular— se
+  juntaron detrás de un botón, al lado del título.
+
+### El árbol: dos clics distintos
+
+- **La flecha despliega, el nombre navega.** La flechita de cada rama pasó a ser un botón propio
+  que solo abre y cierra esa rama, y el nombre abre esa pantalla en el dashboard. Antes el clic
+  hacía las dos cosas a la vez y no se podía mirar el árbol sin cambiar lo que se estaba viendo.
+  El teclado sigue igual: → abre la rama o baja al primer hijo, ← la cierra o sube al padre.
+
+### Lo demás de la pantalla
+
+- **Cada pantalla tiene su dirección.** `#/familia/IAAPS`, `#/indicador/IAAPS-3`,
+  `#/medicion/903`: el enlace de cualquiera se puede copiar y mandar, y el botón de atrás
+  del navegador devuelve al piso anterior, no al mes anterior. «Copiar enlace» avisa si el
+  navegador no lo deja copiar, que es lo que pasa sin HTTPS.
 - **Recalcular desde la pantalla.** Lo que antes era un comando de terminal. Pide el
   motivo antes de hacer nada, porque la medición nueva reemplaza a la vigente y el motivo
   queda anotado junto a ella (RN3). La anterior no se borra: sigue en el historial.
+- **Un mes no calculable** se muestra con su ○ en todas partes, nunca como un cero.
+
+### El código del frontend, por pantalla
+
+`App.tsx` tenía 893 líneas y era el enrutador, la barra, la ficha, las llamadas al
+servicio y el resto. Quedó en 130 como armazón, y lo demás se repartió: `datos/` para los
+tipos y el acceso al servicio, `navegacion/` para las rutas y la dirección del navegador,
+`pantallas/` una por piso del recorrido, `partes/` lo compartido, y `estilos/` con la hoja
+de 1.588 líneas repartida en seis, una por pantalla.
 
 Mientras no exista el inicio de sesión, cualquiera que abra la dirección puede recalcular.
 Queda registrado qué cambió y por qué, pero no quién: eso llega con el incremento 2.
