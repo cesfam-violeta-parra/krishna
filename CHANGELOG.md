@@ -1,6 +1,27 @@
 # Historial de versiones
 
-## v0.1.0 — Incremento 1 · 20 de septiembre de 2026
+Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despliega
+queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
+abre el `0.2.0`.
+
+## v0.1.1 — 19 de septiembre de 2026
+
+Mejoras dentro del incremento 1. No cambia nada de lo que el sistema calcula.
+
+- **El árbol del panel se lee mejor.** La rama del indicador muestra su código y deja el
+  enunciado completo en el título. Los períodos ya no cuelgan todos juntos del indicador:
+  se agrupan por año, y el año se despliega en sus meses con una insignia de cuántos tiene.
+- **Los comandos de terminal salen de `ingesta`.** `cargar` y `recalcular` viven ahora en
+  `krishna/comandos/`, y la transacción de recalcular pasó a `servicio`, junto a la de
+  cargar. Ninguna importación apunta hacia afuera: `dominio` no importa a nadie, `ingesta`
+  y `almacen` solo miran hacia adentro.
+- **Menos código muerto.** Se borran dos scripts de los primeros días que escribían en la
+  base con identificadores fijos y reglas viejas. Si alguien los corría contra parra,
+  se saltaban todo lo que vino después.
+- **Despliegue verificado** tras el traslado del repositorio a la organización
+  `cesfam-violeta-parra`.
+
+## v0.1.0 — Incremento 1 · 18 de septiembre de 2026
 
 Cierre del primer incremento: **un libro REM de la serie A se carga, se valida, y un
 indicador IAAPS aparece en pantalla con sus celdas de origen.**
