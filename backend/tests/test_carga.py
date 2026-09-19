@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,10 +12,30 @@ from krishna.servicio.cargas import (
     LibroRechazado,
     calcular_mediciones,
     guardar_casillas,
+    recalcular_carga,
     registrar_carga,
 )
 
 FORMATO_SERIE_A = Path(__file__).parents[2] / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
+
+
+class MotorPrestado:
+    """Hace pasar la conexion de la prueba por donde el servicio espera un motor.
+
+    recalcular_carga abre su propia transaccion, y si fuera la de verdad lo que escriba
+    quedaria guardado y la prueba siguiente lo encontraria. Aqui begin() solo presta la
+    conexion: la transaccion la sigue mandando la prueba, que la deshace al terminar.
+    """
+
+    def __init__(self, conexion):
+        self.conexion = conexion
+
+    def begin(self):
+        @contextmanager
+        def prestar():
+            yield self.conexion
+
+        return prestar()
 
 
 def cargar(conexion, ruta):
@@ -91,6 +112,25 @@ def test_recalcular_reemplaza_a_la_vigente_con_su_motivo(conexion, catalogo, lib
         {"id": tercera["medicion"]},
     ).scalar()
     assert motivo == "motivo dos"
+
+
+def test_recalcular_una_carga_entera_reemplaza_con_su_motivo(conexion, catalogo, libro_de_prueba):
+    carga, _ = cargar(conexion, libro_de_prueba("JUNIO"))
+    [primera] = calcular_mediciones(conexion, carga)
+
+    [nueva] = recalcular_carga(MotorPrestado(conexion), carga["id"], "llego el denominador")
+
+    assert nueva["reemplaza_a"] == primera["medicion"]
+    motivo = conexion.execute(
+        text("SELECT motivo_reemplazo FROM indicadores.medicion WHERE id = :id"),
+        {"id": nueva["medicion"]},
+    ).scalar_one()
+    assert motivo == "llego el denominador"
+
+
+def test_recalcular_una_carga_que_no_existe_se_rechaza(conexion, catalogo):
+    with pytest.raises(LibroRechazado, match="No existe la carga"):
+        recalcular_carga(MotorPrestado(conexion), 9999, "da lo mismo")
 
 
 def test_la_base_no_deja_reemplazar_sin_motivo(conexion, catalogo, libro_de_prueba):

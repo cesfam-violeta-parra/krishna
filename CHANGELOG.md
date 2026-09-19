@@ -4,6 +4,27 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.2 — 19 de septiembre de 2026
+
+La barra superior deja de ser un rótulo y pasa a servir para algo.
+
+- **La cifra te sigue.** La ficha es larga: al bajar a mirar las 485 casillas del linaje,
+  la cifra quedaba arriba y se perdía de vista. Ahora, cuando la tarjeta sale de pantalla,
+  el valor aparece en la barra. Un mes no calculable se muestra con su ○, nunca con un cero.
+- **Saltar de mes sin abrir el árbol.** Dos flechas en la barra van al mes anterior y al
+  siguiente del mismo indicador, y se apagan cuando no hay ninguno al lado.
+- **Cada medición tiene su dirección.** La barra del navegador ahora dice qué medición se
+  está mirando, así que el enlace se puede copiar y mandar, y el botón de atrás vuelve a
+  la medición anterior. El botón «Copiar enlace» avisa si el navegador no lo deja copiar,
+  que es lo que pasa sin HTTPS en algunos casos.
+- **Bajar al libro de origen** de un clic, desde la barra.
+- **Recalcular desde la pantalla.** Lo que antes era un comando de terminal. Pide el
+  motivo antes de hacer nada, porque la medición nueva reemplaza a la vigente y el motivo
+  queda anotado junto a ella (RN3). La anterior no se borra: sigue en el historial.
+
+Mientras no exista el inicio de sesión, cualquiera que abra la dirección puede recalcular.
+Queda registrado qué cambió y por qué, pero no quién: eso llega con el incremento 2.
+
 ## v0.1.1 — 19 de septiembre de 2026
 
 Mejoras dentro del incremento 1. No cambia nada de lo que el sistema calcula.

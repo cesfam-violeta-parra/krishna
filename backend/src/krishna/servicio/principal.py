@@ -11,13 +11,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import Body, FastAPI, HTTPException, UploadFile
 from sqlalchemy import create_engine
 
 from krishna.almacen import consultas
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
-from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
+from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir, recalcular_carga
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
@@ -146,4 +146,36 @@ async def cargar(archivo: UploadFile):
         "casillas": resultado.casillas,
         "informe": resultado.informe,
         "mediciones": [describir(m).strip() for m in resultado.mediciones],
+    }
+
+
+@app.post("/cargas/{carga_id}/recalcular")
+def recalcular(carga_id: int, motivo: str = Body(embed=True)):
+    """Vuelve a calcular los indicadores de una carga, sin leer de nuevo el libro.
+
+    Sirve cuando cambia la definicion o llega el denominador que faltaba. La medicion
+    nueva no pisa a la anterior: la reemplaza dejando anotado el motivo (RN3), y las
+    dos quedan en el historial.
+    """
+    if not motivo.strip():
+        raise HTTPException(status_code=400, detail="Hay que decir por que se recalcula")
+
+    try:
+        resultados = recalcular_carga(motor, carga_id, motivo.strip())
+    except LibroRechazado as rechazo:
+        raise HTTPException(status_code=409, detail=str(rechazo)) from rechazo
+
+    # Una seccion en cuarentena no se recalcula: esa queda sin medicion nueva y la
+    # anterior sigue publicada. Por eso el identificador puede venir vacio.
+    return {
+        "carga": carga_id,
+        "motivo": motivo.strip(),
+        "mediciones": [
+            {
+                "codigo": r["codigo"],
+                "medicion": r.get("medicion"),
+                "resumen": describir(r).strip(),
+            }
+            for r in resultados
+        ],
     }

@@ -142,7 +142,10 @@ existen son `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2
 ## 7 · Qué falta para que esto sea producción
 
 - **Inicio de sesión y acceso por rol.** Hoy cualquiera que llegue a la dirección ve los
-  indicadores y puede cargar un libro. Llega en el incremento 2 (RF14, RN7).
+  indicadores, puede cargar un libro y puede recalcular una medición. Nada de eso se
+  pierde —cada carga y cada reemplazo quedan en el historial con su motivo (RN3)— pero
+  el reemplazo no queda a nombre de nadie mientras no haya inicio de sesión. Llega en el
+  incremento 2 (RF14, RN7).
 - **HTTPS.** La pantalla viaja sin cifrar. Con datos sintéticos es tolerable; con datos
   del establecimiento no.
 - **Respaldos automáticos**, en vez de un `pg_dump` a mano.

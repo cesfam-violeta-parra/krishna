@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import CargarLibro from './CargarLibro'
 import Evolucion from './Evolucion'
 import { MESES, dosDecimales } from './formatos'
@@ -85,6 +86,13 @@ type Carga = {
   observaciones: Observacion[]
 }
 
+// Lo que responde el servicio en POST /cargas/{id}/recalcular. Una seccion en
+// cuarentena no se recalcula: esa viene con medicion en null.
+type Recalculo = {
+  carga: number
+  motivo: string
+  mediciones: { codigo: string; medicion: number | null; resumen: string }[]
+}
 
 
 const entero = new Intl.NumberFormat('es-CL')
@@ -114,6 +122,37 @@ function columnaDe(casilla: Casilla) {
     .join(' · ')
 }
 
+// La medicion que pide la direccion del navegador, si la trae.
+function medicionDeLaDireccion(): number | null {
+  const encontrado = /^#\/medicion\/(\d+)$/.exec(window.location.hash)
+  return encontrado === null ? null : Number(encontrado[1])
+}
+
+// Copiar al portapapeles, y decir si se pudo. El portapapeles moderno no siempre esta:
+// el navegador solo lo entrega en sitios seguros, y parra todavia anda en http. Aunque
+// este, puede negarse, por ejemplo si la pestana no tiene el foco. Por eso hay segundo
+// intento con el metodo antiguo, que funciona en cualquier parte.
+async function copiarAlPortapapeles(texto: string) {
+  try {
+    if (navigator.clipboard !== undefined) {
+      await navigator.clipboard.writeText(texto)
+      return true
+    }
+  } catch {
+    /* Lo nego: se intenta a la antigua. */
+  }
+
+  const caja = document.createElement('textarea')
+  caja.value = texto
+  caja.style.position = 'fixed'
+  caja.style.opacity = '0'
+  document.body.append(caja)
+  caja.select()
+  const copiado = document.execCommand('copy')
+  caja.remove()
+  return copiado
+}
+
 function pedir(direccion: string) {
   return fetch(direccion).then((respuesta) => {
     if (!respuesta.ok) throw new Error(`el servicio respondio ${respuesta.status}`)
@@ -123,20 +162,32 @@ function pedir(direccion: string) {
 
 export default function App() {
   const [lista, setLista] = useState<Resumen[]>([])
-  const [elegida, setElegida] = useState<number | null>(null)
+  // La direccion manda al abrir: asi un enlace compartido llega a su medicion.
+  const [elegida, setElegida] = useState<number | null>(medicionDeLaDireccion)
   const [medicion, setMedicion] = useState<Medicion | null>(null)
   const [historial, setHistorial] = useState<Version[]>([])
   const [linaje, setLinaje] = useState<Linaje | null>(null)
   const [carga, setCarga] = useState<Carga | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<'indicador' | 'carga'>('indicador')
+  // La cifra esta a la vista o se fue de pantalla al bajar por la ficha.
+  const [cifraALaVista, setCifraALaVista] = useState(true)
+  const [copiado, setCopiado] = useState<'si' | 'no' | null>(null)
+  // El panel que pide el motivo antes de recalcular (RN3).
+  const [pidiendoMotivo, setPidiendoMotivo] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [enviandoRecalculo, setEnviandoRecalculo] = useState(false)
+  const [errorRecalculo, setErrorRecalculo] = useState<string | null>(null)
+  const panelDeRecalculo = useRef<HTMLDivElement>(null)
+  const filaDelValor = useRef<HTMLDivElement>(null)
 
   // Al abrirse: la lista de mediciones vigentes, y se elige la mas reciente.
   useEffect(() => {
     pedir('/api/mediciones')
       .then((mediciones: Resumen[]) => {
         setLista(mediciones)
-        if (mediciones.length > 0) setElegida(mediciones[0].id)
+        // Si la direccion no pidio ninguna, se abre la mas reciente.
+        if (mediciones.length > 0) setElegida((antes) => antes ?? mediciones[0].id)
       })
       .catch((e) => setError(e.message))
   }, [])
@@ -174,6 +225,61 @@ export default function App() {
     }
   }, [elegida])
 
+  // La direccion lleva la medicion que se esta mirando. Sirve para dos cosas: compartir
+  // el enlace de una cifra, y que el boton de atras del navegador vuelva a la anterior.
+  useEffect(() => {
+    if (elegida === null) return
+    const direccion = `#/medicion/${elegida}`
+    if (window.location.hash === direccion) return
+    if (window.location.hash === '') window.history.replaceState(null, '', direccion)
+    else window.history.pushState(null, '', direccion)
+  }, [elegida])
+
+  // Atras y adelante del navegador: la direccion manda de vuelta.
+  useEffect(() => {
+    function alVolver() {
+      const pedida = medicionDeLaDireccion()
+      if (pedida === null) return
+      setElegida(pedida)
+      setVista('indicador')
+    }
+    window.addEventListener('popstate', alVolver)
+    return () => window.removeEventListener('popstate', alVolver)
+  }, [])
+
+  // La ficha es larga: al bajar a mirar las casillas, la cifra queda arriba y se pierde
+  // de vista. Cuando eso pasa, la barra la muestra, porque la barra si acompana.
+  const hayFicha = medicion !== null
+  useEffect(() => {
+    const fila = filaDelValor.current
+    if (fila === null) return
+    const observador = new IntersectionObserver(
+      ([entrada]) => setCifraALaVista(entrada.isIntersecting),
+      // La barra tapa los primeros pixeles: la cifra se considera perdida cuando pasa
+      // por debajo de ella, no cuando toca el borde de la ventana.
+      { rootMargin: '-60px 0px 0px 0px' },
+    )
+    observador.observe(fila)
+    return () => observador.disconnect()
+  }, [hayFicha])
+
+  // El panel del motivo se cierra al hacer clic afuera o con Escape.
+  useEffect(() => {
+    if (!pidiendoMotivo) return
+    function alPresionar(evento: PointerEvent) {
+      if (!panelDeRecalculo.current?.contains(evento.target as Node)) setPidiendoMotivo(false)
+    }
+    function alTeclear(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') setPidiendoMotivo(false)
+    }
+    document.addEventListener('pointerdown', alPresionar)
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      document.removeEventListener('pointerdown', alPresionar)
+      document.removeEventListener('keydown', alTeclear)
+    }
+  }, [pidiendoMotivo])
+
   // Despues de cargar un libro, la lista tiene que traer la medicion recien calculada.
   function recargarLista() {
     pedir('/api/mediciones')
@@ -199,6 +305,59 @@ export default function App() {
   
   const cargaEnPantalla = carga !== null && carga.medicion === medicion?.id ? carga : null
 
+  // Los meses de al lado, para saltar sin abrir el arbol. evolucion va del mas antiguo
+  // al mas nuevo, asi que el anterior es el de atras en la lista.
+  const posicion = evolucion.findIndex((m) => m.id === elegida)
+  const mesAnterior = posicion > 0 ? evolucion[posicion - 1] : null
+  const mesSiguiente = posicion !== -1 && posicion < evolucion.length - 1 ? evolucion[posicion + 1] : null
+
+  function nombreDelMes(m: Resumen) {
+    return `${MESES[m.mes - 1]} ${m.anio}`
+  }
+
+  // El aviso dura dos segundos y dice la verdad: si no se pudo copiar, lo dice.
+  function copiarEnlace() {
+    copiarAlPortapapeles(window.location.href).then((pudo) => {
+      setCopiado(pudo ? 'si' : 'no')
+      setTimeout(() => setCopiado(null), 2000)
+    })
+  }
+
+  // Recalcular no pisa nada: crea una medicion nueva que reemplaza a la vigente y deja
+  // el motivo anotado (RN3). Por eso hay que ir a la nueva cuando el servicio responde.
+  function recalcular(evento: FormEvent) {
+    evento.preventDefault()
+    if (cargaEnPantalla === null || motivo.trim() === '') return
+
+    setEnviandoRecalculo(true)
+    setErrorRecalculo(null)
+    fetch(`/api/cargas/${cargaEnPantalla.id}/recalcular`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo: motivo.trim() }),
+    })
+      .then(async (respuesta) => {
+        const contenido = await respuesta.json().catch(() => null)
+        if (!respuesta.ok) {
+          throw new Error(contenido?.detail ?? `el servicio respondio ${respuesta.status}`)
+        }
+        return contenido as Recalculo
+      })
+      .then((resultado) => {
+        setPidiendoMotivo(false)
+        setMotivo('')
+        recargarLista()
+        const nueva = resultado.mediciones.find((m) => m.codigo === medicion?.codigo)
+        if (nueva?.medicion != null) setElegida(nueva.medicion)
+      })
+      .catch((e) => setErrorRecalculo(e.message))
+      .finally(() => setEnviandoRecalculo(false))
+  }
+
+  function irAlLibro() {
+    document.getElementById('libro-de-origen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const sumaCasillas = linajeEnPantalla?.casillas.reduce((suma, c) => suma + (c.valor ?? 0), 0) ?? 0
 
   return (
@@ -216,30 +375,143 @@ export default function App() {
 
       <div>
         <header className="barra">
-          {vista === 'carga' && (
-            <div className="ubicacion">
-              <nav aria-label="Ubicacion">
-                <ol className="migas">
-                  <li aria-current="page">Cargar libro</li>
-                </ol>
-              </nav>
-              <div className="contexto">Serie A · libros del CESFAM</div>
-            </div>
-          )}
-          {vista === 'indicador' && medicion && (
-            <div className="ubicacion">
-              <nav aria-label="Ubicacion">
-                <ol className="migas">
-                  <li>Indicadores</li>
-                  {familia && <li>{familia}</li>}
-                  <li>{medicion.codigo}</li>
-                  <li aria-current="page">{MESES[medicion.mes - 1]} {medicion.anio}</li>
-                </ol>
-              </nav>
-              <div className="contexto">{medicion.establecimiento} · corte {medicion.corte}</div>
-            </div>
-          )}
-          <span className="aviso-prueba">Datos de prueba: los libros son sinteticos</span>
+          <div className="barra-izquierda">
+            {vista === 'carga' && (
+              <div className="ubicacion">
+                <nav aria-label="Ubicacion">
+                  <ol className="migas">
+                    <li aria-current="page">Cargar libro</li>
+                  </ol>
+                </nav>
+                <div className="contexto">Serie A · libros del CESFAM</div>
+              </div>
+            )}
+            {vista === 'indicador' && medicion && (
+              <>
+                <div className="ubicacion">
+                  <nav aria-label="Ubicacion">
+                    <ol className="migas">
+                      <li>Indicadores</li>
+                      {familia && <li>{familia}</li>}
+                      <li>{medicion.codigo}</li>
+                      <li aria-current="page">{MESES[medicion.mes - 1]} {medicion.anio}</li>
+                    </ol>
+                  </nav>
+                  <div className="contexto">{medicion.establecimiento} · corte {medicion.corte}</div>
+                </div>
+
+                <div className="salto-mes">
+                  <button
+                    className="boton-icono"
+                    onClick={() => mesAnterior && setElegida(mesAnterior.id)}
+                    disabled={mesAnterior === null}
+                    title={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
+                    aria-label={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    className="boton-icono"
+                    onClick={() => mesSiguiente && setElegida(mesSiguiente.id)}
+                    disabled={mesSiguiente === null}
+                    title={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
+                    aria-label={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
+                  >
+                    ›
+                  </button>
+                </div>
+
+                {/* La cifra aparece aqui recien cuando se fue de pantalla. */}
+                {!cifraALaVista && (
+                  <div className="cifra-barra">
+                    {medicion.no_calculable ? (
+                      <span className="chip sin-dato">
+                        <span className="glifo" aria-hidden="true">○</span>
+                        No calculable
+                      </span>
+                    ) : (
+                      <>
+                        <span className="cifra">{dosDecimales.format(medicion.valor ?? 0)}</span>
+                        <span className="cifra-barra-rotulo">valor del mes</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* A la derecha van las acciones. Es el lugar donde entra el usuario y el
+              cerrar sesion cuando llegue el acceso por rol. */}
+          <div className="barra-derecha">
+            {vista === 'indicador' && medicion && (
+              <>
+                <button className="boton-barra" onClick={copiarEnlace} title="Copiar la direccion de esta medicion">
+                  {copiado === null && 'Copiar enlace'}
+                  {copiado === 'si' && 'Enlace copiado'}
+                  {copiado === 'no' && 'No se pudo copiar'}
+                </button>
+                <button
+                  className="boton-barra"
+                  onClick={irAlLibro}
+                  disabled={cargaEnPantalla === null}
+                  title={cargaEnPantalla === null ? 'Esta medicion no tiene libro a la vista' : 'Bajar al libro del que salio'}
+                >
+                  Libro de origen
+                </button>
+
+                <div className="accion-con-panel" ref={panelDeRecalculo}>
+                  <button
+                    className="boton-barra"
+                    aria-expanded={pidiendoMotivo}
+                    disabled={cargaEnPantalla === null}
+                    onClick={() => {
+                      setPidiendoMotivo(!pidiendoMotivo)
+                      setErrorRecalculo(null)
+                    }}
+                    title={
+                      cargaEnPantalla === null
+                        ? 'Esta medicion no tiene libro a la vista'
+                        : 'Volver a calcular esta medicion desde el mismo libro'
+                    }
+                  >
+                    Recalcular
+                  </button>
+
+                  {pidiendoMotivo && (
+                    <form className="panel-motivo" onSubmit={recalcular}>
+                      <label htmlFor="motivo-del-recalculo">¿Por que se recalcula?</label>
+                      <p className="panel-nota">
+                        Se vuelve a calcular desde el mismo libro, sin leerlo de nuevo. La medicion de
+                        ahora no se borra: queda en el historial con este motivo al lado.
+                      </p>
+                      <input
+                        id="motivo-del-recalculo"
+                        value={motivo}
+                        onChange={(evento) => setMotivo(evento.target.value)}
+                        placeholder="Llego la poblacion inscrita validada"
+                      />
+                      {errorRecalculo && <p className="panel-error">No se pudo recalcular: {errorRecalculo}</p>}
+                      <div className="panel-botones">
+                        <button type="button" className="boton-barra" onClick={() => setPidiendoMotivo(false)}>
+                          Cancelar
+                        </button>
+                        <button type="submit" className="boton" disabled={motivo.trim() === '' || enviandoRecalculo}>
+                          {enviandoRecalculo ? 'Recalculando...' : 'Recalcular'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </>
+            )}
+            <span
+              className="aviso-prueba"
+              title="Los libros cargados son sinteticos: prueban que el flujo funciona, no que la cifra sea la del establecimiento"
+            >
+              Datos de prueba
+            </span>
+          </div>
         </header>
 
         <main className="contenido">
@@ -262,7 +534,7 @@ export default function App() {
                 </p>
 
                 {medicion.no_calculable ? (
-                  <div className="valor-fila">
+                  <div className="valor-fila" ref={filaDelValor}>
                     <span className="chip sin-dato">
                       <span className="glifo" aria-hidden="true">○</span>
                       No calculable
@@ -270,7 +542,7 @@ export default function App() {
                     <p className="causa">{medicion.causa_no_calculable}</p>
                   </div>
                 ) : (
-                  <div className="valor-fila">
+                  <div className="valor-fila" ref={filaDelValor}>
                     <span className="valor cifra">{dosDecimales.format(medicion.valor ?? 0)}</span>
                     <span className="fraccion cifra">
                       {entero.format(medicion.numerador ?? 0)}
@@ -366,7 +638,7 @@ export default function App() {
                   {cargaEnPantalla && (
                     <>
                       <div className="flecha" aria-hidden="true">↓</div>
-                      <div className="bloque">
+                      <div className="bloque" id="libro-de-origen">
                         <div className="bloque-rotulo">Libro de origen</div>
                         <p className="casillas-resumen">
                           Carga {cargaEnPantalla.id} · {MESES[cargaEnPantalla.mes - 1]} {cargaEnPantalla.anio} ·
