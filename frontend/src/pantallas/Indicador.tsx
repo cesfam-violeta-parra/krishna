@@ -1,11 +1,11 @@
 // Piso 3 del recorrido: un indicador entero.
 //
 // Arriba las cifras del indicador completo, y debajo los graficos, de lo mas mirado a lo
-// mas detallado: la matriz de meses contra anos, la evolucion, un ano contra otro, el
+// mas detallado: la matriz de meses contra años, la evolucion, un año contra otro, el
 // movimiento de mes a mes, las consultas del numerador y los meses por corte.
 //
 // Cada grafico lleva su propio filtro: uno puede quedar mirando un solo mes mientras el
-// de al lado mira los cuatro anos enteros. Las cifras de arriba no se filtran, porque
+// de al lado mira los cuatro años enteros. Las cifras de arriba no se filtran, porque
 // resumen el indicador, no un dibujo.
 //
 // Todo lo que se muestra sale de mediciones ya publicadas: el mayor, el menor y la
@@ -20,7 +20,7 @@ import AnioTrasAnio from '../partes/AnioTrasAnio'
 import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import Evolucion from '../partes/Evolucion'
-import FiltroDeGrafico, { aplicar, useFiltro } from '../partes/Filtros'
+import FiltroDeGrafico, { anioCorriente, aplicar, useFiltro } from '../partes/Filtros'
 import type { Grupo } from '../partes/Filtros'
 import Matriz from '../partes/Matriz'
 import MiniBarras from '../partes/MiniBarras'
@@ -59,8 +59,13 @@ export default function Indicador(props: {
   const aniosPosibles = Array.from(new Set(todas.map((m) => m.anio))).sort((a, b) => b - a)
   const cortesPosibles = Array.from(new Set(todas.map((m) => m.corte))).sort()
 
+  // La evolucion arranca en el año corriente y no en los cuatro: con todos cargados son
+  // casi cincuenta meses apretados en un grafico, y lo que se mira a diario es el año en
+  // curso. Los demas quedan a un clic, en el filtro de esa misma tarjeta.
+  const soloElCorriente = aniosPosibles.length > 0 ? [anioCorriente(aniosPosibles)] : []
+
   const deLaMatriz = useFiltro(aniosPosibles, cortesPosibles)
-  const deLaEvolucion = useFiltro(aniosPosibles, cortesPosibles)
+  const deLaEvolucion = useFiltro(aniosPosibles, cortesPosibles, soloElCorriente)
   const delComparador = useFiltro(aniosPosibles, cortesPosibles)
   const deLaVariacion = useFiltro(aniosPosibles, cortesPosibles)
   const delNumerador = useFiltro(aniosPosibles, cortesPosibles)
@@ -82,7 +87,7 @@ export default function Indicador(props: {
   // demas. Es la manera de comparar sin tener que buscarlo a ojo en cada dibujo.
   const [mesResaltado, setMesResaltado] = useState<number | null>(null)
 
-  // El mes que se abrio desde el encabezado de la matriz para verlo ano tras ano. Si el
+  // El mes que se abrio desde el encabezado de la matriz para verlo año tras año. Si el
   // filtro de la matriz deja fuera esa columna, el panel se cierra solo.
   const [elegidoEnLaMatriz, setElegidoEnLaMatriz] = useState<number | null>(null)
   const mesDesplegado =
