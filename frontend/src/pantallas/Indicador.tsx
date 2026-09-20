@@ -16,7 +16,7 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Medicion, Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, entero, familiasDe } from '../formatos'
-import AnioTrasAnio from '../partes/AnioTrasAnio'
+import LineasEncimadas from '../partes/LineasEncimadas'
 import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import Evolucion from '../partes/Evolucion'
@@ -25,6 +25,7 @@ import type { Grupo } from '../partes/Filtros'
 import Matriz from '../partes/Matriz'
 import MiniBarras from '../partes/MiniBarras'
 import Variacion, { saltosDe } from '../partes/Variacion'
+import { conLuz } from '../partes/luz'
 
 const CORTES = [
   { numero: 1, meses: 'enero a mayo' },
@@ -87,13 +88,21 @@ export default function Indicador(props: {
   // demas. Es la manera de comparar sin tener que buscarlo a ojo en cada dibujo.
   const [mesResaltado, setMesResaltado] = useState<number | null>(null)
 
-  // El mes que se abrio desde el encabezado de la matriz para verlo año tras año. Si el
-  // filtro de la matriz deja fuera esa columna, el panel se cierra solo.
-  const [elegidoEnLaMatriz, setElegidoEnLaMatriz] = useState<number | null>(null)
-  const mesDesplegado =
-    elegidoEnLaMatriz !== null && deLaMatriz.filtro.meses.includes(elegidoEnLaMatriz)
-      ? elegidoEnLaMatriz
-      : null
+  // Lo que se abrio desde los encabezados de la matriz: sus columnas dan un mes año tras
+  // año y sus filas, un año mes a mes. De un lado se pueden encimar varios —abrir un mes
+  // no cierra al mes anterior—, pero los dos lados se excluyen: abrir una fila cierra las
+  // columnas y al reves. Tener las dos cosas abiertas dejaba dos paneles uno bajo el otro
+  // y no se entendia con cual se estaba trabajando. Lo que el filtro de la matriz deja
+  // fuera desaparece solo del panel.
+  const [columnasAbiertas, setColumnasAbiertas] = useState<number[]>([])
+  const [filasAbiertas, setFilasAbiertas] = useState<number[]>([])
+  const mesesDesplegados = columnasAbiertas.filter((mes) => deLaMatriz.filtro.meses.includes(mes))
+  const aniosDesplegados = filasAbiertas.filter((anio) => deLaMatriz.filtro.anios.includes(anio))
+
+  // Encender o apagar uno de los abiertos, sin cerrar los demas.
+  function alternar(lista: number[], uno: number) {
+    return lista.includes(uno) ? lista.filter((otro) => otro !== uno) : [...lista, uno]
+  }
 
   const enLaMatriz = aplicar(todas, deLaMatriz.filtro)
   const enLaEvolucion = enOrden(aplicar(todas, deLaEvolucion.filtro))
@@ -143,6 +152,7 @@ export default function Indicador(props: {
             className="resumen-principal"
             onClick={() => alAbrirMes(ultimo.id)}
             title={`Abrir ${nombreDelMes(ultimo)}`}
+            {...conLuz}
           >
             <span className="dato-rotulo">Último mes</span>
             {ultimo.no_calculable ? (
@@ -159,51 +169,74 @@ export default function Indicador(props: {
             </span>
           </button>
 
-          <dl className="resumen-datos">
-            <div>
-              <dt className="dato-rotulo">Contra el anterior</dt>
-              <dd>
-                {variacion === null ? (
-                  <span className="dato-valor">—</span>
-                ) : (
-                  <span className="dato-valor cifra">
-                    <span aria-hidden="true">{variacion >= 0 ? '↑' : '↓'}</span>{' '}
-                    {dosDecimales.format(Math.abs(variacion))}
-                  </span>
-                )}
-                <span className="dato-pie">
-                  {anterior ? MESES[anterior.mes - 1] : 'no hay mes anterior'}
+          {/* Las tres primeras abren el mes del que hablan: no tiene sentido decir «el
+              mas alto fue agosto» y obligar a ir a buscarlo. La cuarta no abre nada,
+              porque no habla de un mes sino de cuantos hay. */}
+          <div className="resumen-datos">
+            <button
+              className="resumen-dato anterior"
+              disabled={anterior === undefined}
+              onClick={() => anterior && alAbrirMes(anterior.id)}
+              title={anterior ? `Abrir ${nombreDelMes(anterior)}` : 'No hay mes anterior'}
+              {...conLuz}
+            >
+              <span className="dato-rotulo">Contra el anterior</span>
+              {variacion === null ? (
+                <span className="dato-valor">—</span>
+              ) : (
+                <span className="dato-valor cifra">
+                  <span aria-hidden="true">{variacion >= 0 ? '↑' : '↓'}</span>{' '}
+                  {dosDecimales.format(Math.abs(variacion))}
                 </span>
-              </dd>
+              )}
+              <span className="dato-pie">
+                {anterior ? MESES[anterior.mes - 1] : 'no hay mes anterior'}
+                {anterior && <span className="familia-flecha" aria-hidden="true">→</span>}
+              </span>
+            </button>
+
+            <button
+              className="resumen-dato alto"
+              disabled={mayor === undefined}
+              onClick={() => mayor && alAbrirMes(mayor.id)}
+              title={mayor ? `Abrir ${nombreDelMes(mayor)}` : 'Sin meses calculables'}
+              {...conLuz}
+            >
+              <span className="dato-rotulo">El más alto</span>
+              <span className="dato-valor cifra">{mayor ? dosDecimales.format(mayor.valor ?? 0) : '—'}</span>
+              <span className="dato-pie">
+                {mayor ? nombreDelMes(mayor) : 'sin meses calculables'}
+                {mayor && <span className="familia-flecha" aria-hidden="true">→</span>}
+              </span>
+            </button>
+
+            <button
+              className="resumen-dato bajo"
+              disabled={menor === undefined}
+              onClick={() => menor && alAbrirMes(menor.id)}
+              title={menor ? `Abrir ${nombreDelMes(menor)}` : 'Sin meses calculables'}
+              {...conLuz}
+            >
+              <span className="dato-rotulo">El más bajo</span>
+              <span className="dato-valor cifra">{menor ? dosDecimales.format(menor.valor ?? 0) : '—'}</span>
+              <span className="dato-pie">
+                {menor ? nombreDelMes(menor) : 'sin meses calculables'}
+                {menor && <span className="familia-flecha" aria-hidden="true">→</span>}
+              </span>
+            </button>
+
+            <div className="resumen-dato quieto">
+              <span className="dato-rotulo">Meses cargados</span>
+              <span className="dato-valor cifra">{todas.length}</span>
+              <span className="dato-pie">
+                {sinCalcular === 0
+                  ? 'todos calculables'
+                  : sinCalcular === 1
+                    ? '1 no calculable'
+                    : `${sinCalcular} no calculables`}
+              </span>
             </div>
-            <div>
-              <dt className="dato-rotulo">El más alto</dt>
-              <dd>
-                <span className="dato-valor cifra">{mayor ? dosDecimales.format(mayor.valor ?? 0) : '—'}</span>
-                <span className="dato-pie">{mayor ? nombreDelMes(mayor) : 'sin meses calculables'}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="dato-rotulo">El más bajo</dt>
-              <dd>
-                <span className="dato-valor cifra">{menor ? dosDecimales.format(menor.valor ?? 0) : '—'}</span>
-                <span className="dato-pie">{menor ? nombreDelMes(menor) : 'sin meses calculables'}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="dato-rotulo">Meses cargados</dt>
-              <dd>
-                <span className="dato-valor cifra">{todas.length}</span>
-                <span className="dato-pie">
-                  {sinCalcular === 0
-                    ? 'todos calculables'
-                    : sinCalcular === 1
-                      ? '1 no calculable'
-                      : `${sinCalcular} no calculables`}
-                </span>
-              </dd>
-            </div>
-          </dl>
+          </div>
         </section>
       )}
 
@@ -221,18 +254,50 @@ export default function Indicador(props: {
           mesesVisibles={deLaMatriz.filtro.meses}
           elegida={medicion?.codigo === codigo ? medicion.id : null}
           mesResaltado={mesResaltado}
-          mesDesplegado={mesDesplegado}
+          mesesDesplegados={mesesDesplegados}
+          aniosDesplegados={aniosDesplegados}
           alResaltar={setMesResaltado}
-          alDesplegarMes={(mes) => setElegidoEnLaMatriz((antes) => (antes === mes ? null : mes))}
+          alDesplegarMes={(mes) => {
+            setFilasAbiertas([])
+            setColumnasAbiertas((antes) => alternar(antes, mes))
+          }}
+          alDesplegarAnio={(anio) => {
+            setColumnasAbiertas([])
+            setFilasAbiertas((antes) => alternar(antes, anio))
+          }}
           alAbrirMes={alAbrirMes}
         />
 
-        {mesDesplegado !== null && (
-          <AnioTrasAnio
-            mes={mesDesplegado}
+        {mesesDesplegados.length > 0 && (
+          <LineasEncimadas
+            mirando="columnas"
+            elegidos={mesesDesplegados}
+            mesesVisibles={deLaMatriz.filtro.meses}
             anios={deLaMatriz.filtro.anios}
-            meses={enLaMatriz}
-            alCerrar={() => setElegidoEnLaMatriz(null)}
+            mediciones={enLaMatriz}
+            alCambiar={(mes) => {
+              setFilasAbiertas([])
+              setColumnasAbiertas([mes])
+            }}
+            alCerrar={(mes) => setColumnasAbiertas((antes) => antes.filter((otro) => otro !== mes))}
+            alCerrarTodo={() => setColumnasAbiertas([])}
+            alAbrirMes={alAbrirMes}
+          />
+        )}
+
+        {aniosDesplegados.length > 0 && (
+          <LineasEncimadas
+            mirando="filas"
+            elegidos={aniosDesplegados}
+            mesesVisibles={deLaMatriz.filtro.meses}
+            anios={deLaMatriz.filtro.anios}
+            mediciones={enLaMatriz}
+            alCambiar={(anio) => {
+              setColumnasAbiertas([])
+              setFilasAbiertas([anio])
+            }}
+            alCerrar={(anio) => setFilasAbiertas((antes) => antes.filter((otro) => otro !== anio))}
+            alCerrarTodo={() => setFilasAbiertas([])}
             alAbrirMes={alAbrirMes}
           />
         )}
@@ -240,7 +305,8 @@ export default function Indicador(props: {
         <p className="pie">
           Cada celda es un mes con su cifra. Cuanto más oscura, más alta dentro de lo que se
           está mirando. Un mes sin cargar queda con un punto y uno no calculable con su ○.
-          Haz clic en el nombre de un mes para verlo año tras año.
+          Haz clic en el nombre de un mes para verlo año tras año, o en un año para verlo mes a
+          mes; en otro más y se encima sobre el anterior.
         </p>
       </section>
 

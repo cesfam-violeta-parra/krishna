@@ -7,8 +7,14 @@
 // El color es intensidad, no estado: no dice si esta bien o mal, porque para eso hacen
 // falta las metas. Por eso cada celda lleva ademas su cifra escrita.
 //
-// El nombre de un mes abre debajo el panel de ese mes año tras año, y lo vuelve a cerrar.
+// El nombre de un mes abre debajo ese mes año tras año, y el de un año, ese año mes a
+// mes. Los dos se cierran por donde se abrieron, y se pueden encimar varios.
+//
+// Al pasar el mouse se levantan la columna y la fila de la celda, y la celda misma se
+// levanta mas: asi se sabe en todo momento de que mes y de que año es la cifra que se
+// esta mirando.
 
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales } from '../formatos'
@@ -25,14 +31,29 @@ export default function Matriz(props: {
   mesesVisibles: number[]
   elegida: number | null
   mesResaltado: number | null
-  // El mes cuyo panel de «año tras año» esta abierto debajo de la tabla, si hay alguno.
-  mesDesplegado: number | null
+  // Los meses y los años cuyos paneles estan abiertos debajo de la tabla. Son varios
+  // porque se pueden encimar: abrir uno no cierra al anterior.
+  mesesDesplegados: number[]
+  aniosDesplegados: number[]
   alResaltar: (mes: number | null) => void
   alDesplegarMes: (mes: number) => void
+  alDesplegarAnio: (anio: number) => void
   alAbrirMes: (id: number) => void
 }) {
-  const { meses, anios, mesesVisibles, elegida, mesResaltado, mesDesplegado } = props
-  const { alResaltar, alDesplegarMes, alAbrirMes } = props
+  const { meses, anios, mesesVisibles, elegida, mesResaltado } = props
+  const { mesesDesplegados, aniosDesplegados } = props
+  const { alResaltar, alDesplegarMes, alDesplegarAnio, alAbrirMes } = props
+
+  // El año resaltado vive aqui y no arriba, a diferencia del mes: el mes se resalta en
+  // todos los graficos a la vez, y el año solo tiene filas en esta tabla.
+  const [anioResaltado, setAnioResaltado] = useState<number | null>(null)
+
+  // Al pasar por una celda se levantan su columna y su fila: el mes se sigue en los
+  // demas graficos y el año, aqui.
+  function mirar(mes: number | null, anio: number | null) {
+    alResaltar(mes)
+    setAnioResaltado(anio)
+  }
   const columnas = mesesVisibles.map((mes) => ({ mes, inicial: MESES[mes - 1].slice(0, 3) }))
 
   const calculables = meses.filter((m) => !m.no_calculable && m.valor !== null)
@@ -56,7 +77,7 @@ export default function Matriz(props: {
           <tr>
             <th className="matriz-esquina"><span className="solo-lector">Año</span></th>
             {columnas.map((columna) => {
-              const abierto = mesDesplegado === columna.mes
+              const abierto = mesesDesplegados.includes(columna.mes)
               return (
                 <th
                   key={columna.mes}
@@ -85,14 +106,32 @@ export default function Matriz(props: {
         <tbody>
           {anios.map((anio, fila) => (
             <tr key={anio}>
-              <th className="matriz-anio">{anio}</th>
+              <th
+                className={
+                  ['matriz-anio', aniosDesplegados.includes(anio) ? 'abierto' : '', anioResaltado === anio ? 'resaltado' : '']
+                    .filter(Boolean)
+                    .join(' ')
+                }
+                onPointerEnter={() => setAnioResaltado(anio)}
+                onPointerLeave={() => setAnioResaltado(null)}
+              >
+                <button
+                  className="matriz-anio-boton"
+                  aria-expanded={aniosDesplegados.includes(anio)}
+                  title={`${aniosDesplegados.includes(anio) ? 'Cerrar' : 'Ver'} ${anio} mes a mes`}
+                  onClick={() => alDesplegarAnio(anio)}
+                >
+                  {anio}
+                  <span className="matriz-mes-flecha" aria-hidden="true">▾</span>
+                </button>
+              </th>
               {columnas.map(({ mes, inicial }, columna) => {
                 const medicion = meses.find((m) => m.anio === anio && m.mes === mes)
                 const demora = {
                   animationDelay: `${(fila * columnas.length + columna) * DEMORA}s`,
                 } as CSSProperties
                 const clases = ['matriz-celda']
-                if (mesResaltado === mes) clases.push('resaltado')
+                if (mesResaltado === mes || anioResaltado === anio) clases.push('resaltado')
                 if (medicion?.id === elegida) clases.push('elegida')
 
                 if (medicion === undefined) {
@@ -102,8 +141,8 @@ export default function Matriz(props: {
                       key={inicial}
                       style={demora}
                       title={`${MESES[mes - 1]} ${anio}: sin cargar`}
-                      onPointerEnter={() => alResaltar(mes)}
-                      onPointerLeave={() => alResaltar(null)}
+                      onPointerEnter={() => mirar(mes, anio)}
+                      onPointerLeave={() => mirar(null, null)}
                     >
                       <span aria-hidden="true">·</span>
                       <span className="solo-lector">Sin cargar</span>
@@ -117,8 +156,8 @@ export default function Matriz(props: {
                       className={`${clases.join(' ')} sin-cifra`}
                       key={inicial}
                       style={demora}
-                      onPointerEnter={() => alResaltar(mes)}
-                      onPointerLeave={() => alResaltar(null)}
+                      onPointerEnter={() => mirar(mes, anio)}
+                      onPointerLeave={() => mirar(null, null)}
                     >
                       <button
                         onClick={() => alAbrirMes(medicion.id)}
@@ -136,8 +175,8 @@ export default function Matriz(props: {
                     className={clases.join(' ')}
                     key={inicial}
                     style={demora}
-                    onPointerEnter={() => alResaltar(mes)}
-                    onPointerLeave={() => alResaltar(null)}
+                    onPointerEnter={() => mirar(mes, anio)}
+                    onPointerLeave={() => mirar(null, null)}
                   >
                     <button
                       className={`paso-${paso(medicion.valor)}`}
