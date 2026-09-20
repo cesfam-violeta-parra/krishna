@@ -932,10 +932,23 @@
   text-align: right;
 }
 
+/* La animacion de entrada le crea a la celda su propio contexto de apilamiento, asi que
+   el z-index del boton de adentro ya no la sube por sobre las celdas de las filas
+   siguientes: la que crecia al pasar el mouse quedaba tapada por la de abajo. El z-index
+   tiene que ir aqui, en la celda. */
 .matriz-celda {
+  position: relative;
   padding: 0;
   text-align: center;
   animation: matriz-entrar 0.34s ease-out both;
+}
+
+.matriz-celda.resaltado {
+  z-index: 2;
+}
+
+.matriz-celda:hover {
+  z-index: 3;
 }
 
 /* La tabla se arma de arriba a la izquierda hacia abajo a la derecha, para que se lea
