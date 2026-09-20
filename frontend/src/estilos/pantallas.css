@@ -255,21 +255,40 @@
   transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
 }
 
-/* El color de la familia entra como un resplandor en la esquina. Decora y no informa:
-   lo que hay que saber esta escrito, porque estos colores no alcanzan el contraste
-   que exige un dato. */
+/* El color de la familia entra como un resplandor donde esta el mouse. Decora y no
+   informa: lo que hay que saber esta escrito, porque estos colores no alcanzan el
+   contraste que exige un dato.
+
+   Como se dibuja, que es lo que decide si se ve bien:
+
+     · es un degradado que llega a transparente dentro de su propia caja. Un circulo de
+       color con desenfoque hay que recortarlo al llegar al borde de la tarjeta, y el
+       recorte se ve: queda un canto recto donde deberia haber nada. Aqui el borde corta
+       pixeles ya transparentes.
+     · el degradado no cambia nunca: lo que se mueve es la caja entera, con transform.
+       Mover el centro del degradado obliga a repintarlo en cada cuadro, y ese repintado
+       por franjas es el que dejaba vetas arrastradas detras del cursor. Con transform el
+       navegador corre una capa ya dibujada y no pinta nada.
+     · sin transicion en el movimiento: con ella el resplandor va siempre unas centesimas
+       atras del cursor, y eso se lee como lentitud. */
+.familia-cuadro {
+  --luz-reposo-x: 0.88;
+  --luz-reposo-y: 0;
+}
+
 .familia-cuadro::before {
   content: '';
   position: absolute;
-  top: -80px;
-  right: -60px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  background: var(--color-familia);
-  opacity: 0.32;
-  filter: blur(30px);
-  transition: opacity 0.18s, transform 0.18s;
+  top: calc(var(--luz-reposo-y) * 100%);
+  left: calc(var(--luz-reposo-x) * 100%);
+  width: 440px;
+  height: 440px;
+  margin: -220px;
+  background: radial-gradient(circle closest-side, var(--color-familia), transparent);
+  opacity: 0.45;
+  transform: translate3d(var(--luz-x, 0px), var(--luz-y, 0px), 0);
+  transition: opacity 0.18s;
+  will-change: transform;
 }
 
 .familia-cuadro > * {
@@ -284,8 +303,7 @@
 }
 
 .familia-cuadro:hover::before {
-  opacity: 0.55;
-  transform: scale(1.2);
+  opacity: 0.7;
 }
 
 .familia-nombre {
@@ -437,18 +455,25 @@
   transition: background 0.16s;
 }
 
+/* El mismo resplandor de los cuadros de las familias, explicado alla arriba. */
+.resumen-principal {
+  --luz-reposo-x: 0.14;
+  --luz-reposo-y: 0;
+}
+
 .resumen-principal::before {
   content: '';
   position: absolute;
-  top: -80px;
-  left: -40px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  background: var(--color-familia);
-  opacity: 0.3;
-  filter: blur(30px);
+  top: calc(var(--luz-reposo-y) * 100%);
+  left: calc(var(--luz-reposo-x) * 100%);
+  width: 340px;
+  height: 340px;
+  margin: -170px;
+  background: radial-gradient(circle closest-side, var(--color-familia), transparent);
+  opacity: 0.42;
+  transform: translate3d(var(--luz-x, 0px), var(--luz-y, 0px), 0);
   transition: opacity 0.18s;
+  will-change: transform;
 }
 
 .resumen-principal > * {
@@ -457,7 +482,7 @@
 }
 
 .resumen-principal:hover::before {
-  opacity: 0.5;
+  opacity: 0.68;
 }
 
 .resumen-principal:hover .familia-flecha {
@@ -469,17 +494,75 @@
   grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
 }
 
-.resumen-datos > div {
+/* Cada cifra es un boton que abre el mes del que habla, con el mismo resplandor de la
+   cifra del ultimo mes —explicado alla arriba— y su propio color. La ultima no abre nada
+   —no habla de un mes sino de cuantos hay— y va quieta, sin resplandor.
+
+   Los cuatro tonos son frios y del mismo aire a proposito. El resplandor decora y no
+   informa: si «el mas alto» fuera calido y «el mas bajo» frio, el color estaria diciendo
+   que uno es bueno y el otro malo, y eso no se puede decir sin metas. Van en una escala
+   sin orden de valor, que se lee como variedad y no como semaforo. */
+.resumen-dato {
+  --luz-reposo-x: 0.5;
+  --luz-reposo-y: 0;
+  --luz-color: var(--color-familia);
+
+  position: relative;
   display: grid;
   align-content: center;
   gap: 4px;
   padding: 20px 18px;
+  overflow: hidden;
   border-left: 1px solid var(--borde-suave);
+  text-align: left;
 }
 
-.resumen-datos dd {
-  display: grid;
-  gap: 2px;
+.resumen-dato:not(.quieto)::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--luz-reposo-y) * 100%);
+  left: calc(var(--luz-reposo-x) * 100%);
+  width: 300px;
+  height: 300px;
+  margin: -150px;
+  background: radial-gradient(circle closest-side, var(--luz-color), transparent);
+  opacity: 0.34;
+  transform: translate3d(var(--luz-x, 0px), var(--luz-y, 0px), 0);
+  transition: opacity 0.18s;
+  will-change: transform;
+}
+
+.resumen-dato.anterior {
+  --luz-color: #8ab4f0;
+}
+
+.resumen-dato.alto {
+  --luz-color: #a79bf0;
+}
+
+.resumen-dato.bajo {
+  --luz-color: #7fd0dd;
+}
+
+.resumen-dato:disabled::before {
+  opacity: 0.12;
+}
+
+.resumen-dato:not(:disabled):not(.quieto):hover::before {
+  opacity: 0.62;
+}
+
+.resumen-dato > * {
+  position: relative;
+  z-index: 1;
+}
+
+.resumen-dato:not(:disabled):not(.quieto):hover .familia-flecha {
+  transform: translateX(3px);
+}
+
+.resumen-dato:disabled {
+  cursor: default;
 }
 
 .dato-rotulo {
@@ -525,7 +608,7 @@
     grid-template-columns: 1fr;
   }
 
-  .resumen-datos > div {
+  .resumen-dato {
     border-top: 1px solid var(--borde-suave);
     border-left: none;
   }
@@ -640,6 +723,45 @@
   color: var(--texto-tenue);
   font-size: 12px;
   font-weight: 500;
+}
+
+/* Las flechas y la equis, juntas a la derecha del titulo. */
+.ata-mandos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ata-flechas {
+  display: flex;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.ata-flecha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto-medio);
+  font-size: 15px;
+  line-height: 1;
+  transition: border-color 0.16s, background 0.16s, color 0.16s;
+}
+
+.ata-flecha:hover:not(:disabled) {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.ata-flecha:disabled {
+  color: #c2ccd6;
+  cursor: default;
 }
 
 .ata-cerrar {
@@ -762,6 +884,12 @@
   stroke: var(--direccion-baja);
 }
 
+/* Con varios meses encima, el color lo pone la serie y no la direccion. */
+.ata-linea.del-mes,
+.ata-guia.del-mes {
+  stroke: currentColor;
+}
+
 .ata-salto {
   animation: ata-subir 0.4s ease-out both;
 }
@@ -860,7 +988,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin: 2px 0 10px;
+  margin: 10px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--borde-suave);
 }
 
 .ata-leyenda .leyenda.sube {
@@ -877,13 +1007,86 @@
   font-size: 12px;
 }
 
+/* Una fila por mes: su nombre, sus años para abrir la ficha, y la equis que lo saca. En
+   rejilla y no en flex, para que la equis quede siempre pegada a la derecha aunque los
+   años se repartan en dos lineas. */
+.ata-serie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* Angosto: el nombre arriba, los años debajo, y la equis en la esquina del nombre. */
+@media (max-width: 720px) {
+  .ata-serie {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ata-serie-nombre {
+    grid-column: 1;
+  }
+
+  .ata-anios {
+    grid-column: 1 / -1;
+  }
+
+  .ata-sacar {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+.ata-serie:first-of-type {
+  border-top: none;
+}
+
+.ata-serie-nombre {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 150px;
+}
+
+.ata-serie-mes {
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.ata-serie-total {
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ata-sacar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-control);
+  color: var(--texto-tenue);
+  font-size: 12px;
+  transition: background 0.16s, color 0.16s;
+}
+
+.ata-sacar:hover {
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
 /* Los años, para abrir la ficha de ese mes. Van fuera del dibujo: el dibujo se estira
    con la tarjeta y una zona de clic dentro del SVG quedaria corrida. */
 .ata-anios {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 4px 0 12px;
 }
 
 .ata-anio {
@@ -924,12 +1127,46 @@
   color: var(--azul-oscuro);
 }
 
+/* El año de cada fila es un boton, igual que el mes de cada columna: abre debajo ese año
+   mes a mes. La flechita aparece al pasar por encima y se queda mientras esta abierto. */
 .matriz-anio {
-  padding-right: 10px;
+  padding: 0 8px 0 0;
+}
+
+.matriz-anio-boton {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: var(--r-chip);
   color: var(--texto-medio);
   font-size: 12.5px;
   font-weight: 650;
-  text-align: right;
+  transition: background 0.16s, color 0.16s;
+}
+
+.matriz-anio.resaltado .matriz-anio-boton,
+.matriz-anio-boton:hover {
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.matriz-anio.abierto .matriz-anio-boton {
+  background: var(--azul);
+  color: #fff;
+}
+
+.matriz-anio.abierto .matriz-mes-flecha {
+  color: #fff;
+  transform: rotate(180deg);
+}
+
+.matriz-anio-boton:hover .matriz-mes-flecha,
+.matriz-anio.abierto .matriz-mes-flecha {
+  width: auto;
+  opacity: 1;
 }
 
 /* La animacion de entrada le crea a la celda su propio contexto de apilamiento, asi que

@@ -4,6 +4,97 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.7 — 20 de septiembre de 2026
+
+La matriz se abre por sus dos lados y lo abierto se encima. No cambia nada de lo que el
+sistema calcula.
+
+### Las filas se abren como las columnas
+
+El nombre de un mes abría debajo ese mes año tras año. Ahora **el año de cada fila también
+es un botón**, y abre ese año mes a mes: 2025 de enero a diciembre. Es el mismo dibujo con
+los ejes cambiados, así que quedó un solo componente —`LineasEncimadas`— que sabe dibujar
+un corte de la matriz en cualquiera de los dos sentidos, en vez de dos parecidos.
+
+- **La franja gris se transpone con el resto.** En una columna va de mes más bajo al más
+  alto de ese año; en una fila, de la cifra más baja a la más alta **de ese mes entre todos
+  los años**, que es lo que dice si el año quedó arriba o abajo de lo que ese mes suele dar.
+- **Los dos lados se excluyen.** Se pueden encimar varios meses, o varios años, pero no las
+  dos cosas: pinchar un mes cierra los años abiertos y al revés. Tenerlos los dos dejaba dos
+  paneles uno debajo del otro y no se entendía con cuál se estaba trabajando; ahora siempre
+  hay un panel y se sabe si se está mirando por columnas o por filas.
+- **La fila se levanta como la columna.** Pasar el mouse por el año de una fila la levanta
+  entera, igual que el nombre de un mes levanta su columna. Y al pasar por una celda se
+  levantan las dos, de modo que siempre se sabe de qué mes y de qué año es la cifra que se
+  está mirando; la celda misma se levanta más que las dos.
+
+### Abrir uno ya no cierra al anterior
+
+Se hace clic en marzo y en abril, y los dos quedan en el mismo dibujo, uno sobre otro; lo
+mismo con dos años. Cada línea se cierra por donde se abrió —su encabezado en la matriz— o
+por la equis de su fila; la equis del título las cierra todas. Debajo del dibujo hay una
+fila por línea, con su color, cuánto se movió de punta a punta, sus puntos para abrir la
+ficha, y su equis.
+
+**Flechas para moverse**, a la izquierda de la equis del título. Aparecen solo cuando hay
+**una** línea a la vista: con dos o más no hay «la» línea que mover, y moverlas todas a la
+vez no querría decir nada. Se apagan en el primero y en el último, y recorren lo que la
+matriz esté mostrando, no siempre los doce meses ni todos los años.
+
+### Las cifras del resumen abren su mes
+
+«Contra el anterior», «El más alto» y «El más bajo» pasan a ser botones que abren el mes
+del que hablan: no tenía sentido decir «el más alto fue agosto» y obligar a ir a buscarlo
+en la matriz. «Meses cargados» se queda quieto, porque no habla de un mes sino de cuántos
+hay. Cuando no hay mes que abrir —no hay anterior, o no hay ninguno calculable— el botón
+queda apagado en vez de mentir con un enlace muerto.
+
+Llevan el mismo resplandor que la cifra del último mes, **cada uno con su color**, y se
+avivan al apuntarlos. «Meses cargados» va sin resplandor: no abre nada.
+
+Los cuatro tonos son fríos y del mismo aire a propósito. El resplandor decora y no
+informa: si «el más alto» fuera cálido y «el más bajo» frío, el color estaría diciendo que
+uno es bueno y el otro malo, y eso no se puede decir sin metas. Van en una escala sin orden
+de valor, que se lee como variedad y no como semáforo.
+
+### El resplandor sigue al mouse
+
+Los dos botones que llevan un resplandor de color —los cuadros de las familias y la cifra
+del último mes— lo tenían fijo en una esquina. Ahora **sigue al cursor por encima del
+botón** y vuelve a su esquina al salir.
+
+Que se vea bien fue casi todo el trabajo, y son tres cosas:
+
+- **El resplandor es un degradado que llega a transparente dentro de su propia caja**, no
+  un círculo de color con desenfoque. Un círculo hay que recortarlo al llegar al borde de
+  la tarjeta y el recorte se ve: queda un canto recto donde debería haber nada.
+- **El degradado no cambia nunca: lo que se mueve es su caja, con `transform`.** Mover el
+  centro del degradado obliga al navegador a repintarlo en cada cuadro, y ese repintado
+  parcial dejaba vetas arrastradas detrás del cursor. Con `transform` corre una capa ya
+  dibujada y no pinta nada.
+- **La posición no lleva transición**, y se anota una sola vez por cuadro de animación. Con
+  transición el resplandor va siempre unas centésimas atrás del cursor, y eso se lee como
+  lentitud, no como suavidad; sin la espera de un cuadro, el mouse dispara muchos más
+  eventos que cuadros dibuja la pantalla y cada uno obliga a medir el botón de nuevo.
+
+Sigue decorando y no informando: lo que hay que saber está escrito al lado, porque estos
+colores no alcanzan el contraste que exige un dato. Quedó en `partes/luz.ts`, que solo
+anota dónde está el mouse; el resplandor lo pinta el CSS, que es el que sabe de qué tamaño
+y de qué color es cada uno.
+
+### El color no puede decir dos cosas
+
+Con una línea sola, cada tramo se pinta según hacia dónde va: azul el que sube, violeta el
+que baja. Con dos o más eso deja de poder ser: **el color pasa a decir de qué línea se
+trata**. Si dijera las dos cosas a la vez no diría ninguna. El sentido del tramo se sigue
+leyendo por dónde va la línea, y la leyenda dice en cada caso qué significa el color.
+
+El relleno degradado bajo la línea se queda, con el color de su línea y **más claro cuanto
+más haya encima** —dos rellenos superpuestos suman, y con el tono de uno solo quedarían
+turbios—. Lo que sí se va con varias líneas son las flechas de cuánto se movió de un punto
+al siguiente y, pasadas las dos, las cifras sobre cada punto: quedan en la tarjeta y en las
+fichas de abajo.
+
 ## v0.1.6 — 20 de septiembre de 2026
 
 - **La celda de la matriz vuelve a pasar por delante.** Al pasar el mouse por una celda,
