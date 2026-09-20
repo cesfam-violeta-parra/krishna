@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { MESES, dosDecimales } from '../formatos'
-import '../estilos/evolucion.css'
+import Desplegable from './Desplegable'
 
 // Un mes del indicador, tal como viene en la lista de mediciones vigentes.
 export type MesDeEvolucion = {
@@ -17,14 +17,14 @@ type TipoDeGrafico = 'barras' | 'linea' | 'tabla'
 // Nunca graficos circulares: comparan mal cifras parecidas y no muestran el orden en el tiempo.
 const TIPOS: { tipo: TipoDeGrafico; etiqueta: string }[] = [
   { tipo: 'barras', etiqueta: 'Barras' },
-  { tipo: 'linea', etiqueta: 'Puntos y linea' },
+  { tipo: 'linea', etiqueta: 'Puntos y línea' },
   { tipo: 'tabla', etiqueta: 'Tabla' },
 ]
 
 const PIES: Record<TipoDeGrafico, string> = {
   barras: 'El valor de cada mes, sin acumular. Un mes no calculable se marca con ○ y queda sin barra: nunca se dibuja como cero.',
   linea:
-    'El valor de cada mes, sin acumular. La linea se corta en un mes no calculable. Este eje no parte en cero, para que se noten las diferencias: guiate por sus cifras.',
+    'El valor de cada mes, sin acumular. La línea se corta en un mes no calculable. Este eje no parte en cero, para que se noten las diferencias: guíate por sus cifras.',
   tabla: 'El valor de cada mes, sin acumular.',
 }
 
@@ -39,7 +39,6 @@ const ALTO_TRAZADO = ALTO - ARRIBA - ABAJO
 const COLUMNA_MINIMA = 72
 const GROSOR_MAXIMO = 120
 
-const claveDelMes = (m: MesDeEvolucion) => `${m.anio}-${m.mes}`
 const nombreCorto = (m: MesDeEvolucion) => `${MESES[m.mes - 1].slice(0, 3)} ${m.anio}`
 
 // Un paso comodo para las marcas del eje: 1, 2 o 5 por una potencia de diez.
@@ -66,64 +65,6 @@ function escala(valores: number[], desdeCero: boolean) {
     marcas.push(Math.round((bajo + k * paso) * 1e6) / 1e6)
   }
   return { bajo, alto, marcas }
-}
-
-// Un boton que abre un panel chico debajo. Se cierra al hacer clic afuera, con Escape
-// o al elegir una opcion marcada con data-cierra.
-function Desplegable(props: { nombre: string; etiqueta: string; children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false)
-  const contenedor = useRef<HTMLDivElement>(null)
-  const boton = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!abierto) return
-    function alPresionar(evento: PointerEvent) {
-      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false)
-    }
-    function alTeclear(evento: KeyboardEvent) {
-      if (evento.key !== 'Escape') return
-      setAbierto(false)
-      boton.current?.focus()
-    }
-    document.addEventListener('pointerdown', alPresionar)
-    document.addEventListener('keydown', alTeclear)
-    return () => {
-      document.removeEventListener('pointerdown', alPresionar)
-      document.removeEventListener('keydown', alTeclear)
-    }
-  }, [abierto])
-
-  function cerrar() {
-    setAbierto(false)
-    boton.current?.focus()
-  }
-
-  return (
-    <div className="desplegable" ref={contenedor}>
-      <button
-        ref={boton}
-        className="desplegable-boton"
-        aria-expanded={abierto}
-        aria-label={`${props.nombre}: ${props.etiqueta}`}
-        onClick={() => setAbierto((antes) => !antes)}
-      >
-        {props.etiqueta}
-        <span className="desplegable-flecha" aria-hidden="true">▾</span>
-      </button>
-      {abierto && (
-        <div
-          className="desplegable-panel"
-          role="group"
-          aria-label={props.nombre}
-          onClick={(evento) => {
-            if ((evento.target as Element).closest('[data-cierra]')) cerrar()
-          }}
-        >
-          {props.children}
-        </div>
-      )}
-    </div>
-  )
 }
 
 function Dibujo(props: {
@@ -171,7 +112,7 @@ function Dibujo(props: {
   return (
     <div className="lienzo-envoltura" ref={envoltura}>
       {anchoDisponible > 0 && (
-        <div className="lienzo" style={{ width: ancho, height: ALTO }} role="group" aria-label={`Evolucion de ${codigo}: elige un mes para abrir su ficha`}>
+        <div className="lienzo" style={{ width: ancho, height: ALTO }} role="group" aria-label={`Evolución de ${codigo}: elige un mes para abrir su ficha`}>
           <svg width={ancho} height={ALTO} aria-hidden="true">
             {marcas.map((marca, posicion) => (
               <g key={marca}>
@@ -242,37 +183,39 @@ function Dibujo(props: {
   )
 }
 
+// Si el menor de la serie pasa de las tres cuartas partes del mayor, las barras desde
+// cero quedan practicamente iguales entre si.
+function seAplastan(meses: MesDeEvolucion[]) {
+  const valores = meses.filter((m) => !m.no_calculable && m.valor !== null).map((m) => m.valor as number)
+  if (valores.length < 3) return false
+  const mayor = Math.max(...valores)
+  return mayor > 0 && Math.min(...valores) / mayor > 0.75
+}
+
 export default function Evolucion(props: {
   codigo: string
   meses: MesDeEvolucion[]
   elegida: number | null
+  // El filtro de esta tarjeta, que se dibuja al lado del tipo de grafico. Los meses ya
+  // llegan filtrados: aqui solo se muestra el control.
+  controles?: ReactNode
   alElegir: (id: number) => void
 }) {
-  const { codigo, meses, elegida, alElegir } = props
-  const [tipo, setTipo] = useState<TipoDeGrafico>('barras')
-  // Se guardan los meses que se sacaron y no los elegidos: asi un mes recien cargado
-  // aparece solo en la comparacion.
-  const [quitados, setQuitados] = useState<Set<string>>(new Set())
-
-  const visibles = meses.filter((m) => !quitados.has(claveDelMes(m)))
+  const { codigo, meses, elegida, controles, alElegir } = props
+  // Con barras desde cero, una serie que se mueve poco —una tasa por habitante, por
+  // ejemplo— sale con doce barras identicas y no dice nada. En ese caso se abre con
+  // puntos y linea, que ajusta el eje y deja ver el movimiento; el pie avisa que el eje
+  // no parte en cero, y las barras quedan a un clic.
+  const [tipo, setTipo] = useState<TipoDeGrafico>(() => (seAplastan(meses) ? 'linea' : 'barras'))
   const etiquetaDelTipo = TIPOS.find((t) => t.tipo === tipo)?.etiqueta ?? ''
-
-  function alternarMes(m: MesDeEvolucion) {
-    setQuitados((antes) => {
-      const despues = new Set(antes)
-      if (despues.has(claveDelMes(m))) despues.delete(claveDelMes(m))
-      else despues.add(claveDelMes(m))
-      return despues
-    })
-  }
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-evolucion">
       <div className="cabecera-tarjeta">
-        <h2 className="titulo-seccion" id="titulo-evolucion">Evolucion</h2>
+        <h2 className="titulo-seccion" id="titulo-evolucion">Evolución</h2>
 
         <div className="controles-grafico">
-          <Desplegable nombre="Tipo de grafico" etiqueta={etiquetaDelTipo}>
+          <Desplegable nombre="Tipo de gráfico" etiqueta={etiquetaDelTipo}>
             {TIPOS.map((t) => (
               <button key={t.tipo} className="opcion" aria-pressed={t.tipo === tipo} data-cierra onClick={() => setTipo(t.tipo)}>
                 <span className="opcion-marca" aria-hidden="true">{t.tipo === tipo ? '✓' : ''}</span>
@@ -280,25 +223,12 @@ export default function Evolucion(props: {
               </button>
             ))}
           </Desplegable>
-
-          <Desplegable nombre="Meses a comparar" etiqueta={`Meses: ${visibles.length} de ${meses.length}`}>
-            {meses.map((m) => (
-              <label key={m.id} className="opcion">
-                <input type="checkbox" checked={!quitados.has(claveDelMes(m))} onChange={() => alternarMes(m)} />
-                {MESES[m.mes - 1]} {m.anio}
-              </label>
-            ))}
-            {visibles.length < meses.length && (
-              <div className="desplegable-pie">
-                <button className="boton-texto" onClick={() => setQuitados(new Set())}>Marcar todos</button>
-              </div>
-            )}
-          </Desplegable>
+          {controles}
         </div>
       </div>
 
-      {visibles.length === 0 ? (
-        <p className="vacio-grafico">Marca al menos un mes en «Meses» para comparar.</p>
+      {meses.length === 0 ? (
+        <p className="vacio-grafico">El filtro de este gráfico dejó fuera todos los meses.</p>
       ) : tipo === 'tabla' ? (
         <div className="tabla-envoltura">
           <table className="tabla">
@@ -309,7 +239,7 @@ export default function Evolucion(props: {
               </tr>
             </thead>
             <tbody>
-              {visibles.map((m) => (
+              {meses.map((m) => (
                 <tr key={m.id}>
                   <td>
                     <button className="boton-texto" onClick={() => alElegir(m.id)} disabled={m.id === elegida}>
@@ -325,7 +255,7 @@ export default function Evolucion(props: {
           </table>
         </div>
       ) : (
-        <Dibujo codigo={codigo} meses={visibles} tipo={tipo} elegida={elegida} alElegir={alElegir} />
+        <Dibujo codigo={codigo} meses={meses} tipo={tipo} elegida={elegida} alElegir={alElegir} />
       )}
 
       <p className="pie">{PIES[tipo]}</p>
