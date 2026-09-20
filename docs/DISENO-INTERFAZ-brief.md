@@ -101,9 +101,16 @@ a la primera dirección, «selva con niebla», que se descartó en septiembre de
 | **Blanco** | Las superficies donde viven las cifras: tarjetas, fichas y tablas |
 | **Rojo** | **Solo** el estado «bajo lo esperado». Nunca decoración ni color de marca |
 | **Gris** | «No calculable». La falta de dato no es un error del establecimiento |
+| **Violeta** | Un tramo de serie que **baja**, frente al azul del que sube. Dirección, no estado |
 
 Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
 distintas y nadie sabría cuál mirar.
+
+El violeta de la dirección existe justamente por esa regla: un gráfico que pinta las subidas
+de verde y las bajadas de rojo estaría diciendo que subir es bueno, y en varios indicadores
+subir es lo malo. La dirección es un hecho —la resta entre dos cifras publicadas—; el estado
+es un juicio que necesita una meta. Donde se usa va siempre con su leyenda, y la flecha dice
+lo mismo sin depender del color.
 
 ### Tokens
 
@@ -120,6 +127,8 @@ distintas y nadie sabría cuál mirar.
 | `--texto` | `#16232e` | Texto principal |
 | `--texto-medio` | `#4a5c6b` | Texto secundario |
 | `--texto-tenue` | `#63737f` | Rótulos y fechas |
+| `--direccion-sube` | `#0e5a9c` | El tramo de una serie que sube |
+| `--direccion-baja` | `#7c3aed` | El tramo de una serie que baja |
 
 Los colores de los estados están en la sección 4, y los de las familias en la sección 5.
 
@@ -294,8 +303,26 @@ gráficos debajo, del más mirado al más detallado.
   cifra escrita. Los seis pasos del azul están medidos: el peor queda en 4,75:1.
 - **Un mes año tras año.** El nombre de un mes en la matriz abre debajo ese mes a lo largo de los
   años, y lo vuelve a cerrar; también se cierra con su equis. Dice cuánto se movió de un año al
-  siguiente y de punta a punta.
+  siguiente y de punta a punta, y **cada tramo de la línea se pinta según hacia dónde va**: azul
+  el que sube, violeta el que baja, con su leyenda. Es dirección, no estado — por eso no es verde
+  y rojo, y por eso el tramo lleva además su flecha.
+  - **Detrás de cada punto, la franja del año entero**, de su mes más bajo al más alto: dice si ese
+    mes quedó arriba o abajo dentro de su propio año, que el punto solo no cuenta. El eje contiene
+    las dos cosas, así que ninguna franja sale cortada.
+  - **Al acercar el mouse a un punto** sale una tarjeta con el mes, su cifra, la fracción de la que
+    sale —numerador ÷ denominador—, cuánto se movió respecto del año anterior y entre qué cifras
+    anduvo ese año. Una guía vertical baja del punto al eje. Las fichas de abajo encienden lo mismo
+    al recibir el foco: el teclado lee lo que lee el mouse.
+  - **Lo que escucha al mouse es un círculo alrededor del punto**, no la columna entera. Una zona
+    del ancho de la columna abre la tarjeta cuando el mouse pasa lejos del dato y molesta; el radio
+    es cuatro veces el del punto, que alcanza para no obligar a acertarle al píxel.
+  - **Un clic ahí mismo abre ese mes**, que es lo que uno intenta al ver un punto. Las fichas
+    de abajo siguen siendo el camino del teclado, que un dibujo no puede ser.
 - **Evolución** entre meses, con el tipo de dibujo a elección: Barras, Puntos y línea, o Tabla.
+  **Abre en el año corriente**, no en todos: con cuatro años cargados son casi cincuenta meses
+  apretados en un gráfico, y lo que se mira a diario es el año en curso. Si el año corriente
+  todavía no tiene meses —enero recién empezado, o el libro que no ha llegado—, abre en el
+  último que sí los tiene, para no partir con el gráfico vacío.
 - **Un año contra otro**, mes contra mes, con los dos años a elección.
 - **De un mes al siguiente**: barras que salen de una línea central, hacia arriba si subió.
 - **Las consultas de cada mes**: el numerador sin dividir, que se mueve mucho más que la tasa.
@@ -306,7 +333,8 @@ gráficos debajo, del más mirado al más detallado.
 los grupos que le sirven: años, meses, cortes y los meses sin cifra. Lo que se apaga en uno no
 toca a los demás, así uno puede quedar mirando un solo mes mientras el de al lado mira los cuatro
 años enteros. El botón dice qué está recortado —«2 años · 3 meses»— y se marca cuando el gráfico
-muestra menos que todo. Cada grupo se enciende y se apaga entero desde su rótulo, porque los años
+muestra menos que todo, también cuando lo recortó el sistema y no la persona: la evolución abre
+diciendo «2026», así nadie confunde un año con la serie completa. Cada grupo se enciende y se apaga entero desde su rótulo, porque los años
 se van sumando de a uno cada año y apagarlos de a uno sería una lata; ningún grupo puede quedar
 vacío.
 

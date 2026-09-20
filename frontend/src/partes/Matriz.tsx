@@ -1,13 +1,13 @@
-// La matriz de los meses contra los anos: doce columnas, un ano por fila, y cada celda
+// La matriz de los meses contra los años: doce columnas, un año por fila, y cada celda
 // pintada segun que tan alta es su cifra dentro de todo lo que se muestra.
 //
-// Es la vista que mas compara por pantalla: el ano entero de un vistazo, el mismo mes
-// de distintos anos uno debajo del otro, y los huecos donde no hay dato.
+// Es la vista que mas compara por pantalla: el año entero de un vistazo, el mismo mes
+// de distintos años uno debajo del otro, y los huecos donde no hay dato.
 //
 // El color es intensidad, no estado: no dice si esta bien o mal, porque para eso hacen
 // falta las metas. Por eso cada celda lleva ademas su cifra escrita.
 //
-// El nombre de un mes abre debajo el panel de ese mes ano tras ano, y lo vuelve a cerrar.
+// El nombre de un mes abre debajo el panel de ese mes año tras año, y lo vuelve a cerrar.
 
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales } from '../formatos'
@@ -19,7 +19,7 @@ export default function Matriz(props: {
   mesesVisibles: number[]
   elegida: number | null
   mesResaltado: number | null
-  // El mes cuyo panel de «ano tras ano» esta abierto debajo de la tabla, si hay alguno.
+  // El mes cuyo panel de «año tras año» esta abierto debajo de la tabla, si hay alguno.
   mesDesplegado: number | null
   alResaltar: (mes: number | null) => void
   alDesplegarMes: (mes: number) => void

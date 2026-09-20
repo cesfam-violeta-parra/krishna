@@ -1,5 +1,5 @@
-// Dos anos, uno encima del otro, mes contra mes. Es la comparacion que mas se pide:
-// como va este ano respecto del anterior en el mismo mes.
+// Dos años, uno encima del otro, mes contra mes. Es la comparacion que mas se pide:
+// como va este año respecto del anterior en el mismo mes.
 //
 // El eje se ajusta a lo que se muestra y no parte en cero, porque aqui lo que importa
 // es la diferencia entre las dos lineas; el pie lo avisa.

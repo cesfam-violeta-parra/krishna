@@ -1,8 +1,8 @@
 // El filtro de un grafico. Cada dibujo lleva el suyo, en su propia cabecera: lo que se
 // apaga aqui no toca a los de al lado, asi se puede dejar uno mirando un solo mes y el
-// otro mirando el ano entero.
+// otro mirando el año entero.
 //
-// Estan hechos para crecer: los anos se suman de a uno cada ano, asi que cada grupo
+// Estan hechos para crecer: los años se suman de a uno cada año, asi que cada grupo
 // trae su «todos» y su «ninguno» en vez de obligar a apagar de a uno.
 
 import { useState } from 'react'
@@ -18,7 +18,7 @@ export type Filtro = {
   conNoCalculables: boolean
 }
 
-// Que grupos muestra cada grafico: al comparador no le sirve el de anos, que ya elige
+// Que grupos muestra cada grafico: al comparador no le sirve el de años, que ya elige
 // con sus dos selectores, y a los cortes no les sirve el de meses.
 export type Grupo = 'anios' | 'meses' | 'cortes' | 'sinCifra'
 
@@ -55,13 +55,30 @@ export function aplicar(meses: Resumen[], filtro: Filtro) {
   )
 }
 
+// El año en el que se para un grafico que muestra uno solo: el corriente si esta
+// cargado y, si todavia no lo esta —enero recien empezado, o el libro que no ha
+// llegado—, el ultimo que si tiene meses. Nunca deja el grafico vacio.
+export function anioCorriente(aniosPosibles: number[]) {
+  const hoy = new Date().getFullYear()
+  return aniosPosibles.includes(hoy) ? hoy : aniosPosibles[0]
+}
+
 // El filtro de un grafico, con lo que hace falta para dibujarlo y para saber si esta
 // tocado. No se puede fijar al montar: en ese momento la lista todavia no llego y
-// quedaria apagandolo todo, asi que mientras nadie lo toca vale «todo», recien calculado.
-export function useFiltro(aniosPosibles: number[], cortesPosibles: number[]) {
+// quedaria apagandolo todo, asi que mientras nadie lo toca se calcula recien.
+export function useFiltro(
+  aniosPosibles: number[],
+  cortesPosibles: number[],
+  // Con que años arranca este grafico. Por omision, con todos.
+  aniosAlEmpezar?: number[],
+) {
   const [elegido, setElegido] = useState<Filtro | null>(null)
-  const filtro = elegido ?? todoDe(aniosPosibles, cortesPosibles)
-  return { filtro, cambiar: setElegido }
+  const todo = todoDe(aniosPosibles, cortesPosibles)
+  const inicial =
+    aniosAlEmpezar === undefined || aniosAlEmpezar.length === 0
+      ? todo
+      : { ...todo, anios: aniosPosibles.filter((anio) => aniosAlEmpezar.includes(anio)) }
+  return { filtro: elegido ?? inicial, cambiar: setElegido }
 }
 
 // Lo que dice el boton: los grupos que estan recortados, y nada mas. Si no hay ninguno,
