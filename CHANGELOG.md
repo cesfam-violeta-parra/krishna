@@ -4,6 +4,14 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.6 — 20 de septiembre de 2026
+
+- **La celda de la matriz vuelve a pasar por delante.** Al pasar el mouse por una celda,
+  la de la fila siguiente se le ponía encima y le comía el borde. Lo trajo la animación de
+  entrada de la versión anterior: al animar la celda, esta pasa a ser su propio contexto de
+  apilamiento, y el `z-index` que subía al botón de adentro dejó de levantarla por sobre las
+  celdas de abajo. El `z-index` va ahora en la celda.
+
 ## v0.1.5 — 20 de septiembre de 2026
 
 Los seis gráficos del indicador se dibujan con el mismo trato. Y apareció un gráfico que
