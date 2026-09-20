@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react'
 import type { Resumen } from '../datos/tipos'
 import { familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
+import { conLuz } from '../partes/luz'
 
 function cuantosIndicadores(entradas: Resumen[], familia: string) {
   return new Set(entradas.filter((e) => e.familia === familia).map((e) => e.codigo)).size
@@ -38,6 +39,7 @@ export default function Portada(props: {
             key={familia.nombre}
             style={{ '--color-familia': familia.color } as CSSProperties}
             onClick={() => alAbrirFamilia(familia.nombre)}
+            {...conLuz}
           >
             <span className="familia-nombre">{familia.nombre}</span>
             <span className="familia-descripcion">{familia.descripcion}</span>
