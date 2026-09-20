@@ -357,3 +357,175 @@
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+
+/* La tarjeta que sale al acercarse a una marca. La usan la evolucion y el panel de un
+   mes año tras año, y cada uno solo dice donde va: la pieza es la misma. Cada linea en
+   una sola linea, asi crece a lo ancho —que le sobra— y no a lo alto, que es lo que
+   tiene reservado sobre el dibujo. */
+.globo {
+  position: absolute;
+  z-index: 3;
+  min-width: 200px;
+  padding: 8px 13px 9px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 10px 28px #16232e24;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: globo-asomar 0.14s ease-out;
+  pointer-events: none;
+}
+
+@keyframes globo-asomar {
+  from {
+    opacity: 0;
+  }
+}
+
+.globo-titulo {
+  color: var(--texto-tenue);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.globo-cifra {
+  margin-top: 1px;
+  color: var(--texto);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.globo-cuenta {
+  margin-top: 2px;
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.globo-salto {
+  margin-top: 5px;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.globo-salto.sube {
+  color: var(--direccion-sube);
+}
+
+.globo-salto.baja {
+  color: var(--direccion-baja);
+}
+
+.globo-rango {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--borde-suave);
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+}
+
+.globo-sin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  color: var(--sin-dato);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* La evolucion, con el mismo trato que el panel de un mes año tras año. */
+@keyframes evo-trazar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes evo-asomar {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-subir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.evo-relleno {
+  fill: url(#evo-relleno);
+  animation: evo-asomar 0.6s ease-out both;
+}
+
+.evo-linea {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--largo);
+  stroke-dashoffset: var(--largo);
+  filter: drop-shadow(0 3px 4px #16232e1f);
+  animation: evo-trazar 0.7s ease-out both;
+}
+
+/* La guia que baja de la marca al eje mientras el mouse esta sobre ese mes. Al 70% queda
+   sobre el 3:1 que pide el sistema para un elemento grafico. */
+.evo-guia {
+  stroke: var(--azul);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.evo-marca {
+  animation: evo-subir 0.4s ease-out both;
+  transition: opacity 0.18s;
+}
+
+.evo-marca.apagada {
+  opacity: 0.35;
+}
+
+.evo-marca .g-barra {
+  fill: url(#evo-barra);
+}
+
+.evo-marca.elegida .g-barra {
+  fill: var(--azul-oscuro);
+}
+
+.evo-halo {
+  fill: var(--azul);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.evo-marca.encima .evo-halo {
+  opacity: 0.16;
+}
+
+.evo-globo {
+  top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evo-relleno,
+  .evo-linea,
+  .evo-marca,
+  .globo {
+    animation: none;
+  }
+
+  .evo-linea {
+    stroke-dashoffset: 0;
+  }
+}

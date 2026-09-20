@@ -4,6 +4,45 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.5 — 20 de septiembre de 2026
+
+Los seis gráficos del indicador se dibujan con el mismo trato. Y apareció un gráfico que
+no dibujaba nada.
+
+### El comparador nunca había dibujado una línea
+
+«Un año contra otro» elegía sus dos años al montarse, cuando la lista de mediciones
+todavía no había llegado y no había ningún año que elegir. Quedaban en nada y el gráfico
+salía vacío: los ejes, los meses y la leyenda, pero ni una serie. Es el mismo error que
+tenían los filtros —fijar algo antes de que existan los datos—, y se arregla igual: los
+años se calculan recién, y mientras nadie los toca valen el más reciente y el anterior.
+
+Se vio al verificar el trato nuevo. No estaba reportado.
+
+### El mismo trato para los seis
+
+- **Relleno degradado bajo las líneas** de la evolución y del comparador, cortándose donde
+  se corta la línea: un mes no calculable deja su hueco, no un relleno hasta el suelo.
+- **Los dibujos se arman al aparecer** —la línea trazándose, las marcas entrando una tras
+  otra, la matriz llenándose de arriba a la izquierda hacia abajo a la derecha—. Con
+  «reducir movimiento» activado en el sistema, todo sale puesto de una vez.
+- **Una tarjeta al acercarse a una marca**, la misma pieza en los tres gráficos que la
+  tienen: la cifra, la fracción de la que sale y cuánto se movió. En el comparador muestra
+  los dos años con su diferencia, porque ahí lo que se lee es la columna del mes y no un
+  punto: acercarse a uno dejaría fuera al otro, que es justamente con el que se compara.
+- **Guía punteada** de la marca al eje, la marca realzada y las demás atenuadas.
+- **Las barras de «De un mes al siguiente» toman los colores de dirección**: azul lo que
+  sube, violeta lo que baja, los mismos de la línea de año tras año. El lado de la línea
+  central al que sale la barra sigue diciendo lo mismo sin depender del color.
+- **Las barras de las consultas y de los cortes** llevan el degradado de la evolución.
+
+### Cuando el redondeo engaña
+
+En el comparador, dos cifras que se muestran como 0,14 y 0,13 pueden estar a menos de un
+centésimo: el redondeo a dos decimales las separa más de lo que están. La tarjeta lo dice
+—«se llevan menos de 0,01: lo que se ve es el redondeo»— en vez de dejar al lector con dos
+números que no cuadran.
+
 ## v0.1.4 — 20 de septiembre de 2026
 
 La evolución abre en el año en curso, y el panel de un mes año tras año pasó a ser algo

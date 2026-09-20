@@ -328,7 +328,7 @@ export default function AnioTrasAnio(props: {
 
             {mirado && (
               <div
-                className="ata-globo"
+                className="globo ata-globo"
                 role="status"
                 style={{
                   // Va en la misma caja que el dibujo, asi que se posiciona en
@@ -336,19 +336,19 @@ export default function AnioTrasAnio(props: {
                   left: `${Math.min(Math.max((x(alMirar) / ANCHO) * 100, 15), 85)}%`,
                 }}
               >
-                <div className="ata-globo-titulo">
+                <div className="globo-titulo">
                   {Nombre} {mirado.anio}
                 </div>
                 {cifraDe(mirado) === null ? (
-                  <div className="ata-globo-sin">
+                  <div className="globo-sin">
                     <span aria-hidden="true">○</span>
                     {mirado.medicion === undefined ? 'Sin cargar' : 'No calculable'}
                   </div>
                 ) : (
                   <>
-                    <div className="ata-globo-cifra cifra">{dosDecimales.format(cifraDe(mirado) as number)}</div>
+                    <div className="globo-cifra cifra">{dosDecimales.format(cifraDe(mirado) as number)}</div>
                     {mirado.medicion?.numerador != null && mirado.medicion?.denominador != null && (
-                      <div className="ata-globo-cuenta">
+                      <div className="globo-cuenta">
                         {entero.format(mirado.medicion.numerador)} consultas ÷{' '}
                         {entero.format(mirado.medicion.denominador)} inscritos
                       </div>
@@ -356,8 +356,8 @@ export default function AnioTrasAnio(props: {
                     <div
                       className={
                         saltoDelMirado === null || saltoDelMirado === undefined
-                          ? 'ata-globo-salto'
-                          : `ata-globo-salto ${saltoDelMirado.sube ? 'sube' : 'baja'}`
+                          ? 'globo-salto'
+                          : `globo-salto ${saltoDelMirado.sube ? 'sube' : 'baja'}`
                       }
                     >
                       {saltoDelMirado === null || saltoDelMirado === undefined
@@ -367,7 +367,7 @@ export default function AnioTrasAnio(props: {
                   </>
                 )}
                 {mirado.rango !== null && (
-                  <div className="ata-globo-rango">
+                  <div className="globo-rango">
                     En {mirado.anio}: de {dosDecimales.format(mirado.rango.menor)} a{' '}
                     {dosDecimales.format(mirado.rango.mayor)}
                   </div>
