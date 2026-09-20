@@ -831,80 +831,11 @@
   cursor: pointer;
 }
 
-/* La tarjetita que sale al pasar por encima de un año. Va arriba del dibujo, donde no
-   tapa ninguna cifra, y se corre con el año que se esta mirando. */
+/* La tarjeta que sale al acercarse a un año. La pieza es compartida —esta en
+   graficos.css—; aqui solo se dice donde va: arriba del dibujo, en la banda que se le
+   reservo, donde no tapa ninguna cifra. */
 .ata-globo {
-  position: absolute;
   top: 0;
-  z-index: 3;
-  min-width: 200px;
-  padding: 8px 13px 9px;
-  /* Cada linea en una sola linea: la tarjeta crece a lo ancho, que le sobra, y no a lo
-     alto, que es lo que tiene reservado arriba del dibujo. */
-  white-space: nowrap;
-  border: 1px solid var(--borde);
-  border-radius: var(--r-control);
-  background: var(--superficie);
-  box-shadow: 0 10px 28px #16232e24;
-  transform: translateX(-50%);
-  animation: ata-asomar 0.14s ease-out;
-  pointer-events: none;
-}
-
-.ata-globo-titulo {
-  color: var(--texto-tenue);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.ata-globo-cifra {
-  margin-top: 1px;
-  color: var(--texto);
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.ata-globo-cuenta {
-  margin-top: 2px;
-  color: var(--texto-medio);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ata-globo-salto {
-  margin-top: 5px;
-  color: var(--texto-tenue);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.ata-globo-salto.sube {
-  color: var(--direccion-sube);
-}
-
-.ata-globo-salto.baja {
-  color: var(--direccion-baja);
-}
-
-.ata-globo-rango {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--borde-suave);
-  color: var(--texto-tenue);
-  font-size: 11.5px;
-}
-
-.ata-globo-sin {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 4px;
-  color: var(--sin-dato);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1004,6 +935,16 @@
 .matriz-celda {
   padding: 0;
   text-align: center;
+  animation: matriz-entrar 0.34s ease-out both;
+}
+
+/* La tabla se arma de arriba a la izquierda hacia abajo a la derecha, para que se lea
+   como una tabla que aparece y no como un parpadeo. */
+@keyframes matriz-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .matriz-celda button {
@@ -1102,16 +1043,64 @@
 }
 
 /* El comparador de dos años. */
+/* El dibujo y la tarjeta flotante comparten caja: la tarjeta se posiciona en porcentaje
+   del ancho, asi sigue al mes cuando la tarjeta se estira. */
+.comparador-lienzo {
+  position: relative;
+  overflow-x: auto;
+}
+
 .comparador {
   display: block;
   width: 100%;
   height: auto;
 }
 
+.comparador-relleno {
+  animation: evo-asomar 0.6s ease-out both;
+}
+
+/* La guia del mes que se esta mirando. Aqui no toma color de direccion: la columna
+   compara dos años y ninguno de los dos manda. */
+.comparador-guia {
+  stroke: var(--texto-tenue);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.comparador-globo {
+  top: 4px;
+}
+
+/* Cada año en la tarjeta: su punto de color, el año y la cifra. */
+.globo-serie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.globo-serie-anio {
+  color: var(--texto-medio);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.globo-serie-cifra {
+  margin-left: auto;
+  padding-left: 14px;
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .comparador-linea {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.5px;
+  stroke-width: 3px;
+  filter: drop-shadow(0 3px 4px #16232e1a);
   stroke-linecap: round;
   stroke-linejoin: round;
   animation: dibujar 0.7s ease-out both;
@@ -1119,8 +1108,14 @@
 
 .comparador-punto {
   fill: currentColor;
+  stroke: var(--superficie);
+  stroke-width: 2;
   cursor: pointer;
-  transition: r 0.16s;
+  transition: r 0.16s, opacity 0.18s;
+}
+
+.comparador-punto.apagado {
+  opacity: 0.35;
 }
 
 .comparador-zona {
@@ -1218,22 +1213,25 @@
   background: var(--borde);
 }
 
+/* Las barras toman los dos colores de direccion, los mismos que la linea de año tras
+   año: azul lo que sube, violeta lo que baja. Bajar tampoco se pinta de rojo —sin meta
+   no es una falta—, y el lado de la linea al que sale la barra dice lo mismo sin
+   depender del color. */
 .salto-barra {
   width: 100%;
   max-width: 26px;
-  background: var(--azul);
   transform-origin: bottom;
   animation: crecer 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .salto-barra.sube {
   border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--direccion-sube) 0%, #3f86c4 100%);
 }
 
-/* Bajar tampoco se pinta de rojo: sin meta, no es una falta. */
 .salto-barra.baja {
   border-radius: 0 0 3px 3px;
-  background: #7fa8cc;
+  background: linear-gradient(0deg, var(--direccion-baja) 0%, #a077f0 100%);
   transform-origin: top;
 }
 
@@ -1300,9 +1298,15 @@ button.mini-celda:hover {
   width: 100%;
   max-width: 34px;
   border-radius: 3px 3px 0 0;
-  background: var(--azul);
+  /* El mismo degradado que las barras de la evolucion, para que las dos series se lean
+     como del mismo sistema. */
+  background: linear-gradient(180deg, var(--azul) 0%, #3f86c4 100%);
   transform-origin: bottom;
   animation: crecer 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mini-celda:hover .mini-barra {
+  filter: brightness(1.1);
 }
 
 .mini-sin-dato {
@@ -1369,4 +1373,15 @@ button.mini-celda:hover {
   color: var(--texto-tenue);
   font-size: 12.5px;
   font-weight: 500;
+}
+
+/* Quien pidio menos movimiento en su sistema lo ve todo puesto de una vez. */
+@media (prefers-reduced-motion: reduce) {
+  .matriz-celda,
+  .comparador-relleno,
+  .comparador-linea,
+  .salto-barra,
+  .mini-barra {
+    animation: none;
+  }
 }

@@ -1,6 +1,17 @@
+// La evolución del indicador entre meses: barras, puntos y línea, o tabla.
+//
+// Se dibuja con el mismo trato que el panel de un mes año tras año: relleno degradado
+// bajo la línea, el dibujo armándose de izquierda a derecha al aparecer, y una tarjeta
+// al acercarse a un mes con la cifra y la fracción de la que sale.
+//
+// Lo que escucha al mouse no es la columna entera sino una banda pegada a la marca —la
+// barra, o el punto—, porque una zona del alto completo abre la tarjeta cuando el mouse
+// pasa lejos del dato y molesta. Esa misma banda es el botón: abre la ficha al hacer
+// clic y es lo que recibe el foco del teclado.
+
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { MESES, dosDecimales } from '../formatos'
+import type { CSSProperties, ReactNode } from 'react'
+import { MESES, dosDecimales, entero } from '../formatos'
 import Desplegable from './Desplegable'
 
 // Un mes del indicador, tal como viene en la lista de mediciones vigentes.
@@ -10,6 +21,10 @@ export type MesDeEvolucion = {
   mes: number
   valor: number | null
   no_calculable: boolean
+  // Las dos cifras de las que sale el valor. Van en la tarjeta flotante, para no obligar
+  // a abrir la ficha del mes solo para verlas.
+  numerador?: number | null
+  denominador?: number | null
 }
 
 type TipoDeGrafico = 'barras' | 'linea' | 'tabla'
@@ -30,14 +45,21 @@ const PIES: Record<TipoDeGrafico, string> = {
 
 // Medidas del dibujo, en pixeles. El ancho no esta aqui: sale del ancho de la tarjeta.
 const EJE = 52
-const ARRIBA = 30
+// Arriba queda sitio para la tarjeta que sale al acercarse a un mes, que va sobre el
+// dibujo y no sobre las cifras.
+const ARRIBA = 96
 const ABAJO = 36
-const ALTO = 260
+const ALTO = 320
 const ALTO_TRAZADO = ALTO - ARRIBA - ABAJO
 // Con muchos meses las columnas no se aprietan mas que esto: el dibujo pasa a
 // desplazarse hacia el lado.
 const COLUMNA_MINIMA = 72
 const GROSOR_MAXIMO = 120
+// Cada marca aparece despues de la anterior, asi el dibujo se arma de izquierda a
+// derecha y se lee el orden en que pasaron las cosas.
+const DEMORA = 0.045
+// En modo linea el punto es chico: la banda que lo escucha se centra en el y mide esto.
+const BANDA_DEL_PUNTO = 72
 
 const nombreCorto = (m: MesDeEvolucion) => `${MESES[m.mes - 1].slice(0, 3)} ${m.anio}`
 
@@ -67,6 +89,23 @@ function escala(valores: number[], desdeCero: boolean) {
   return { bajo, alto, marcas }
 }
 
+// Los tramos seguidos de meses con cifra. La linea y su relleno se arman tramo por
+// tramo, asi se cortan solos en un mes no calculable: no se inventa un valor para unir.
+function tramosDe(meses: MesDeEvolucion[]) {
+  const tramos: number[][] = []
+  let actual: number[] = []
+  meses.forEach((m, posicion) => {
+    if (m.no_calculable || m.valor === null) {
+      if (actual.length > 0) tramos.push(actual)
+      actual = []
+      return
+    }
+    actual.push(posicion)
+  })
+  if (actual.length > 0) tramos.push(actual)
+  return tramos
+}
+
 function Dibujo(props: {
   codigo: string
   meses: MesDeEvolucion[]
@@ -77,6 +116,8 @@ function Dibujo(props: {
   const { codigo, meses, tipo, elegida, alElegir } = props
   const envoltura = useRef<HTMLDivElement>(null)
   const [anchoDisponible, setAnchoDisponible] = useState(0)
+  // El mes al que se acerco el mouse. Manda la tarjeta flotante y el realce de la marca.
+  const [encima, setEncima] = useState<number | null>(null)
 
   // El dibujo ocupa todo el ancho de la tarjeta y se vuelve a armar si la ventana cambia.
   useEffect(() => {
@@ -97,23 +138,60 @@ function Dibujo(props: {
   const y = (valor: number) => ARRIBA + ALTO_TRAZADO * (1 - (valor - bajo) / (alto - bajo))
   const centro = (posicion: number) => EJE + posicion * columna + columna / 2
 
-  // La linea se corta en cada mes no calculable: no se inventa un valor para unir.
-  let trazo = ''
-  let enTramo = false
-  meses.forEach((m, posicion) => {
-    if (m.no_calculable) {
-      enTramo = false
-      return
+  const tramos = tramosDe(meses)
+  const puntoDe = (posicion: number) => `${centro(posicion)} ${y(meses[posicion].valor ?? 0)}`
+  const largoDe = (tramo: number[]) =>
+    tramo.slice(1).reduce((suma, posicion, i) => {
+      const antes = tramo[i]
+      return suma + Math.hypot(
+        centro(posicion) - centro(antes),
+        y(meses[posicion].valor ?? 0) - y(meses[antes].valor ?? 0),
+      )
+    }, 0)
+
+  const alMirar = meses.findIndex((m) => m.id === encima)
+  const mirado = alMirar < 0 ? null : meses[alMirar]
+  const antes = alMirar > 0 ? meses[alMirar - 1] : null
+  const variacion =
+    mirado !== null && antes !== null &&
+    !mirado.no_calculable && !antes.no_calculable &&
+    mirado.valor !== null && antes.valor !== null
+      ? mirado.valor - antes.valor
+      : null
+
+  // La banda que escucha y abre cada mes: pegada a su marca, no del alto de la columna.
+  function banda(m: MesDeEvolucion) {
+    if (m.no_calculable || m.valor === null) return { top: base - 52, height: 52 }
+    const cy = y(m.valor)
+    if (tipo === 'barras') {
+      const arriba = Math.max(ARRIBA, cy - 10)
+      return { top: arriba, height: base - arriba }
     }
-    trazo += `${enTramo ? 'L' : 'M'}${centro(posicion)} ${y(m.valor ?? 0)} `
-    enTramo = true
-  })
+    return { top: Math.max(0, cy - BANDA_DEL_PUNTO / 2), height: BANDA_DEL_PUNTO }
+  }
 
   return (
     <div className="lienzo-envoltura" ref={envoltura}>
       {anchoDisponible > 0 && (
-        <div className="lienzo" style={{ width: ancho, height: ALTO }} role="group" aria-label={`Evolución de ${codigo}: elige un mes para abrir su ficha`}>
+        <div
+          className="lienzo"
+          style={{ width: ancho, height: ALTO }}
+          role="group"
+          aria-label={`Evolución de ${codigo}: elige un mes para abrir su ficha`}
+          onPointerLeave={() => setEncima(null)}
+        >
           <svg width={ancho} height={ALTO} aria-hidden="true">
+            <defs>
+              <linearGradient id="evo-relleno" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--azul)" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="var(--azul)" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="evo-barra" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--azul)" />
+                <stop offset="100%" stopColor="#3f86c4" />
+              </linearGradient>
+            </defs>
+
             {marcas.map((marca, posicion) => (
               <g key={marca}>
                 <line className={posicion === 0 ? 'g-base' : 'g-rejilla'} x1={EJE} x2={ancho} y1={y(marca)} y2={y(marca)} />
@@ -123,60 +201,162 @@ function Dibujo(props: {
               </g>
             ))}
 
-            {tipo === 'linea' && <path className="g-linea" d={trazo} />}
+            {tipo === 'linea' &&
+              tramos.map((tramo) =>
+                tramo.length < 2 ? null : (
+                  <path
+                    className="evo-relleno"
+                    key={`relleno-${tramo[0]}`}
+                    d={
+                      `M${tramo.map(puntoDe).join(' L')} ` +
+                      `L${centro(tramo[tramo.length - 1])} ${base} L${centro(tramo[0])} ${base} Z`
+                    }
+                  />
+                ),
+              )}
+
+            {tipo === 'linea' &&
+              tramos.map((tramo) => (
+                <path
+                  className="evo-linea"
+                  key={`linea-${tramo[0]}`}
+                  style={{ '--largo': Math.max(1, largoDe(tramo)) } as CSSProperties}
+                  d={`M${tramo.map(puntoDe).join(' L')}`}
+                />
+              ))}
+
+            {mirado !== null && !mirado.no_calculable && mirado.valor !== null && (
+              <line
+                className="evo-guia"
+                x1={centro(alMirar)}
+                x2={centro(alMirar)}
+                y1={y(mirado.valor)}
+                y2={base}
+              />
+            )}
 
             {meses.map((m, posicion) => {
               const cx = centro(posicion)
-              if (m.no_calculable) {
+              const demora = { animationDelay: `${posicion * DEMORA}s` } as CSSProperties
+              if (m.no_calculable || m.valor === null) {
                 return (
-                  <g key={m.id}>
+                  <g className="evo-marca hueco" key={m.id} style={demora}>
                     <rect className="g-sin-dato" x={cx - grosor / 2} y={base - 36} width={grosor} height={36} rx={4} />
                     <text className="g-sin-dato-glifo" x={cx} y={base - 18} dy="0.35em" textAnchor="middle">○</text>
                     <text className="g-valor sin-valor" x={cx} y={base - 46} textAnchor="middle">no calculable</text>
                   </g>
                 )
               }
-              const cy = y(m.valor ?? 0)
+              const cy = y(m.valor)
               const esElegida = m.id === elegida
+              const suyo = encima === m.id
+              const clases = [
+                'evo-marca',
+                esElegida ? 'elegida' : '',
+                suyo ? 'encima' : '',
+                encima !== null && !suyo ? 'apagada' : '',
+              ]
               return (
-                <g key={m.id} className={esElegida ? 'elegida' : undefined}>
+                <g className={clases.filter(Boolean).join(' ')} key={m.id} style={demora}>
                   {tipo === 'barras' ? (
                     <>
                       {esElegida && (
                         <rect className="g-anillo" x={cx - grosor / 2 - 4} y={cy - 4} width={grosor + 8} height={base - cy + 4} rx={6} />
                       )}
-                      <rect className="g-barra" x={cx - grosor / 2} y={Math.min(cy, base - 2)} width={grosor} height={Math.max(2, base - cy)} rx={4} />
+                      <rect
+                        className="g-barra"
+                        x={cx - grosor / 2}
+                        y={Math.min(cy, base - 2)}
+                        width={grosor}
+                        height={Math.max(2, base - cy)}
+                        rx={4}
+                        style={{ transformOrigin: `${cx}px ${base}px` } as CSSProperties}
+                      />
                     </>
                   ) : (
                     <>
+                      <circle className="evo-halo" cx={cx} cy={cy} r={16} />
                       {esElegida && <circle className="g-anillo" cx={cx} cy={cy} r={11} />}
                       <circle className="g-punto" cx={cx} cy={cy} r={esElegida ? 7 : 6} />
                     </>
                   )}
                   <text className="g-valor" x={cx} y={cy - (tipo === 'barras' ? 12 : 18)} textAnchor="middle">
-                    {dosDecimales.format(m.valor ?? 0)}
+                    {dosDecimales.format(m.valor)}
                   </text>
                 </g>
               )
             })}
 
             {meses.map((m, posicion) => (
-              <text key={m.id} className={m.id === elegida ? 'g-mes elegida' : 'g-mes'} x={centro(posicion)} y={ALTO - 12} textAnchor="middle">
+              <text
+                key={m.id}
+                className={m.id === elegida || m.id === encima ? 'g-mes elegida' : 'g-mes'}
+                x={centro(posicion)}
+                y={ALTO - 12}
+                textAnchor="middle"
+              >
                 {nombreCorto(m)}
               </text>
             ))}
           </svg>
 
-          {meses.map((m, posicion) => (
-            <button
-              key={m.id}
-              className="zona-mes"
-              style={{ left: EJE + posicion * columna, width: columna }}
-              aria-current={m.id === elegida ? 'true' : undefined}
-              aria-label={`${MESES[m.mes - 1]} ${m.anio}: ${m.no_calculable ? 'no calculable' : dosDecimales.format(m.valor ?? 0)}`}
-              onClick={() => alElegir(m.id)}
-            />
-          ))}
+          {mirado !== null && (
+            <div
+              className="globo evo-globo"
+              role="status"
+              style={{ left: Math.min(Math.max(centro(alMirar), 112), Math.max(112, ancho - 112)) }}
+            >
+              <div className="globo-titulo">
+                {MESES[mirado.mes - 1]} {mirado.anio}
+              </div>
+              {mirado.no_calculable || mirado.valor === null ? (
+                <div className="globo-sin">
+                  <span aria-hidden="true">○</span>
+                  No calculable
+                </div>
+              ) : (
+                <>
+                  <div className="globo-cifra cifra">{dosDecimales.format(mirado.valor)}</div>
+                  {mirado.numerador != null && mirado.denominador != null && (
+                    <div className="globo-cuenta">
+                      {entero.format(mirado.numerador)} consultas ÷ {entero.format(mirado.denominador)} inscritos
+                    </div>
+                  )}
+                  <div
+                    className={
+                      variacion === null ? 'globo-salto' : `globo-salto ${variacion >= 0 ? 'sube' : 'baja'}`
+                    }
+                  >
+                    {variacion === null || antes === null
+                      ? 'sin mes anterior con cifra'
+                      : `${variacion >= 0 ? '↑' : '↓'} ${
+                          Math.abs(variacion) < 0.005 ? 'menos de 0,01' : dosDecimales.format(Math.abs(variacion))
+                        } respecto de ${MESES[antes.mes - 1]}`}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* La banda de cada mes: escucha al mouse, abre su ficha al hacer clic y es lo
+              que recibe el foco del teclado. Va pegada a la marca, no del alto de la
+              columna, para que la tarjeta no salga pasando lejos del dato. */}
+          {meses.map((m, posicion) => {
+            const caja = banda(m)
+            return (
+              <button
+                key={m.id}
+                className="zona-mes"
+                style={{ left: EJE + posicion * columna, width: columna, top: caja.top, height: caja.height }}
+                aria-current={m.id === elegida ? 'true' : undefined}
+                aria-label={`${MESES[m.mes - 1]} ${m.anio}: ${m.no_calculable ? 'no calculable' : dosDecimales.format(m.valor ?? 0)}`}
+                onPointerEnter={() => setEncima(m.id)}
+                onFocus={() => setEncima(m.id)}
+                onBlur={() => setEncima(null)}
+                onClick={() => alElegir(m.id)}
+              />
+            )
+          })}
         </div>
       )}
     </div>

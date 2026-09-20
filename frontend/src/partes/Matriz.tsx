@@ -9,8 +9,14 @@
 //
 // El nombre de un mes abre debajo el panel de ese mes año tras año, y lo vuelve a cerrar.
 
+import type { CSSProperties } from 'react'
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales } from '../formatos'
+
+// Las celdas aparecen una despues de otra, de arriba a la izquierda hacia abajo a la
+// derecha. Con cuatro años son cuatro decimas de segundo en total: alcanza para que se
+// lea como una tabla que se arma y no como un parpadeo.
+const DEMORA = 0.008
 
 export default function Matriz(props: {
   meses: Resumen[]
@@ -77,11 +83,14 @@ export default function Matriz(props: {
           </tr>
         </thead>
         <tbody>
-          {anios.map((anio) => (
+          {anios.map((anio, fila) => (
             <tr key={anio}>
               <th className="matriz-anio">{anio}</th>
-              {columnas.map(({ mes, inicial }) => {
+              {columnas.map(({ mes, inicial }, columna) => {
                 const medicion = meses.find((m) => m.anio === anio && m.mes === mes)
+                const demora = {
+                  animationDelay: `${(fila * columnas.length + columna) * DEMORA}s`,
+                } as CSSProperties
                 const clases = ['matriz-celda']
                 if (mesResaltado === mes) clases.push('resaltado')
                 if (medicion?.id === elegida) clases.push('elegida')
@@ -91,6 +100,7 @@ export default function Matriz(props: {
                     <td
                       className={`${clases.join(' ')} vacia`}
                       key={inicial}
+                      style={demora}
                       title={`${MESES[mes - 1]} ${anio}: sin cargar`}
                       onPointerEnter={() => alResaltar(mes)}
                       onPointerLeave={() => alResaltar(null)}
@@ -106,6 +116,7 @@ export default function Matriz(props: {
                     <td
                       className={`${clases.join(' ')} sin-cifra`}
                       key={inicial}
+                      style={demora}
                       onPointerEnter={() => alResaltar(mes)}
                       onPointerLeave={() => alResaltar(null)}
                     >
@@ -124,6 +135,7 @@ export default function Matriz(props: {
                   <td
                     className={clases.join(' ')}
                     key={inicial}
+                    style={demora}
                     onPointerEnter={() => alResaltar(mes)}
                     onPointerLeave={() => alResaltar(null)}
                   >
