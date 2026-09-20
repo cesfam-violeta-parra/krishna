@@ -65,7 +65,7 @@ export default function Mes(props: {
 
       {medicion.reemplazada_por !== null && (
         <div className="nota">
-          Estas viendo una version anterior de esta medicion. La vigente esta marcada en el historial.
+          Estás viendo una versión anterior de esta medición. La vigente está marcada en el historial.
         </div>
       )}
 
@@ -112,11 +112,11 @@ export default function Mes(props: {
 
         {medicion.advertencia && <div className="nota">{medicion.advertencia}</div>}
         <p className="pie">
-          {medicion.establecimiento} · corte {medicion.corte} · definicion version{' '}
+          {medicion.establecimiento} · corte {medicion.corte} · definición versión{' '}
           {medicion.version_definicion}
           <br />
           Calculada el {fechaYHora.format(new Date(medicion.calculado_en))}.
-          {!medicion.no_calculable && ' Es el valor de un solo mes: la evaluacion por corte acumula los meses y todavia no esta implementada.'}
+          {!medicion.no_calculable && ' Es el valor de un solo mes: la evaluación por corte acumula los meses y todavía no está implementada.'}
         </p>
       </section>
 
@@ -127,7 +127,7 @@ export default function Mes(props: {
             <table className="tabla">
               <thead>
                 <tr>
-                  <th>Version</th>
+                  <th>Versión</th>
                   <th>Calculada</th>
                   <th className="numero">Valor</th>
                   <th>Motivo del cambio</th>
@@ -169,7 +169,7 @@ export default function Mes(props: {
           </div>
           <div className="flecha" aria-hidden="true">↓</div>
           <div className="bloque">
-            <div className="bloque-rotulo">Formula</div>
+            <div className="bloque-rotulo">Fórmula</div>
             <div className="formula">
               {medicion.numerador_descripcion} ÷ {medicion.denominador_descripcion}
             </div>
@@ -190,7 +190,7 @@ export default function Mes(props: {
                     <thead>
                       <tr>
                         <th>Celda</th>
-                        <th>Hoja y seccion</th>
+                        <th>Hoja y sección</th>
                         <th>Fila</th>
                         <th>Columna</th>
                         <th className="numero">Valor</th>
