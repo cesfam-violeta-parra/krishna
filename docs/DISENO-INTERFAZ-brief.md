@@ -319,12 +319,22 @@ gráficos debajo, del más mirado al más detallado.
   - **Un clic ahí mismo abre ese mes**, que es lo que uno intenta al ver un punto. Las fichas
     de abajo siguen siendo el camino del teclado, que un dibujo no puede ser.
 - **Evolución** entre meses, con el tipo de dibujo a elección: Barras, Puntos y línea, o Tabla.
+  Mismo trato que el panel de año tras año: relleno degradado bajo la línea, el dibujo armándose
+  de izquierda a derecha, guía punteada, y la tarjeta al acercarse a un mes con su cifra, la
+  fracción de la que sale y cuánto se movió respecto del anterior. **Lo que escucha al mouse es
+  una banda pegada a la marca** —el alto de la barra, o una banda centrada en el punto—, y esa
+  misma banda es el botón que abre la ficha y el que recibe el foco del teclado.
   **Abre en el año corriente**, no en todos: con cuatro años cargados son casi cincuenta meses
   apretados en un gráfico, y lo que se mira a diario es el año en curso. Si el año corriente
   todavía no tiene meses —enero recién empezado, o el libro que no ha llegado—, abre en el
   último que sí los tiene, para no partir con el gráfico vacío.
-- **Un año contra otro**, mes contra mes, con los dos años a elección.
-- **De un mes al siguiente**: barras que salen de una línea central, hacia arriba si subió.
+- **Un año contra otro**, mes contra mes, con los dos años a elección, cada uno con su relleno
+  degradado. Aquí lo que escucha al mouse **sí** es la columna del mes entera, a propósito: lo
+  que se lee son los dos años en ese mes y la tarjeta muestra los dos con su diferencia;
+  acercarse a uno de los puntos dejaría fuera al otro, que es con el que se compara.
+- **De un mes al siguiente**: barras que salen de una línea central, hacia arriba si subió, con
+  los colores de dirección —azul sube, violeta baja—. El lado al que sale la barra dice lo mismo
+  sin depender del color.
 - **Las consultas de cada mes**: el numerador sin dividir, que se mueve mucho más que la tasa.
 - **Los cortes del año**, agrupados —no acumulados—. La cifra acumulada del corte es un cálculo
   que llega en el incremento 2, y mientras no exista no se dibuja.
