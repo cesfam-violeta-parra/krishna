@@ -81,8 +81,8 @@ export default function AccionesDelMes(props: {
         <button
           className="boton-icono"
           aria-expanded={menuAbierto || pidiendoMotivo}
-          aria-label="Acciones de esta medicion"
-          title="Acciones de esta medicion"
+          aria-label="Acciones de esta medición"
+          title="Acciones de esta medición"
           onClick={() => {
             setMenuAbierto(!menuAbierto && !pidiendoMotivo)
             setPidiendoMotivo(false)
@@ -130,14 +130,14 @@ export default function AccionesDelMes(props: {
           <form className="panel-motivo" onSubmit={recalcular}>
             <label htmlFor="motivo-del-recalculo">¿Por que se recalcula?</label>
             <p className="panel-nota">
-              Se vuelve a calcular desde el mismo libro, sin leerlo de nuevo. La medicion de ahora
+              Se vuelve a calcular desde el mismo libro, sin leerlo de nuevo. La medición de ahora
               no se borra: queda en el historial con este motivo al lado.
             </p>
             <input
               id="motivo-del-recalculo"
               value={motivo}
               onChange={(evento) => setMotivo(evento.target.value)}
-              placeholder="Llego la poblacion inscrita validada"
+              placeholder="Llegó la población inscrita validada"
             />
             {errorRecalculo && <p className="panel-error">No se pudo recalcular: {errorRecalculo}</p>}
             <div className="panel-botones">

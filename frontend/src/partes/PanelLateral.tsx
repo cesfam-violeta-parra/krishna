@@ -279,7 +279,7 @@ export default function PanelLateral(props: {
 
   function ramasDe(familia: { nombre: string; color: string }) {
     const indicadores = indicadoresDe(familia.nombre)
-    if (indicadores.length === 0) return <li className="vacio">Sin indicadores todavia</li>
+    if (indicadores.length === 0) return <li className="vacio">Sin indicadores todavía</li>
     // La rama muestra el codigo del indicador; el enunciado completo queda en el titulo.
     return indicadores.map(([codigo, enunciado]) => (
       <Rama

@@ -1,6 +1,11 @@
-/* El grafico de evolucion entre meses, con sus menus. */
+/* Lo que comparten los graficos: la cabecera con sus controles, los menus que se
+   despliegan, el filtro de cada dibujo, y las piezas del SVG —rejilla, ejes, barras,
+   puntos y lineas—. Se carga una sola vez, desde main.tsx.
 
-/* Evolucion: el titulo con sus menus, y abajo el dibujo o la tabla. */
+   El filtro es por grafico, no de la pantalla: cada tarjeta lleva el suyo en su
+   cabecera y lo que se apaga ahi no toca a las demas. */
+
+/* La cabecera de una tarjeta: el titulo a la izquierda, sus controles a la derecha. */
 .cabecera-tarjeta {
   display: flex;
   flex-wrap: wrap;
@@ -16,7 +21,10 @@
 
 .controles-grafico {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
 }
 
 .solo-lector {
@@ -240,4 +248,112 @@
 
 .sin-valor-tabla {
   color: var(--sin-dato);
+}
+
+/* El boton del filtro se marca cuando este grafico esta mostrando menos que todo. */
+.desplegable-boton.activo {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+/* El panel del filtro lleva fichas en varias filas y necesita mas ancho que un menu. */
+.desplegable-panel.ancho {
+  min-width: 296px;
+  gap: 14px;
+  padding: 14px;
+}
+
+.filtro {
+  display: grid;
+  gap: 8px;
+}
+
+/* El rotulo del grupo es tambien el boton de encender o apagar todo el grupo: con
+   varios anos cargados, apagar de a uno seria una lata. */
+.filtro-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-tenue);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.16s;
+}
+
+.filtro-rotulo:not(.estatico) {
+  justify-self: start;
+}
+
+.filtro-rotulo:not(.estatico):hover {
+  color: var(--azul);
+}
+
+.filtro-cuenta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto-tenue);
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.filtro-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Las fichas de los meses son doce: van mas chicas para que el panel no crezca. */
+.ficha.chica {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  color: var(--texto-medio);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.ficha:hover {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+.ficha.encendida {
+  border-color: transparent;
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.ficha-punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-serie, var(--azul));
+}
+
+.ficha:not(.encendida) .ficha-punto {
+  opacity: 0.35;
+}
+
+/* Cuanto se movio de un ano al siguiente, escrito entre los dos puntos. */
+.ata-salto {
+  fill: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--superficie-2);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }

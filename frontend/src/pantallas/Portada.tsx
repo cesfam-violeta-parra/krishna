@@ -12,7 +12,7 @@ function cuantosIndicadores(entradas: Resumen[], familia: string) {
 }
 
 function contar(cuantos: number) {
-  if (cuantos === 0) return 'Sin indicadores todavia'
+  if (cuantos === 0) return 'Sin indicadores todavía'
   return cuantos === 1 ? '1 indicador' : `${cuantos} indicadores`
 }
 

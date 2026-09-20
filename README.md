@@ -126,8 +126,8 @@ frontend/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
     pantallas/  una por piso del recorrido: portada, familia, indicador, mes, carga
-    partes/     lo compartido: panel lateral, evolución, encabezado, acciones
-    estilos/    una hoja por pantalla
+    partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
+    estilos/    una hoja por pantalla, más la de los gráficos
 docs/           documentación del proyecto
 ```
 

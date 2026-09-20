@@ -13,6 +13,10 @@ export type Resumen = {
   corte: number
   valor: number | null
   no_calculable: boolean
+  // La pantalla del indicador dibuja tambien la serie de las consultas, no solo la de
+  // la tasa: por eso la lista trae las dos cifras de las que sale cada valor.
+  numerador: number | null
+  denominador: number | null
 }
 
 // GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.

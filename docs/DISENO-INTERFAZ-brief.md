@@ -273,8 +273,8 @@ espacio entre avance y meta, etiquetado en puntos porcentuales. Nunca un número
 Al cierre del incremento 1 son **dos pantallas**, porque mezclarlas obligaba a repetir la cifra
 arriba para no perderla de vista:
 
-- **El indicador** —su enunciado, su evolución entre meses, y sus meses con medición agrupados
-  por año—. Es lo que compara períodos.
+- **El indicador** —su enunciado y todo lo que sirve para compararlo consigo mismo—. Es la
+  pantalla donde se analiza.
 - **El mes**, en dos columnas: a la izquierda el recorrido de trazabilidad, que es largo y se
   explora; a la derecha, fija mientras la izquierda hace scroll, la identidad del mes: el valor
   **con numerador y denominador explícitos como fracción legible**, su procedencia, y el
@@ -283,18 +283,46 @@ arriba para no perderla de vista:
 Con el incremento 2 se suman, en el indicador, la definición vigente con su año normativo, las
 metas por corte y los compromisos de gestión asociados.
 
-**Evolución**, como quedó en el incremento 1:
+**La pantalla del indicador**, como quedó en el incremento 1: una tarjeta de cifras arriba y seis
+gráficos debajo, del más mirado al más detallado.
 
-- Una tarjeta a **todo el ancho**, con el valor de cada mes sin acumular.
-- Dos **menús desplegables** junto al título: el tipo (Barras, Puntos y línea, o Tabla) y los
-  meses a comparar, con una casilla por mes y «Marcar todos». Un mes recién cargado entra solo
-  a la comparación.
-- **Las barras parten siempre en cero.** El eje de la línea se ajusta a los datos para que se
-  noten diferencias de centésimas, y la nota al pie lo dice.
-- **Un mes no calculable** se marca con `○` en un recuadro punteado, nunca como cero, y la línea
-  se corta en él.
-- **El mes abierto** va más oscuro y con un anillo. Un clic en otro mes abre su ficha, y mientras
-  llega se sigue viendo la anterior, así la página no salta al comienzo.
+- **Las cifras del indicador entero**, sin filtrar: el último mes, cuánto se movió respecto del
+  anterior, el más alto, el más bajo y cuántos meses hay cargados. Resumen el indicador, no un
+  dibujo, así que no dependen de ningún filtro.
+- **Todos los meses, todos los años**: una matriz de doce columnas y un año por fila. El color es
+  **intensidad, no estado** —sin metas no hay verde ni rojo—, y por eso cada celda lleva además su
+  cifra escrita. Los seis pasos del azul están medidos: el peor queda en 4,75:1.
+- **Un mes año tras año.** El nombre de un mes en la matriz abre debajo ese mes a lo largo de los
+  años, y lo vuelve a cerrar; también se cierra con su equis. Dice cuánto se movió de un año al
+  siguiente y de punta a punta.
+- **Evolución** entre meses, con el tipo de dibujo a elección: Barras, Puntos y línea, o Tabla.
+- **Un año contra otro**, mes contra mes, con los dos años a elección.
+- **De un mes al siguiente**: barras que salen de una línea central, hacia arriba si subió.
+- **Las consultas de cada mes**: el numerador sin dividir, que se mueve mucho más que la tasa.
+- **Los cortes del año**, agrupados —no acumulados—. La cifra acumulada del corte es un cálculo
+  que llega en el incremento 2, y mientras no exista no se dibuja.
+
+**Un filtro por gráfico, no uno de la pantalla.** Cada tarjeta lleva el suyo en su cabecera, con
+los grupos que le sirven: años, meses, cortes y los meses sin cifra. Lo que se apaga en uno no
+toca a los demás, así uno puede quedar mirando un solo mes mientras el de al lado mira los cuatro
+años enteros. El botón dice qué está recortado —«2 años · 3 meses»— y se marca cuando el gráfico
+muestra menos que todo. Cada grupo se enciende y se apaga entero desde su rótulo, porque los años
+se van sumando de a uno cada año y apagarlos de a uno sería una lata; ningún grupo puede quedar
+vacío.
+
+**Reglas comunes a todos los dibujos:**
+
+- **Las barras parten siempre en cero.** El eje de una línea se ajusta a los datos para que se
+  noten diferencias de centésimas, y la nota al pie lo dice cada vez.
+- **Un mes no calculable** se marca con `○`, nunca como cero, y la línea se corta en él.
+- **Un movimiento más chico que un centésimo** se escribe «menos de 0,01», no «0,00».
+- **El mes abierto** va más oscuro y con un anillo. Un clic en cualquier mes, en cualquier
+  gráfico, abre su ficha; mientras llega se sigue viendo la anterior, así la página no salta al
+  comienzo.
+- **Pasar el mouse por un mes lo resalta en todos los gráficos a la vez**: es la manera de
+  seguirlo sin buscarlo a ojo en cada dibujo. En la matriz son dos niveles: la columna del
+  mes se levanta entera y la celda bajo el cursor se levanta más, con un aro que la despega
+  de sus vecinas.
 
 ### 6.5 Trazabilidad
 **La pantalla que distingue al producto. Es donde hay que invertir el mejor diseño.**

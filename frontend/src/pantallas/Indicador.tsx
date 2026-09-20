@@ -1,23 +1,45 @@
-// Piso 3 del recorrido: un indicador con su evolucion entre meses y sus meses con
-// medicion. La formula, el denominador y las casillas son de cada mes y estan en la
-// pantalla del mes.
+// Piso 3 del recorrido: un indicador entero.
+//
+// Arriba las cifras del indicador completo, y debajo los graficos, de lo mas mirado a lo
+// mas detallado: la matriz de meses contra anos, la evolucion, un ano contra otro, el
+// movimiento de mes a mes, las consultas del numerador y los meses por corte.
+//
+// Cada grafico lleva su propio filtro: uno puede quedar mirando un solo mes mientras el
+// de al lado mira los cuatro anos enteros. Las cifras de arriba no se filtran, porque
+// resumen el indicador, no un dibujo.
+//
+// Todo lo que se muestra sale de mediciones ya publicadas: el mayor, el menor y la
+// variacion son restas y comparaciones entre esas cifras, nunca un calculo nuevo. La
+// acumulacion por corte, que si es un calculo, no esta: llega en el incremento 2.
 
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Medicion, Resumen } from '../datos/tipos'
-import { MESES, dosDecimales, familiasDe } from '../formatos'
+import { MESES, dosDecimales, entero, familiasDe } from '../formatos'
+import AnioTrasAnio from '../partes/AnioTrasAnio'
+import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import Evolucion from '../partes/Evolucion'
+import FiltroDeGrafico, { aplicar, useFiltro } from '../partes/Filtros'
+import type { Grupo } from '../partes/Filtros'
+import Matriz from '../partes/Matriz'
+import MiniBarras from '../partes/MiniBarras'
+import Variacion, { saltosDe } from '../partes/Variacion'
 
-// Los meses de un indicador, agrupados por anio y del mas nuevo al mas viejo. El orden
-// lo trae la lista: viene por anio y mes descendentes.
-function aniosDe(entradas: Resumen[], codigo: string): [number, Resumen[]][] {
-  const anios = new Map<number, Resumen[]>()
-  for (const entrada of entradas.filter((e) => e.codigo === codigo)) {
-    const meses = anios.get(entrada.anio)
-    if (meses) meses.push(entrada)
-    else anios.set(entrada.anio, [entrada])
-  }
-  return Array.from(anios)
+const CORTES = [
+  { numero: 1, meses: 'enero a mayo' },
+  { numero: 2, meses: 'junio y julio' },
+  { numero: 3, meses: 'agosto y septiembre' },
+  { numero: 4, meses: 'octubre a diciembre' },
+]
+
+function nombreDelMes(m: Resumen) {
+  return `${MESES[m.mes - 1]} ${m.anio}`
+}
+
+// Los graficos que comparan periodos van del mes mas antiguo al mas nuevo.
+function enOrden(meses: Resumen[]) {
+  return [...meses].sort((a, b) => a.anio - b.anio || a.mes - b.mes)
 }
 
 export default function Indicador(props: {
@@ -33,12 +55,64 @@ export default function Indicador(props: {
   const { entradas, codigo, familia, medicion, alAbrirMes } = props
   const { alVolverAIndicadores, alVolverALaFamilia } = props
 
-  const suyas = entradas.filter((e) => e.codigo === codigo)
-  const enunciado = suyas[0]?.enunciado ?? ''
+  const todas = entradas.filter((e) => e.codigo === codigo)
+  const aniosPosibles = Array.from(new Set(todas.map((m) => m.anio))).sort((a, b) => b - a)
+  const cortesPosibles = Array.from(new Set(todas.map((m) => m.corte))).sort()
+
+  const deLaMatriz = useFiltro(aniosPosibles, cortesPosibles)
+  const deLaEvolucion = useFiltro(aniosPosibles, cortesPosibles)
+  const delComparador = useFiltro(aniosPosibles, cortesPosibles)
+  const deLaVariacion = useFiltro(aniosPosibles, cortesPosibles)
+  const delNumerador = useFiltro(aniosPosibles, cortesPosibles)
+  const deLosCortes = useFiltro(aniosPosibles, cortesPosibles)
+
+  function filtro(estado: ReturnType<typeof useFiltro>, grupos: Grupo[]) {
+    return (
+      <FiltroDeGrafico
+        grupos={grupos}
+        aniosPosibles={aniosPosibles}
+        cortesPosibles={cortesPosibles}
+        filtro={estado.filtro}
+        alCambiar={estado.cambiar}
+      />
+    )
+  }
+
+  // Al pasar el mouse por un mes en cualquier grafico, el mismo mes se resalta en los
+  // demas. Es la manera de comparar sin tener que buscarlo a ojo en cada dibujo.
+  const [mesResaltado, setMesResaltado] = useState<number | null>(null)
+
+  // El mes que se abrio desde el encabezado de la matriz para verlo ano tras ano. Si el
+  // filtro de la matriz deja fuera esa columna, el panel se cierra solo.
+  const [elegidoEnLaMatriz, setElegidoEnLaMatriz] = useState<number | null>(null)
+  const mesDesplegado =
+    elegidoEnLaMatriz !== null && deLaMatriz.filtro.meses.includes(elegidoEnLaMatriz)
+      ? elegidoEnLaMatriz
+      : null
+
+  const enLaMatriz = aplicar(todas, deLaMatriz.filtro)
+  const enLaEvolucion = enOrden(aplicar(todas, deLaEvolucion.filtro))
+  const enElComparador = aplicar(todas, delComparador.filtro)
+  const enLaVariacion = enOrden(aplicar(todas, deLaVariacion.filtro))
+  const enElNumerador = enOrden(aplicar(todas, delNumerador.filtro))
+  const enLosCortes = enOrden(aplicar(todas, deLosCortes.filtro))
+
+  const enunciado = todas[0]?.enunciado ?? ''
   const color = familiasDe(entradas.map((e) => e.familia)).find((f) => f.nombre === familia)?.color
 
-  // La evolucion compara meses, asi que va del mas antiguo al mas nuevo.
-  const evolucion = [...suyas].sort((a, b) => a.anio - b.anio || a.mes - b.mes)
+  const ultimo = todas[0]
+  const anterior = todas[1]
+  const calculables = todas.filter((m) => !m.no_calculable && m.valor !== null)
+  const sinCalcular = todas.length - calculables.length
+
+  const mayor = calculables.reduce<Resumen | undefined>((a, b) => (a && a.valor! >= b.valor! ? a : b), undefined)
+  const menor = calculables.reduce<Resumen | undefined>((a, b) => (a && a.valor! <= b.valor! ? a : b), undefined)
+
+  // La variacion es una resta entre dos cifras publicadas, no un calculo del indicador.
+  const variacion =
+    ultimo?.valor != null && anterior?.valor != null ? ultimo.valor - anterior.valor : null
+
+  const estiloDeFamilia = { '--color-familia': color } as CSSProperties
 
   return (
     <>
@@ -56,53 +130,223 @@ export default function Indicador(props: {
         <div className="nota">{medicion.advertencia}</div>
       )}
 
-      {evolucion.length > 1 && (
+      {/* Lo primero es el dato, no el dibujo. Todo en una tarjeta: cinco cajas sueltas
+          se veian como cinco huecos. Va sobre el indicador entero, sin filtrar. */}
+      {ultimo && (
+        <section className="tarjeta resumen" style={estiloDeFamilia} aria-label="Resumen del indicador">
+          <button
+            className="resumen-principal"
+            onClick={() => alAbrirMes(ultimo.id)}
+            title={`Abrir ${nombreDelMes(ultimo)}`}
+          >
+            <span className="dato-rotulo">Último mes</span>
+            {ultimo.no_calculable ? (
+              <span className="chip sin-dato">
+                <span className="glifo" aria-hidden="true">○</span>
+                No calculable
+              </span>
+            ) : (
+              <span className="cifra-grande cifra">{dosDecimales.format(ultimo.valor ?? 0)}</span>
+            )}
+            <span className="dato-pie">
+              {nombreDelMes(ultimo)} · corte {ultimo.corte}
+              <span className="familia-flecha" aria-hidden="true">→</span>
+            </span>
+          </button>
+
+          <dl className="resumen-datos">
+            <div>
+              <dt className="dato-rotulo">Contra el anterior</dt>
+              <dd>
+                {variacion === null ? (
+                  <span className="dato-valor">—</span>
+                ) : (
+                  <span className="dato-valor cifra">
+                    <span aria-hidden="true">{variacion >= 0 ? '↑' : '↓'}</span>{' '}
+                    {dosDecimales.format(Math.abs(variacion))}
+                  </span>
+                )}
+                <span className="dato-pie">
+                  {anterior ? MESES[anterior.mes - 1] : 'no hay mes anterior'}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt className="dato-rotulo">El más alto</dt>
+              <dd>
+                <span className="dato-valor cifra">{mayor ? dosDecimales.format(mayor.valor ?? 0) : '—'}</span>
+                <span className="dato-pie">{mayor ? nombreDelMes(mayor) : 'sin meses calculables'}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="dato-rotulo">El más bajo</dt>
+              <dd>
+                <span className="dato-valor cifra">{menor ? dosDecimales.format(menor.valor ?? 0) : '—'}</span>
+                <span className="dato-pie">{menor ? nombreDelMes(menor) : 'sin meses calculables'}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="dato-rotulo">Meses cargados</dt>
+              <dd>
+                <span className="dato-valor cifra">{todas.length}</span>
+                <span className="dato-pie">
+                  {sinCalcular === 0
+                    ? 'todos calculables'
+                    : sinCalcular === 1
+                      ? '1 no calculable'
+                      : `${sinCalcular} no calculables`}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      <section className="tarjeta" aria-labelledby="titulo-matriz" style={estiloDeFamilia}>
+        <div className="cabecera-tarjeta">
+          <h2 className="titulo-seccion" id="titulo-matriz">Todos los meses, todos los años</h2>
+          <div className="controles-grafico">
+            <span className="cabecera-nota">el color es la intensidad, no el estado</span>
+            {filtro(deLaMatriz, ['anios', 'meses', 'cortes', 'sinCifra'])}
+          </div>
+        </div>
+        <Matriz
+          meses={enLaMatriz}
+          anios={deLaMatriz.filtro.anios}
+          mesesVisibles={deLaMatriz.filtro.meses}
+          elegida={medicion?.codigo === codigo ? medicion.id : null}
+          mesResaltado={mesResaltado}
+          mesDesplegado={mesDesplegado}
+          alResaltar={setMesResaltado}
+          alDesplegarMes={(mes) => setElegidoEnLaMatriz((antes) => (antes === mes ? null : mes))}
+          alAbrirMes={alAbrirMes}
+        />
+
+        {mesDesplegado !== null && (
+          <AnioTrasAnio
+            mes={mesDesplegado}
+            anios={deLaMatriz.filtro.anios}
+            meses={enLaMatriz}
+            alCerrar={() => setElegidoEnLaMatriz(null)}
+            alAbrirMes={alAbrirMes}
+          />
+        )}
+
+        <p className="pie">
+          Cada celda es un mes con su cifra. Cuanto más oscura, más alta dentro de lo que se
+          está mirando. Un mes sin cargar queda con un punto y uno no calculable con su ○.
+          Haz clic en el nombre de un mes para verlo año tras año.
+        </p>
+      </section>
+
+      {todas.length > 1 && (
         <Evolucion
           codigo={codigo}
-          meses={evolucion}
+          meses={enLaEvolucion}
           elegida={medicion?.codigo === codigo ? medicion.id : null}
+          controles={filtro(deLaEvolucion, ['anios', 'meses', 'cortes', 'sinCifra'])}
           alElegir={alAbrirMes}
         />
       )}
 
-      <section aria-labelledby="titulo-meses">
-        <h2 className="titulo-meses" id="titulo-meses">
-          <span>Meses</span>
-          <span className="titulo-meses-cuenta">
-            {suyas.length === 1 ? '1 medicion' : `${suyas.length} mediciones`}
-          </span>
-        </h2>
+      <section className="tarjeta" aria-labelledby="titulo-comparador" style={estiloDeFamilia}>
+        <Comparador
+          meses={enElComparador}
+          aniosPosibles={aniosPosibles}
+          mesResaltado={mesResaltado}
+          controles={filtro(delComparador, ['meses', 'cortes'])}
+          alResaltar={setMesResaltado}
+          alAbrirMes={alAbrirMes}
+        />
+      </section>
 
-        {aniosDe(entradas, codigo).map(([anio, meses]) => (
-          <div className="anio" key={anio}>
-            <h3 className="anio-rotulo">
-              <span>{anio}</span>
-              <span className="anio-linea" aria-hidden="true" />
-            </h3>
-            <div className="meses">
-              {meses.map((mes) => (
-                <button
-                  className="mes-cuadro"
-                  key={mes.id}
-                  style={{ '--color-familia': color } as CSSProperties}
-                  onClick={() => alAbrirMes(mes.id)}
-                  title={`Abrir ${MESES[mes.mes - 1]} ${mes.anio}`}
-                >
-                  <span className="mes-nombre">{MESES[mes.mes - 1]}</span>
-                  {mes.no_calculable ? (
-                    <span className="chip sin-dato">
-                      <span className="glifo" aria-hidden="true">○</span>
-                      No calculable
-                    </span>
-                  ) : (
-                    <span className="mes-cifra cifra">{dosDecimales.format(mes.valor ?? 0)}</span>
-                  )}
-                  <span className="mes-pie">corte {mes.corte}</span>
-                </button>
-              ))}
+      <div className="tablero">
+        <section className="tarjeta" aria-labelledby="titulo-variacion" style={estiloDeFamilia}>
+          <div className="cabecera-tarjeta">
+            <h2 className="titulo-seccion" id="titulo-variacion">De un mes al siguiente</h2>
+            <div className="controles-grafico">
+              {filtro(deLaVariacion, ['anios', 'meses', 'cortes'])}
             </div>
           </div>
-        ))}
+          <Variacion
+            saltos={saltosDe(enLaVariacion)}
+            mesResaltado={mesResaltado}
+            alResaltar={setMesResaltado}
+            alAbrirMes={alAbrirMes}
+          />
+          <p className="pie">
+            La diferencia con el mes anterior. Subir no es bueno ni malo mientras no haya una
+            meta con que compararlo: por eso no hay verde ni rojo.
+          </p>
+        </section>
+
+        {/* La serie de las consultas: el numerador se mueve mucho mas que la tasa, asi
+            que aqui se ve lo que en la tasa queda aplastado. */}
+        <section className="tarjeta" aria-labelledby="titulo-numerador" style={estiloDeFamilia}>
+          <div className="cabecera-tarjeta">
+            <h2 className="titulo-seccion" id="titulo-numerador">Las consultas de cada mes</h2>
+            <div className="controles-grafico">
+              <span className="cabecera-nota">el numerador, sin dividir</span>
+              {filtro(delNumerador, ['anios', 'meses'])}
+            </div>
+          </div>
+          <MiniBarras
+            barras={enElNumerador.map((m) => ({
+              etiqueta: `${MESES[m.mes - 1].slice(0, 3)} ${String(m.anio).slice(2)}`,
+              valor: m.numerador,
+              titulo: `${nombreDelMes(m)}: ${m.numerador === null ? 'sin dato' : `${entero.format(m.numerador)} consultas`}`,
+            }))}
+            elegida={enElNumerador.findIndex((m) => m.id === medicion?.id)}
+            mesResaltado={mesResaltado}
+            meses={enElNumerador.map((m) => m.mes)}
+            alResaltar={setMesResaltado}
+            alElegir={(posicion) => alAbrirMes(enElNumerador[posicion].id)}
+          />
+          <p className="pie">
+            Es la misma cifra que divide la población inscrita para dar el valor del mes. Se dibuja
+            aparte porque una tasa por habitante se mueve poco y esconde el movimiento de abajo.
+          </p>
+        </section>
+      </div>
+
+      {/* Los cortes: se muestran agrupados, no acumulados. */}
+      <section className="tarjeta" aria-labelledby="titulo-cortes" style={estiloDeFamilia}>
+        <div className="cabecera-tarjeta">
+          <h2 className="titulo-seccion" id="titulo-cortes">Los cortes del año</h2>
+          <div className="controles-grafico">
+            <span className="cabecera-nota">IAAPS evalúa cuatro veces</span>
+            {filtro(deLosCortes, ['anios'])}
+          </div>
+        </div>
+        <div className="cortes">
+          {CORTES.map((corte) => {
+            const delCorte = enLosCortes.filter((m) => m.corte === corte.numero)
+            return (
+              <div className="corte" key={corte.numero}>
+                <div className="corte-titulo">
+                  Corte {corte.numero}
+                  <span className="corte-meses">{corte.meses}</span>
+                </div>
+                {delCorte.length === 0 ? (
+                  <p className="corte-vacio">Sin meses cargados</p>
+                ) : (
+                  <MiniBarras
+                    barras={delCorte.map((m) => ({
+                      etiqueta: `${MESES[m.mes - 1].slice(0, 3)} ${String(m.anio).slice(2)}`,
+                      valor: m.valor,
+                      titulo: `${nombreDelMes(m)}: ${m.no_calculable ? 'no calculable' : dosDecimales.format(m.valor ?? 0)}`,
+                    }))}
+                    alElegir={(posicion) => alAbrirMes(delCorte[posicion].id)}
+                  />
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <p className="pie">
+          Cada corte se muestra con los meses que le tocan, uno al lado del otro. La cifra
+          acumulada del corte —que es la que evalúa IAAPS— todavía no se calcula.
+        </p>
       </section>
     </>
   )

@@ -4,6 +4,65 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.3 — 20 de septiembre de 2026
+
+La pantalla del indicador pasó a ser una herramienta de análisis, y la interfaz aprendió a
+escribir con tildes. No cambia nada de lo que el sistema calcula.
+
+### La pantalla del indicador
+
+Tenía la evolución y poco más. Ahora tiene seis gráficos, del más mirado al más detallado:
+
+- **Todos los meses, todos los años**: una matriz de doce columnas y un año por fila. El
+  color es la intensidad de la cifra dentro de lo que se está mirando, **no el estado**:
+  sin metas no hay verde ni rojo, y por eso cada celda lleva además su cifra escrita. Los
+  seis pasos del azul están medidos contra su tinta; el peor queda en 4,75:1. Al pasar el
+  mouse se levanta la columna entera del mes —para seguirlo en los cuatro años— y más
+  todavía la celda que está debajo del cursor, para no perderla entre las de su columna.
+- **Un año contra otro**, mes contra mes, con los dos años a elección.
+- **De un mes al siguiente**: cuánto se movió, en barras que salen de una línea central.
+- **Las consultas de cada mes**: el numerador sin dividir, que se mueve mucho más que la
+  tasa y que en la tasa queda aplastado.
+- **Los cortes del año**, agrupados. Sin acumular: esa cifra es un cálculo del incremento 2.
+- **Las cifras de arriba** —último mes, contra el anterior, el más alto, el más bajo y
+  cuántos meses hay cargados— resumen el indicador entero y no dependen de ningún filtro.
+
+### Un mes año tras año
+
+El nombre de un mes en la matriz **abre debajo ese mes a lo largo de los años** y lo vuelve
+a cerrar; también se cierra con su equis. Dice cuánto se movió de un año al siguiente y de
+punta a punta, y cada año abre la ficha de ese mes. Un año sin cifra corta la línea y se
+marca con su ○: el resumen de punta a punta solo habla de los años que sí la tienen.
+
+### Un filtro por gráfico
+
+Antes había una barra de filtros que mandaba sobre todos los gráficos a la vez, y eso
+obligaba a elegir: o se miraba un mes, o se miraban los cuatro años. Ahora **cada gráfico
+lleva su filtro en su cabecera**, con los grupos que le sirven, y lo que se apaga en uno no
+toca a los demás. El botón dice qué está recortado —«2 años · 3 meses»— y se marca cuando
+el gráfico muestra menos que todo. Cada grupo se enciende y se apaga entero desde su
+rótulo, porque los años se van sumando de a uno cada año; ninguno puede quedar vacío.
+
+### Las tildes
+
+La interfaz estaba escrita sin tildes: «Ultimo mes», «definicion version», «ANOS» en el
+filtro de los años, que en español dice otra cosa. Quedó corregido en las diez pantallas.
+Los nombres del código siguen sin tildes, como todo el repositorio: las tildes son para lo
+que se lee en pantalla.
+
+La última palabra mal escrita no era de la interfaz sino del catálogo: el enunciado de
+IAAPS-3 decía «por habitante ano». Va en la migración `c4b8e2d1a930`, que corrige el
+enunciado, el numerador y el denominador. No toca ninguna cifra ni ninguna regla, solo cómo
+están escritos, y tiene su vuelta atrás.
+
+### Debajo
+
+- **La lista de mediciones trae el numerador y el denominador.** La pantalla del indicador
+  dibuja la serie de las consultas, no solo la de la tasa, y antes habría necesitado una
+  llamada por mes.
+- **Las piezas compartidas de los gráficos** —la cabecera con sus controles, el menú que se
+  despliega y el filtro— quedaron en un solo lugar, y sus estilos en `estilos/graficos.css`.
+
 ## v0.1.2 — 19 de septiembre de 2026
 
 La pantalla se reestructuró entera: el dashboard se puede recorrer como el árbol, y la

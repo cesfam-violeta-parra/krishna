@@ -49,8 +49,8 @@ export default function Familia(props: {
 
       {indicadores.length === 0 ? (
         <p className="sin-nada">
-          Todavia no hay indicadores de esta familia. Por ahora el sistema calcula los de IAAPS;
-          las otras tres familias del producto minimo viable llegan mas adelante.
+          Todavía no hay indicadores de esta familia. Por ahora el sistema calcula los de IAAPS;
+          las otras tres familias del producto mínimo viable llegan más adelante.
         </p>
       ) : (
         <ul className="lista-indicadores">
