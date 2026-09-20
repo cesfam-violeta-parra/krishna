@@ -14,7 +14,10 @@ def mediciones_vigentes(conexion):
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.familia, d.enunciado, e.nombre AS establecimiento,"
-            "       p.anio, p.mes, m.corte, m.valor, m.no_calculable"
+            "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
+            # El numerador y el denominador van en la lista porque la pantalla del
+            # indicador dibuja la serie de las consultas, no solo la de la tasa.
+            "       m.numerador, m.denominador"
             "  FROM indicadores.medicion m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
