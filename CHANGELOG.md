@@ -4,6 +4,66 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.4 — 20 de septiembre de 2026
+
+La evolución abre en el año en curso, y el panel de un mes año tras año pasó a ser algo
+que se puede leer de una mirada. No cambia nada de lo que el sistema calcula.
+
+### «Año», no «ano»
+
+La corrección de tildes de la versión anterior dejó dos cosas afuera. La primera se leía en
+pantalla: las cuatro descripciones de las familias en la portada seguían sin ninguna tilde
+—«Indice de Actividad de la Atencion Primaria de Salud. Se evalua cada ano»—. La segunda
+estaba en los comentarios del código y en los mensajes de los commits, que escribían «ano»
+donde va «año», que en español es otra palabra. Quedan corregidos los dos.
+
+Se conservan a propósito los tres lugares que **citan** el texto malo: el comentario y el
+diccionario de vuelta atrás de la migración `c4b8e2d1a930`, y la nota de la versión 0.1.3
+que la explica. Ahí «ano» es el texto que se está corrigiendo, no un descuido.
+
+### La evolución abre en el año corriente
+
+Es el único gráfico que arranca recortado. Con cuatro años cargados son casi cincuenta
+meses apretados en un dibujo, y lo que se mira a diario es el año en curso. Su filtro lo
+dice desde que abre —«2026»—, y los demás años están a un clic. Si el año corriente todavía
+no tiene meses cargados —enero recién empezado, o el libro que no ha llegado—, abre en el
+último que sí los tiene, para no partir con el gráfico en blanco.
+
+### La línea dice hacia dónde va
+
+En el panel de un mes año tras año, **cada tramo se pinta según su dirección**: azul el que
+sube, violeta el que baja, y el punto al que llega toma ese color.
+
+No es verde y rojo a propósito. Esos dos ya significan «en rango» y «bajo lo esperado», y
+pintar de verde una subida sería afirmar que subir es bueno: un juicio que el sistema no
+puede hacer mientras no haya metas, y que en varios indicadores IAAPS sería justamente al
+revés. El color dice la dirección, que es un hecho —la resta entre dos cifras publicadas—,
+no el estado. Por eso va con su leyenda, y por eso cada tramo lleva además su flecha: quien
+no distinga los dos colores lee exactamente lo mismo.
+
+Los dos tonos quedaron como `--direccion-sube` y `--direccion-baja`, anotados en el brief
+junto al resto del sistema visual.
+
+### El panel se lee mejor
+
+- **La franja del año, detrás de cada punto.** Va de su mes más bajo al más alto, así se ve
+  si ese mes quedó arriba o abajo dentro de su propio año —algo que el punto solo no puede
+  decir—. El eje se calcula conteniendo las franjas y las cifras del mes, para que ninguna
+  salga cortada.
+- **Una tarjeta al acercarse a un punto** con la cifra, la fracción de la que sale —«530
+  consultas ÷ 3.600 inscritos»—, cuánto se movió respecto del año anterior y entre qué
+  cifras anduvo ese año. Antes eso obligaba a abrir la ficha del mes. Las fichas de abajo
+  encienden la misma tarjeta al recibir el foco, así que el teclado lee lo que lee el mouse.
+  Lo que escucha es un círculo alrededor del punto y no la columna entera: así la tarjeta no
+  se abre cuando el mouse pasa lejos del dato.
+- **Un clic ahí mismo abre ese mes.** Antes solo lo hacían las fichas de abajo, y uno intenta
+  hacer clic en el punto.
+- **El relleno bajo la línea**, del color de cada tramo y desvanecido; la línea trazándose
+  de izquierda a derecha al abrir; una guía punteada que baja del punto al eje, del color
+  del tramo que llega hasta él; y ejes más livianos. Lo que se mueve es para que se lea el
+  orden en que pasaron las cosas; con «reducir movimiento» activado en el sistema, todo
+  aparece puesto de una vez.
+
 ## v0.1.3 — 20 de septiembre de 2026
 
 La pantalla del indicador pasó a ser una herramienta de análisis, y la interfaz aprendió a
