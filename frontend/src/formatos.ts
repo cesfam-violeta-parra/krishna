@@ -13,22 +13,22 @@ export const FAMILIAS = [
   {
     nombre: 'IAAPS',
     color: '#7fc8f8',
-    descripcion: 'Indice de Actividad de la Atencion Primaria de Salud. Se evalua cada ano y condiciona el aporte estatal.',
+    descripcion: 'Índice de Actividad de la Atención Primaria de Salud. Se evalúa cada año y condiciona el aporte estatal.',
   },
   {
     nombre: 'COMGES',
     color: '#c3a6ff',
-    descripcion: 'Compromisos de gestion con el Servicio de Salud. Se informan por corte durante el ano.',
+    descripcion: 'Compromisos de gestión con el Servicio de Salud. Se informan por corte durante el año.',
   },
   {
     nombre: 'Metas Sanitarias',
     color: '#f0a6e0',
-    descripcion: 'Metas de la Ley 19.813. De su cumplimiento depende una asignacion para el personal del establecimiento.',
+    descripcion: 'Metas de la Ley 19.813. De su cumplimiento depende una asignación para el personal del establecimiento.',
   },
   {
     nombre: 'PRAPS',
     color: '#b9c8d8',
-    descripcion: 'Programas de Reforzamiento de la Atencion Primaria de Salud, cada uno con su convenio.',
+    descripcion: 'Programas de Reforzamiento de la Atención Primaria de Salud, cada uno con su convenio.',
   },
 ]
 export const COLOR_OTRA_FAMILIA = '#cfe2f2'

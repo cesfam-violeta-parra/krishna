@@ -270,7 +270,7 @@
 }
 
 /* El rotulo del grupo es tambien el boton de encender o apagar todo el grupo: con
-   varios anos cargados, apagar de a uno seria una lata. */
+   varios años cargados, apagar de a uno seria una lata. */
 .filtro-rotulo {
   display: flex;
   align-items: center;
@@ -347,7 +347,7 @@
   opacity: 0.35;
 }
 
-/* Cuanto se movio de un ano al siguiente, escrito entre los dos puntos. */
+/* Cuanto se movio de un año al siguiente, escrito entre los dos puntos. */
 .ata-salto {
   fill: var(--texto-tenue);
   font-size: 12px;
