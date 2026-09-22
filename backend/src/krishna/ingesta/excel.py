@@ -105,32 +105,61 @@ def es_casilla_de_dato(hoja, fila, columna):
     return not celda.protection.locked
 
 
-
-def casillas_de_seccion(hoja, mapa, primera_fila_dato, ultima_fila,
-                        filas_encabezado, niveles_encabezado, columna_etiquetas=1):
+def casillas_de_seccion(
+    hoja,
+    mapa,
+    primera_fila_dato,
+    ultima_fila,
+    filas_encabezado,
+    niveles_encabezado,
+    columna_etiquetas=1,
+    columnas_etiquetas=None,
+):
     """Recorre una seccion y devuelve solo las casillas donde escribe una persona.
 
     Los parametros son los mismos datos que guarda la tabla seccion_rem:
     donde empiezan los datos, en que filas esta el encabezado y como se llama
     cada piso.
+
+    columna_etiquetas mantiene la etiqueta simple usada por las recetas actuales.
+
+    columnas_etiquetas permite conservar varias dimensiones que describen una
+    fila, por ejemplo tipo de control y profesional.
     """
     casillas = []
+
     for fila in range(primera_fila_dato, ultima_fila + 1):
         etiqueta = texto(hoja, fila, columna_etiquetas, mapa)
+
+        ruta_fila = None
+        if columnas_etiquetas is not None:
+            ruta_fila = {
+                nombre: texto(hoja, fila, columna, mapa)
+                for nombre, columna in columnas_etiquetas.items()
+            }
 
         for columna in range(1, hoja.max_column + 1):
             if not es_casilla_de_dato(hoja, fila, columna):
                 continue
 
-            casillas.append({
+            casilla = {
                 "fila": fila,
                 "columna": columna,
                 "etiqueta_fila": etiqueta,
                 "encabezado": encabezado_de_columna(
-                    hoja, columna, filas_encabezado, niveles_encabezado, mapa
+                    hoja,
+                    columna,
+                    filas_encabezado,
+                    niveles_encabezado,
+                    mapa,
                 ),
                 "valor": hoja.cell(row=fila, column=columna).value,
-            })
+            }
+
+            if ruta_fila is not None:
+                casilla["ruta_fila"] = ruta_fila
+
+            casillas.append(casilla)
 
     return casillas
 
