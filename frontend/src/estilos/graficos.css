@@ -1,0 +1,531 @@
+/* Lo que comparten los graficos: la cabecera con sus controles, los menus que se
+   despliegan, el filtro de cada dibujo, y las piezas del SVG —rejilla, ejes, barras,
+   puntos y lineas—. Se carga una sola vez, desde main.tsx.
+
+   El filtro es por grafico, no de la pantalla: cada tarjeta lleva el suyo en su
+   cabecera y lo que se apaga ahi no toca a las demas. */
+
+/* La cabecera de una tarjeta: el titulo a la izquierda, sus controles a la derecha. */
+.cabecera-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.cabecera-tarjeta .titulo-seccion {
+  margin-bottom: 0;
+}
+
+.controles-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.desplegable {
+  position: relative;
+}
+
+.desplegable-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 550;
+  transition: border-color 0.16s;
+}
+
+.desplegable-boton:hover,
+.desplegable-boton[aria-expanded='true'] {
+  border-color: var(--azul);
+}
+
+.desplegable-flecha {
+  color: var(--texto-tenue);
+  font-size: 11px;
+  transition: transform 0.16s;
+}
+
+.desplegable-boton[aria-expanded='true'] .desplegable-flecha {
+  transform: rotate(180deg);
+}
+
+.desplegable-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 10px 28px #16232e24;
+  animation: aparecer 0.16s ease-out;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--r-chip);
+  color: var(--texto);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--azul-claro);
+}
+
+.opcion[aria-pressed='true'] {
+  color: var(--azul-oscuro);
+  font-weight: 600;
+}
+
+.opcion input {
+  accent-color: var(--azul);
+}
+
+.opcion-marca {
+  width: 12px;
+  color: var(--azul);
+  font-weight: 700;
+}
+
+.desplegable-pie {
+  margin-top: 4px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--borde-suave);
+  font-size: 13px;
+}
+
+.vacio-grafico {
+  padding: 40px 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+  text-align: center;
+}
+
+.lienzo-envoltura {
+  overflow-x: auto;
+}
+
+.lienzo {
+  position: relative;
+}
+
+.lienzo svg {
+  display: block;
+}
+
+.zona-mes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-control);
+}
+
+.zona-mes:hover {
+  background: #0e5a9c0a;
+}
+
+.zona-mes:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+.g-rejilla {
+  stroke: var(--borde);
+  stroke-dasharray: 2 4;
+}
+
+.g-base {
+  stroke: var(--borde);
+}
+
+.g-eje {
+  fill: var(--texto-tenue);
+  font-size: 11px;
+}
+
+.g-barra,
+.g-punto {
+  fill: var(--azul);
+}
+
+.g-punto {
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.elegida .g-barra,
+.elegida .g-punto {
+  fill: var(--azul-oscuro);
+}
+
+.g-anillo {
+  fill: none;
+  stroke: var(--azul-oscuro);
+  stroke-width: 2;
+}
+
+.g-linea {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* El borde blanco alrededor de las cifras las separa de la linea que pasa detras. */
+.g-valor {
+  fill: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.g-valor.sin-valor {
+  fill: var(--sin-dato);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.elegida .g-valor {
+  fill: var(--azul-oscuro);
+}
+
+.g-sin-dato {
+  fill: none;
+  stroke: #7d8b96;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.g-sin-dato-glifo {
+  fill: var(--sin-dato);
+  font-size: 13px;
+}
+
+.g-mes {
+  fill: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.g-mes.elegida {
+  fill: var(--azul-oscuro);
+  font-weight: 650;
+}
+
+.sin-valor-tabla {
+  color: var(--sin-dato);
+}
+
+/* El boton del filtro se marca cuando este grafico esta mostrando menos que todo. */
+.desplegable-boton.activo {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+/* El panel del filtro lleva fichas en varias filas y necesita mas ancho que un menu. */
+.desplegable-panel.ancho {
+  min-width: 296px;
+  gap: 14px;
+  padding: 14px;
+}
+
+.filtro {
+  display: grid;
+  gap: 8px;
+}
+
+/* El rotulo del grupo es tambien el boton de encender o apagar todo el grupo: con
+   varios años cargados, apagar de a uno seria una lata. */
+.filtro-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-tenue);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.16s;
+}
+
+.filtro-rotulo:not(.estatico) {
+  justify-self: start;
+}
+
+.filtro-rotulo:not(.estatico):hover {
+  color: var(--azul);
+}
+
+.filtro-cuenta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto-tenue);
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.filtro-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Las fichas de los meses son doce: van mas chicas para que el panel no crezca. */
+.ficha.chica {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  color: var(--texto-medio);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.ficha:hover {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+.ficha.encendida {
+  border-color: transparent;
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.ficha-punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-serie, var(--azul));
+}
+
+.ficha:not(.encendida) .ficha-punto {
+  opacity: 0.35;
+}
+
+/* Cuanto se movio de un año al siguiente, escrito entre los dos puntos. */
+.ata-salto {
+  fill: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--superficie-2);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* La tarjeta que sale al acercarse a una marca. La usan la evolucion y el panel de un
+   mes año tras año, y cada uno solo dice donde va: la pieza es la misma. Cada linea en
+   una sola linea, asi crece a lo ancho —que le sobra— y no a lo alto, que es lo que
+   tiene reservado sobre el dibujo. */
+.globo {
+  position: absolute;
+  z-index: 3;
+  min-width: 200px;
+  padding: 8px 13px 9px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 10px 28px #16232e24;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: globo-asomar 0.14s ease-out;
+  pointer-events: none;
+}
+
+@keyframes globo-asomar {
+  from {
+    opacity: 0;
+  }
+}
+
+.globo-titulo {
+  color: var(--texto-tenue);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.globo-cifra {
+  margin-top: 1px;
+  color: var(--texto);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.globo-cuenta {
+  margin-top: 2px;
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.globo-salto {
+  margin-top: 5px;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.globo-salto.sube {
+  color: var(--direccion-sube);
+}
+
+.globo-salto.baja {
+  color: var(--direccion-baja);
+}
+
+.globo-rango {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--borde-suave);
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+}
+
+.globo-sin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  color: var(--sin-dato);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* La evolucion, con el mismo trato que el panel de un mes año tras año. */
+@keyframes evo-trazar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes evo-asomar {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes evo-subir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.evo-relleno {
+  fill: url(#evo-relleno);
+  animation: evo-asomar 0.6s ease-out both;
+}
+
+.evo-linea {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--largo);
+  stroke-dashoffset: var(--largo);
+  filter: drop-shadow(0 3px 4px #16232e1f);
+  animation: evo-trazar 0.7s ease-out both;
+}
+
+/* La guia que baja de la marca al eje mientras el mouse esta sobre ese mes. Al 70% queda
+   sobre el 3:1 que pide el sistema para un elemento grafico. */
+.evo-guia {
+  stroke: var(--azul);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.evo-marca {
+  animation: evo-subir 0.4s ease-out both;
+  transition: opacity 0.18s;
+}
+
+.evo-marca.apagada {
+  opacity: 0.35;
+}
+
+.evo-marca .g-barra {
+  fill: url(#evo-barra);
+}
+
+.evo-marca.elegida .g-barra {
+  fill: var(--azul-oscuro);
+}
+
+.evo-halo {
+  fill: var(--azul);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.evo-marca.encima .evo-halo {
+  opacity: 0.16;
+}
+
+.evo-globo {
+  top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evo-relleno,
+  .evo-linea,
+  .evo-marca,
+  .globo {
+    animation: none;
+  }
+
+  .evo-linea {
+    stroke-dashoffset: 0;
+  }
+}

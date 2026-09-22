@@ -4,6 +4,263 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.7 — 20 de septiembre de 2026
+
+La matriz se abre por sus dos lados y lo abierto se encima. No cambia nada de lo que el
+sistema calcula.
+
+### Las filas se abren como las columnas
+
+El nombre de un mes abría debajo ese mes año tras año. Ahora **el año de cada fila también
+es un botón**, y abre ese año mes a mes: 2025 de enero a diciembre. Es el mismo dibujo con
+los ejes cambiados, así que quedó un solo componente —`LineasEncimadas`— que sabe dibujar
+un corte de la matriz en cualquiera de los dos sentidos, en vez de dos parecidos.
+
+- **La franja gris se transpone con el resto.** En una columna va de mes más bajo al más
+  alto de ese año; en una fila, de la cifra más baja a la más alta **de ese mes entre todos
+  los años**, que es lo que dice si el año quedó arriba o abajo de lo que ese mes suele dar.
+- **Los dos lados se excluyen.** Se pueden encimar varios meses, o varios años, pero no las
+  dos cosas: pinchar un mes cierra los años abiertos y al revés. Tenerlos los dos dejaba dos
+  paneles uno debajo del otro y no se entendía con cuál se estaba trabajando; ahora siempre
+  hay un panel y se sabe si se está mirando por columnas o por filas.
+- **La fila se levanta como la columna.** Pasar el mouse por el año de una fila la levanta
+  entera, igual que el nombre de un mes levanta su columna. Y al pasar por una celda se
+  levantan las dos, de modo que siempre se sabe de qué mes y de qué año es la cifra que se
+  está mirando; la celda misma se levanta más que las dos.
+
+### Abrir uno ya no cierra al anterior
+
+Se hace clic en marzo y en abril, y los dos quedan en el mismo dibujo, uno sobre otro; lo
+mismo con dos años. Cada línea se cierra por donde se abrió —su encabezado en la matriz— o
+por la equis de su fila; la equis del título las cierra todas. Debajo del dibujo hay una
+fila por línea, con su color, cuánto se movió de punta a punta, sus puntos para abrir la
+ficha, y su equis.
+
+**Flechas para moverse**, a la izquierda de la equis del título. Aparecen solo cuando hay
+**una** línea a la vista: con dos o más no hay «la» línea que mover, y moverlas todas a la
+vez no querría decir nada. Se apagan en el primero y en el último, y recorren lo que la
+matriz esté mostrando, no siempre los doce meses ni todos los años.
+
+### Las cifras del resumen abren su mes
+
+«Contra el anterior», «El más alto» y «El más bajo» pasan a ser botones que abren el mes
+del que hablan: no tenía sentido decir «el más alto fue agosto» y obligar a ir a buscarlo
+en la matriz. «Meses cargados» se queda quieto, porque no habla de un mes sino de cuántos
+hay. Cuando no hay mes que abrir —no hay anterior, o no hay ninguno calculable— el botón
+queda apagado en vez de mentir con un enlace muerto.
+
+Llevan el mismo resplandor que la cifra del último mes, **cada uno con su color**, y se
+avivan al apuntarlos. «Meses cargados» va sin resplandor: no abre nada.
+
+Los cuatro tonos son fríos y del mismo aire a propósito. El resplandor decora y no
+informa: si «el más alto» fuera cálido y «el más bajo» frío, el color estaría diciendo que
+uno es bueno y el otro malo, y eso no se puede decir sin metas. Van en una escala sin orden
+de valor, que se lee como variedad y no como semáforo.
+
+### El resplandor sigue al mouse
+
+Los dos botones que llevan un resplandor de color —los cuadros de las familias y la cifra
+del último mes— lo tenían fijo en una esquina. Ahora **sigue al cursor por encima del
+botón** y vuelve a su esquina al salir.
+
+Que se vea bien fue casi todo el trabajo, y son tres cosas:
+
+- **El resplandor es un degradado que llega a transparente dentro de su propia caja**, no
+  un círculo de color con desenfoque. Un círculo hay que recortarlo al llegar al borde de
+  la tarjeta y el recorte se ve: queda un canto recto donde debería haber nada.
+- **El degradado no cambia nunca: lo que se mueve es su caja, con `transform`.** Mover el
+  centro del degradado obliga al navegador a repintarlo en cada cuadro, y ese repintado
+  parcial dejaba vetas arrastradas detrás del cursor. Con `transform` corre una capa ya
+  dibujada y no pinta nada.
+- **La posición no lleva transición**, y se anota una sola vez por cuadro de animación. Con
+  transición el resplandor va siempre unas centésimas atrás del cursor, y eso se lee como
+  lentitud, no como suavidad; sin la espera de un cuadro, el mouse dispara muchos más
+  eventos que cuadros dibuja la pantalla y cada uno obliga a medir el botón de nuevo.
+
+Sigue decorando y no informando: lo que hay que saber está escrito al lado, porque estos
+colores no alcanzan el contraste que exige un dato. Quedó en `partes/luz.ts`, que solo
+anota dónde está el mouse; el resplandor lo pinta el CSS, que es el que sabe de qué tamaño
+y de qué color es cada uno.
+
+### El color no puede decir dos cosas
+
+Con una línea sola, cada tramo se pinta según hacia dónde va: azul el que sube, violeta el
+que baja. Con dos o más eso deja de poder ser: **el color pasa a decir de qué línea se
+trata**. Si dijera las dos cosas a la vez no diría ninguna. El sentido del tramo se sigue
+leyendo por dónde va la línea, y la leyenda dice en cada caso qué significa el color.
+
+El relleno degradado bajo la línea se queda, con el color de su línea y **más claro cuanto
+más haya encima** —dos rellenos superpuestos suman, y con el tono de uno solo quedarían
+turbios—. Lo que sí se va con varias líneas son las flechas de cuánto se movió de un punto
+al siguiente y, pasadas las dos, las cifras sobre cada punto: quedan en la tarjeta y en las
+fichas de abajo.
+
+## v0.1.6 — 20 de septiembre de 2026
+
+- **La celda de la matriz vuelve a pasar por delante.** Al pasar el mouse por una celda,
+  la de la fila siguiente se le ponía encima y le comía el borde. Lo trajo la animación de
+  entrada de la versión anterior: al animar la celda, esta pasa a ser su propio contexto de
+  apilamiento, y el `z-index` que subía al botón de adentro dejó de levantarla por sobre las
+  celdas de abajo. El `z-index` va ahora en la celda.
+
+## v0.1.5 — 20 de septiembre de 2026
+
+Los seis gráficos del indicador se dibujan con el mismo trato. Y apareció un gráfico que
+no dibujaba nada.
+
+### El comparador nunca había dibujado una línea
+
+«Un año contra otro» elegía sus dos años al montarse, cuando la lista de mediciones
+todavía no había llegado y no había ningún año que elegir. Quedaban en nada y el gráfico
+salía vacío: los ejes, los meses y la leyenda, pero ni una serie. Es el mismo error que
+tenían los filtros —fijar algo antes de que existan los datos—, y se arregla igual: los
+años se calculan recién, y mientras nadie los toca valen el más reciente y el anterior.
+
+Se vio al verificar el trato nuevo. No estaba reportado.
+
+### El mismo trato para los seis
+
+- **Relleno degradado bajo las líneas** de la evolución y del comparador, cortándose donde
+  se corta la línea: un mes no calculable deja su hueco, no un relleno hasta el suelo.
+- **Los dibujos se arman al aparecer** —la línea trazándose, las marcas entrando una tras
+  otra, la matriz llenándose de arriba a la izquierda hacia abajo a la derecha—. Con
+  «reducir movimiento» activado en el sistema, todo sale puesto de una vez.
+- **Una tarjeta al acercarse a una marca**, la misma pieza en los tres gráficos que la
+  tienen: la cifra, la fracción de la que sale y cuánto se movió. En el comparador muestra
+  los dos años con su diferencia, porque ahí lo que se lee es la columna del mes y no un
+  punto: acercarse a uno dejaría fuera al otro, que es justamente con el que se compara.
+- **Guía punteada** de la marca al eje, la marca realzada y las demás atenuadas.
+- **Las barras de «De un mes al siguiente» toman los colores de dirección**: azul lo que
+  sube, violeta lo que baja, los mismos de la línea de año tras año. El lado de la línea
+  central al que sale la barra sigue diciendo lo mismo sin depender del color.
+- **Las barras de las consultas y de los cortes** llevan el degradado de la evolución.
+
+### Cuando el redondeo engaña
+
+En el comparador, dos cifras que se muestran como 0,14 y 0,13 pueden estar a menos de un
+centésimo: el redondeo a dos decimales las separa más de lo que están. La tarjeta lo dice
+—«se llevan menos de 0,01: lo que se ve es el redondeo»— en vez de dejar al lector con dos
+números que no cuadran.
+
+## v0.1.4 — 20 de septiembre de 2026
+
+La evolución abre en el año en curso, y el panel de un mes año tras año pasó a ser algo
+que se puede leer de una mirada. No cambia nada de lo que el sistema calcula.
+
+### «Año», no «ano»
+
+La corrección de tildes de la versión anterior dejó dos cosas afuera. La primera se leía en
+pantalla: las cuatro descripciones de las familias en la portada seguían sin ninguna tilde
+—«Indice de Actividad de la Atencion Primaria de Salud. Se evalua cada ano»—. La segunda
+estaba en los comentarios del código y en los mensajes de los commits, que escribían «ano»
+donde va «año», que en español es otra palabra. Quedan corregidos los dos.
+
+Se conservan a propósito los tres lugares que **citan** el texto malo: el comentario y el
+diccionario de vuelta atrás de la migración `c4b8e2d1a930`, y la nota de la versión 0.1.3
+que la explica. Ahí «ano» es el texto que se está corrigiendo, no un descuido.
+
+### La evolución abre en el año corriente
+
+Es el único gráfico que arranca recortado. Con cuatro años cargados son casi cincuenta
+meses apretados en un dibujo, y lo que se mira a diario es el año en curso. Su filtro lo
+dice desde que abre —«2026»—, y los demás años están a un clic. Si el año corriente todavía
+no tiene meses cargados —enero recién empezado, o el libro que no ha llegado—, abre en el
+último que sí los tiene, para no partir con el gráfico en blanco.
+
+### La línea dice hacia dónde va
+
+En el panel de un mes año tras año, **cada tramo se pinta según su dirección**: azul el que
+sube, violeta el que baja, y el punto al que llega toma ese color.
+
+No es verde y rojo a propósito. Esos dos ya significan «en rango» y «bajo lo esperado», y
+pintar de verde una subida sería afirmar que subir es bueno: un juicio que el sistema no
+puede hacer mientras no haya metas, y que en varios indicadores IAAPS sería justamente al
+revés. El color dice la dirección, que es un hecho —la resta entre dos cifras publicadas—,
+no el estado. Por eso va con su leyenda, y por eso cada tramo lleva además su flecha: quien
+no distinga los dos colores lee exactamente lo mismo.
+
+Los dos tonos quedaron como `--direccion-sube` y `--direccion-baja`, anotados en el brief
+junto al resto del sistema visual.
+
+### El panel se lee mejor
+
+- **La franja del año, detrás de cada punto.** Va de su mes más bajo al más alto, así se ve
+  si ese mes quedó arriba o abajo dentro de su propio año —algo que el punto solo no puede
+  decir—. El eje se calcula conteniendo las franjas y las cifras del mes, para que ninguna
+  salga cortada.
+- **Una tarjeta al acercarse a un punto** con la cifra, la fracción de la que sale —«530
+  consultas ÷ 3.600 inscritos»—, cuánto se movió respecto del año anterior y entre qué
+  cifras anduvo ese año. Antes eso obligaba a abrir la ficha del mes. Las fichas de abajo
+  encienden la misma tarjeta al recibir el foco, así que el teclado lee lo que lee el mouse.
+  Lo que escucha es un círculo alrededor del punto y no la columna entera: así la tarjeta no
+  se abre cuando el mouse pasa lejos del dato.
+- **Un clic ahí mismo abre ese mes.** Antes solo lo hacían las fichas de abajo, y uno intenta
+  hacer clic en el punto.
+- **El relleno bajo la línea**, del color de cada tramo y desvanecido; la línea trazándose
+  de izquierda a derecha al abrir; una guía punteada que baja del punto al eje, del color
+  del tramo que llega hasta él; y ejes más livianos. Lo que se mueve es para que se lea el
+  orden en que pasaron las cosas; con «reducir movimiento» activado en el sistema, todo
+  aparece puesto de una vez.
+
+## v0.1.3 — 20 de septiembre de 2026
+
+La pantalla del indicador pasó a ser una herramienta de análisis, y la interfaz aprendió a
+escribir con tildes. No cambia nada de lo que el sistema calcula.
+
+### La pantalla del indicador
+
+Tenía la evolución y poco más. Ahora tiene seis gráficos, del más mirado al más detallado:
+
+- **Todos los meses, todos los años**: una matriz de doce columnas y un año por fila. El
+  color es la intensidad de la cifra dentro de lo que se está mirando, **no el estado**:
+  sin metas no hay verde ni rojo, y por eso cada celda lleva además su cifra escrita. Los
+  seis pasos del azul están medidos contra su tinta; el peor queda en 4,75:1. Al pasar el
+  mouse se levanta la columna entera del mes —para seguirlo en los cuatro años— y más
+  todavía la celda que está debajo del cursor, para no perderla entre las de su columna.
+- **Un año contra otro**, mes contra mes, con los dos años a elección.
+- **De un mes al siguiente**: cuánto se movió, en barras que salen de una línea central.
+- **Las consultas de cada mes**: el numerador sin dividir, que se mueve mucho más que la
+  tasa y que en la tasa queda aplastado.
+- **Los cortes del año**, agrupados. Sin acumular: esa cifra es un cálculo del incremento 2.
+- **Las cifras de arriba** —último mes, contra el anterior, el más alto, el más bajo y
+  cuántos meses hay cargados— resumen el indicador entero y no dependen de ningún filtro.
+
+### Un mes año tras año
+
+El nombre de un mes en la matriz **abre debajo ese mes a lo largo de los años** y lo vuelve
+a cerrar; también se cierra con su equis. Dice cuánto se movió de un año al siguiente y de
+punta a punta, y cada año abre la ficha de ese mes. Un año sin cifra corta la línea y se
+marca con su ○: el resumen de punta a punta solo habla de los años que sí la tienen.
+
+### Un filtro por gráfico
+
+Antes había una barra de filtros que mandaba sobre todos los gráficos a la vez, y eso
+obligaba a elegir: o se miraba un mes, o se miraban los cuatro años. Ahora **cada gráfico
+lleva su filtro en su cabecera**, con los grupos que le sirven, y lo que se apaga en uno no
+toca a los demás. El botón dice qué está recortado —«2 años · 3 meses»— y se marca cuando
+el gráfico muestra menos que todo. Cada grupo se enciende y se apaga entero desde su
+rótulo, porque los años se van sumando de a uno cada año; ninguno puede quedar vacío.
+
+### Las tildes
+
+La interfaz estaba escrita sin tildes: «Ultimo mes», «definicion version», «ANOS» en el
+filtro de los años, que en español dice otra cosa. Quedó corregido en las diez pantallas.
+Los nombres del código siguen sin tildes, como todo el repositorio: las tildes son para lo
+que se lee en pantalla.
+
+La última palabra mal escrita no era de la interfaz sino del catálogo: el enunciado de
+IAAPS-3 decía «por habitante ano». Va en la migración `c4b8e2d1a930`, que corrige el
+enunciado, el numerador y el denominador. No toca ninguna cifra ni ninguna regla, solo cómo
+están escritos, y tiene su vuelta atrás.
+
+### Debajo
+
+- **La lista de mediciones trae el numerador y el denominador.** La pantalla del indicador
+  dibuja la serie de las consultas, no solo la de la tasa, y antes habría necesitado una
+  llamada por mes.
+- **Las piezas compartidas de los gráficos** —la cabecera con sus controles, el menú que se
+  despliega y el filtro— quedaron en un solo lugar, y sus estilos en `estilos/graficos.css`.
+
 ## v0.1.2 — 19 de septiembre de 2026
 
 La pantalla se reestructuró entera: el dashboard se puede recorrer como el árbol, y la

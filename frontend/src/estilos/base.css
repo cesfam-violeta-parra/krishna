@@ -41,6 +41,14 @@
   --sin-dato-bg: #f1f4f7;
   --sin-dato-bd: #d9e1e8;
 
+  /* La direccion de una serie: hacia donde se movio entre un periodo y el siguiente.
+     No es un estado. Subir no es bueno ni malo mientras no haya una meta con que
+     compararlo —en varios indicadores subir es lo malo—, y por eso la direccion no se
+     pinta con el verde ni con el rojo, que ya significan otra cosa. Donde se usa va
+     siempre con su leyenda, y la flecha dice lo mismo sin depender del color. */
+  --direccion-sube: #0e5a9c;
+  --direccion-baja: #7c3aed;
+
   --r-tarjeta: 12px;
   --r-control: 8px;
   --r-chip: 6px;

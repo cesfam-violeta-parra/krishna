@@ -22,14 +22,14 @@ const TAMANO_MAXIMO = 25 * 1024 * 1024
 // responde una pagina HTML. Leerla como JSON da un error incomprensible, asi que
 // primero se mira el codigo y solo despues se intenta leer la explicacion.
 async function motivoDelRechazo(respuesta: Response) {
-  if (respuesta.status === 413) return 'El archivo pesa mas de 25 MB.'
+  if (respuesta.status === 413) return 'El archivo pesa más de 25 MB.'
   try {
     const contenido = await respuesta.json()
     if (typeof contenido?.detail === 'string') return contenido.detail
   } catch {
     // La respuesta no era JSON.
   }
-  return `El servicio respondio ${respuesta.status}.`
+  return `El servicio respondió ${respuesta.status}.`
 }
 
 export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
@@ -45,7 +45,7 @@ export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
 
     // Un archivo demasiado grande se avisa aqui mismo, sin hacerlo viajar para nada.
     if (archivo.size > TAMANO_MAXIMO) {
-      setMotivo('El archivo pesa mas de 25 MB.')
+      setMotivo('El archivo pesa más de 25 MB.')
       setEstado('rechazado')
       return
     }
@@ -93,7 +93,7 @@ export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
           if (archivo) enviar(archivo)
         }}
       >
-        <p className="zona-texto">Arrastra aqui el libro, o</p>
+        <p className="zona-texto">Arrastra aquí el libro, o</p>
         <button className="boton" onClick={() => selector.current?.click()} disabled={estado === 'cargando'}>
           {estado === 'cargando' ? 'Cargando...' : 'Elegir el archivo'}
         </button>
