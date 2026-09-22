@@ -33,8 +33,7 @@ def a04():
     return hoja, mapa_de_combinadas(hoja)
 
 
-# A04 tiene 23 secciones, de la A a la U.
-# Cada una termina justo antes de la siguiente.
+# Verifica las secciones de A04 
 def test_encuentra_las_secciones_de_a04(a04):
     hoja, mapa = a04
     secciones = buscar_secciones(hoja, mapa)
@@ -54,8 +53,7 @@ def test_distingue_las_casillas_de_dato(a04):
     assert not es_casilla_de_dato(hoja, 19, 5)
 
 
-# La seccion A tiene 442 casillas de dato y la primera es E13.
-# La fila TOTAL y las columnas TOTAL se saltan solas.
+# Verfica las casillas de datos de A04 
 def test_la_seccion_a_tiene_442_casillas(a04):
     hoja, mapa = a04
 
@@ -73,8 +71,7 @@ def test_la_seccion_a_tiene_442_casillas(a04):
     assert casillas[0]["columna"] == 5
 
 
-# "Pueblos Originarios" ocupa los tres pisos del encabezado.
-# Tiene que quedar como un solo piso, no repetido tres veces.
+# Verifica los encabezados combinados 
 def test_una_celda_alta_queda_como_un_solo_piso(a04):
     hoja, mapa = a04
 
@@ -89,8 +86,7 @@ def test_una_celda_alta_queda_como_un_solo_piso(a04):
     assert encabezado == {"grupo": "Pueblos Originarios"}
 
 
-# El lector completo de Serie A debe ser capaz de descubrir secciones
-# en todas las hojas REM de la serie, no solamente en A04.
+# Verifica todas las hojas de la serie A
 def test_encuentra_secciones_en_todas_las_hojas_serie_a():
     libro = openpyxl.load_workbook(REM_SERIE_A, data_only=True)
 
@@ -110,7 +106,7 @@ def test_encuentra_secciones_en_todas_las_hojas_serie_a():
     assert hojas_sin_secciones == []
 
 
-# Comprueba que el lector puede extraer una estructura distinta de A04.
+# Verifica la extracción de casillas de A07 a A1.
 def test_extrae_casillas_de_a07_a1():
     libro = openpyxl.load_workbook(REM_SERIE_A, data_only=True)
     hoja = libro["A07"]
@@ -138,10 +134,7 @@ def test_extrae_casillas_de_a07_a1():
     }
 
 
-# A01 tiene mas de una dimension para describir una fila:
-# tipo de control y profesional.
-#
-# Este test representa una capacidad nueva de A8.
+# verifica varias dimensiones de fila en A01
 def test_a01_conserva_tipo_de_control_y_profesional():
     libro = openpyxl.load_workbook(REM_SERIE_A, data_only=True)
     hoja = libro["A01"]
@@ -168,8 +161,7 @@ def test_a01_conserva_tipo_de_control_y_profesional():
     }
 
 
-# Comprueba que la configuracion de varias dimensiones de fila
-# tambien funciona pasando por el adaptador real LibroREM.
+# Verifica que la ruta de fila se conserve al extraer casillas de A01
 def test_libro_rem_conserva_ruta_fila_de_a01():
     fuente = LibroREM(REM_SERIE_A)
 
@@ -226,16 +218,14 @@ def test_ruta_fila_admite_cantidad_variable_de_dimensiones():
     libro = openpyxl.Workbook()
     hoja = libro.active
 
-    # Cuatro columnas que describen la fila.
+ 
     hoja["A2"] = "Actividad"
     hoja["B2"] = "Profesional"
     hoja["C2"] = "Condicion"
     hoja["D2"] = "Estado"
-
-    # Una columna donde estará el valor.
     hoja["E1"] = "TOTAL"
 
-    # Una fila de datos ficticia.
+
     hoja["A3"] = "Control"
     hoja["B3"] = "Médico/a"
     hoja["C3"] = "Nuevo"
