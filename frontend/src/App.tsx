@@ -2,6 +2,7 @@
 // ruta. Aqui no hay contenido propio ni cromo: cada piso del recorrido vive en
 // pantallas/ y trae su propio encabezado.
 
+import { useState } from 'react'
 import { MESES } from './formatos'
 import { useFicha, useLista } from './datos/useMediciones'
 import { useNavegacion } from './navegacion/useNavegacion'
@@ -13,7 +14,12 @@ import Indicador from './pantallas/Indicador'
 import Mes from './pantallas/Mes'
 import Portada from './pantallas/Portada'
 
+// El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
+// la columna de la grilla.
+const ANCHO_DEL_PANEL_COLAPSADO = 60
+
 export default function App() {
+  const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   const { lista, error: errorDeLista, recargar } = useLista()
   const nav = useNavegacion(lista)
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
@@ -39,8 +45,12 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    // La columna del panel se escribe aqui, en la propia hoja de estilos del elemento,
+    // y no a traves de una variable: el navegador no dispara la transicion de una
+    // propiedad cuando lo que cambio fue una variable de la que depende. Esta medido.
+    <div className="app" style={{ gridTemplateColumns: `${anchoDelPanel}px minmax(0, 1fr)` }}>
       <PanelLateral
+        alCambiarAncho={setAnchoDelPanel}
         entradas={lista}
         elegida={nav.elegida}
         alElegir={nav.irAMes}
