@@ -90,11 +90,41 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Estructura: panel lateral azul y contenido. */
+/* Estructura: panel lateral azul y contenido. El panel no se pega a los bordes de la
+   ventana: se separa con este margen y el fondo de la pagina se ve alrededor, que es lo
+   que le da el aire y deja que sus esquinas se redondeen.
+
+   La primera columna la escribe el armazon en el style del elemento, con el ancho que
+   le informa el panel. Abrir y cerrar mueve esa columna en vez de saltar de una medida a
+   la otra. La curva es pareja: acelera al salir y frena al llegar. Con una que arranca
+   de golpe y frena al final, el panel llegaba al 95% en sesenta milesimas y se sentia
+   igual de brusco que sin animacion, aunque tecnicamente estuviera animado.
+
+   Se anima la columna y no el ancho del panel porque el panel es una celda de esta misma
+   grilla, y ahi el navegador no anima el ancho de la celda: ni siquiera empieza la
+   transicion. Y va escrita en el elemento y no en una variable, porque cuando lo que
+   cambia es una variable, la transicion de la propiedad que depende de ella tampoco
+   arranca. Las dos cosas estan medidas. */
 .app {
+  --aire: 10px;
+
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr);
   min-height: 100vh;
+  padding-left: var(--aire);
+  transition: grid-template-columns 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Arrastrando el borde, el ancho tiene que seguir al dedo sin transicion: con ella iria
+   siempre unas centesimas atras y el arrastre se sentiria pegajoso. */
+[data-panel-arrastrando] .app {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+  }
 }
 
 .contenido {

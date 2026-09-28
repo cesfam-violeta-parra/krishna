@@ -4,6 +4,82 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.9 — 21 de septiembre de 2026
+
+El panel lateral deja de ser una franja pegada al borde. No cambia nada de lo que el
+sistema calcula.
+
+### Flota, con esquinas redondeadas
+
+Se separa diez píxeles de los bordes de la ventana y el fondo de la página se ve
+alrededor. Eso le da el aire y deja que sus esquinas se redondeen, con una sombra suave
+debajo.
+
+Tres cosas tuvieron que acompañarlo: el alto dejó de ser la ventana entera y pasó a ser la
+ventana menos ese aire dos veces; el panel se pega a diez píxeles del borde de arriba al
+hacer scroll, no a cero; y **el contenido se recorta con las esquinas**, porque sin eso las
+esquinas se redondean pero lo de adentro no se entera y se sale por ellas.
+
+### Abrir y cerrar se mueve
+
+Antes saltaba de sesenta píxeles a doscientos noventa de un cuadro al siguiente. Ahora el
+ancho recorre esa distancia en 320 milésimas, con una curva pareja: acelera al salir y
+frena al llegar.
+
+**Lo que se anima es la columna de la grilla, no el ancho del panel**, y está medido: el
+panel es una celda de esa grilla, y cuando su columna se dimensiona sola el navegador no
+anima el ancho de la celda —ni siquiera empieza la transición—. Tampoco sirve escribir el
+ancho en una variable de CSS: cuando lo que cambia es la variable, la transición de la
+propiedad que depende de ella tampoco arranca. Así que el ancho viaja del panel al armazón,
+que lo escribe en la columna, que sí se anima.
+
+Arrastrando el borde derecho no hay transición: con ella el ancho iría siempre unas
+centésimas atrás del dedo y el arrastre se sentiría pegajoso. Y el contenido, que se cambia
+de golpe porque son dos árboles distintos y no el mismo encogido, entra con un desvanecido
+corto para que el cambio no se lea como un salto.
+
+### Las flechas se fueron al pie
+
+Contraído, la flecha de desplegar estaba metida entre el logotipo y la lupa, y ahí se leía
+como un ícono de navegación más —uno que no lleva a ninguna parte—. Las dos flechas pasan al
+pie del panel, separadas de lo que navega por el borde del pie de usuario, y **en el mismo
+sitio en los dos estados**: así no se mueven de lugar al abrir y cerrar. Desplegado el botón
+se estira y lleva su nombre escrito, «Colapsar»; contraído es solo el ícono. La lupa subió al
+primer lugar del riel, que es lo que se busca primero.
+
+## v0.1.8 — 20 de septiembre de 2026
+
+**La marca de KRISHNA entra a la aplicación.** El ícono va en la pestaña del navegador, donde
+hasta ahora había un rayo violeta que no era de nadie, y en la esquina del panel lateral
+cuando está colapsado, donde había una letra K.
+
+Los archivos venían en más de un mega cada uno, que para una marca de 38 píxeles es absurdo:
+el ícono queda en 256 px y 108 kB, más una copia de 180 px para cuando se guarda en la
+pantalla de inicio de un teléfono.
+
+**El logotipo completo va en el panel desplegado**, y el ícono solo cuando está colapsado.
+La lámina que había juntaba el logotipo y el ícono uno al lado del otro; se recortó el
+logotipo, que sí venía sobre transparencia.
+
+Va **directo sobre el panel, sin fondo propio**, porque se usa la versión dibujada para fondo
+oscuro: trazo claro y resplandor. La primera versión que entró era de tinta azul, para fondo
+claro, y necesitaba una banda blanca detrás para poder leerse; con la versión que corresponde
+al fondo, esa banda deja de hacer falta. La regla queda escrita en el brief y vale para
+cualquier marca que llegue después: se elige la versión que corresponde al fondo, no se
+recolorea la que hay.
+
+Del archivo se recortó el logotipo —la lámina traía también el ícono debajo— y se le quitó el
+fondo azul que venía incrustado, rehaciendo la transparencia a partir del brillo: lo oscuro
+pasa a transparente y lo luminoso se queda. No se tocó ningún color; solo se decidió qué era
+fondo y qué era tinta, y como el resplandor es brillante y el fondo oscuro, la separación es
+limpia y el halo se apaga solo.
+
+**El ícono con resplandor va también en la pestaña del navegador y en el panel colapsado**, y
+se le dio algo más de tamaño que al plano porque el resplandor ocupa parte de la caja y el
+cuadrado queda más chico de lo que mide la imagen. No lleva el borde claro que sí necesitaba
+el plano: su propio resplandor lo despega del panel. La bajada sigue escrita debajo, que
+además es la forma de asegurar que el nombre sea siempre el canónico.
+
 ## v0.1.7 — 20 de septiembre de 2026
 
 La matriz se abre por sus dos lados y lo abierto se encima. No cambia nada de lo que el
