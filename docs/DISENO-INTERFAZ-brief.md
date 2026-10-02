@@ -106,11 +106,48 @@ a la primera dirección, «selva con niebla», que se descartó en septiembre de
 Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
 distintas y nadie sabría cuál mirar.
 
+**El ícono es la excepción, y es deliberada.** Lleva verde en sus hojas, y el verde significa
+«en rango» en toda la aplicación. Un ícono de marca no es un estado: no aparece junto a una
+cifra, no cambia nunca y está siempre en el mismo lugar —la pestaña del navegador y la esquina
+del panel—, así que no se puede confundir con el estado de nada. Fuera de ahí, el verde sigue
+reservado.
+
 El violeta de la dirección existe justamente por esa regla: un gráfico que pinta las subidas
 de verde y las bajadas de rojo estaría diciendo que subir es bueno, y en varios indicadores
 subir es lo malo. La dirección es un hecho —la resta entre dos cifras publicadas—; el estado
 es un juicio que necesita una meta. Donde se usa va siempre con su leyenda, y la flecha dice
 lo mismo sin depender del color.
+
+### El panel lateral
+
+- **Flota.** No se pega a los bordes de la ventana: se separa de ellos y el fondo de la página
+  se ve alrededor, lo que le da el aire y deja que sus esquinas se redondeen. El contenido se
+  recorta con esas esquinas, o se sale por ellas.
+- **Abrir y cerrar se mueve**, en 320 ms y con una curva pareja: acelera al salir y frena al
+  llegar. Lo que se anima es **la columna de la grilla**, no el ancho del panel: el panel es una
+  celda de esa grilla, y ahí el navegador no anima el ancho de la celda. Arrastrar el borde no
+  lleva transición, o el ancho se arrastra atrás del dedo.
+- **Los controles del panel van al pie**, separados de lo que navega y en el mismo sitio en los
+  dos estados, para que no se muevan de lugar al abrir y cerrar. Lo que manda sobre el panel no
+  se mezcla con lo que lleva a una pantalla.
+
+### La marca
+
+- **Desplegado va el logotipo completo; colapsado, solo el ícono.** El ícono va además en la
+  pestaña del navegador.
+- **El logotipo va directo sobre el panel, sin fondo propio.** Se usa la versión dibujada para
+  fondo oscuro —trazo claro y resplandor—, que es la que corresponde: la de tinta azul es para
+  fondo claro y sobre el panel habría que ponerle una banda blanca detrás. La regla general es
+  esa, y vale para cualquier marca que llegue después: **se elige la versión que corresponde al
+  fondo, no se recolorea la que hay**.
+- **El ícono con resplandor va también en los lugares chicos** —la pestaña del navegador y el
+  panel colapsado—, y se dibuja algo más grande que el plano, porque el resplandor ocupa parte de
+  la caja y el cuadrado queda más chico de lo que mide la imagen. No necesita el borde claro que
+  sí necesitaba el plano: su propio resplandor lo despega del panel.
+- **El ícono no necesita placa**: trae su propio cuadrado azul. Como es del mismo azul del panel,
+  lleva un borde claro apenas marcado para no fundirse con el fondo.
+- **La bajada va escrita debajo**, siempre con el nombre canónico de `NOMBRE-DEL-SISTEMA.md`:
+  «Plataforma de Gobernanza de Indicadores para la APS».
 
 ### Tokens
 

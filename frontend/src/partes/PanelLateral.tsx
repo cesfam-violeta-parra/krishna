@@ -14,6 +14,7 @@ export type EntradaDelArbol = {
   mes: number
 }
 
+const ANCHO_COLAPSADO = 60
 const ANCHO_INICIAL = 290
 const ANCHO_MINIMO = 220
 const ANCHO_MAXIMO = 480
@@ -151,10 +152,13 @@ export default function PanelLateral(props: {
   alAbrirFamilia: (familia: string) => void
   codigoAbierto: string | null
   alAbrirIndicador: (codigo: string) => void
+  // El panel manda su ancho hacia arriba: quien arma la columna de la grilla es el
+  // armazon, y es ahi donde la transicion se puede animar.
+  alCambiarAncho: (ancho: number) => void
 }) {
   const {
     entradas, elegida, alElegir, vista, alCambiarVista,
-    familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador,
+    familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador, alCambiarAncho,
   } = props
 
   // Parte colapsado a iconos, y al desplegarse el arbol parte con todo cerrado.
@@ -164,8 +168,24 @@ export default function PanelLateral(props: {
   const [busqueda, setBusqueda] = useState('')
   // Colapsado, el icono de Indicadores abre un menu flotante a la altura del boton.
   const [flotante, setFlotante] = useState<{ arriba: number } | null>(null)
+  // Verdadero solo mientras se arrastra el borde derecho: apaga la animacion del ancho.
+  const [arrastrando, setArrastrando] = useState(false)
   const buscador = useRef<HTMLInputElement>(null)
   const menuFlotante = useRef<HTMLDivElement>(null)
+
+  // El panel es una celda de una grilla, y ahi el navegador no anima el ancho de la
+  // celda —ni siquiera empieza la transicion, esta medido—: lo que si se anima es la
+  // columna. Por eso el ancho viaja hacia arriba, a quien arma la grilla, y el panel
+  // solo la llena.
+  useEffect(() => {
+    alCambiarAncho(colapsado ? ANCHO_COLAPSADO : ancho)
+  }, [colapsado, ancho, alCambiarAncho])
+
+  // Arrastrando el borde, el ancho tiene que seguir al dedo sin transicion: con ella
+  // iria siempre unas centesimas atras y se sentiria pegajoso.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-panel-arrastrando', arrastrando)
+  }, [arrastrando])
 
   // La tecla / abre el buscador desde cualquier parte, salvo mientras se escribe.
   useEffect(() => {
@@ -362,10 +382,15 @@ export default function PanelLateral(props: {
     evento.preventDefault()
     const inicioX = evento.clientX
     const inicioAncho = ancho
+    // Abrir y cerrar el panel se anima; arrastrar su borde, no. Con la transicion
+    // puesta, el ancho iria siempre unas centesimas atras del dedo y el arrastre se
+    // sentiria pegajoso.
+    setArrastrando(true)
     function mover(e: PointerEvent) {
       setAncho(Math.min(ANCHO_MAXIMO, Math.max(ANCHO_MINIMO, inicioAncho + e.clientX - inicioX)))
     }
     function soltar() {
+      setArrastrando(false)
       window.removeEventListener('pointermove', mover)
       window.removeEventListener('pointerup', soltar)
     }
@@ -388,10 +413,14 @@ export default function PanelLateral(props: {
   if (colapsado) {
     return (
       <aside className="lateral colapsado">
-        <div className="marca-k" title="KRISHNA — Plataforma de Gobernanza de Indicadores para la APS">K</div>
-        <button className="boton-riel" onClick={() => desplegar(false)} title="Desplegar el panel" aria-label="Desplegar el panel">
-          <Icono nombre="desplegar" />
-        </button>
+        <img
+          className="marca-k"
+          src="/icono-neon.png"
+          alt="KRISHNA"
+          width={38}
+          height={38}
+          title="KRISHNA — Plataforma de Gobernanza de Indicadores para la APS"
+        />
         <button className="boton-riel" onClick={() => desplegar(true)} title="Buscar indicador (tecla /)" aria-label="Buscar indicador">
           <Icono nombre="buscar" />
         </button>
@@ -419,6 +448,18 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="indicadores" />
         </button>
+
+        {/* Desplegar no es una seccion mas del arbol: es lo que manda sobre el panel.
+            Arriba, metido entre el logotipo y el buscador, se leia como un icono de
+            navegacion mas. Va abajo, separado de lo que navega. */}
+        <button
+          className="boton-riel abajo"
+          onClick={() => desplegar(false)}
+          title="Desplegar el panel"
+          aria-label="Desplegar el panel"
+        >
+          <Icono nombre="desplegar" />
+        </button>
         <div className="pie-usuario" />
 
         {flotante && (
@@ -442,24 +483,15 @@ export default function PanelLateral(props: {
   }
 
   return (
-    <aside className="lateral" style={{ width: ancho }}>
-      <div className="cabecera-lateral">
-        <div>
-          <div className="marca">KRISHNA</div>
-          <div className="marca-sub">Plataforma de Gobernanza de Indicadores para la APS</div>
-        </div>
-        <button
-          className="boton-riel"
-          onClick={() => {
-            setColapsado(true)
-            setBusqueda('')
-          }}
-          title="Colapsar el panel"
-          aria-label="Colapsar el panel"
-        >
-          <Icono nombre="colapsar" />
-        </button>
+    <aside className="lateral">
+      {/* Este logotipo esta dibujado para fondo oscuro —trazo claro y resplandor—, asi
+          que va directo sobre el panel: no necesita la banda clara que necesitaba el de
+          tinta azul. */}
+      <div className="banda-marca">
+        <img className="marca-logo" src="/logo-neon.png" alt="KRISHNA" width={248} height={86} />
       </div>
+
+      <div className="marca-sub">Plataforma de Gobernanza de Indicadores para la APS</div>
 
       <label className="buscador">
         <Icono nombre="buscar" />
@@ -509,6 +541,22 @@ export default function PanelLateral(props: {
           </li>
         </ul>
       </nav>
+
+      {/* Colapsar va al pie, en el mismo lugar donde esta desplegar cuando el panel
+          esta contraido: los dos mandan sobre el panel y no sobre lo que se navega, y
+          asi la flecha no se mueve de sitio al abrir y cerrar. */}
+      <button
+        className="boton-riel abajo con-texto"
+        onClick={() => {
+          setColapsado(true)
+          setBusqueda('')
+        }}
+        title="Colapsar el panel"
+        aria-label="Colapsar el panel"
+      >
+        <Icono nombre="colapsar" />
+        <span>Colapsar</span>
+      </button>
 
       <div className="pie-usuario" />
 

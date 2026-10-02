@@ -3,19 +3,45 @@
 
 /* Panel lateral: arbol de familias, indicadores y meses. Parte colapsado a
    iconos; desplegado, el ancho se ajusta arrastrando su borde derecho. */
+/* El panel flota: se separa de los bordes de la ventana y sus esquinas se redondean.
+   El recorte es lo que obliga a lo de adentro —la banda del logotipo, las filas del
+   arbol— a respetar las esquinas en vez de salirse por ellas. */
 .lateral {
   position: sticky;
-  top: 0;
+  top: var(--aire);
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh - var(--aire) * 2);
+  margin: var(--aire) 0;
   padding: 18px 12px 0;
+  /* El ancho lo pone la columna de la grilla, que es la que se puede animar; el panel
+     solo la llena. El recorte de las esquinas es ademas lo que deja que el contenido
+     ancho se asome poco a poco mientras el panel se abre, en vez de desbordarse. */
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
   background: var(--panel);
+  box-shadow: 0 6px 24px #16232e1f;
+}
+
+/* Lo de adentro se cambia de golpe —son dos arboles distintos, no el mismo encogido—,
+   asi que entra con un desvanecido corto para que el cambio no se note como un salto.
+   Mas largo que esto y se ve como que el panel carga algo. */
+.lateral > * {
+  animation: aparecer 0.26s ease-out both;
+}
+
+/* Quien pidio menos movimiento en su sistema ve el cambio de una vez. */
+@media (prefers-reduced-motion: reduce) {
+  .lateral,
+  .lateral > * {
+    transition: none;
+    animation: none;
+  }
 }
 
 .lateral.colapsado {
   align-items: center;
-  width: 60px;
   padding: 16px 8px 0;
 }
 
@@ -27,8 +53,31 @@
   margin-bottom: 14px;
 }
 
+/* Desplegado va el logotipo completo; colapsado, solo el icono.
+
+   El logotipo esta dibujado para fondo oscuro —trazo claro y resplandor— y va directo
+   sobre el panel. La version de tinta azul necesitaba una banda clara detras; esta no,
+   y por eso el encabezado quedo sin fondo propio. */
+/* El logotipo tiene la fila para el solo: el boton de colapsar se fue al pie. */
+.banda-marca {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.marca-logo {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 244px;
+  height: auto;
+}
+
+.marca-k {
+  flex: none;
+}
+
 .marca {
-  padding: 0 8px 2px;
+  padding: 0 0 2px;
   color: #fff;
   font-size: 16px;
   font-weight: 650;
@@ -36,7 +85,8 @@
 }
 
 .marca-sub {
-  padding: 0 8px;
+  padding: 0 4px;
+  margin-bottom: 14px;
   color: #a9cbe6;
   font-size: 11px;
   line-height: 1.45;
@@ -44,9 +94,6 @@
 
 .marca-k {
   margin-bottom: 10px;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
 }
 
 .icono {
@@ -72,6 +119,23 @@
 
 .boton-riel:focus-visible {
   outline-color: #fff;
+}
+
+/* Lo que manda sobre el panel se va al pie, lejos de lo que navega, y en el mismo sitio
+   en los dos estados: asi la flecha no se mueve al abrir y cerrar. Desplegado el boton
+   se estira y lleva su nombre escrito; colapsado es solo el icono. */
+.boton-riel.abajo {
+  margin-top: auto;
+  margin-bottom: 10px;
+}
+
+.boton-riel.con-texto {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  width: auto;
+  padding: 0 10px;
+  font-size: 13px;
 }
 
 .riel-separador {
@@ -315,8 +379,12 @@ span.rama-glifo {
   flex: none;
   align-self: stretch;
   height: 56px;
-  margin-top: auto;
   border-top: 1px solid #ffffff26;
+}
+
+/* Desplegado, el pie ya no tiene quien lo empuje al fondo: lo hace el mismo. */
+.lateral:not(.colapsado) .pie-usuario {
+  margin-top: auto;
 }
 
 .tirador {
