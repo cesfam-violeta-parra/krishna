@@ -108,7 +108,7 @@ def guardar_casillas(conexion, fuente, carga):
             niveles_encabezado=seccion.niveles_encabezado,
             columna_etiquetas=seccion.columna_etiquetas,
             primera_fila_dato=seccion.primera_fila_dato,
-            columnas_etiquetas=seccion.columnas_etiquetas,
+            dimensiones_de_fila=seccion.dimensiones_de_fila,
         )
         try:
             casillas = fuente.casillas_de(pedida)

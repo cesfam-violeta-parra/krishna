@@ -104,7 +104,7 @@ def secciones_de_la_serie(conexion, serie_id):
     return conexion.execute(
         text(
             "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
-            "       columna_etiquetas, primera_fila_dato, columnas_etiquetas"
+            "       columna_etiquetas, primera_fila_dato, dimensiones_de_fila"
             "  FROM curada.seccion_rem WHERE serie_id = :serie"
         ),
         {"serie": serie_id},

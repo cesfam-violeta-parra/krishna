@@ -55,5 +55,5 @@ class LibroREM:
             seccion.filas_encabezado,
             seccion.niveles_encabezado,
             seccion.columna_etiquetas,
-            columnas_etiquetas=seccion.columnas_etiquetas,
+            dimensiones_de_fila=seccion.dimensiones_de_fila,
         )

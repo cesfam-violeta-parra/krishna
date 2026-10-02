@@ -218,16 +218,16 @@ def test_a01_guarda_ruta_fila_en_la_base(
             "INSERT INTO curada.seccion_rem"
             "   (serie_id, hoja, codigo, nombre, fila_marcador,"
             "    filas_encabezado, niveles_encabezado, columna_etiquetas,"
-            "    primera_fila_dato, columnas_etiquetas)"
+            "    primera_fila_dato, dimensiones_de_fila)"
             " VALUES (:serie, 'A01', 'A',"
             "    'CONTROLES DE SALUD SEXUAL Y REPRODUCTIVA',"
             "    8, ARRAY[9, 10], ARRAY['grupo', 'rango_etario'],"
             "    1, 11,"
-            "    CAST(:columnas_etiquetas AS jsonb))"
+            "    CAST(:dimensiones_de_fila AS jsonb))"
         ),
         {
             "serie": catalogo["serie_id"],
-            "columnas_etiquetas": (
+            "dimensiones_de_fila": (
                 '{"tipo_control": 1, "profesional": 2}'
             ),
         },

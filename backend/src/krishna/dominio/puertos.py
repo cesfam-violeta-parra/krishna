@@ -21,7 +21,7 @@ class Seccion:
     niveles_encabezado    como se llama cada piso: grupo, rango_etario, sexo
     columna_etiquetas     columna principal con el nombre de la fila
     primera_fila_dato     donde empiezan las cifras
-    columnas_etiquetas    dimensiones adicionales que describen la fila
+    dimensiones_de_fila   las demas columnas que, juntas, identifican la fila
     """
 
     hoja: str
@@ -30,7 +30,8 @@ class Seccion:
     niveles_encabezado: list[str]
     columna_etiquetas: int
     primera_fila_dato: int
-    columnas_etiquetas: dict[str, int] | None = None
+    dimensiones_de_fila: dict[str, int] | None = None
+
 
 class SeccionNoEncontrada(ErrorDeDominio):
     """La fuente no tiene la seccion que pide el catalogo."""

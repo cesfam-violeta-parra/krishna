@@ -113,7 +113,7 @@ def casillas_de_seccion(
     filas_encabezado,
     niveles_encabezado,
     columna_etiquetas=1,
-    columnas_etiquetas=None,
+    dimensiones_de_fila=None,
 ):
     """Recorre una seccion y devuelve solo las casillas donde escribe una persona.
 
@@ -121,10 +121,14 @@ def casillas_de_seccion(
     donde empiezan los datos, en que filas esta el encabezado y como se llama
     cada piso.
 
-    columna_etiquetas mantiene la etiqueta simple usada por las recetas actuales.
+    columna_etiquetas es la columna del nombre de la fila, que es lo unico que
+    necesitan las secciones donde una fila se llama de una sola manera.
 
-    columnas_etiquetas permite conservar varias dimensiones que describen una
-    fila, por ejemplo tipo de control y profesional.
+    dimensiones_de_fila es para las que no: en A01 una fila no se identifica con
+    un nombre sino con dos —el tipo de control y el profesional—, y los dos hay
+    que conservarlos o la casilla pierde la mitad de su significado. Llega como
+    {nombre del nivel: columna}, y de ahi sale la ruta_fila de cada casilla, que
+    es para las filas lo que ruta_encabezado es para las columnas.
     """
     casillas = []
 
@@ -132,10 +136,10 @@ def casillas_de_seccion(
         etiqueta = texto(hoja, fila, columna_etiquetas, mapa)
 
         ruta_fila = None
-        if columnas_etiquetas is not None:
+        if dimensiones_de_fila is not None:
             ruta_fila = {
                 nombre: texto(hoja, fila, columna, mapa)
-                for nombre, columna in columnas_etiquetas.items()
+                for nombre, columna in dimensiones_de_fila.items()
             }
 
         for columna in range(1, hoja.max_column + 1):
