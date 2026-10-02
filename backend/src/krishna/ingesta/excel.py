@@ -105,32 +105,65 @@ def es_casilla_de_dato(hoja, fila, columna):
     return not celda.protection.locked
 
 
-
-def casillas_de_seccion(hoja, mapa, primera_fila_dato, ultima_fila,
-                        filas_encabezado, niveles_encabezado, columna_etiquetas=1):
+def casillas_de_seccion(
+    hoja,
+    mapa,
+    primera_fila_dato,
+    ultima_fila,
+    filas_encabezado,
+    niveles_encabezado,
+    columna_etiquetas=1,
+    dimensiones_de_fila=None,
+):
     """Recorre una seccion y devuelve solo las casillas donde escribe una persona.
 
     Los parametros son los mismos datos que guarda la tabla seccion_rem:
     donde empiezan los datos, en que filas esta el encabezado y como se llama
     cada piso.
+
+    columna_etiquetas es la columna del nombre de la fila, que es lo unico que
+    necesitan las secciones donde una fila se llama de una sola manera.
+
+    dimensiones_de_fila es para las que no: en A01 una fila no se identifica con
+    un nombre sino con dos —el tipo de control y el profesional—, y los dos hay
+    que conservarlos o la casilla pierde la mitad de su significado. Llega como
+    {nombre del nivel: columna}, y de ahi sale la ruta_fila de cada casilla, que
+    es para las filas lo que ruta_encabezado es para las columnas.
     """
     casillas = []
+
     for fila in range(primera_fila_dato, ultima_fila + 1):
         etiqueta = texto(hoja, fila, columna_etiquetas, mapa)
+
+        ruta_fila = None
+        if dimensiones_de_fila is not None:
+            ruta_fila = {
+                nombre: texto(hoja, fila, columna, mapa)
+                for nombre, columna in dimensiones_de_fila.items()
+            }
 
         for columna in range(1, hoja.max_column + 1):
             if not es_casilla_de_dato(hoja, fila, columna):
                 continue
 
-            casillas.append({
+            casilla = {
                 "fila": fila,
                 "columna": columna,
                 "etiqueta_fila": etiqueta,
                 "encabezado": encabezado_de_columna(
-                    hoja, columna, filas_encabezado, niveles_encabezado, mapa
+                    hoja,
+                    columna,
+                    filas_encabezado,
+                    niveles_encabezado,
+                    mapa,
                 ),
                 "valor": hoja.cell(row=fila, column=columna).value,
-            })
+            }
+
+            if ruta_fila is not None:
+                casilla["ruta_fila"] = ruta_fila
+
+            casillas.append(casilla)
 
     return casillas
 

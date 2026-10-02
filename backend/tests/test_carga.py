@@ -189,7 +189,9 @@ def test_la_version_2_reemplaza_a_la_medicion_de_la_version_1(conexion, agregar_
     assert nueva["reemplaza_a"] == anterior["medicion"]
 
 
-def test_la_base_no_deja_dos_cargas_del_mismo_archivo(conexion, catalogo, libro_de_prueba):
+def test_la_base_no_deja_dos_cargas_del_mismo_archivo(
+    conexion, catalogo, libro_de_prueba
+):
     """El aviso amable lo da la consulta previa; que no pase, lo garantiza la base."""
     fuente = LibroREM(libro_de_prueba("MARZO"))
     carga, _ = cargar(conexion, libro_de_prueba("MARZO"))
@@ -206,3 +208,51 @@ def test_la_base_no_deja_dos_cargas_del_mismo_archivo(conexion, catalogo, libro_
                 usuario="pytest",
                 version="prueba",
             )
+
+
+def test_a01_guarda_ruta_fila_en_la_base(
+    conexion, catalogo, libro_de_prueba
+):
+    conexion.execute(
+        text(
+            "INSERT INTO curada.seccion_rem"
+            "   (serie_id, hoja, codigo, nombre, fila_marcador,"
+            "    filas_encabezado, niveles_encabezado, columna_etiquetas,"
+            "    primera_fila_dato, dimensiones_de_fila)"
+            " VALUES (:serie, 'A01', 'A',"
+            "    'CONTROLES DE SALUD SEXUAL Y REPRODUCTIVA',"
+            "    8, ARRAY[9, 10], ARRAY['grupo', 'rango_etario'],"
+            "    1, 11,"
+            "    CAST(:dimensiones_de_fila AS jsonb))"
+        ),
+        {
+            "serie": catalogo["serie_id"],
+            "dimensiones_de_fila": (
+                '{"tipo_control": 1, "profesional": 2}'
+            ),
+        },
+    )
+
+    carga, _ = cargar(
+        conexion,
+        libro_de_prueba("SEPTIEMBRE", variante="ruta-fila"),
+    )
+
+    ruta_fila = conexion.execute(
+        text(
+            "SELECT ruta_fila"
+            "  FROM curada.celda_origen c"
+            "  JOIN curada.seccion_rem s ON s.id = c.seccion_id"
+            " WHERE c.carga_id = :carga"
+            "   AND s.hoja = 'A01'"
+            "   AND c.fila = 11"
+            " ORDER BY c.columna"
+            " LIMIT 1"
+        ),
+        {"carga": carga["id"]},
+    ).scalar_one()
+
+    assert ruta_fila == {
+        "tipo_control": "Preconcepcional",
+        "profesional": "Médico/a",
+    }

@@ -4,6 +4,40 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.10 — 2 de octubre de 2026
+
+**El lector de la serie A entiende las filas de varias dimensiones.** Trabajo de Antonia
+Merino, con ajustes de nombre antes de entrar.
+
+Hasta ahora una fila del REM se identificaba con una sola etiqueta: la columna donde dice
+cómo se llama. Hay secciones donde eso no alcanza. En A01 una fila no es «Preconcepcional»
+ni «Médico/a» por separado, es las dos cosas juntas, y guardar solo una pierde la mitad del
+significado de la casilla.
+
+- **`ruta_fila`** guarda la identidad completa de la fila de cada casilla, como jsonb. Es
+  para las filas lo que `ruta_encabezado` ya era para las columnas.
+- **`dimensiones_de_fila`** dice, en el catálogo de secciones, qué columnas de la hoja
+  forman esa identidad. Las secciones que no la definen siguen funcionando igual que antes:
+  nace en NULL y el lector solo arma la ruta cuando la sección la tiene.
+- **Lectura de etiquetas jerárquicas y celdas combinadas**, verificada sobre las 27 hojas
+  de la serie A y con estructuras reales de distinta cantidad de dimensiones.
+
+El dato se guarda desde ahora; la pantalla de trazabilidad todavía no lo muestra, porque la
+consulta del linaje no lo pide. Eso llega después.
+
+### Lo que se ajustó antes de entrar
+
+- **`columnas_etiquetas` pasó a llamarse `dimensiones_de_fila`.** Convivía con
+  `columna_etiquetas` —sin la «s»— en la firma del lector, en el dataclass y en la tabla
+  `seccion_rem`. Uno es un número de columna y el otro un diccionario de columnas, y Python
+  acepta los dos como argumento con nombre: escribir uno por otro no habría dado error, solo
+  habría pasado el argumento equivocado en silencio.
+- **El docstring de la migración decía `Revises: a7c25e10b9d4`** y el código decía otra cosa.
+  Alembic usa la variable, así que funcionaba; el comentario quedó de cuando se creó el
+  archivo, antes de ponerlo sobre `develop`.
+
+46 pruebas pasan con la base de pruebas levantada, y `alembic heads` devuelve una sola.
+
 ## v0.1.9 — 21 de septiembre de 2026
 
 El panel lateral deja de ser una franja pegada al borde. No cambia nada de lo que el

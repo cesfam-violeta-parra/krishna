@@ -15,12 +15,13 @@ from krishna.comun.errores import ErrorDeDominio
 class Seccion:
     """Una tabla del REM, descrita por lo que significa y no por como se ve.
 
-    hoja                 'A04'
-    fila_marcador        donde dice "SECCION A:"
-    filas_encabezado     en que filas esta cada piso del encabezado
-    niveles_encabezado   como se llama cada piso: grupo, rango_etario, sexo
-    columna_etiquetas    en que columna estan los nombres de las filas
-    primera_fila_dato    donde empiezan las cifras
+    hoja                  'A04'
+    fila_marcador         donde dice "SECCION A:"
+    filas_encabezado      en que filas esta cada piso del encabezado
+    niveles_encabezado    como se llama cada piso: grupo, rango_etario, sexo
+    columna_etiquetas     columna principal con el nombre de la fila
+    primera_fila_dato     donde empiezan las cifras
+    dimensiones_de_fila   las demas columnas que, juntas, identifican la fila
     """
 
     hoja: str
@@ -29,6 +30,7 @@ class Seccion:
     niveles_encabezado: list[str]
     columna_etiquetas: int
     primera_fila_dato: int
+    dimensiones_de_fila: dict[str, int] | None = None
 
 
 class SeccionNoEncontrada(ErrorDeDominio):

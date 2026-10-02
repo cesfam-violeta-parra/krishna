@@ -108,6 +108,7 @@ def guardar_casillas(conexion, fuente, carga):
             niveles_encabezado=seccion.niveles_encabezado,
             columna_etiquetas=seccion.columna_etiquetas,
             primera_fila_dato=seccion.primera_fila_dato,
+            dimensiones_de_fila=seccion.dimensiones_de_fila,
         )
         try:
             casillas = fuente.casillas_de(pedida)
@@ -125,6 +126,11 @@ def guardar_casillas(conexion, fuente, carga):
                 "fila": c["fila"],
                 "columna": c["columna"],
                 "etiqueta": c["etiqueta_fila"],
+                "ruta_fila": (
+                    json.dumps(c["ruta_fila"])
+                    if c.get("ruta_fila") is not None
+                    else None
+                ),
                 "encabezado": json.dumps(c["encabezado"]),
                 "valor": c["valor"] if es_numero(c["valor"]) else None,
             }

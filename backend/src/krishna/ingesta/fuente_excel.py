@@ -48,8 +48,12 @@ class LibroREM:
             raise SeccionNoEncontrada(seccion.hoja, seccion.fila_marcador)
 
         return casillas_de_seccion(
-            hoja, mapa,
-            seccion.primera_fila_dato, ultima_fila,
-            seccion.filas_encabezado, seccion.niveles_encabezado,
+            hoja,
+            mapa,
+            seccion.primera_fila_dato,
+            ultima_fila,
+            seccion.filas_encabezado,
+            seccion.niveles_encabezado,
             seccion.columna_etiquetas,
+            dimensiones_de_fila=seccion.dimensiones_de_fila,
         )

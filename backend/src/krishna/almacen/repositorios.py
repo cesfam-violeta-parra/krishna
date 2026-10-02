@@ -104,7 +104,7 @@ def secciones_de_la_serie(conexion, serie_id):
     return conexion.execute(
         text(
             "SELECT id, hoja, fila_marcador, filas_encabezado, niveles_encabezado,"
-            "       columna_etiquetas, primera_fila_dato"
+            "       columna_etiquetas, primera_fila_dato, dimensiones_de_fila"
             "  FROM curada.seccion_rem WHERE serie_id = :serie"
         ),
         {"serie": serie_id},
@@ -115,17 +115,19 @@ def guardar_celdas(conexion, celdas):
     """Guarda las casillas de una seccion en un solo envio.
 
     Cada casilla llega como diccionario con carga, seccion, fila, columna, etiqueta,
-    encabezado y valor. Una por una, cada insercion esperaria su respuesta, y con la
-    base lejos un libro tardaria minutos.
+    ruta de fila, encabezado y valor. Una por una, cada insercion esperaria su respuesta,
+    y con la base lejos un libro tardaria minutos.
     """
     if not celdas:
         return
+
     conexion.execute(
         text(
             "INSERT INTO curada.celda_origen"
-            "  (carga_id, seccion_id, fila, columna, etiqueta_fila, ruta_encabezado, valor)"
+            "  (carga_id, seccion_id, fila, columna, etiqueta_fila,"
+            "   ruta_fila, ruta_encabezado, valor)"
             " VALUES (:carga, :seccion, :fila, :columna, :etiqueta,"
-            "         CAST(:encabezado AS jsonb), :valor)"
+            "         CAST(:ruta_fila AS jsonb), CAST(:encabezado AS jsonb), :valor)"
         ),
         celdas,
     )
