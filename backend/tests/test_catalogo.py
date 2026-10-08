@@ -165,9 +165,57 @@ def test_un_denominador_que_el_sistema_no_sabe_pedir_se_rechaza(escribir):
         leer_catalogo(escribir(indicadores=con_cambios({"denominador_fuente": "poblacion_del_censo"})))
 
 
-def test_un_indicador_sin_partes_se_rechaza(escribir):
-    with pytest.raises(CatalogoInvalido, match="no tiene ninguna parte"):
+# Un indicador o dice de donde sale su numerador, o dice por que todavia no se puede
+# calcular. Las dos cosas se contradicen; ninguna de las dos no dice nada.
+
+def test_un_indicador_sin_receta_y_sin_razon_se_rechaza(escribir):
+    with pytest.raises(CatalogoInvalido, match="nunca las dos cosas y nunca ninguna"):
         leer_catalogo(escribir(indicadores=con_cambios({"partes": []})))
+
+
+def test_un_indicador_con_receta_y_con_razon_se_rechaza(escribir):
+    """Calcular algo que el propio catalogo da por imposible no tiene sentido."""
+    contradictorio = con_cambios({"no_calculable_porque": "falta la serie P"})
+
+    with pytest.raises(CatalogoInvalido, match="nunca las dos cosas y nunca ninguna"):
+        leer_catalogo(escribir(indicadores=contradictorio))
+
+
+def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
+    sin_receta = con_cambios({"partes": [], "no_calculable_porque": "falta la serie P"})
+
+    _, indicadores = leer_catalogo(escribir(indicadores=sin_receta))
+
+    [uno] = indicadores
+    assert uno.partes == ()
+    assert uno.no_calculable_porque == "falta la serie P"
+
+
+# Los indicadores que no se pueden calcular estan declarados a proposito: un cuadro con
+# once de veinticuatro deja creyendo que la familia es mas chica de lo que es.
+
+def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular():
+    _, indicadores = leer_catalogo(CATALOGO)
+    sin_receta = [i for i in indicadores if not i.partes]
+
+    assert len(sin_receta) == 13
+    assert all(i.no_calculable_porque for i in sin_receta)
+
+    porque = {i.codigo: i.no_calculable_porque for i in sin_receta}
+    assert "serie P" in porque["IAAPS-7"]
+    assert "Registro Nacional de Inmunizaciones" in porque["IAAPS-11"]
+    assert "egresos hospitalarios del DEIS" in porque["IAAPS-19"]
+
+
+def test_los_indicadores_sin_receta_igual_dicen_que_miden():
+    """Sin numerador ni denominador escritos, la pantalla no podria explicar que falta."""
+    _, indicadores = leer_catalogo(CATALOGO)
+
+    for indicador in (i for i in indicadores if not i.partes):
+        assert indicador.enunciado
+        assert indicador.numerador_dicho
+        assert indicador.denominador_dicho
+        assert indicador.medio_de_verificacion
 
 
 def test_un_factor_que_no_es_numero_se_rechaza(escribir):

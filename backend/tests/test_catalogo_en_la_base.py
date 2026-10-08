@@ -212,6 +212,36 @@ def test_los_nombres_de_las_secciones_se_corrigen_con_sus_tildes(conexion, agreg
     assert nombre == "CONSULTAS MÉDICAS"
 
 
+# Un indicador sin receta se guarda igual, con su causa escrita, y no produce ninguna
+# medicion: no hay de donde sacar el numero y no se inventa uno.
+
+def test_un_indicador_sin_receta_se_guarda_con_su_causa(conexion):
+    cargar(conexion, CATALOGO)
+
+    guardado = conexion.execute(text(
+        "SELECT especificacion FROM indicadores.definicion_indicador WHERE codigo = 'IAAPS-11'"
+    )).scalar()
+    partes = conexion.execute(text(
+        "SELECT count(*) FROM indicadores.componente_definicion k"
+        "  JOIN indicadores.definicion_indicador d ON d.id = k.definicion_id"
+        " WHERE d.codigo = 'IAAPS-11'"
+    )).scalar()
+
+    assert partes == 0
+    assert "Registro Nacional de Inmunizaciones" in guardado["no_calculable_porque"]
+
+
+def test_un_indicador_sin_receta_no_produce_medicion(conexion, cesfam, libro_de_prueba):
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = calcular_mediciones(conexion, carga)
+
+    assert [r["codigo"] for r in resultados] == ["IAAPS-3"]
+
+
 # La prueba que importa: con el catalogo cargado desde los archivos, un libro tiene que
 # dar el mismo numerador que daba con la receta escrita a mano en la migracion. Todas
 # las casillas del libro de prueba valen 1, y las cinco partes suman 485.

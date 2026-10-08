@@ -112,6 +112,16 @@ def _en_orden(fila):
     return fila["fila_marcador"] < min(filas) and max(filas) < fila["primera_fila_dato"]
 
 
+def _receta_o_razon(fila):
+    """O dice de donde sale su numerador, o dice por que todavia no se puede calcular.
+
+    Las dos cosas a la vez se contradicen: una receta que ademas declara que no se puede
+    calcular dejaria al sistema calculando algo que el propio catalogo da por imposible.
+    Ninguna de las dos es un indicador del que no se sabe nada.
+    """
+    return (len(fila["partes"]) > 0) != (fila["no_calculable_porque"] is not None)
+
+
 def _vigencia_en_orden(fila):
     """Una vigencia que termina antes de empezar no dice nada."""
     hasta = fila["vigente_hasta"]
@@ -143,7 +153,8 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         "familia": pa.Column(str, pa.Check.str_length(min_value=1, name="familia")),
         "enunciado": pa.Column(str, pa.Check.str_length(min_value=1, name="enunciado")),
         "factor": pa.Column(object, pa.Check(lambda v: v > 0, element_wise=True, name="factor")),
-        "partes": pa.Column(object, pa.Check(lambda v: len(v) > 0, element_wise=True, name="partes")),
+        "partes": pa.Column(object),
+        "no_calculable_porque": pa.Column(object, nullable=True),
         "denominador_fuente": pa.Column(
             object,
             pa.Check(
@@ -167,7 +178,10 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
             nullable=True,
         ),
     },
-    checks=[pa.Check(lambda t: t.apply(_vigencia_en_orden, axis=1), name="vigencia_en_orden")],
+    checks=[
+        pa.Check(lambda t: t.apply(_vigencia_en_orden, axis=1), name="vigencia_en_orden"),
+        pa.Check(lambda t: t.apply(_receta_o_razon, axis=1), name="receta_o_razon"),
+    ],
     strict=False,
 )
 
@@ -184,7 +198,10 @@ MENSAJES = {
     "pisos_emparejados": "sobra o falta un nombre de nivel: hay un nombre por fila de encabezado",
     "en_orden": "el marcador va antes del encabezado, y el encabezado antes de los datos",
     "factor": "el factor multiplica el resultado y tiene que ser mayor que cero",
-    "partes": "el numerador no tiene ninguna parte: de alguna seccion tiene que salir",
+    "receta_o_razon": (
+        "un indicador dice de donde sale su numerador, o dice por que todavia no se puede"
+        " calcular; nunca las dos cosas y nunca ninguna"
+    ),
     "vigente_desde": "falta desde cuando rige el indicador, o no es una fecha",
     "vigente_hasta": "hasta cuando rige el indicador no es una fecha",
     "vigencia_en_orden": "la vigencia termina antes de empezar",
@@ -288,6 +305,9 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "enunciado": [str(i.get("enunciado") or "") for i in indicadores],
         "factor": _columna_de_objetos(_factor(i.get("factor", 100)) for i in indicadores),
         "partes": _columna_de_objetos(list(i.get("partes") or []) for i in indicadores),
+        "no_calculable_porque": _columna_de_objetos(
+            _texto(i.get("no_calculable_porque")) for i in indicadores
+        ),
         "denominador_fuente": _columna_de_objetos(
             _texto(i.get("denominador_fuente")) for i in indicadores
         ),
@@ -319,8 +339,9 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
                     filas=tuple(str(f) for f in p["filas"]) if p.get("filas") else None,
                     operador=str(p.get("operador", "suma")),
                 )
-                for p in i["partes"]
+                for p in (i.get("partes") or [])
             ),
+            no_calculable_porque=_texto(i.get("no_calculable_porque")),
             numerador_dicho=_texto(i.get("numerador")),
             denominador_dicho=_texto(i.get("denominador")),
             medio_de_verificacion=_texto(i.get("medio_de_verificacion")),
