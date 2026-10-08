@@ -1,0 +1,285 @@
+# El SQL del catalogo: leer lo que la base ya tiene y guardar lo que el archivo declara.
+#
+# Aqui no se decide nada. Si una receta cambio, si hace falta una version nueva o si
+# solo hay que arreglar un texto, lo decide dominio/catalogo.py; el paso a paso lo
+# ordena servicio/catalogo.py. Esto es el adaptador: recibe la conexion abierta,
+# escribe, y devuelve datos simples.
+#
+# Lo que se lee vuelve armado como IndicadorDeclarado y SeccionDeclarada, los mismos
+# tipos que salen del archivo. Asi comparar lo escrito con lo guardado es comparar dos
+# cosas iguales y no una traduccion contra otra.
+
+import json
+from decimal import Decimal
+
+from sqlalchemy import text
+
+from krishna.dominio.catalogo import IndicadorDeclarado, ParteDeclarada, SeccionDeclarada
+
+
+def guardar_serie(conexion, codigo, nombre, anio_normativo):
+    """Registra el formato de una serie para un año, o actualiza su nombre. Devuelve su id."""
+    return conexion.execute(
+        text(
+            "INSERT INTO curada.serie_rem (codigo, nombre, anio_normativo)"
+            " VALUES (:codigo, :nombre, :anio)"
+            " ON CONFLICT (codigo, anio_normativo) DO UPDATE SET nombre = EXCLUDED.nombre"
+            " RETURNING id"
+        ),
+        {"codigo": codigo, "nombre": nombre, "anio": anio_normativo},
+    ).scalar()
+
+
+def secciones_guardadas(conexion, serie_id):
+    """Las secciones que la base tiene de una serie, por hoja y codigo."""
+    filas = conexion.execute(
+        text(
+            "SELECT id, hoja, codigo, nombre, fila_marcador, filas_encabezado,"
+            "       niveles_encabezado, columna_etiquetas, primera_fila_dato, dimensiones_de_fila"
+            "  FROM curada.seccion_rem WHERE serie_id = :serie"
+        ),
+        {"serie": serie_id},
+    ).mappings().all()
+
+    return {
+        (f["hoja"], f["codigo"]): (
+            f["id"],
+            SeccionDeclarada(
+                hoja=f["hoja"],
+                codigo=f["codigo"],
+                nombre=f["nombre"],
+                fila_marcador=f["fila_marcador"],
+                filas_encabezado=tuple(f["filas_encabezado"]),
+                niveles_encabezado=tuple(f["niveles_encabezado"]),
+                columna_etiquetas=f["columna_etiquetas"],
+                primera_fila_dato=f["primera_fila_dato"],
+                dimensiones_de_fila=f["dimensiones_de_fila"],
+            ),
+        )
+        for f in filas
+    }
+
+
+def _valores_de_seccion(seccion):
+    return {
+        "hoja": seccion.hoja,
+        "codigo": seccion.codigo,
+        "nombre": seccion.nombre,
+        "marcador": seccion.fila_marcador,
+        "filas_encabezado": list(seccion.filas_encabezado),
+        "niveles": list(seccion.niveles_encabezado),
+        "columna_etiquetas": seccion.columna_etiquetas,
+        "primera_fila": seccion.primera_fila_dato,
+        "dimensiones": (
+            json.dumps(seccion.dimensiones_de_fila) if seccion.dimensiones_de_fila else None
+        ),
+    }
+
+
+def insertar_seccion(conexion, serie_id, seccion):
+    """Agrega una seccion al formato de una serie. Devuelve su id."""
+    return conexion.execute(
+        text(
+            "INSERT INTO curada.seccion_rem (serie_id, hoja, codigo, nombre, fila_marcador,"
+            "   filas_encabezado, niveles_encabezado, columna_etiquetas, primera_fila_dato,"
+            "   dimensiones_de_fila)"
+            " VALUES (:serie, :hoja, :codigo, :nombre, :marcador,"
+            "   CAST(:filas_encabezado AS int[]), CAST(:niveles AS text[]), :columna_etiquetas,"
+            "   :primera_fila, CAST(:dimensiones AS jsonb))"
+            " RETURNING id"
+        ),
+        {"serie": serie_id, **_valores_de_seccion(seccion)},
+    ).scalar()
+
+
+def actualizar_seccion(conexion, seccion_id, seccion):
+    """Deja una seccion como la declara el archivo."""
+    conexion.execute(
+        text(
+            "UPDATE curada.seccion_rem"
+            "   SET nombre = :nombre,"
+            "       fila_marcador = :marcador,"
+            "       filas_encabezado = CAST(:filas_encabezado AS int[]),"
+            "       niveles_encabezado = CAST(:niveles AS text[]),"
+            "       columna_etiquetas = :columna_etiquetas,"
+            "       primera_fila_dato = :primera_fila,"
+            "       dimensiones_de_fila = CAST(:dimensiones AS jsonb)"
+            " WHERE id = :id"
+        ),
+        {"id": seccion_id, **_valores_de_seccion(seccion)},
+    )
+
+
+def casillas_leidas_con(conexion, seccion_id):
+    """Cuantas casillas se leyeron con esta seccion.
+
+    Si la posicion de una seccion cambia y ya hay casillas guardadas, esas se leyeron
+    con la posicion anterior: hay que avisarlo, porque corregir el formato no corrige
+    lo que ya se leyo con el formato equivocado.
+    """
+    return conexion.execute(
+        text("SELECT count(*) FROM curada.celda_origen WHERE seccion_id = :seccion"),
+        {"seccion": seccion_id},
+    ).scalar()
+
+
+def indicador_vigente(conexion, codigo, anio_normativo):
+    """La version mas nueva de un indicador, armada como la declara un archivo.
+
+    Devuelve el id de esa version y la receta, o None si el indicador no esta.
+    """
+    fila = conexion.execute(
+        text(
+            "SELECT id, codigo, familia, anio_normativo, version, enunciado, unidad_responsable,"
+            "       factor, especificacion, vigente_desde, vigente_hasta"
+            "  FROM indicadores.definicion_indicador"
+            " WHERE codigo = :codigo AND anio_normativo = :anio"
+            " ORDER BY version DESC LIMIT 1"
+        ),
+        {"codigo": codigo, "anio": anio_normativo},
+    ).mappings().one_or_none()
+    if fila is None:
+        return None
+
+    partes = conexion.execute(
+        text(
+            "SELECT s.hoja, s.codigo, k.selector, k.filas, k.operador"
+            "  FROM indicadores.componente_definicion k"
+            "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+            " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
+            " ORDER BY k.id"
+        ),
+        {"id": fila["id"]},
+    ).mappings().all()
+
+    especificacion = fila["especificacion"] or {}
+    return fila["id"], IndicadorDeclarado(
+        codigo=fila["codigo"],
+        familia=fila["familia"],
+        anio_normativo=fila["anio_normativo"],
+        enunciado=fila["enunciado"],
+        factor=Decimal(str(fila["factor"])),
+        denominador_fuente=especificacion.get("denominador_fuente"),
+        partes=tuple(
+            ParteDeclarada(
+                hoja=p["hoja"],
+                seccion=p["codigo"],
+                columnas=dict(p["selector"] or {}),
+                filas=tuple(p["filas"]) if p["filas"] else None,
+                operador=p["operador"],
+            )
+            for p in partes
+        ),
+        numerador_dicho=especificacion.get("numerador"),
+        denominador_dicho=especificacion.get("denominador"),
+        medio_de_verificacion=especificacion.get("medio_de_verificacion"),
+        advertencia=especificacion.get("advertencia"),
+        unidad_responsable=fila["unidad_responsable"],
+        vigente_desde=fila["vigente_desde"],
+        vigente_hasta=fila["vigente_hasta"],
+        version=fila["version"],
+    )
+
+
+def _especificacion(indicador):
+    """El jsonb de la definicion: lo que explica la receta en palabras.
+
+    Solo van las claves que tienen algo escrito, para que una definicion sin
+    advertencia no guarde una advertencia vacia.
+    """
+    escrito = {
+        "numerador": indicador.numerador_dicho,
+        "denominador": indicador.denominador_dicho,
+        "denominador_fuente": indicador.denominador_fuente,
+        "medio_de_verificacion": indicador.medio_de_verificacion,
+        "advertencia": indicador.advertencia,
+    }
+    return {clave: valor for clave, valor in escrito.items() if valor is not None}
+
+
+def insertar_indicador(conexion, indicador, version):
+    """Guarda una version de un indicador, sin sus partes. Devuelve su id."""
+    return conexion.execute(
+        text(
+            "INSERT INTO indicadores.definicion_indicador (codigo, familia, anio_normativo,"
+            "   version, enunciado, unidad_responsable, factor, especificacion, vigente_desde,"
+            "   vigente_hasta)"
+            " VALUES (:codigo, :familia, :anio, :version, :enunciado, :unidad, :factor,"
+            "   CAST(:especificacion AS jsonb), :vigente_desde, :vigente_hasta)"
+            " RETURNING id"
+        ),
+        {
+            "codigo": indicador.codigo,
+            "familia": indicador.familia,
+            "anio": indicador.anio_normativo,
+            "version": version,
+            "enunciado": indicador.enunciado,
+            "unidad": indicador.unidad_responsable,
+            "factor": indicador.factor,
+            "especificacion": json.dumps(_especificacion(indicador), ensure_ascii=False),
+            "vigente_desde": indicador.vigente_desde,
+            "vigente_hasta": indicador.vigente_hasta,
+        },
+    ).scalar()
+
+
+def insertar_partes(conexion, definicion_id, indicador, seccion_de):
+    """Guarda las partes del numerador de una version.
+
+    seccion_de dice el id de la seccion de cada (hoja, codigo). Lo arma quien llama,
+    que es el que acaba de guardar las secciones.
+    """
+    for parte in indicador.partes:
+        conexion.execute(
+            text(
+                "INSERT INTO indicadores.componente_definicion"
+                "  (definicion_id, rol, seccion_id, selector, operador, filas)"
+                " VALUES (:definicion, 'numerador', :seccion, CAST(:selector AS jsonb),"
+                "   :operador, CAST(:filas AS text[]))"
+            ),
+            {
+                "definicion": definicion_id,
+                "seccion": seccion_de[(parte.hoja, parte.seccion)],
+                "selector": json.dumps(parte.columnas, ensure_ascii=False),
+                "operador": parte.operador,
+                "filas": list(parte.filas) if parte.filas else None,
+            },
+        )
+
+
+def corregir_texto(conexion, definicion_id, indicador):
+    """Deja al dia lo que la definicion dice en palabras, sin tocar su receta.
+
+    Se usa cuando el archivo solo cambio como se lee el indicador: el numero que
+    produce es el mismo, asi que una version nueva diria que hubo un cambio de regla
+    que no hubo.
+    """
+    conexion.execute(
+        text(
+            "UPDATE indicadores.definicion_indicador"
+            "   SET familia = :familia,"
+            "       enunciado = :enunciado,"
+            "       unidad_responsable = :unidad,"
+            "       especificacion = CAST(:especificacion AS jsonb),"
+            "       vigente_desde = :vigente_desde,"
+            "       vigente_hasta = :vigente_hasta"
+            " WHERE id = :id"
+        ),
+        {
+            "id": definicion_id,
+            "familia": indicador.familia,
+            "enunciado": indicador.enunciado,
+            "unidad": indicador.unidad_responsable,
+            "especificacion": json.dumps(_especificacion(indicador), ensure_ascii=False),
+            "vigente_desde": indicador.vigente_desde,
+            "vigente_hasta": indicador.vigente_hasta,
+        },
+    )
+
+
+def mediciones_de(conexion, definicion_id):
+    """Cuantas mediciones se calcularon con una version de la receta."""
+    return conexion.execute(
+        text("SELECT count(*) FROM indicadores.medicion WHERE definicion_id = :id"),
+        {"id": definicion_id},
+    ).scalar()

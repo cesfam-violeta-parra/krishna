@@ -1,0 +1,244 @@
+# El paso a paso de cargar el catalogo: leer los archivos, compararlos con lo que la
+# base ya tiene, y dejar escrito lo que cambio.
+#
+# El catalogo se declara en archivos y no se escribe a mano en la base. Antes de esto
+# agregar un indicador era escribir una migracion con su SQL adentro, y eso tiene dos
+# problemas: una migracion ya aplicada no se vuelve a correr, asi que la base y el
+# repositorio se separan en silencio; y nadie que no programe puede leer una receta
+# escrita en INSERT. Un archivo se lee, se revisa en un pull request y se vuelve a
+# cargar cuantas veces haga falta.
+#
+# Cargar dos veces el mismo catalogo no cambia nada la segunda vez. Eso es lo que
+# permite correr esto en cada despliegue sin pensarlo.
+#
+# Que se guarda como version nueva y que se corrige en la que rige lo decide
+# dominio/catalogo.py. Aqui se ordenan los pasos y se cuenta lo que paso.
+
+from dataclasses import dataclass, field
+
+from krishna.almacen import catalogo as almacen
+from krishna.dominio.catalogo import cambio_de_receta, cambio_de_texto
+from krishna.ingesta.catalogo_yaml import leer_catalogo
+from krishna.servicio.cargas import cantidad
+
+# Todo lo que puede cambiar de una seccion. Nada de esto es texto suelto: donde esta
+# una seccion decide que casillas se leen.
+CAMPOS_DE_SECCION = (
+    "nombre",
+    "fila_marcador",
+    "filas_encabezado",
+    "niveles_encabezado",
+    "columna_etiquetas",
+    "primera_fila_dato",
+    "dimensiones_de_fila",
+)
+
+# De esos, los que mueven la lectura. El nombre es solo como se llama la tabla.
+CAMPOS_QUE_MUEVEN_LA_LECTURA = tuple(c for c in CAMPOS_DE_SECCION if c != "nombre")
+
+
+@dataclass(frozen=True)
+class Cambio:
+    """Una cosa que el catalogo dejo distinta, contada para poder imprimirla."""
+
+    que: str        # 'seccion' o 'indicador'
+    nombre: str     # 'A04 seccion A', 'IAAPS-3'
+    accion: str     # 'agregada', 'agregado', 'actualizada', 'version_nueva', 'texto_corregido'
+    detalle: str = ""
+    version: int | None = None
+
+
+@dataclass
+class ResultadoDelCatalogo:
+    """Lo que hay que contar despues de cargar el catalogo."""
+
+    cambios: list[Cambio] = field(default_factory=list)
+    sin_cambios: list[str] = field(default_factory=list)
+    avisos: list[str] = field(default_factory=list)
+
+
+def _como_frase(cambiados):
+    """'enunciado y factor', a partir de lo que devuelve diferencias()."""
+    nombres = sorted(cambiados)
+    if len(nombres) == 1:
+        return nombres[0]
+    return ", ".join(nombres[:-1]) + " y " + nombres[-1]
+
+
+def _diferencias_de_seccion(escrita, guardada):
+    return {
+        campo: (getattr(guardada, campo), getattr(escrita, campo))
+        for campo in CAMPOS_DE_SECCION
+        if getattr(escrita, campo) != getattr(guardada, campo)
+    }
+
+
+def _guardar_series(conexion, series, resultado):
+    """Deja los formatos y sus secciones como los declaran los archivos.
+
+    Devuelve, por año normativo, el id de cada seccion: es lo que necesitan las recetas
+    para apuntar a ellas.
+    """
+    secciones_por_anio = {}
+
+    for serie in series:
+        serie_id = almacen.guardar_serie(conexion, serie.codigo, serie.nombre, serie.anio_normativo)
+        guardadas = almacen.secciones_guardadas(conexion, serie_id)
+        nombre_de_la_serie = f"{serie.codigo} {serie.anio_normativo}"
+
+        for seccion in serie.secciones:
+            clave = (seccion.hoja, seccion.codigo)
+            etiqueta = f"{seccion.hoja} seccion {seccion.codigo}"
+
+            if clave not in guardadas:
+                seccion_id = almacen.insertar_seccion(conexion, serie_id, seccion)
+                resultado.cambios.append(
+                    Cambio("seccion", etiqueta, "agregada", f"serie {nombre_de_la_serie}")
+                )
+            else:
+                seccion_id, guardada = guardadas[clave]
+                distinto = _diferencias_de_seccion(seccion, guardada)
+                if distinto:
+                    almacen.actualizar_seccion(conexion, seccion_id, seccion)
+                    resultado.cambios.append(
+                        Cambio("seccion", etiqueta, "actualizada", _como_frase(distinto))
+                    )
+                    # Mover una seccion no mueve las casillas que ya se leyeron con la
+                    # posicion anterior: esas quedaron guardadas donde estaban.
+                    mueve = set(distinto) & set(CAMPOS_QUE_MUEVEN_LA_LECTURA)
+                    leidas = almacen.casillas_leidas_con(conexion, seccion_id) if mueve else 0
+                    if leidas:
+                        resultado.avisos.append(
+                            f"{etiqueta} cambio de posicion y ya tiene {leidas} casillas leidas"
+                            " con la anterior. Hay que cargar de nuevo los libros de esos periodos."
+                        )
+                else:
+                    resultado.sin_cambios.append(etiqueta)
+
+            secciones_por_anio[(serie.anio_normativo, seccion.hoja, seccion.codigo)] = seccion_id
+
+    return secciones_por_anio
+
+
+def _guardar_indicadores(conexion, indicadores, secciones_por_anio, resultado):
+    """Deja cada receta como la declara su archivo, versionando cuando hace falta."""
+    for escrito in indicadores:
+        guardado = almacen.indicador_vigente(conexion, escrito.codigo, escrito.anio_normativo)
+        seccion_de = {
+            (hoja, codigo): seccion_id
+            for (anio, hoja, codigo), seccion_id in secciones_por_anio.items()
+            if anio == escrito.anio_normativo
+        }
+
+        if guardado is None:
+            definicion_id = almacen.insertar_indicador(conexion, escrito, 1)
+            almacen.insertar_partes(conexion, definicion_id, escrito, seccion_de)
+            resultado.cambios.append(
+                Cambio("indicador", escrito.codigo, "agregado", escrito.enunciado, version=1)
+            )
+            continue
+
+        definicion_id, vigente = guardado
+        receta = cambio_de_receta(escrito, vigente)
+
+        if receta:
+            version = (vigente.version or 0) + 1
+            nueva_id = almacen.insertar_indicador(conexion, escrito, version)
+            almacen.insertar_partes(conexion, nueva_id, escrito, seccion_de)
+            resultado.cambios.append(
+                Cambio(
+                    "indicador", escrito.codigo, "version_nueva", _como_frase(receta),
+                    version=version,
+                )
+            )
+            # Una receta nueva no cambia por si sola ninguna medicion ya calculada: cada
+            # una quedo apuntando a la version con que se calculo (RN2).
+            calculadas = almacen.mediciones_de(conexion, definicion_id)
+            if calculadas:
+                resultado.avisos.append(
+                    f"{escrito.codigo} tiene {calculadas} mediciones calculadas con la version"
+                    f" {vigente.version}. Para que pasen a la {version} hay que recalcular sus cargas."
+                )
+            continue
+
+        texto = cambio_de_texto(escrito, vigente)
+        if texto:
+            almacen.corregir_texto(conexion, definicion_id, escrito)
+            resultado.cambios.append(
+                Cambio(
+                    "indicador", escrito.codigo, "texto_corregido", _como_frase(texto),
+                    version=vigente.version,
+                )
+            )
+        else:
+            resultado.sin_cambios.append(f"{escrito.codigo} version {vigente.version}")
+
+
+def revisar_catalogo(carpeta):
+    """Lee el catalogo y revisa su forma, sin base de datos.
+
+    Sirve para escribir una receta nueva sin levantar nada: si el archivo esta mal, se
+    sabe aqui.
+    """
+    return leer_catalogo(carpeta)
+
+
+def resumir(series, indicadores):
+    """Una linea que dice cuanto trae el catalogo leido."""
+    secciones = sum(len(s.secciones) for s in series)
+    return (
+        f"{cantidad(len(series), 'formato')}"
+        f" con {cantidad(secciones, 'seccion', 'secciones')}"
+        f" y {cantidad(len(indicadores), 'indicador', 'indicadores')}"
+    )
+
+
+def aplicar_catalogo(conexion, series, indicadores):
+    """Deja la base diciendo lo que dicen los archivos, y devuelve lo que cambio.
+
+    Recibe la conexion abierta para que las pruebas pasen por aqui mismo y no por una
+    copia: lo que se verifica es el camino que corre en parra.
+    """
+    resultado = ResultadoDelCatalogo()
+    secciones_por_anio = _guardar_series(conexion, series, resultado)
+    _guardar_indicadores(conexion, indicadores, secciones_por_anio, resultado)
+    return resultado
+
+
+def cargar_catalogo(motor, carpeta):
+    """Carga el catalogo entero y devuelve lo que cambio.
+
+    Todo va en una transaccion: si una receta esta mal escrita, no queda media cargada.
+    """
+    series, indicadores = leer_catalogo(carpeta)
+
+    with motor.begin() as conexion:
+        return aplicar_catalogo(conexion, series, indicadores)
+
+
+ACCIONES = {
+    "agregada": "agregada",
+    "agregado": "agregado",
+    "actualizada": "actualizada",
+    "version_nueva": "version nueva",
+    "texto_corregido": "texto corregido",
+}
+
+
+def describir(resultado):
+    """Las lineas que cuentan que paso al cargar el catalogo."""
+    lineas = []
+    for cambio in resultado.cambios:
+        version = f" v{cambio.version}" if cambio.version is not None else ""
+        detalle = f": {cambio.detalle}" if cambio.detalle else ""
+        lineas.append(f"  {cambio.nombre}{version} {ACCIONES[cambio.accion]}{detalle}")
+
+    if not resultado.cambios:
+        lineas.append("  Sin cambios: la base ya dice lo mismo que los archivos.")
+    elif resultado.sin_cambios:
+        lineas.append(f"  Sin cambios: {len(resultado.sin_cambios)}.")
+
+    for aviso in resultado.avisos:
+        lineas.append(f"  Aviso: {aviso}")
+
+    return lineas

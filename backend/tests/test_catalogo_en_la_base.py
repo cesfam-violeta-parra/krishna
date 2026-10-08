@@ -1,0 +1,232 @@
+# El catalogo declarado en archivos, cargado a la base.
+#
+# Estas pruebas necesitan la base de pruebas y por eso viven aparte de las de
+# test_catalogo.py, que revisan la forma de los archivos y corren en un segundo.
+#
+# Las dos que importan son la ultima y la de cargar dos veces: que el catalogo escrito
+# calcule el mismo numero que calculaba la receta escrita a mano en una migracion, y
+# que volver a cargarlo no invente cambios. Sin esa segunda propiedad el comando no se
+# podria correr en cada despliegue.
+
+import pytest
+import yaml
+from sqlalchemy import text
+
+from krishna.ingesta.catalogo_yaml import leer_catalogo
+from krishna.ingesta.fuente_excel import LibroREM
+from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
+from krishna.servicio.catalogo import aplicar_catalogo, describir
+# tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
+# en el camino. escribir es una fixture y se importa para poder pedirla aqui.
+from test_catalogo import CATALOGO, INDICADORES, con_cambios, escribir  # noqa: F401
+
+
+def cargar(conexion, carpeta):
+    return aplicar_catalogo(conexion, *leer_catalogo(carpeta))
+
+
+def serie_del_proyecto():
+    """El formato de la serie A tal como lo declara el proyecto, para poder retocarlo."""
+    return yaml.safe_load((CATALOGO / "series" / "a-2026.yaml").read_text("utf-8"))
+
+
+@pytest.fixture
+def cesfam(conexion):
+    """El establecimiento del libro de prueba. El catalogo no lo crea: no es catalogo."""
+    return conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('123456', 'CESFAM DE PRUEBA', 'Servicio de Salud de prueba') RETURNING id"
+    )).scalar()
+
+
+def test_el_catalogo_se_carga_en_una_base_vacia(conexion, escribir):
+    resultado = cargar(conexion, escribir())
+
+    acciones = {(c.nombre, c.accion) for c in resultado.cambios}
+    assert ("A04 seccion A", "agregada") in acciones
+    assert ("IAAPS-X", "agregado") in acciones
+    assert resultado.avisos == []
+
+    guardado = conexion.execute(text(
+        "SELECT version, factor, enunciado, especificacion"
+        "  FROM indicadores.definicion_indicador WHERE codigo = 'IAAPS-X'"
+    )).mappings().one()
+    partes = conexion.execute(text(
+        "SELECT count(*) FROM indicadores.componente_definicion k"
+        "  JOIN indicadores.definicion_indicador d ON d.id = k.definicion_id"
+        " WHERE d.codigo = 'IAAPS-X'"
+    )).scalar()
+
+    assert guardado["version"] == 1
+    assert guardado["factor"] == 100
+    assert guardado["especificacion"]["denominador"] == "Población inscrita validada FONASA"
+    assert partes == 1
+
+
+# Sin esto el comando no se podria correr en cada despliegue: cada corrida dejaria una
+# version nueva de cada indicador.
+
+def test_cargar_dos_veces_el_mismo_catalogo_no_cambia_nada(conexion, escribir):
+    carpeta = escribir()
+    cargar(conexion, carpeta)
+    segunda = cargar(conexion, carpeta)
+
+    assert segunda.cambios == []
+    assert "IAAPS-X version 1" in segunda.sin_cambios
+    assert describir(segunda) == ["  Sin cambios: la base ya dice lo mismo que los archivos."]
+
+
+# Arreglar como esta escrito un enunciado no cambia ninguna cifra: una version nueva
+# diria que hubo un cambio de regla donde no lo hubo.
+
+def test_corregir_el_texto_no_crea_una_version_nueva(conexion, escribir):
+    cargar(conexion, escribir())
+    corregido = con_cambios({"enunciado": "Indicador de prueba, bien escrito"})
+
+    resultado = cargar(conexion, escribir(indicadores=corregido))
+
+    [cambio] = resultado.cambios
+    assert cambio.accion == "texto_corregido"
+    assert cambio.detalle == "enunciado"
+    assert cambio.version == 1
+
+    versiones = conexion.execute(text(
+        "SELECT version, enunciado FROM indicadores.definicion_indicador"
+        " WHERE codigo = 'IAAPS-X' ORDER BY version"
+    )).mappings().all()
+    assert [v["version"] for v in versiones] == [1]
+    assert versiones[0]["enunciado"] == "Indicador de prueba, bien escrito"
+
+
+def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escribir):
+    cargar(conexion, escribir())
+    otra_receta = con_cambios({
+        "partes": [
+            {
+                "hoja": "A04",
+                "seccion": "A",
+                "columnas": {"grupo": "RANGO ETARIO Y SEXO"},
+                "filas": ["Médico"],
+            }
+        ]
+    })
+
+    resultado = cargar(conexion, escribir(indicadores=otra_receta))
+
+    [cambio] = resultado.cambios
+    assert cambio.accion == "version_nueva"
+    assert cambio.detalle == "partes"
+    assert cambio.version == 2
+
+    versiones = conexion.execute(text(
+        "SELECT version FROM indicadores.definicion_indicador"
+        " WHERE codigo = 'IAAPS-X' ORDER BY version"
+    )).scalars().all()
+    assert versiones == [1, 2]
+
+
+def test_la_version_anterior_queda_entera_con_sus_partes(conexion, escribir):
+    """RN2: la receta vieja sigue en el catalogo porque sus mediciones apuntan a ella."""
+    cargar(conexion, escribir())
+    cargar(conexion, escribir(indicadores=con_cambios({"factor": 1})))
+
+    partes = conexion.execute(text(
+        "SELECT d.version, count(k.id) AS partes"
+        "  FROM indicadores.definicion_indicador d"
+        "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
+        " WHERE d.codigo = 'IAAPS-X' GROUP BY d.version ORDER BY d.version"
+    )).mappings().all()
+
+    assert [(p["version"], p["partes"]) for p in partes] == [(1, 1), (2, 1)]
+
+
+def test_una_medicion_ya_calculada_deja_aviso_al_cambiar_la_receta(
+    conexion, cesfam, escribir, libro_de_prueba
+):
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    iaaps_3 = yaml.safe_load((CATALOGO / "indicadores" / "iaaps-2026.yaml").read_text("utf-8"))
+    iaaps_3["indicadores"][0]["factor"] = 1000
+    resultado = cargar(conexion, escribir(serie=serie_del_proyecto(), indicadores=iaaps_3))
+
+    [aviso] = resultado.avisos
+    assert "IAAPS-3 tiene 1 mediciones calculadas con la version 1" in aviso
+    assert "hay que recalcular sus cargas" in aviso
+
+
+def test_mover_una_seccion_ya_leida_deja_aviso(conexion, cesfam, escribir, libro_de_prueba):
+    """Corregir el formato no corrige lo que ya se leyo con el formato equivocado."""
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    guardar_casillas(conexion, fuente, registrar_carga(conexion, fuente, "pytest"))
+
+    movida = serie_del_proyecto()
+    movida["secciones"][0]["primera_fila_dato"] = 13
+    resultado = cargar(conexion, escribir(serie=movida, indicadores=INDICADORES))
+
+    [aviso] = resultado.avisos
+    assert "A04 seccion A cambio de posicion" in aviso
+    assert "442 casillas leidas con la anterior" in aviso
+
+
+# La condicion de salida del cambio entero. En parra el catalogo ya existe: IAAPS-3
+# esta en su version 2, escrita a mano en la migracion d48a2c6e1f37. Si el archivo no
+# reprodujera esa receta, cargarlo dejaria una version 3 que nadie pidio y las
+# mediciones siguientes se calcularian con ella.
+#
+# Aqui se arma ese mismo estado —la version 1 del catalogo de pruebas y la 2 de la
+# migracion— y se carga el catalogo del proyecto encima. Lo que no puede pasar es que
+# aparezca una version nueva.
+
+def test_sobre_el_catalogo_que_ya_existe_no_nace_una_version_nueva(conexion, agregar_version_2):
+    agregar_version_2()
+
+    resultado = cargar(conexion, CATALOGO)
+
+    versiones_nuevas = [c for c in resultado.cambios if c.accion == "version_nueva"]
+    assert versiones_nuevas == []
+
+    version = conexion.execute(text(
+        "SELECT max(version) FROM indicadores.definicion_indicador WHERE codigo = 'IAAPS-3'"
+    )).scalar()
+    assert version == 2
+
+
+def test_los_nombres_de_las_secciones_se_corrigen_con_sus_tildes(conexion, agregar_version_2):
+    """En la base se escribieron sin tildes; el archivo los copia del formato."""
+    agregar_version_2()
+
+    resultado = cargar(conexion, CATALOGO)
+
+    cambiadas = {c.nombre: c.detalle for c in resultado.cambios if c.accion == "actualizada"}
+    assert cambiadas["A04 seccion A"] == "nombre"
+    assert resultado.avisos == []
+
+    nombre = conexion.execute(text(
+        "SELECT nombre FROM curada.seccion_rem WHERE hoja = 'A04' AND codigo = 'A'"
+    )).scalar()
+    assert nombre == "CONSULTAS MÉDICAS"
+
+
+# La prueba que importa: con el catalogo cargado desde los archivos, un libro tiene que
+# dar el mismo numerador que daba con la receta escrita a mano en la migracion. Todas
+# las casillas del libro de prueba valen 1, y las cinco partes suman 485.
+
+def test_el_catalogo_de_los_archivos_calcula_igual_que_la_receta_a_mano(
+    conexion, cesfam, libro_de_prueba
+):
+    cargar(conexion, CATALOGO)
+
+    fuente = LibroREM(libro_de_prueba("JUNIO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    casillas = guardar_casillas(conexion, fuente, carga)
+    [resultado] = calcular_mediciones(conexion, carga)
+
+    assert casillas == 442 + 1650 + 222 + 37 + 46
+    assert resultado["codigo"] == "IAAPS-3"
+    assert resultado["numerador"] == 485
+    assert resultado["linaje"] == 485

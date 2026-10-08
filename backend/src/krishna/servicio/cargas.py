@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import repositorios
+from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
 from krishna.dominio.motor import (
     Definicion,
     ParteDelNumerador,
@@ -223,7 +224,7 @@ def calcular_mediciones(conexion, carga, motivo=None):
 
         especificacion = receta.especificacion
         denominador = None
-        if especificacion.get("denominador_fuente") == "poblacion_inscrita_validada_anio_anterior":
+        if especificacion.get("denominador_fuente") == POBLACION_INSCRITA_DEL_ANIO_ANTERIOR:
             denominador = repositorios.poblacion_inscrita_validada(
                 conexion, carga["establecimiento_id"], carga["anio"] - 1
             )
