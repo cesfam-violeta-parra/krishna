@@ -1,0 +1,381 @@
+# El catalogo escrito en archivos: se lee de catalogo/ y se revisa antes de que toque
+# la base.
+#
+# Hay dos clases de archivo. En catalogo/series/ esta donde queda cada tabla dentro de
+# un formato del REM; en catalogo/indicadores/, la receta de cada indicador. Separados
+# a proposito: el formato lo cambia el Ministerio y las recetas, la orientacion
+# tecnica, y casi nunca el mismo año.
+#
+# Revisar aqui y no despues es lo que evita el error que no avisa. Un catalogo con un
+# nivel de encabezado mal escrito no falla: lee casillas que no corresponden, o
+# ninguna, y entrega un numero que parece bueno. Las reglas de abajo estan puestas
+# contra esa clase de error:
+#
+#   - cada piso del encabezado tiene que tener su nombre, porque el lector los empareja
+#     de a uno y si sobra un piso lo ignora en silencio;
+#   - el marcador va antes del encabezado y el encabezado antes de los datos, que es el
+#     orden en que estan las cosas en el REM;
+#   - una receta solo puede pedir columnas por un nivel que su seccion declare;
+#   - una receta solo puede apuntar a una seccion que exista en la serie de su año.
+#
+# Las reglas de forma se declaran con Pandera, que es la herramienta de validacion del
+# diseño, igual que para las casillas de un libro.
+
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+import pandas as pd
+import pandera.pandas as pa
+import yaml
+
+from krishna.comun.errores import ErrorDeDominio
+from krishna.dominio.catalogo import (
+    FUENTES_DE_DENOMINADOR,
+    IndicadorDeclarado,
+    ParteDeclarada,
+    SeccionDeclarada,
+    SerieDeclarada,
+)
+
+
+class CatalogoInvalido(ErrorDeDominio):
+    """El catalogo escrito no se puede cargar, y hay que decir exactamente por que."""
+
+    def __init__(self, archivo, problemas):
+        self.archivo = archivo
+        self.problemas = list(problemas)
+        detalle = "\n".join(f"  - {p}" for p in self.problemas)
+        super().__init__(f"{archivo}:\n{detalle}")
+
+
+def _texto(valor):
+    """Un texto con algo escrito, o None. El YAML vacio llega como None."""
+    if valor is None:
+        return None
+    escrito = str(valor).strip()
+    return escrito or None
+
+
+def _numero(valor):
+    """Un numero de fila o de columna, o 0 si lo que hay escrito no lo es.
+
+    El 0 no es un numero de fila valido, asi que lo que no se pudo leer como numero cae
+    en la misma regla que lo que falta y se cuenta con la misma frase.
+    """
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) else 0
+
+
+def _fecha(valor):
+    """Una fecha de vigencia, venga como fecha o escrita como texto.
+
+    El YAML convierte 2026-01-01 en una fecha, pero '2026-01-01' entre comillas queda
+    como texto. Si eso llegara asi a la comparacion, la fecha guardada y la escrita
+    nunca serian iguales y el cargador corregiria el mismo texto para siempre. Lo que
+    no se pueda leer como fecha vuelve como esta y lo rechaza la revision.
+    """
+    if valor is None or isinstance(valor, date):
+        return valor.date() if isinstance(valor, datetime) else valor
+    try:
+        return date.fromisoformat(str(valor).strip())
+    except ValueError:
+        return valor
+
+
+def _factor(valor):
+    """El factor que multiplica el resultado: 100 para un porcentaje, 1 para una tasa.
+
+    Lo que no se pueda leer como numero vuelve como cero, que es justo lo que la regla
+    del factor no deja pasar.
+    """
+    try:
+        return Decimal(str(valor))
+    except (ArithmeticError, ValueError):
+        return Decimal(0)
+
+
+def _columna_de_objetos(valores):
+    """Una columna que conserva cada valor como vino, sin que pandas lo convierta."""
+    return pd.Series(list(valores), dtype=object)
+
+
+def _pisos_emparejados(fila):
+    """Cada piso del encabezado tiene que tener su nombre."""
+    return len(fila["filas_encabezado"]) == len(fila["niveles_encabezado"])
+
+
+def _en_orden(fila):
+    """El marcador, despues el encabezado, despues los datos."""
+    filas = fila["filas_encabezado"]
+    if not filas:
+        return False
+    return fila["fila_marcador"] < min(filas) and max(filas) < fila["primera_fila_dato"]
+
+
+def _vigencia_en_orden(fila):
+    """Una vigencia que termina antes de empezar no dice nada."""
+    hasta = fila["vigente_hasta"]
+    return hasta is None or not isinstance(hasta, date) or fila["vigente_desde"] <= hasta
+
+
+ESQUEMA_DE_SECCIONES = pa.DataFrameSchema(
+    {
+        "hoja": pa.Column(str, pa.Check.str_matches(r"^[A-Z]+\d+[a-z]?$", name="hoja")),
+        "codigo": pa.Column(str, pa.Check.str_length(min_value=1, name="codigo")),
+        "nombre": pa.Column(str, pa.Check.str_length(min_value=1, name="nombre")),
+        "fila_marcador": pa.Column(int, pa.Check.ge(1, name="fila_marcador")),
+        "columna_etiquetas": pa.Column(int, pa.Check.ge(1, name="columna_etiquetas")),
+        "primera_fila_dato": pa.Column(int, pa.Check.ge(2, name="primera_fila_dato")),
+        "filas_encabezado": pa.Column(object),
+        "niveles_encabezado": pa.Column(object),
+    },
+    checks=[
+        pa.Check(lambda t: t.apply(_pisos_emparejados, axis=1), name="pisos_emparejados"),
+        pa.Check(lambda t: t.apply(_en_orden, axis=1), name="en_orden"),
+    ],
+    unique=["hoja", "codigo"],
+    strict=False,
+)
+
+ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
+    {
+        "codigo": pa.Column(str, pa.Check.str_length(min_value=1, name="codigo"), unique=True),
+        "familia": pa.Column(str, pa.Check.str_length(min_value=1, name="familia")),
+        "enunciado": pa.Column(str, pa.Check.str_length(min_value=1, name="enunciado")),
+        "factor": pa.Column(object, pa.Check(lambda v: v > 0, element_wise=True, name="factor")),
+        "partes": pa.Column(object, pa.Check(lambda v: len(v) > 0, element_wise=True, name="partes")),
+        "denominador_fuente": pa.Column(
+            object,
+            pa.Check(
+                lambda v: v is None or v in FUENTES_DE_DENOMINADOR,
+                element_wise=True,
+                name="denominador_fuente",
+            ),
+            nullable=True,
+        ),
+        "vigente_desde": pa.Column(
+            object,
+            pa.Check(lambda v: isinstance(v, date), element_wise=True, name="vigente_desde"),
+        ),
+        "vigente_hasta": pa.Column(
+            object,
+            pa.Check(
+                lambda v: v is None or isinstance(v, date),
+                element_wise=True,
+                name="vigente_hasta",
+            ),
+            nullable=True,
+        ),
+    },
+    checks=[pa.Check(lambda t: t.apply(_vigencia_en_orden, axis=1), name="vigencia_en_orden")],
+    strict=False,
+)
+
+# Lo que se le dice a quien escribio el catalogo cuando una regla no se cumple.
+MENSAJES = {
+    "hoja": "la hoja se nombra como en el REM: A04, A19a",
+    "codigo": "falta el codigo de la seccion o del indicador",
+    "nombre": "falta el nombre",
+    "enunciado": "falta el enunciado",
+    "familia": "falta la familia",
+    "fila_marcador": "la fila del marcador tiene que ser un numero de fila",
+    "columna_etiquetas": "la columna de las etiquetas tiene que ser un numero de columna",
+    "primera_fila_dato": "la primera fila con datos tiene que ser un numero de fila",
+    "pisos_emparejados": "sobra o falta un nombre de nivel: hay un nombre por fila de encabezado",
+    "en_orden": "el marcador va antes del encabezado, y el encabezado antes de los datos",
+    "factor": "el factor multiplica el resultado y tiene que ser mayor que cero",
+    "partes": "el numerador no tiene ninguna parte: de alguna seccion tiene que salir",
+    "vigente_desde": "falta desde cuando rige el indicador, o no es una fecha",
+    "vigente_hasta": "hasta cuando rige el indicador no es una fecha",
+    "vigencia_en_orden": "la vigencia termina antes de empezar",
+    "denominador_fuente": (
+        "el denominador se pide a una fuente que el sistema no conoce; las que conoce son "
+        + ", ".join(sorted(FUENTES_DE_DENOMINADOR))
+    ),
+}
+
+
+def _revisar(esquema, tabla, archivo, nombra):
+    """Pasa una tabla por su esquema y traduce los fallos a frases con su culpable."""
+    try:
+        esquema.validate(tabla, lazy=True)
+    except pa.errors.SchemaErrors as errores:
+        problemas = []
+        for fallo in errores.failure_cases.itertuples():
+            regla = MENSAJES.get(fallo.check, fallo.check)
+            quien = nombra(fallo.index) if fallo.index is not None else ""
+            problemas.append(f"{quien}: {regla}" if quien else regla)
+        raise CatalogoInvalido(archivo, sorted(set(problemas))) from errores
+
+
+def leer_serie(archivo: Path) -> SerieDeclarada:
+    """Lee un archivo de catalogo/series/ y devuelve el formato que declara."""
+    escrito = yaml.safe_load(archivo.read_text(encoding="utf-8")) or {}
+    cabecera = escrito.get("serie") or {}
+    secciones = escrito.get("secciones") or []
+
+    faltan = [campo for campo in ("codigo", "nombre", "anio_normativo") if not cabecera.get(campo)]
+    if faltan:
+        raise CatalogoInvalido(archivo, [f"la serie no dice {campo}" for campo in faltan])
+    if not secciones:
+        raise CatalogoInvalido(archivo, ["la serie no declara ninguna seccion"])
+
+    tabla = pd.DataFrame({
+        "hoja": [str(s.get("hoja") or "") for s in secciones],
+        "codigo": [str(s.get("codigo") or "") for s in secciones],
+        "nombre": [str(s.get("nombre") or "") for s in secciones],
+        "fila_marcador": [_numero(s.get("fila_marcador")) for s in secciones],
+        "columna_etiquetas": [_numero(s.get("columna_etiquetas", 1)) for s in secciones],
+        "primera_fila_dato": [_numero(s.get("primera_fila_dato")) for s in secciones],
+        "filas_encabezado": _columna_de_objetos(
+            list(s.get("filas_encabezado") or []) for s in secciones
+        ),
+        "niveles_encabezado": _columna_de_objetos(
+            list(s.get("niveles_encabezado") or []) for s in secciones
+        ),
+    })
+    _revisar(
+        ESQUEMA_DE_SECCIONES,
+        tabla,
+        archivo,
+        lambda i: f"seccion {tabla.at[i, 'hoja']} {tabla.at[i, 'codigo']}".strip(),
+    )
+
+    return SerieDeclarada(
+        codigo=str(cabecera["codigo"]),
+        nombre=str(cabecera["nombre"]),
+        anio_normativo=int(cabecera["anio_normativo"]),
+        formato=_texto(cabecera.get("formato")),
+        secciones=tuple(
+            SeccionDeclarada(
+                hoja=str(s["hoja"]),
+                codigo=str(s["codigo"]),
+                nombre=str(s["nombre"]),
+                fila_marcador=int(s["fila_marcador"]),
+                filas_encabezado=tuple(int(f) for f in s["filas_encabezado"]),
+                niveles_encabezado=tuple(str(n) for n in s["niveles_encabezado"]),
+                columna_etiquetas=int(s.get("columna_etiquetas", 1)),
+                primera_fila_dato=int(s["primera_fila_dato"]),
+                dimensiones_de_fila=(
+                    {str(k): int(v) for k, v in s["dimensiones_de_fila"].items()}
+                    if s.get("dimensiones_de_fila")
+                    else None
+                ),
+            )
+            for s in secciones
+        ),
+    )
+
+
+def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
+    """Lee un archivo de catalogo/indicadores/ y devuelve las recetas que declara."""
+    escrito = yaml.safe_load(archivo.read_text(encoding="utf-8")) or {}
+    familia = _texto(escrito.get("familia"))
+    anio = escrito.get("anio_normativo")
+    vigente_desde = escrito.get("vigente_desde")
+    indicadores = escrito.get("indicadores") or []
+
+    if not familia or not anio:
+        raise CatalogoInvalido(
+            archivo, ["el archivo no dice de que familia y de que año normativo es"]
+        )
+    if not indicadores:
+        raise CatalogoInvalido(archivo, ["el archivo no declara ningun indicador"])
+
+    tabla = pd.DataFrame({
+        "codigo": [str(i.get("codigo") or "") for i in indicadores],
+        "familia": [str(i.get("familia") or familia) for i in indicadores],
+        "enunciado": [str(i.get("enunciado") or "") for i in indicadores],
+        "factor": _columna_de_objetos(_factor(i.get("factor", 100)) for i in indicadores),
+        "partes": _columna_de_objetos(list(i.get("partes") or []) for i in indicadores),
+        "denominador_fuente": _columna_de_objetos(
+            _texto(i.get("denominador_fuente")) for i in indicadores
+        ),
+        "vigente_desde": _columna_de_objetos(
+            _fecha(i.get("vigente_desde", vigente_desde)) for i in indicadores
+        ),
+        "vigente_hasta": _columna_de_objetos(_fecha(i.get("vigente_hasta")) for i in indicadores),
+    })
+    _revisar(
+        ESQUEMA_DE_INDICADORES,
+        tabla,
+        archivo,
+        lambda i: f"indicador {tabla.at[i, 'codigo']}".strip() or "un indicador",
+    )
+
+    return [
+        IndicadorDeclarado(
+            codigo=str(i["codigo"]),
+            familia=str(i.get("familia") or familia),
+            anio_normativo=int(i.get("anio_normativo", anio)),
+            enunciado=str(i["enunciado"]),
+            factor=_factor(i.get("factor", 100)),
+            denominador_fuente=_texto(i.get("denominador_fuente")),
+            partes=tuple(
+                ParteDeclarada(
+                    hoja=str(p.get("hoja") or ""),
+                    seccion=str(p.get("seccion") or ""),
+                    columnas={str(k): str(v) for k, v in (p.get("columnas") or {}).items()},
+                    filas=tuple(str(f) for f in p["filas"]) if p.get("filas") else None,
+                    operador=str(p.get("operador", "suma")),
+                )
+                for p in i["partes"]
+            ),
+            numerador_dicho=_texto(i.get("numerador")),
+            denominador_dicho=_texto(i.get("denominador")),
+            medio_de_verificacion=_texto(i.get("medio_de_verificacion")),
+            advertencia=_texto(i.get("advertencia")),
+            unidad_responsable=_texto(i.get("unidad_responsable")),
+            vigente_desde=_fecha(i.get("vigente_desde", vigente_desde)),
+            vigente_hasta=_fecha(i.get("vigente_hasta")),
+        )
+        for i in indicadores
+    ]
+
+
+def leer_catalogo(carpeta):
+    """Lee la carpeta entera y revisa que las recetas calcen con los formatos.
+
+    Devuelve las series y los indicadores declarados. Las dos revisiones que solo se
+    pueden hacer aqui, con los dos archivos a la vista, son que cada parte apunte a una
+    seccion que exista y que pida sus columnas por un nivel que esa seccion tenga.
+    """
+    carpeta = Path(carpeta)
+    if not carpeta.is_dir():
+        raise CatalogoInvalido(carpeta, ["no existe esa carpeta"])
+
+    series = [leer_serie(a) for a in sorted((carpeta / "series").glob("*.yaml"))]
+    indicadores = []
+    for archivo in sorted((carpeta / "indicadores").glob("*.yaml")):
+        indicadores.extend(leer_indicadores(archivo))
+
+    if not series:
+        raise CatalogoInvalido(carpeta / "series", ["no hay ningun formato declarado"])
+
+    # Las secciones de cada año, para revisar contra ellas las recetas de ese mismo año.
+    por_anio = {}
+    for serie in series:
+        for seccion in serie.secciones:
+            por_anio[(serie.anio_normativo, seccion.hoja, seccion.codigo)] = seccion
+
+    problemas = []
+    for indicador in indicadores:
+        for parte in indicador.partes:
+            seccion = por_anio.get((indicador.anio_normativo, parte.hoja, parte.seccion))
+            if seccion is None:
+                problemas.append(
+                    f"{indicador.codigo} pide {parte.hoja} seccion {parte.seccion},"
+                    f" que no esta declarada para {indicador.anio_normativo}"
+                )
+                continue
+            desconocidos = set(parte.columnas) - set(seccion.niveles_encabezado)
+            if desconocidos:
+                problemas.append(
+                    f"{indicador.codigo} pide las columnas de {parte.hoja} seccion {parte.seccion}"
+                    f" por {', '.join(sorted(desconocidos))}, y esa seccion tiene"
+                    f" {', '.join(seccion.niveles_encabezado)}"
+                )
+    if problemas:
+        raise CatalogoInvalido(carpeta, problemas)
+
+    return series, indicadores

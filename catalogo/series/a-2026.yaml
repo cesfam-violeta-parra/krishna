@@ -1,0 +1,63 @@
+# El formato de la serie A del REM para el año 2026: donde esta cada tabla dentro del
+# libro.
+#
+# Esto es lo que traduce significado a posicion. Gracias a este archivo las recetas de
+# los indicadores nunca dicen «fila 15, columna E»: dicen «la seccion A.4 de A08, fila
+# Medico». Cuando el Ministerio publique el formato de 2027 y mueva las filas, se
+# agrega otro archivo como este y los periodos de 2026 se siguen leyendo con el suyo.
+#
+# Todo lo que dice aqui esta verificado contra SA_26_V1.2(19.02.26).xlsm, que vive en
+# formatos-rem/2026/. Los nombres de las secciones estan copiados del formato, sin el
+# «SECCION A:» del principio porque eso ya lo dice el codigo.
+
+serie:
+  codigo: A
+  nombre: Serie A
+  anio_normativo: 2026
+  formato: SA_26_V1.2(19.02.26).xlsm
+
+secciones:
+  - hoja: A04
+    codigo: A
+    nombre: CONSULTAS MÉDICAS
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+
+  - hoja: A07
+    codigo: A.1
+    nombre: ATRIBUTOS DE LAS ATENCIONES DE ESPECIALIDAD
+    fila_marcador: 68
+    filas_encabezado: [69, 70]
+    niveles_encabezado: [atributo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 71
+
+  - hoja: A08
+    codigo: A.4
+    nombre: ATENCIONES DE URGENCIA REALIZADAS EN ESTABLECIMIENTOS ATENCIÓN PRIMARIA NO SAPU
+    fila_marcador: 37
+    filas_encabezado: [38, 39, 40]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 41
+
+  - hoja: A23
+    codigo: D
+    nombre: CONSULTAS DE MORBILIDAD POR ENFERMEDADES RESPIRATORIAS EN SALAS IRA, ERA Y MIXTA
+    fila_marcador: 54
+    filas_encabezado: [55, 56, 57]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 58
+
+  - hoja: A32
+    codigo: C
+    nombre: CONSULTA MÉDICA EN ATENCIÓN PRIMARIA DE SALUD POR LLAMADA TELEFÓNICA O VIDEOLLAMADAS
+    fila_marcador: 25
+    filas_encabezado: [26, 27]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 28
