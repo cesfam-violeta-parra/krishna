@@ -108,6 +108,32 @@ cd backend
 El archivo queda en `backend/datos/` y se carga arrastrándolo en la pantalla
 «Cargar libro».
 
+## El catálogo
+
+Qué mide cada indicador y de qué celdas del REM sale está escrito en `catalogo/`, no
+en la base. Para agregar un indicador se edita un archivo, no se escribe una
+migración.
+
+Mientras se escribe una receta, para revisarla sin levantar nada:
+
+```bash
+cd backend
+.venv/bin/python -m krishna.comandos.catalogo --revisar
+```
+
+Para cargarla a la base:
+
+```bash
+cd backend
+.venv/bin/python -m krishna.comandos.catalogo
+```
+
+Cargar dos veces lo mismo no cambia nada la segunda vez, así que el despliegue lo
+corre siempre. Cambiar lo que altera el número —el factor, de dónde sale el
+denominador, las partes del numerador— guarda una **versión nueva** y deja intacta la
+anterior, porque las mediciones ya calculadas apuntan a ella (RN2). Arreglar cómo está
+escrito un enunciado se corrige donde está: el número es el mismo.
+
 ## Estructura
 
 ```
@@ -118,9 +144,12 @@ backend/
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
-    comandos/   los dos comandos de terminal: cargar y recalcular
+    comandos/   los comandos de terminal: cargar, recalcular y catálogo
   migraciones/  Alembic
   tests/
+catalogo/
+  series/       dónde está cada tabla dentro de un formato del REM
+  indicadores/  la receta de cada indicador, por familia y año
 frontend/
   src/
     datos/      tipos del servicio y las llamadas

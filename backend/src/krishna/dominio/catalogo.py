@@ -1,0 +1,169 @@
+# Que forma tiene el catalogo y cuando una receta dejo de ser la misma.
+#
+# El catalogo es lo que KRISHNA sabe de los indicadores antes de ver un solo dato: que
+# mide cada uno, de que hoja y de que filas del REM sale su numerador, con que se
+# divide. Vive escrito en catalogo/, se carga a la base, y de ahi lo lee el motor.
+#
+# Aqui esta la forma de lo declarado y una sola regla, que es la que importa: separar
+# lo que cambia el numero de lo que cambia como se lee.
+#
+#   Si cambia la receta —el factor, de donde sale el denominador, o las partes que
+#   suma el numerador— el indicador ya no se calcula igual, y lo nuevo entra como una
+#   version nueva. Las mediciones que ya se calcularon siguen apuntando a la suya, asi
+#   que marzo se puede recalcular con la regla que regia en marzo (RN2).
+#
+#   Si cambia solo el texto —el enunciado, como se dice el denominador, el medio de
+#   verificacion— el numero es el mismo y una version nueva seria mentira: diria que
+#   hubo un cambio de regla donde solo se arreglo la ortografia. Eso se corrige en la
+#   version que rige, igual que hizo la migracion c4b8e2d1a930 con el «ano» de IAAPS-3.
+#
+# Nada de esto sabe de YAML ni de SQL. Quien lee el archivo es ingesta, quien lo
+# guarda es almacen.
+
+from dataclasses import dataclass, replace
+from datetime import date
+from decimal import Decimal
+
+# De donde puede salir un denominador que no viene en el REM. Un indicador que no
+# nombra ninguna queda sin denominador, y entonces no se calcula y dice por que: nunca
+# se presenta como cero ni se imputa un valor (RN5).
+#
+# La lista esta aqui y no en el paso a paso de la carga para que escribir una fuente
+# que no existe se note al cargar el catalogo, y no meses despues cuando el indicador
+# aparezca en pantalla como no calculable sin que nadie entienda por que.
+POBLACION_INSCRITA_DEL_ANIO_ANTERIOR = "poblacion_inscrita_validada_anio_anterior"
+
+FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR})
+
+
+@dataclass(frozen=True)
+class SeccionDeclarada:
+    """Donde esta una tabla del REM dentro de su libro.
+
+    Es lo mismo que dominio.puertos.Seccion, mas el nombre y el codigo que el lector no
+    necesita y el catalogo si: al lector se le entrega una posicion, y el catalogo
+    guarda tambien como se llama la seccion y de que serie es.
+    """
+
+    hoja: str
+    codigo: str
+    nombre: str
+    fila_marcador: int
+    filas_encabezado: tuple[int, ...]
+    niveles_encabezado: tuple[str, ...]
+    columna_etiquetas: int
+    primera_fila_dato: int
+    dimensiones_de_fila: dict[str, int] | None = None
+
+
+@dataclass(frozen=True)
+class SerieDeclarada:
+    """Un formato del REM: la serie A del 2026 y donde esta cada una de sus secciones."""
+
+    codigo: str
+    nombre: str
+    anio_normativo: int
+    formato: str | None
+    secciones: tuple[SeccionDeclarada, ...]
+
+
+@dataclass(frozen=True)
+class ParteDeclarada:
+    """Una parte del numerador: que casillas de una seccion entran en la suma.
+
+    columnas dice bajo que encabezado tienen que estar; filas, cuales filas cuentan. Si
+    filas es None cuentan todas. Nunca hay un numero de fila ni una letra de columna:
+    eso lo resuelve el lector con la seccion.
+    """
+
+    hoja: str
+    seccion: str
+    columnas: dict[str, str]
+    filas: tuple[str, ...] | None = None
+    operador: str = "suma"
+
+    def como_se_compara(self):
+        """La parte vista como algo ordenable, para comparar dos recetas."""
+        return (
+            self.hoja,
+            self.seccion,
+            tuple(sorted(self.columnas.items())),
+            self.filas,
+            self.operador,
+        )
+
+
+@dataclass(frozen=True)
+class IndicadorDeclarado:
+    """La receta completa de un indicador, tal como la declara el catalogo.
+
+    Es la misma cosa que el archivo describe y que la base guarda, asi que comparar lo
+    escrito con lo guardado es comparar dos de estos y no una traduccion contra otra.
+    """
+
+    codigo: str
+    familia: str
+    anio_normativo: int
+    enunciado: str
+    factor: Decimal
+    denominador_fuente: str | None
+    partes: tuple[ParteDeclarada, ...]
+    numerador_dicho: str | None = None
+    denominador_dicho: str | None = None
+    medio_de_verificacion: str | None = None
+    advertencia: str | None = None
+    unidad_responsable: str | None = None
+    vigente_desde: date | None = None
+    vigente_hasta: date | None = None
+    version: int | None = None   # lo pone la base; el archivo no lo escribe
+
+
+# Lo que cambia el numero. Si alguno de estos quedo distinto, es otra receta.
+CAMPOS_DE_LA_RECETA = ("factor", "denominador_fuente", "partes")
+
+# Lo que cambia como se lee y no lo que vale. Se corrige en la version que rige.
+CAMPOS_DESCRITOS = (
+    "familia",
+    "enunciado",
+    "numerador_dicho",
+    "denominador_dicho",
+    "medio_de_verificacion",
+    "advertencia",
+    "unidad_responsable",
+    "vigente_desde",
+    "vigente_hasta",
+)
+
+
+def _comparable(indicador: IndicadorDeclarado, campo: str):
+    """El valor de un campo en una forma que se puede comparar sin sorpresas."""
+    valor = getattr(indicador, campo)
+    if campo == "partes":
+        # El orden en que se escriben las partes no es parte de la receta: sumar A04 y
+        # despues A08 da lo mismo que al reves.
+        return sorted(parte.como_se_compara() for parte in valor)
+    return valor
+
+
+def diferencias(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado, campos):
+    """Los campos en que dos recetas no dicen lo mismo, con el valor viejo y el nuevo."""
+    return {
+        campo: (_comparable(guardado, campo), _comparable(escrito, campo))
+        for campo in campos
+        if _comparable(escrito, campo) != _comparable(guardado, campo)
+    }
+
+
+def cambio_de_receta(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado):
+    """Lo que cambio del calculo. Si devuelve algo, hace falta una version nueva."""
+    return diferencias(escrito, guardado, CAMPOS_DE_LA_RECETA)
+
+
+def cambio_de_texto(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado):
+    """Lo que cambio de como se lee. Se corrige en la version que rige."""
+    return diferencias(escrito, guardado, CAMPOS_DESCRITOS)
+
+
+def como_version(indicador: IndicadorDeclarado, version: int) -> IndicadorDeclarado:
+    """El mismo indicador, numerado."""
+    return replace(indicador, version=version)

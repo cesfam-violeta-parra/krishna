@@ -9,6 +9,7 @@ dependencies = [
     "alembic",
     "psycopg[binary]",
     "openpyxl",
+    "pyyaml",
     "pandera[pandas]",
     "python-multipart",
     "python-dotenv",

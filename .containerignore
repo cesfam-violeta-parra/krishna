@@ -1,0 +1,30 @@
+# Que NO se manda al construir la imagen del servicio.
+#
+# Su contexto es la raiz del repositorio, porque la imagen necesita backend/ y tambien
+# catalogo/, que vive fuera. Sin este archivo el contexto serian los 326 MB de la
+# carpeta entera —212 del entorno de Python, 82 de node_modules— y eso viajaria
+# completo en cada despliegue a parra.
+#
+# La pantalla no se ve afectada: su contexto es ./frontend, y ahi se busca otro
+# archivo como este.
+
+.git
+.github
+
+# Entornos y dependencias: la imagen instala las suyas.
+**/__pycache__
+**/.venv
+**/.venv.nosync
+**/node_modules
+
+# La pantalla se construye aparte, con su propio contexto.
+frontend
+
+# Libros REM: los formatos en blanco los usan las pruebas, y los sinteticos se generan
+# cuando se necesitan. Los libros cargados de verdad viven en un volumen, no aqui.
+formatos-rem
+backend/datos
+
+# Nada de esto corre dentro del contenedor.
+backend/tests
+docs
