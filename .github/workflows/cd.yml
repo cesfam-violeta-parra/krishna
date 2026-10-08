@@ -43,6 +43,13 @@ jobs:
 
             podman compose build servicio pantalla
             podman compose run --rm servicio alembic upgrade head
+
+            # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.
+            # Va despues de las migraciones porque necesita las tablas al dia, y antes
+            # de levantar el servicio para que nadie alcance a pedir un indicador con
+            # media receta guardada.
+            podman compose run --rm servicio python -m krishna.comandos.catalogo
+
             podman compose up -d --force-recreate servicio pantalla
 
             for intento in $(seq 1 30); do
