@@ -1,0 +1,991 @@
+\capitulo{Contexto y problema}
+\label{cap:contexto}
+
+Este proyecto se desarrolla en el Centro de Salud Familiar (CESFAM) Violeta Parra de Chillán, un establecimiento público de atención primaria. Como todo establecimiento público de salud, el CESFAM debe demostrar periódicamente cuánto y cómo atiende a su población, y lo hace mediante indicadores que le exigen distintos organismos. La pregunta que ordena este capítulo es sencilla: \emph{¿cómo sabe el CESFAM, y cómo saben quienes lo evalúan, si está cumpliendo lo que se espera de él?} Responderla exige recorrer el sistema de salud, el establecimiento, sus indicadores y los datos con que se calculan, hasta llegar al problema que motiva el proyecto.
+
+Como el tema pertenece al ámbito de la salud pública, y no al de la informática, el capítulo no da por conocido ningún concepto del sector: avanza de lo general a lo particular y explica cada término antes de usarlo. El recorrido comienza en el sistema de salud chileno: el deber que la Constitución le impone al Estado, los organismos que lo cumplen y los establecimientos que atienden a las personas (sección~\ref{sec:sistema-salud}). Luego se presenta el CESFAM Violeta Parra (sección~\ref{sec:cesfam}), se explica cómo se evalúa su desempeño mediante indicadores (sección~\ref{sec:evaluacion}) y se describe el Resumen Estadístico Mensual, el registro del que salen los datos para calcularlos (sección~\ref{sec:rem}). Con ese contexto, el capítulo muestra cómo se producen hoy esos indicadores (sección~\ref{sec:situacion-actual}) y termina en el problema que este proyecto aborda (sección~\ref{sec:problema}).
+
+\newpage
+\section{El sistema de salud chileno y la atención primaria}
+\label{sec:sistema-salud}
+
+El CESFAM Violeta Parra es un establecimiento de salud pública, y la forma en que trabaja ---a quién rinde cuentas, con qué recursos y bajo qué reglas--- se entiende solo a partir del lugar que ocupa en el sistema de salud del país. Esta sección recorre ese sistema desde arriba hacia abajo: parte por el deber que la Constitución le impone al Estado, sigue por los organismos que lo cumplen y termina en los establecimientos que atienden a las personas. La sección~\ref{sec:cesfam} continúa ese recorrido hasta llegar al CESFAM.
+
+\subsection{El Estado y el derecho a la salud}
+\label{sec:estado-salud}
+
+La Constitución Política asegura a todas las personas el derecho a la protección de la salud \citep[art.~19 N.\textsuperscript{o}~9]{constitucion}. De ese derecho se desprenden cuatro compromisos del Estado:
+
+\begin{itemize}
+  \item \textbf{Proteger el acceso libre e igualitario} a las acciones de salud. La Constitución distingue cuatro clases de acciones: la \emph{promoción}, que fomenta hábitos y condiciones de vida saludables; la \emph{protección}, que evita que la enfermedad aparezca, como ocurre con una vacuna; la \emph{recuperación}, que trata a quien ya está enfermo; y la \emph{rehabilitación}, que le devuelve a la persona las capacidades que la enfermedad le quitó.
+  \item \textbf{Coordinar y controlar} las acciones relacionadas con la salud.
+  \item \textbf{Garantizar que esas acciones se ejecuten}, ya sea que las presten instituciones públicas o privadas.
+  \item \textbf{Respetar que cada persona elija} si se acoge al sistema de salud estatal o al privado.
+\end{itemize}
+
+Dos de esas ideas ordenan el resto del capítulo. La primera es que el Estado no presta toda la atención por sí mismo: la Constitución reconoce instituciones públicas y privadas, y le deja a cada persona la elección entre ambos sistemas. Esa convivencia se explica en la sección~\ref{sec:publico-privado}. La segunda es que el Estado sí debe coordinar y controlar el conjunto, y para eso existe un ministerio dedicado a la salud.
+
+En Chile, el gobierno y la administración del Estado corresponden al Presidente de la República, es decir, al Poder Ejecutivo, y los ministros de Estado son sus colaboradores directos en esa tarea, cada uno a cargo de un área \citep[arts.~24 y~33]{constitucion}. En el área de la salud, la ley le encarga al Ministerio de Salud y a los organismos que dependen de él la función de garantizar el libre e igualitario acceso a las acciones de salud, y de coordinarlas, controlarlas y, cuando corresponde, ejecutarlas \citep[art.~1]{dfl1-2005}. La ley que organiza todo el sector es el Decreto con Fuerza de Ley~1 de 2005 del Ministerio de Salud, que reúne en un solo texto las normas que crearon el Ministerio, sus organismos y los dos sistemas de seguro de salud.
+
+\subsection{El Ministerio de Salud y los organismos del sector}
+\label{sec:minsal}
+
+Al Ministerio de Salud le corresponde formular, fijar y controlar las políticas de salud del país. La ley llama \emph{rectoría} a esa función de conducción: definir los objetivos sanitarios nacionales, aprobar los planes y programas, y dirigir y orientar todas las actividades del Estado relacionadas con la atención de salud \citep[art.~4]{dfl1-2005}.
+
+El Ministerio está formado por el Ministro, dos subsecretarías y una Secretaría Regional Ministerial (SEREMI) en cada región, que lo representa en el territorio \citep[arts.~6 y~10]{dfl1-2005}. Las dos subsecretarías se reparten el trabajo según a quién va dirigido \citep[arts.~8 y~9]{dfl1-2005}:
+
+\begin{itemize}
+  \item La \textbf{Subsecretaría de Salud Pública} mira a la población en su conjunto. Tiene a su cargo la promoción de la salud y la vigilancia, prevención y control de las enfermedades que afectan a grupos de personas, y coordina al Fondo Nacional de Salud y al Instituto de Salud Pública.
+  \item La \textbf{Subsecretaría de Redes Asistenciales} mira a la atención de las personas. Tiene a su cargo la red de establecimientos que atienden a la población, define los niveles de complejidad de la atención y coordina a los Servicios de Salud y a la Central de Abastecimiento.
+\end{itemize}
+
+Junto al Ministerio existen organismos que no forman parte de él, pero que dependen de él. La ley los define como \emph{funcionalmente descentralizados}: tienen personalidad jurídica y patrimonio propio, es decir, administran sus propios recursos y responden por sus actos, pero deben sujetarse a las políticas, normas y planes del Ministerio, que supervigila su funcionamiento. La tabla~\ref{tab:organismos} los resume. De todos ellos, tres reaparecen en el resto del capítulo: FONASA, que financia la atención (sección~\ref{sec:publico-privado}); la Superintendencia de Salud, que fiscaliza a los aseguradores y acredita la calidad de los prestadores (sección~\ref{sec:familias}); y, sobre todo, los Servicios de Salud, de los que depende la red pública (sección~\ref{sec:servicios-salud}).
+
+\begin{table}[H]
+\centering
+\caption{Organismos del sector salud que dependen del Ministerio de Salud.}
+\label{tab:organismos}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}XL{1.6cm}@{}}
+\gruesa
+\textbf{Organismo} & \textbf{Qué hace} & \textbf{DFL 1} \\ \hline
+Fondo Nacional de Salud (FONASA) & Recauda, administra y distribuye los recursos del seguro público de salud, y con ellos financia las atenciones de sus beneficiarios, las preste un establecimiento público o uno privado & arts.~49 y~50 \\ \hline
+Instituto de Salud Pública (ISP) & Es el laboratorio nacional y de referencia del país & art.~57 \\ \hline
+Central de Abastecimiento (CENABAST) & Provee medicamentos, instrumental e insumos a los organismos y establecimientos del sistema & art.~68 \\ \hline
+Superintendencia de Salud & Supervigila y controla a las instituciones de salud previsional (ISAPRE) y, en lo que toca a los derechos de sus beneficiarios, al FONASA & arts.~106 y~107 \\ \hline
+Servicios de Salud (29) & Cada uno articula, gestiona y desarrolla la red de establecimientos de su territorio & art.~16 \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+La figura~\ref{fig:organigrama-sector} muestra cómo se relacionan todas estas piezas. El camino marcado en azul es el que importa para este proyecto: del Ministerio a la Subsecretaría de Redes Asistenciales, de ella a los Servicios de Salud, y de uno de ellos, el Servicio de Salud Ñuble, al CESFAM Violeta Parra. Los Servicios de Salud se explican en la sección~\ref{sec:servicios-salud}, y el Servicio de Salud Ñuble y el CESFAM en la sección~\ref{sec:cesfam}.
+
+% Va fija tras el párrafo que la presenta, para que no se aleje de la sección 1.1.2.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=6mm and 7mm, every node/.append style={minimum height=9mm}]
+  \node[caja] (pres) {Poder Ejecutivo};
+  \node[caja, below=of pres] (min) {Ministerio de Salud\\[1pt]{\scriptsize Ministro}};
+  \node[caja, below left=8mm and 22mm of min] (sp) {Subsecretaría de\\Salud Pública};
+  \node[cajaazul, below right=8mm and 22mm of min] (ra) {Subsecretaría de\\Redes Asistenciales};
+  \node[caja, below left=8mm and -14mm of sp] (seremi) {16 SEREMI\\de Salud};
+  \node[caja, right=of seremi] (fonasa) {FONASA};
+  \node[caja, right=of fonasa] (isp) {ISP};
+  \node[cajaazul, below left=8mm and -16mm of ra] (ss) {29 Servicios\\de Salud};
+  \node[caja, right=of ss] (cenabast) {CENABAST};
+  \node[cajaazul, below=of ss] (ssn) {Servicio de\\Salud Ñuble};
+  \node[cajaazul, below=of ssn] (cvp) {CESFAM\\Violeta Parra};
+  \node[caja, right=28mm of min] (sis) {Superintendencia\\de Salud};
+
+  \draw[depende] (pres) -- (min);
+  \draw[depende] (min.south) -- ++(0,-4mm) -| (sp.north);
+  \draw[camino] (min.south) -- ++(0,-4mm) -| (ra.north);
+  \draw[depende] (sp.south) -- ++(0,-4mm) -| (seremi.north);
+  \draw[supervigila] (sp.south) -- ++(0,-4mm) -| (fonasa.north);
+  \draw[supervigila] (sp.south) -- ++(0,-4mm) -| (isp.north);
+  \draw[camino] (ra.south) -- ++(0,-4mm) -| (ss.north);
+  \draw[supervigila] (ra.south) -- ++(0,-4mm) -| (cenabast.north);
+  \draw[camino] (ss) -- (ssn);
+  \draw[camino] (ssn) -- (cvp);
+  \draw[supervigila] (min) -- (sis);
+
+  % Leyenda: ocupa el hueco libre bajo la rama de Salud Pública.
+  \node[anchor=north west, font=\footnotesize, align=left, minimum height=0pt] at ($(seremi.south west)+(0,-8mm)$) (ley) {%
+    \tikz[baseline=-0.6ex]\draw[depende] (0,0) -- (7mm,0);\ forma parte del Ministerio\\[2pt]
+    \tikz[baseline=-0.6ex]\draw[supervigila] (0,0) -- (7mm,0);\ organismo descentralizado\\\hspace{9mm}que el Ministerio supervigila\\[2pt]
+    \tikz[baseline=-0.6ex]\draw[camino] (0,0) -- (7mm,0);\ camino hasta el CESFAM Violeta Parra};
+\end{tikzpicture}
+\caption{Organización del sector salud público, según el DFL~1 de 2005 del Ministerio de Salud.}
+\label{fig:organigrama-sector}
+\end{figure}
+
+\subsection{Quién financia y quién atiende: público y privado}
+\label{sec:publico-privado}
+
+En salud conviene separar dos papeles que en la vida cotidiana suelen confundirse. Uno es el de quien \emph{paga} la atención: el \textbf{asegurador}, que recibe el aporte de las personas y con él financia sus prestaciones. El otro es el de quien \emph{atiende}: el \textbf{prestador}, que es el hospital, la clínica, el consultorio o el profesional que realiza la consulta, el examen o la cirugía. En Chile ambos papeles existen en versión pública y privada, y las combinaciones entre ellos explican buena parte de cómo funciona el sistema.
+
+\paragraph{Los aseguradores.} Todo trabajador está obligado a destinar el 7\,\% de su renta imponible a un asegurador de salud, y elige a cuál: el Fondo Nacional de Salud o una Institución de Salud Previsional \citep{superintendencia2026genero}. Esa elección es la que la Constitución protege cuando reconoce el derecho a escoger entre el sistema estatal y el privado \citep[art.~131]{dfl1-2005}.
+
+\begin{itemize}
+  \item El \textbf{Fondo Nacional de Salud (FONASA)} es el asegurador público. Sus beneficiarios son los trabajadores que cotizan en él y las personas que dependen de ellos, y también quienes no tienen recursos ni cotizan, como las personas indigentes \citep[arts.~135 y~136]{dfl1-2005}. Ofrece un plan único, que no cambia según el riesgo de la persona ni el tamaño de su familia \citep{superintendencia2026genero}. Clasifica a sus beneficiarios en cuatro grupos según su ingreso ---A, B, C y D---, y de ese grupo depende cuánto paga cada uno por su atención \citep[arts.~160 y~161]{dfl1-2005}.
+  \item Las \textbf{Instituciones de Salud Previsional (ISAPRE)} son aseguradores privados. Financian la atención de sus afiliados con la cotización legal o con una mayor que se pacte en el contrato \citep[art.~171]{dfl1-2005}, y ofrecen múltiples planes cuyo precio depende del riesgo de cada persona cubierta \citep{superintendencia2026genero}. Las fiscaliza la Superintendencia de Salud (tabla~\ref{tab:organismos}).
+\end{itemize}
+
+Como el plan de FONASA no encarece a quien tiene más riesgo ni a quien tiene más cargas, las personas con mayor riesgo de enfermar y con menores ingresos se concentran en el seguro público. Por eso FONASA reúne a la gran mayoría de la población: en diciembre de 2025 cubría a 17\,132\,611 personas, el 85,2\,\% de los habitantes del país, mientras las ISAPRE cubrían a 2\,517\,305 personas, el 12,5\,\% \citep{superintendencia2026genero}. El 2,2\,\% restante corresponde principalmente al personal de las Fuerzas Armadas, que tiene su propio sistema de salud. La figura~\ref{fig:cobertura} muestra esa proporción.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar, width=0.82\linewidth, height=4.6cm,
+    xmin=0, xmax=100, bar width=12pt,
+    symbolic y coords={Otros,ISAPRE,FONASA}, ytick=data,
+    y tick label style={font=\small},
+    x tick label style={font=\footnotesize},
+    xlabel={Porcentaje de la población del país}, xlabel style={font=\footnotesize},
+    nodes near coords={\pgfmathprintnumber[fixed,precision=1,use comma]{\pgfplotspointmeta}\,\%},
+    nodes near coords style={font=\small, anchor=west, text=black},
+    axis x line*=bottom, axis y line*=left,
+    enlarge y limits=0.3, xmajorgrids, grid style={grisfilete!60},
+  ]
+  \addplot[fill=azulubb, draw=none] coordinates {(85.2,FONASA) (12.5,ISAPRE) (2.2,Otros)};
+\end{axis}
+\end{tikzpicture}
+\caption{Población cubierta por cada asegurador de salud en diciembre de 2025. «Otros» agrupa principalmente al personal de las Fuerzas Armadas. Fuente: \citet{superintendencia2026genero}.}
+\label{fig:cobertura}
+\end{figure}
+
+\paragraph{Los prestadores y cómo se cruzan con los aseguradores.} Los prestadores también son públicos o privados. Los públicos son los hospitales y los establecimientos de \textbf{atención primaria}: el primer nivel de atención, formado por centros cercanos a donde vive la población, a los que una persona acude para sus controles y consultas habituales, y que tradicionalmente se han llamado \emph{consultorios}. La sección~\ref{sec:niveles-atencion} explica en detalle qué es la atención primaria y qué lugar ocupa en la red. Los prestadores privados, en cambio, son clínicas, centros médicos y profesionales particulares. Un beneficiario de FONASA puede atenderse de dos formas:
+
+\begin{itemize}
+  \item En la \textbf{Modalidad de Atención Institucional}, FONASA le otorga la atención a través de los establecimientos de la red asistencial de cada Servicio de Salud \citep[art.~141]{dfl1-2005}. Es la forma de atención que corresponde a un consultorio público como el CESFAM Violeta Parra.
+  \item En la \textbf{Modalidad de Libre Elección}, el beneficiario elige a un prestador privado que tenga convenio con FONASA, y FONASA cubre una parte del valor \citep[arts.~142 y~143]{dfl1-2005}.
+\end{itemize}
+
+Los afiliados a una ISAPRE, en cambio, se atienden con los prestadores que cubra su plan. La figura~\ref{fig:aseguradores-prestadores} resume estos cruces. Para este proyecto importa el primero de ellos: el CESFAM Violeta Parra es un prestador público, y la población que atiende es, en su gran mayoría, beneficiaria de FONASA.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=10mm and 16mm]
+  % Personas
+  \node[caja, minimum width=34mm] (personas) {Personas\\[1pt]{\footnotesize cotizan el 7\,\% de su renta}};
+  % Aseguradores
+  \node[cajaazul, below left=11mm and 6mm of personas, minimum width=40mm] (fonasa) {FONASA\\[1pt]{\footnotesize\mdseries asegurador público}};
+  \node[caja, below right=11mm and 6mm of personas, minimum width=40mm] (isapre) {ISAPRE\\[1pt]{\footnotesize asegurador privado}};
+  % Prestadores
+  \node[cajaazul, below=20mm of fonasa, minimum width=40mm] (publico) {Prestadores públicos\\[1pt]{\footnotesize\mdseries red de los Servicios de Salud,}\\{\footnotesize\mdseries consultorios municipales}};
+  \node[caja, below=20mm of isapre, minimum width=40mm] (privado) {Prestadores privados\\[1pt]{\footnotesize clínicas, centros médicos,}\\{\footnotesize profesionales particulares}};
+
+  \draw[depende] (personas) -| (fonasa);
+  \draw[depende] (personas) -| (isapre);
+  \draw[camino] (fonasa) -- node[right, font=\footnotesize, align=left, text=azulubb] {Modalidad de\\Atención Institucional} (publico);
+  \draw[supervigila] (fonasa.south east) -- node[pos=0.35, sloped, above, font=\footnotesize] {Libre Elección} (privado.north west);
+  \draw[depende] (isapre) -- node[right, font=\footnotesize] {según el plan} (privado);
+
+  % Rótulos de cada nivel, en una columna a la izquierda del diagrama.
+  \coordinate (izq) at ($(publico.west)+(-6mm,0)$);
+  \node[font=\footnotesize, anchor=east, align=right, text=gristexto] at (izq |- personas) {quién cotiza};
+  \node[font=\footnotesize, anchor=east, align=right, text=gristexto] at (izq |- fonasa) {quién financia};
+  \node[font=\footnotesize, anchor=east, align=right, text=gristexto] at (izq |- publico) {quién atiende};
+\end{tikzpicture}
+\caption{Aseguradores y prestadores de salud. En azul, el camino de un beneficiario de FONASA que se atiende en un establecimiento público, como el CESFAM Violeta Parra.}
+\label{fig:aseguradores-prestadores}
+\end{figure}
+
+\paragraph{Cómo se financia la atención primaria.} La atención primaria pública se financia principalmente con transferencias del gobierno central, y la más importante es el \textbf{aporte per cápita}: un monto por cada persona inscrita en el establecimiento, que se fija cada año según la población atendida, el plan de salud que se debe entregar y los recursos disponibles \citep{dipres2025praps}. La población que cuenta para ese aporte no es cualquier lista de usuarios, sino la \textbf{población inscrita validada}: la que FONASA certifica cada año como inscrita en cada establecimiento \citep{minsal2026iaaps}. Ese aporte se entrega a las municipalidades que administran la atención primaria \citep{minsal2026iaaps}. Los establecimientos que dependen directamente de un Servicio de Salud, en cambio, se financian a través del presupuesto del propio Servicio, que recibe de FONASA los recursos para el funcionamiento de sus establecimientos \citep{acuerdo2026nuble}. Esta diferencia reaparece en la sección~\ref{sec:dependencia}, porque el CESFAM Violeta Parra es uno de estos últimos.
+
+\subsection{La red pública: los Servicios de Salud}
+\label{sec:servicios-salud}
+
+La atención pública no la presta el Ministerio directamente, sino los \textbf{Servicios de Salud}. La ley crea 29, repartidos por todo el país, y le encarga a cada uno articular, gestionar y desarrollar la red de establecimientos de su territorio. Son organismos estatales funcionalmente descentralizados: tienen personalidad jurídica y patrimonio propio, pero dependen del Ministerio, que supervigila su funcionamiento y cuyas políticas, normas y planes deben seguir \citep[art.~16]{dfl1-2005}. En términos simples, el Ministerio decide qué se hace y cada Servicio de Salud lo lleva a cabo en su territorio.
+
+El número de Servicios no es igual en todas las regiones: la mayoría tiene uno, y las más pobladas tienen varios, cada uno a cargo de una parte del territorio regional (tabla~\ref{tab:servicios-salud}). La Región de Ñuble tiene uno solo, el \textbf{Servicio de Salud Ñuble}.
+
+\begin{table}[H]
+\centering
+\caption{Los 29 Servicios de Salud del país por región, de norte a sur, según el DFL~1 de 2005, art.~16. En azul, la Región de Ñuble.}
+\label{tab:servicios-salud}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}>{\centering\arraybackslash}p{0.9cm}X@{}}
+\gruesa
+\textbf{Región} & \textbf{N.\textsuperscript{o}} & \textbf{Servicios de Salud} \\ \hline
+Arica y Parinacota & 1 & Arica y Parinacota \\ \hline
+Tarapacá & 1 & Tarapacá \\ \hline
+Antofagasta & 1 & Antofagasta \\ \hline
+Atacama & 1 & Atacama \\ \hline
+Coquimbo & 1 & Coquimbo \\ \hline
+Valparaíso & 3 & Valparaíso-San Antonio, Viña del Mar-Quillota-Petorca y Aconcagua \\ \hline
+Metropolitana de Santiago & 6 & Metropolitano Central, Metropolitano Sur, Metropolitano Sur-Oriente, Metropolitano Oriente, Metropolitano Norte y Metropolitano Occidente \\ \hline
+Libertador General Bernardo O'Higgins & 1 & O'Higgins \\ \hline
+Maule & 1 & Maule \\ \hline
+\textbf{\color{azulubb}Ñuble} & \textbf{\color{azulubb}1} & \textbf{\color{azulubb}Ñuble} \\ \hline
+Biobío & 4 & Concepción, Arauco, Talcahuano y Biobío \\ \hline
+La Araucanía & 2 & Araucanía Sur y Araucanía Norte \\ \hline
+Los Ríos & 1 & Los Ríos \\ \hline
+Los Lagos & 3 & Osorno, Reloncaví y Chiloé \\ \hline
+Aysén del General Carlos Ibáñez del Campo & 1 & Aysén \\ \hline
+Magallanes y de la Antártica Chilena & 1 & Magallanes \\ \hline
+\textbf{Total} & \textbf{29} & \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\paragraph{La red asistencial.} Cada Servicio de Salud está a cargo de una \emph{red asistencial}: el conjunto de establecimientos de su territorio que deben colaborar y complementarse entre sí para resolver las necesidades de salud de la población. La ley la forma con tres clases de establecimientos \citep[art.~17]{dfl1-2005}:
+
+\begin{itemize}
+  \item los establecimientos públicos que \textbf{pertenecen al propio Servicio}, como sus hospitales;
+  \item los \textbf{establecimientos municipales de atención primaria} que están en su territorio, que no pertenecen al Servicio, pero forman parte de su red; y
+  \item los establecimientos \textbf{públicos o privados que firman un convenio} con el Servicio.
+\end{itemize}
+
+La distinción entre los dos primeros es importante para este proyecto. La atención primaria puede estar en manos de un municipio o del propio Servicio de Salud, y en ambos casos el Servicio la supervisa y la coordina \citep[art.~18]{dfl1-2005}. El CESFAM Violeta Parra está en el primer grupo: es de atención primaria, pero pertenece directamente al Servicio de Salud Ñuble y no a un municipio. La figura~\ref{fig:red-asistencial} muestra esta composición; la sección~\ref{sec:tipos-establecimiento} muestra cuán poco común es ese caso, y la sección~\ref{sec:dependencia} explica qué consecuencias tiene.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=12mm and 5mm]
+  \node[cajaazul, minimum width=52mm] (ss) {Servicio de Salud\\[1pt]{\footnotesize\mdseries Director}};
+  \node[cajaazul, below=16mm of ss, minimum width=46mm] (propios) {Establecimientos\\del propio Servicio\\[2pt]{\footnotesize\mdseries hospitales y algunos}\\{\footnotesize\mdseries consultorios, como el}\\{\footnotesize\mdseries CESFAM Violeta Parra}};
+  \node[caja, left=of propios, minimum width=46mm] (muni) {Establecimientos municipales\\de atención primaria\\[2pt]{\footnotesize del territorio del Servicio}};
+  \node[caja, right=of propios, minimum width=46mm] (conv) {Establecimientos públicos\\o privados con convenio\\[2pt]{\footnotesize con el Servicio}};
+  \node[draw=grisfilete, dashed, rounded corners=4pt, inner sep=4mm, fit=(muni)(propios)(conv), label={[font=\footnotesize, text=gristexto]below:Red asistencial del Servicio de Salud}] (red) {};
+
+  \draw[camino] (ss) -- (propios);
+  \draw[depende] (ss.south) -- ++(0,-8mm) -| (muni.north);
+  \draw[depende] (ss.south) -- ++(0,-8mm) -| (conv.north);
+  \node[font=\footnotesize, text=gristexto, anchor=west] at ($(ss.south)+(1.5mm,-3mm)$) {organiza, coordina y controla};
+\end{tikzpicture}
+\caption{Composición de la red asistencial de un Servicio de Salud, según el DFL~1 de 2005, arts.~17 y~18. En azul, la parte de la red a la que pertenece el CESFAM Violeta Parra.}
+\label{fig:red-asistencial}
+\end{figure}
+
+\paragraph{El Director del Servicio.} Cada Servicio de Salud está a cargo de un Director, seleccionado por el sistema de Alta Dirección Pública \citep[art.~20]{dfl1-2005}. Al Director le corresponde organizar, planificar, coordinar y controlar las acciones de salud de todos los establecimientos de su red, para que se cumplan las políticas y programas del Ministerio, y la ley le pide en especial fortalecer la capacidad de la atención primaria para resolver los problemas de salud de la población \citep[art.~21]{dfl1-2005}.
+
+Una de sus atribuciones conecta directamente con este proyecto: el Director fija, para cada establecimiento de atención primaria, \textbf{metas específicas e indicadores de actividad}, en el marco de las metas sanitarias nacionales que define el Ministerio, \textbf{y sobre esa base se evalúa su desempeño} \citep[art.~21]{dfl1-2005}. Además, puede firmar convenios de gestión con los establecimientos de atención primaria que asignan recursos asociados al cumplimiento de esas metas \citep[art.~23, letra~p]{dfl1-2005}. Es decir, el Servicio de Salud no solo coordina al CESFAM: también lo evalúa con indicadores, y parte de sus recursos depende de cumplirlos. La sección~\ref{sec:evaluacion} explica cómo se hace esa evaluación.
+
+\subsection{Los niveles de atención}
+\label{sec:niveles-atencion}
+
+La red de cada Servicio de Salud no es un conjunto de establecimientos equivalentes: está ordenada por niveles según la complejidad de lo que cada uno puede resolver. La ley la organiza con un \textbf{primer nivel de atención primaria}, formado por establecimientos que atienden a la población de un territorio determinado, y con \textbf{niveles de mayor complejidad} que solo reciben a los pacientes que el primer nivel les deriva, salvo en las urgencias y en los casos que señale la ley \citep[art.~18]{dfl1-2005}. El Reglamento Orgánico de los Servicios de Salud repite esa regla y agrega que la derivación sigue las normas técnicas que dicta el Ministerio \citep[art.~4]{decreto140-2004}.
+
+En la práctica, eso significa que la atención primaria es la \emph{puerta de entrada} a la red pública. Una persona no llega por su cuenta al especialista de un hospital: primero se atiende en su establecimiento de atención primaria, y es este el que la envía al nivel siguiente cuando el problema supera lo que puede resolver. Ese envío se llama \textbf{derivación} o \textbf{referencia}; el regreso del paciente a su establecimiento de origen, una vez resuelto lo que motivó la derivación, se llama \textbf{contraderivación}. El Director de cada Servicio debe velar por que este circuito funcione \citep[art.~21]{dfl1-2005}.
+
+El reglamento describe los establecimientos de cada nivel \citep[arts.~35 a~44]{decreto140-2004}:
+
+\begin{itemize}
+  \item En el \textbf{nivel primario} están los \emph{consultorios generales}, urbanos o rurales, que satisfacen la atención ambulatoria de ese nivel; las \emph{postas rurales}, a cargo de un auxiliar paramédico, que realizan acciones de fomento y protección y curaciones de baja complejidad; y las \emph{estaciones médico rurales}, locales a los que acude una ronda de profesionales para atender a poblaciones alejadas.
+  \item En la \textbf{atención ambulatoria de especialidad} están los \emph{Centros de Referencia de Salud} (CRS), de mediana complejidad, que reciben preferentemente a pacientes derivados por los consultorios generales, y los \emph{Centros de Diagnóstico Terapéutico} (CDT), de alta complejidad y adosados a un hospital.
+  \item En la \textbf{atención hospitalaria} están los hospitales, que se clasifican en establecimientos de baja, mediana o alta complejidad según su capacidad para resolver: su función en la red, los exámenes y procedimientos que realizan, y la especialización de sus profesionales.
+\end{itemize}
+
+La figura~\ref{fig:niveles-atencion} resume este orden como una pirámide. La base es ancha porque la atención primaria tiene muchos establecimientos, repartidos cerca de donde vive la población; hacia arriba hay menos establecimientos, más especializados y que atienden casos más complejos.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.92mm, y=1mm]
+  % Pirámide: tres franjas trapezoidales, de la base hacia arriba.
+  \fill[azulubb!14, draw=azulubb, line width=1pt] (-52,0) -- (52,0) -- (37,22) -- (-37,22) -- cycle;
+  \fill[black!7, draw=grisfilete, line width=0.6pt] (-37,22) -- (37,22) -- (23,43) -- (-23,43) -- cycle;
+  \fill[black!12, draw=grisfilete, line width=0.6pt] (-23,43) -- (23,43) -- (0,70) -- cycle;
+
+  \node[align=center, font=\small] at (0,51) {\textbf{Atención}\\\textbf{hospitalaria}\\[1pt]{\footnotesize baja, mediana y}\\{\footnotesize alta complejidad}};
+  \node[align=center, font=\small] at (0,32.5) {\textbf{Atención ambulatoria}\\\textbf{de especialidad}\\[1pt]{\footnotesize CRS y CDT}};
+  \node[align=center, font=\small] at (0,11) {\textbf{\color{azulubb}Atención primaria}\\[1pt]{\footnotesize consultorios generales, postas rurales,}\\{\footnotesize estaciones médico rurales}};
+
+  % Circuito de derivación, a la derecha: sube la derivación, baja la contraderivación.
+  \draw[-{Stealth[length=6pt]}, line width=1pt, color=black!60] (48,10) -- (48,62);
+  \draw[-{Stealth[length=6pt]}, line width=1pt, color=black!60] (54,62) -- (54,10);
+  \node[font=\footnotesize, anchor=west, text=black!70, align=left] at (57,44) {derivación\\{\scriptsize (sube)}};
+  \node[font=\footnotesize, anchor=west, text=black!70, align=left] at (57,28) {contraderivación\\{\scriptsize (baja)}};
+
+  % Lo que cambia de la base a la cima, a la izquierda.
+  \draw[{Stealth[length=6pt]}-{Stealth[length=6pt]}, line width=0.6pt, color=grisfilete] (-50,26) -- (-50,64);
+  \node[font=\footnotesize, align=right, anchor=east, text=gristexto] at (-53,62) {más complejidad,\\menos establecimientos};
+  \node[font=\footnotesize, align=right, anchor=east, text=gristexto] at (-53,28) {más cerca de\\la población};
+
+  \node[font=\footnotesize\bfseries, text=azulubb, anchor=north] at (0,-2) {aquí está el CESFAM Violeta Parra};
+\end{tikzpicture}
+\caption{Niveles de atención de la red asistencial, según el DFL~1 de 2005 (art.~18) y el Reglamento Orgánico de los Servicios de Salud (arts.~4 y~35 a~44).}
+\label{fig:niveles-atencion}
+\end{figure}
+
+Tres características del primer nivel importan para el resto de este capítulo. La primera es que tiene \textbf{población a cargo}: cada beneficiario de FONASA debe inscribirse en un establecimiento de atención primaria de la red del Servicio de Salud donde vive o trabaja, y ese establecimiento queda responsable de su seguimiento de salud; la inscripción no puede cambiarse antes de un año, salvo que la persona acredite otro domicilio o lugar de trabajo. La segunda es que los establecimientos de atención primaria, sean municipales o de un Servicio de Salud, están sujetos a las mismas reglas técnicas y son supervisados y coordinados por el Servicio respectivo. La tercera es que deben cumplir las instrucciones del Ministerio sobre la \textbf{recolección y el tratamiento de datos} y los sistemas de información que deben mantener \citep[las tres, art.~18]{dfl1-2005}. De esa obligación nace el registro estadístico que se describe en la sección~\ref{sec:rem}.
+
+\newpage
+\subsection{Los tipos de establecimiento}
+\label{sec:tipos-establecimiento}
+
+El Ministerio de Salud mantiene un registro oficial de los establecimientos de salud del país. Al 12 de junio de 2026 registraba 5\,295 establecimientos vigentes, públicos y privados \citep{minsal2026establecimientos}. Ese registro permite clasificarlos de dos maneras: según \emph{quién los administra} y según \emph{qué tipo de atención entregan}.
+
+\paragraph{Según quién los administra.} El registro llama \emph{dependencia administrativa} a la institución que está a cargo de cada establecimiento. La figura~\ref{fig:dependencia} muestra cuántos hay de cada una. Casi la mitad son municipales y cerca de cuatro de cada diez son privados, como clínicas, laboratorios y centros médicos o dentales. Los que dependen directamente de un Servicio de Salud son 516, menos de uno de cada diez. El 3\,\% restante pertenece a instituciones con sistemas de salud propios ---las Fuerzas Armadas y de Orden y Gendarmería--- y a otras instituciones menores.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar stacked, width=0.74\linewidth, height=7.2cm,
+    xmin=0, xmax=3000, bar width=10pt,
+    symbolic y coords={SEREMI de Salud,Delegado,Gendarmería,Otra institución,FF.AA. y de Orden,Servicio de Salud,Privado,Municipal},
+    ytick=data, y tick label style={font=\footnotesize},
+    x tick label style={font=\footnotesize, /pgf/number format/1000 sep={.}},
+    scaled x ticks=false,
+    xlabel={Número de establecimientos vigentes}, xlabel style={font=\footnotesize},
+    axis x line*=bottom, axis y line*=left,
+    enlarge y limits=0.08, xmajorgrids, grid style={grisfilete!60},
+  ]
+  \addplot[fill=black!25, draw=none] coordinates {
+    (2527,Municipal) (2086,Privado) (0,Servicio de Salud) (69,FF.AA. y de Orden)
+    (47,Otra institución) (33,Gendarmería) (10,Delegado) (7,SEREMI de Salud)};
+  \addplot[fill=azulubb, draw=none] coordinates {
+    (0,Municipal) (0,Privado) (516,Servicio de Salud) (0,FF.AA. y de Orden)
+    (0,Otra institución) (0,Gendarmería) (0,Delegado) (0,SEREMI de Salud)};
+  % Rótulos con la cifra de cada barra.
+  \node[anchor=west, font=\footnotesize] at (axis cs:2527,Municipal) {2.527};
+  \node[anchor=west, font=\footnotesize] at (axis cs:2086,Privado) {2.086};
+  \node[anchor=west, font=\footnotesize] at (axis cs:516,Servicio de Salud) {516};
+  \node[anchor=west, font=\footnotesize] at (axis cs:69,FF.AA. y de Orden) {69};
+  \node[anchor=west, font=\footnotesize] at (axis cs:47,Otra institución) {47};
+  \node[anchor=west, font=\footnotesize] at (axis cs:33,Gendarmería) {33};
+  \node[anchor=west, font=\footnotesize] at (axis cs:10,Delegado) {10};
+  \node[anchor=west, font=\footnotesize] at (axis cs:7,SEREMI de Salud) {7};
+\end{axis}
+\end{tikzpicture}
+\caption{Establecimientos de salud vigentes según su dependencia administrativa, al 12 de junio de 2026. «FF.AA. y de Orden» agrupa al Ejército, la Armada, la Fuerza Aérea, Carabineros y la Policía de Investigaciones. En azul, los que dependen de un Servicio de Salud, como el CESFAM Violeta Parra. Fuente: elaboración propia a partir de \citet{minsal2026establecimientos}.}
+\label{fig:dependencia}
+\end{figure}
+
+\paragraph{Según el tipo de atención.} En la atención primaria pública conviven varios tipos de establecimiento, cuyos nombres el registro usa de manera oficial:
+
+\begin{itemize}
+  \item el \textbf{Centro de Salud Familiar (CESFAM)}, un establecimiento ambulatorio del nivel primario que debe su nombre al modelo de atención de salud familiar con que trabaja (sección~\ref{sec:cesfam-modelo});
+  \item el \textbf{Centro Comunitario de Salud Familiar (CECOSF)}, un centro comunitario que trabaja con el mismo modelo; el CESFAM Violeta Parra, por ejemplo, tiene uno, el CECOSF Padre Hurtado, que funciona como una de sus unidades territoriales \citep[art.~14]{cesfam2026estructura};
+  \item la \textbf{Posta de Salud Rural (PSR)}, que en zonas rurales realiza acciones de fomento y protección y curaciones de baja complejidad, a cargo de un auxiliar paramédico \citep[art.~37]{decreto140-2004};
+  \item tres tipos de servicios de urgencia del nivel primario: el \textbf{Servicio de Atención Primaria de Urgencia (SAPU)}, el \textbf{Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR)} y el \textbf{Servicio de Urgencia Rural (SUR)}; y
+  \item el \textbf{consultorio general}, urbano o rural, que es el nombre que el reglamento de 2004 da al establecimiento ambulatorio del nivel primario \citep[art.~36]{decreto140-2004}. En el registro actual solo diecisiete establecimientos conservan esa denominación, frente a 605 CESFAM.
+\end{itemize}
+
+La tabla~\ref{tab:tipos-aps} cuenta cuántos establecimientos hay de cada tipo y quién los administra. El resultado es claro: \textbf{la atención primaria pública es, en su gran mayoría, municipal}. De los 605 CESFAM del país, 573 ---el 94,7\,\%--- dependen de una municipalidad, y solo 24 ---el 4,0\,\%--- dependen directamente de un Servicio de Salud. El CESFAM Violeta Parra es uno de esos 24 \citep{minsal2026establecimientos}. Esa condición poco común es la que se describe en la sección~\ref{sec:cesfam}.
+
+\begin{table}[H]
+\centering
+\caption{Establecimientos de atención primaria vigentes según su tipo y su dependencia administrativa, al 12 de junio de 2026. Fuente: elaboración propia a partir de \citet{minsal2026establecimientos}.}
+\label{tab:tipos-aps}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}X>{\raggedleft\arraybackslash}p{1.1cm}>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.0cm}@{}}
+\gruesa
+\textbf{Tipo de establecimiento} & \textbf{Total} & \textbf{Municipal} & \textbf{\% municipal} & \textbf{Servicio de Salud} & \textbf{Otros} \\ \hline
+Posta de Salud Rural (PSR) & 1\,115 & 1\,083 & 97,1 & 32 & 0 \\ \hline
+\textbf{\color{azulubb}Centro de Salud Familiar (CESFAM)} & \textbf{\color{azulubb}605} & \textbf{\color{azulubb}573} & \textbf{\color{azulubb}94,7} & \textbf{\color{azulubb}24} & \textbf{\color{azulubb}8} \\ \hline
+Centro Comunitario de Salud Familiar (CECOSF) & 298 & 276 & 92,6 & 22 & 0 \\ \hline
+Servicio de Atención Primaria de Urgencia (SAPU) & 232 & 223 & 96,1 & 8 & 1 \\ \hline
+Servicio de Urgencia Rural (SUR) & 173 & 171 & 98,8 & 2 & 0 \\ \hline
+Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR) & 101 & 94 & 93,1 & 7 & 0 \\ \hline
+Consultorio General Rural (CGR) & 13 & 12 & 92,3 & 0 & 1 \\ \hline
+Consultorio General Urbano (CGU) & 4 & 1 & 25,0 & 3 & 0 \\ \hline
+\textbf{Total} & \textbf{2\,541} & \textbf{2\,433} & \textbf{95,8} & \textbf{98} & \textbf{10} \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\section{El CESFAM Violeta Parra}
+\label{sec:cesfam}
+
+La sección anterior bajó desde el Estado hasta los establecimientos de atención primaria. Esta sección termina el recorrido: explica qué es un Centro de Salud Familiar, presenta la red del Servicio de Salud Ñuble, muestra qué significa que el CESFAM Violeta Parra dependa de ese Servicio y no de un municipio, y describe el establecimiento y cómo se organiza.
+
+\subsection{Qué es un Centro de Salud Familiar}
+\label{sec:cesfam-modelo}
+
+El nombre \emph{Centro de Salud Familiar} se refiere al modelo de atención con que trabaja el establecimiento: el \textbf{Modelo de Atención Integral de Salud Familiar y Comunitaria}. Según el Ministerio de Salud, este modelo busca un acceso a la salud integral, continuo y resolutivo a lo largo de toda la vida de las personas, con equipos de salud responsables de acompañar a las familias y comunidades dentro de la red asistencial, y pone a la atención primaria en el centro del sistema de salud \citep{minsal2025cuidados}.
+
+El modelo descansa en tres principios que el Ministerio declara irrenunciables \citep{dois2017principios}:
+
+\begin{itemize}
+  \item \textbf{Atención centrada en las personas.} Considera, además de lo biológico, lo emocional, el contexto y las expectativas de cada persona; reconoce que el cuidado de la salud es una responsabilidad compartida entre el equipo y las personas, sus familias y su comunidad, y entrega la información necesaria para que las personas participen en las decisiones sobre su cuidado.
+  \item \textbf{Integralidad.} Ofrece un rango amplio de prestaciones, de manera continua y articulada, a lo largo de todo el ciclo de vida, y aborda a la persona junto con su familia: desde la promoción y la prevención hasta la curación y la rehabilitación.
+  \item \textbf{Continuidad del cuidado.} Procura que las distintas atenciones que recibe una persona se vivan como un todo coherente y conectado en el tiempo, desde su domicilio hasta los hospitales de la red.
+\end{itemize}
+
+En la práctica, el modelo se traduce en que cada familia tiene un equipo de salud de referencia que conoce su territorio. En el CESFAM Violeta Parra, la población a cargo se reparte en unidades territoriales llamadas \emph{sectores}, cada una con su propio equipo \citep[art.~14]{cesfam2026estructura}.
+
+\subsection{El Servicio de Salud Ñuble y su red}
+\label{sec:ss-nuble}
+
+La Región de Ñuble tiene un solo Servicio de Salud, el Servicio de Salud Ñuble \citep[art.~16]{dfl1-2005}, cuya red cubre las 21 comunas de la región. El registro oficial le asigna 127 establecimientos vigentes: 112 son municipales y 15 pertenecen al propio Servicio \citep{minsal2026establecimientos}. La tabla~\ref{tab:red-nuble} los desglosa por tipo.
+
+\begin{table}[H]
+\centering
+\caption{Establecimientos de la red del Servicio de Salud Ñuble según su tipo y su dependencia administrativa, al 12 de junio de 2026. Fuente: elaboración propia a partir de \citet{minsal2026establecimientos}.}
+\label{tab:red-nuble}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}X>{\raggedleft\arraybackslash}p{1.4cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{2.1cm}@{}}
+\gruesa
+\textbf{Tipo de establecimiento} & \textbf{Total} & \textbf{Municipal} & \textbf{Servicio de Salud} \\ \hline
+Posta de Salud Rural (PSR) & 54 & 54 & 0 \\ \hline
+\textbf{\color{azulubb}Centro de Salud Familiar (CESFAM)} & \textbf{\color{azulubb}29} & \textbf{\color{azulubb}28} & \textbf{\color{azulubb}1} \\ \hline
+Servicio de Urgencia Rural (SUR) & 14 & 14 & 0 \\ \hline
+Centro Comunitario de Salud Familiar (CECOSF) & 9 & 8 & 1 \\ \hline
+Hospital & 7 & 0 & 7 \\ \hline
+Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR) & 4 & 3 & 1 \\ \hline
+Servicio de Atención Primaria de Urgencia (SAPU) & 4 & 4 & 0 \\ \hline
+Centro Comunitario de Salud Mental (COSAM) & 3 & 1 & 2 \\ \hline
+Otros & 3 & 0 & 3 \\ \hline
+\textbf{Total} & \textbf{127} & \textbf{112} & \textbf{15} \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+La tabla confirma, a escala regional, lo que la sección~\ref{sec:tipos-establecimiento} mostró para todo el país: la atención primaria de Ñuble es casi enteramente municipal. De los 29 CESFAM de la red, 28 dependen de una municipalidad; \textbf{el único que depende del Servicio de Salud es el CESFAM Violeta Parra}, que es también el único de ese tipo entre los ocho CESFAM de la ciudad de Chillán \citep{minsal2026establecimientos}.
+
+Los quince establecimientos propios del Servicio son, en su mayoría, hospitales y centros de salud mental. Solo tres son de atención primaria urbana, y los tres forman parte del Violeta Parra: el propio CESFAM, el Centro Comunitario de Salud Familiar Padre Hurtado y el Servicio de Atención Primaria de Urgencia de Alta Resolutividad Violeta Parra, que la estructura interna del CESFAM incorpora como unidades suyas \citep[art.~14]{cesfam2026estructura}. La figura~\ref{fig:propios-nuble} los muestra agrupados.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=6mm and 4mm]
+  \node[cajaazul, minimum width=60mm] (ss) {Servicio de Salud Ñuble\\[1pt]{\footnotesize\mdseries 15 establecimientos propios}};
+  \node[caja, below left=12mm and 2mm of ss, anchor=north east, text width=46mm, align=left] (hosp) {\textbf{Hospitales (7)}\\[2pt]
+    {\footnotesize Alta complejidad: Hospital Clínico Herminda Martín (Chillán) y Hospital de San Carlos.}\\[2pt]
+    {\footnotesize Baja complejidad: hospitales comunitarios de salud familiar de Bulnes, Coelemu, El Carmen, Quirihue y Yungay.}};
+  \node[cajaazul, below=12mm of ss, anchor=north, text width=40mm, align=left] (aps) {Atención primaria (3)\\[2pt]
+    {\footnotesize\mdseries CESFAM Violeta Parra}\\{\footnotesize\mdseries CECOSF Padre Hurtado}\\{\footnotesize\mdseries SAR Violeta Parra}};
+  \node[caja, below right=12mm and 2mm of ss, anchor=north west, text width=40mm, align=left] (otros) {\textbf{Salud mental (2)}\\[2pt]
+    {\footnotesize COSAM Ñuble y COSAM San Carlos.}\\[4pt]
+    \textbf{Otros (3)}\\[2pt]
+    {\footnotesize Unidad de salud del personal, programa PRAIS y apoyo de la Dirección a la red.}};
+  \draw[depende] (ss.south) -- ++(0,-5mm) -| (hosp.north);
+  \draw[depende] (ss.south) -- ++(0,-5mm) -| (otros.north);
+  \draw[camino] (ss) -- (aps);
+\end{tikzpicture}
+\caption{Establecimientos propios del Servicio de Salud Ñuble. En azul, los tres de atención primaria, que forman parte del CESFAM Violeta Parra. Fuente: elaboración propia a partir de \citet{minsal2026establecimientos} y \citet[art.~14]{cesfam2026estructura}.}
+\label{fig:propios-nuble}
+\end{figure}
+
+\subsection{Qué significa depender del Servicio de Salud}
+\label{sec:dependencia}
+
+Que el CESFAM Violeta Parra dependa del Servicio de Salud, y no de un municipio como casi todos los demás, no es un detalle administrativo: cambia cómo se financia, a quién responde y con qué indicadores se lo evalúa.
+
+\begin{itemize}
+  \item \textbf{Cómo se financia.} Los establecimientos municipales reciben el aporte per cápita a través de su municipalidad (sección~\ref{sec:publico-privado}). El Violeta Parra, en cambio, se financia con el presupuesto del Servicio de Salud Ñuble, que recibe de FONASA los recursos para el funcionamiento de todos los establecimientos que dependen de él \citep{acuerdo2026nuble}.
+  \item \textbf{A quién responde.} Depende directamente del Servicio de Salud Ñuble, sin una municipalidad de por medio \citep{cesfam2026estructura}, y su personal se rige por el Estatuto Administrativo, como el de los demás establecimientos de los Servicios de Salud \citep{minsal2025metas18834}.
+  \item \textbf{Con qué se lo evalúa.} Por depender del Servicio, al CESFAM se le aplican las metas sanitarias que la ley asocia a los funcionarios de los establecimientos de los Servicios de Salud ---las de las leyes 18.834 y 19.664--- \citep{minsal2025metas18834,minsal2025metas19664}. Y aunque el IAAPS fue diseñado para el aporte municipal, el Servicio de Salud se lo aplica igualmente como parte de su evaluación de la red \citep{ssnuble2026ord255}. Ambas familias se describen en la sección~\ref{sec:familias}.
+\end{itemize}
+
+En resumen, el Violeta Parra reúne exigencias de los dos mundos: se le evalúa como a la atención primaria municipal y, además, como a un establecimiento del Servicio de Salud.
+
+\subsection{El establecimiento}
+\label{sec:establecimiento}
+
+La tabla~\ref{tab:ficha-cesfam} reúne los datos que identifican al CESFAM Violeta Parra. Fue inaugurado en octubre de 1992 y, según el Servicio de Salud Ñuble, a fines de 2025 tenía 52\,300 personas inscritas \citep{ssnuble2025aniversario}. Esa cifra es la que informa el Servicio; la cifra que usa FONASA para financiar la atención primaria es la de la población inscrita \emph{validada}, que no se encontró publicada para este establecimiento.
+
+\begin{table}[H]
+\centering
+\caption{Datos de identificación del CESFAM Violeta Parra.}
+\label{tab:ficha-cesfam}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}X@{}}
+\gruesa
+\textbf{Dato} & \textbf{Valor} \\ \hline
+Nombre oficial & Centro de Salud Familiar Violeta Parra \citep{minsal2026establecimientos} \\ \hline
+Código en el registro de establecimientos & 117301 \citep{minsal2026establecimientos} \\ \hline
+Dirección & Francisco Ramírez 150, Chillán, Región de Ñuble \citep{minsal2026establecimientos} \\ \hline
+Dependencia administrativa & Servicio de Salud Ñuble \citep{minsal2026establecimientos} \\ \hline
+Nivel de atención y complejidad & Primer nivel, baja complejidad \citep{minsal2026establecimientos} \\ \hline
+Inauguración & Octubre de 1992 \citep{ssnuble2025aniversario} \\ \hline
+Población inscrita & 52\,300 personas, según el Servicio de Salud Ñuble a octubre de 2025 \citep{ssnuble2025aniversario} \\ \hline
+Acreditación de calidad & Acreditado como prestador de atención abierta de baja complejidad en 2015, 2019 y 2022; la última acreditación tuvo vigencia hasta septiembre de 2025 \citep{superintendencia-registro-cvp} \\ \hline
+Establecimientos asociados & CECOSF Padre Hurtado y SAR Violeta Parra, integrados como unidades del CESFAM \citep[art.~14]{cesfam2026estructura} \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+
+Conviene evitar una confusión: en la comuna de Pudahuel, en Santiago, existe otro CESFAM con el mismo nombre, que es municipal y pertenece a la red del Servicio de Salud Metropolitano Occidente \citep{minsal2026establecimientos}. El establecimiento de este proyecto es el CESFAM Violeta Parra de Chillán, código 117301 del registro.
+
+\subsection{Cómo se organiza}
+\label{sec:organizacion-cesfam}
+
+La organización interna del CESFAM está fijada en su Estructura Interna, aprobada en febrero de 2026 \citep{cesfam2026estructura}. Ese documento ordena el establecimiento en tres niveles jerárquicos ---la Dirección, las subdirecciones y las unidades--- y agrupa las unidades en cinco áreas de trabajo: directiva, técnica, clínica, de apoyo clínico y de apoyo administrativo \citep[arts.~9 y~10]{cesfam2026estructura}. Su organigrama fue modificado en agosto de 2026 \citep{cesfam2026organigrama}; esta sección describe la versión modificada.
+
+Bajo la Dirección hay cuatro subdirecciones, cada una con sus unidades \citep{cesfam2026organigrama}:
+
+\begin{itemize}
+  \item La \textbf{Subdirección Modelo de Atención} diseña, implementa y evalúa los modelos y estrategias de atención, con énfasis en los principios del modelo de salud familiar \citep[art.~13]{cesfam2026estructura}. Sus unidades no atienden pacientes directamente.
+  \item La \textbf{Subdirección Gestión Clínica} agrupa la atención directa \citep[art.~14]{cesfam2026estructura}. Tiene unidades territoriales ---cinco sectores y el CECOSF Padre Hurtado--- y dos unidades que atienden sin distinción de territorio: Especialidades y la Unidad de Atención de Urgencia de Alta Resolutividad, que corresponde al SAR.
+  \item La \textbf{Subdirección Apoyo Diagnóstico y Terapéutico} reúne los servicios que complementan la atención directa, como los exámenes, la imagenología, la farmacia, las inmunizaciones y la esterilización.
+  \item La \textbf{Subdirección Administrativa} asegura los recursos del establecimiento: finanzas, abastecimiento, recursos físicos, personas, tecnologías de la información y gestión de la información \citep[art.~16]{cesfam2026estructura}.
+\end{itemize}
+
+Además, la Dirección cuenta con tres unidades asesoras ---Secretaría y Atención Ciudadana, Gestión Estratégica y Calidad--- y con sus consejos y comités \citep{cesfam2026organigrama}, entre ellos el Consejo de Desarrollo Local de Salud, que es la instancia de participación de la comunidad \citep[art.~18]{cesfam2026estructura}. La figura~\ref{fig:organigrama-cesfam} muestra la estructura completa. Dos unidades aparecen destacadas porque son las que convierten los datos del establecimiento en indicadores: la Unidad Información para la Gestión y la Unidad Gestión Estratégica \citep[art.~20]{cesfam2026estructura}. Su papel se retoma en la sección~\ref{sec:situacion-actual}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 3mm,
+    lista/.style={caja, text width=32mm, align=left, font=\scriptsize\singuiones, inner sep=4pt},
+    subdir/.style={caja, text width=32mm, align=center, font=\footnotesize\bfseries, minimum height=10mm}]
+  \node[caja, font=\small\bfseries, minimum width=40mm] (dir) {Dirección};
+  \node[caja, left=14mm of dir, text width=38mm, align=left, font=\scriptsize\singuiones] (ases) {\textbf{Unidades asesoras}\\[1pt]
+    Secretaría y Atención Ciudadana\\ {\color{azulubb}\textbf{Gestión Estratégica}}\\ Calidad};
+  \node[caja, right=14mm of dir, text width=34mm, align=center, font=\scriptsize, dashed] (cdl) {Consejos y Comités\\[1pt]{\tiny instancias consultivas y de apoyo}};
+  \draw[depende] (dir) -- (ases);
+  \draw[supervigila] (cdl) -- (dir);
+
+  \node[subdir, below=24mm of dir, xshift=-54mm] (s1) {Subdirección\\Modelo de Atención};
+  \node[subdir, right=of s1] (s2) {Subdirección\\Gestión Clínica};
+  \node[subdir, right=of s2] (s3) {Subdirección Apoyo\\Diagnóstico y Terapéutico};
+  \node[subdir, right=of s3] (s4) {Subdirección\\Administrativa};
+  \foreach \s in {s1,s2,s3,s4}{\draw[depende] (dir.south) -- ++(0,-15mm) -| (\s.north);}
+
+  \node[lista, below=3mm of s1, anchor=north] (u1) {Curso de Vida\\ Condiciones de Salud\\ Cuidados Integrales\\ Gestión Territorial\\ Aprendizaje y Desarrollo};
+  \node[lista, below=3mm of s2, anchor=north] (u2) {Sector 1\\ Sector 2\\ CECOSF Padre Hurtado\\ Sector 4\\ Sector 5\\ Sector 6\\[2pt] Especialidades\\ Atención de Urgencia de Alta Resolutividad (SAR)};
+  \node[lista, below=3mm of s3, anchor=north] (u3) {Exámenes\\ Imagenología\\ Farmacia\\ Alimentación Complementaria\\ Inmunizaciones\\ Procedimientos\\ Esterilización};
+  \node[lista, below=3mm of s4, anchor=north] (u4) {Gestión Financiera\\ Abastecimiento\\ Recursos Físicos\\ Gestión de las Personas\\ Calidad de Vida Laboral\\ Tecnologías de la Información y la Comunicación\\ {\color{azulubb}\textbf{Información para la Gestión}}\\ Experiencia Usuaria};
+\end{tikzpicture}
+\caption{Organigrama del CESFAM Violeta Parra, versión de agosto de 2026. Bajo cada subdirección se listan sus unidades. En azul, las dos unidades que convierten los datos en indicadores. Fuente: elaboración propia a partir de \citet{cesfam2026organigrama} y \citet[art.~20]{cesfam2026estructura}.}
+\label{fig:organigrama-cesfam}
+\end{figure}
+
+\section{Cómo se evalúa un CESFAM}
+\label{sec:evaluacion}
+
+La sección~\ref{sec:servicios-salud} adelantó que el Servicio de Salud fija metas e indicadores a cada establecimiento de atención primaria y evalúa su desempeño con ellos. Antes de ver cuáles son, conviene precisar qué es un indicador y cómo se evalúa, porque esos términos se usan en todo lo que sigue.
+
+\begin{concepto}{Indicador, meta, corte y cumplimiento}
+Un \textbf{indicador} es una medida que resume en un número un aspecto de la atención. Casi siempre es un cociente: un \emph{numerador}, que cuenta lo que se hizo, dividido por un \emph{denominador}, que cuenta respecto de qué se mide. Por ejemplo, la tasa de consultas médicas por habitante divide el número de consultas realizadas por el número de personas inscritas. Cuando el denominador es la población que debería recibir una atención, el resultado se expresa como porcentaje y se llama \emph{cobertura}; cuando es la población total, se expresa como \emph{tasa}, por ejemplo, consultas por habitante al año.
+
+La \textbf{meta} es el valor que el establecimiento debe alcanzar en un indicador; por ejemplo, 1,00 consulta médica por habitante al año en el CESFAM Violeta Parra para 2026 \citep{ssnuble2026ord255}. El \textbf{corte} es el período que se evalúa: de enero a mayo, o el año completo. El \textbf{cumplimiento} compara el valor obtenido en el corte con la meta. Y una \textbf{familia de indicadores} es un conjunto de indicadores que define un mismo organismo, con las mismas reglas de cálculo y los mismos plazos.
+\end{concepto}
+
+La evaluación de un CESFAM no se hace con un solo instrumento, sino con varias familias de indicadores, cada una definida por un organismo distinto, con sus propias reglas, sus propios plazos y sus propias consecuencias. Esta sección las presenta.
+
+\subsection{Las familias de indicadores}
+\label{sec:familias}
+
+La tabla~\ref{tab:familias} sirve de mapa: lista las diez familias que pesan sobre el CESFAM Violeta Parra o sobre la red de la que forma parte, y responde para cada una tres preguntas: qué mide, quién la exige y qué está en juego si no se cumple. A continuación se describen agrupadas según lo que está en juego.
+
+\begin{table}[H]
+\centering
+\caption{Familias de indicadores con que se evalúa al CESFAM Violeta Parra o a la red de la que forma parte.}
+\label{tab:familias}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{3.3cm}XL{3.1cm}L{3.2cm}@{}}
+\gruesa
+\textbf{Familia} & \textbf{Qué mide} & \textbf{Quién la exige} & \textbf{Qué está en juego} \\ \hline
+IAAPS & Funcionamiento integral de la atención primaria: 24 indicadores para el CESFAM & Ministerio, a través del Servicio de Salud & Aporte estatal en las comunas; desempeño ante el Servicio \\ \hline
+COMGES & Desempeño del Servicio de Salud en nueve líneas estratégicas & Subsecretaría de Redes Asistenciales & Evaluación del Servicio de Salud \\ \hline
+Metas Ley 18.834 & Metas de desempeño del establecimiento & Ministerio y Director del Servicio & Bonificación de los funcionarios \\ \hline
+Metas Ley 19.664 & Metas del programa de trabajo de los profesionales & Ministerio y Director del Servicio & Bonificación de médicos, químicos farmacéuticos, bioquímicos y odontólogos \\ \hline
+Certificación del modelo & Avance en el modelo de salud familiar, en nueve ejes & Ministerio y Servicio de Salud & Nivel de certificación del centro \\ \hline
+PRAPS & Objetivos de cada programa de reforzamiento & Ministerio, mediante convenios & Recursos de cada convenio \\ \hline
+GES & Cumplimiento de las garantías en atención primaria & Ley 19.966; FONASA & Derechos garantizados de los pacientes \\ \hline
+Acreditación & Estándar mínimo de calidad & Superintendencia de Salud & Condición de prestador acreditado \\ \hline
+Acuerdo de gestión & Actividad asistencial comprometida & Subsecretaría, FONASA y Servicio de Salud & Financiamiento de la actividad \\ \hline
+Cuadro mínimo interno & Indicadores operativos e institucionales & Dirección del CESFAM & Conducción del establecimiento \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\needspace{9\baselineskip}\subsubsection*{Familias que comprometen recursos}
+
+Tres familias están ligadas directamente al dinero que recibe la atención primaria.
+
+\textbf{Índice de Actividad de la Atención Primaria (IAAPS).} Es el conjunto de indicadores con que el Ministerio evalúa el funcionamiento integral de la atención primaria. Nació para resguardar que las comunas que reciben el aporte estatal por cada persona inscrita entreguen efectivamente las prestaciones del plan de salud familiar: si una comuna no cumple, el aporte se rebaja. Se evalúa en cuatro cortes acumulados durante el año (de enero a mayo, a julio, a septiembre y a diciembre), y el cálculo lo hace el Servicio de Salud \citep{minsal2026iaaps}. Aunque el CESFAM Violeta Parra no es municipal (sección~\ref{sec:dependencia}), el Servicio de Salud Ñuble le fija igualmente metas IAAPS para 2026, en el marco de esas orientaciones y de sus lineamientos locales para evaluar el desempeño de la red: son 24 indicadores, desde la tasa de consultas médicas por habitante hasta la cobertura de diabetes e hipertensión \citep{ssnuble2026ord255}.
+
+\textbf{Programas de Reforzamiento de la Atención Primaria (PRAPS).} Son programas que financian acciones complementarias al plan de salud familiar, creados en la década de 1990. Se ejecutan mediante convenios de transferencia de recursos, cada uno con sus propios objetivos: en 2023 llegaron a 47 programas y a unos 13\,000 convenios en todo el país \citep{dipres2025praps}.
+
+\textbf{Acuerdo de gestión con FONASA.} Cada año, la Subsecretaría de Redes Asistenciales, FONASA y cada Servicio de Salud firman un acuerdo que formaliza la actividad asistencial que el Servicio realizará y los recursos con que FONASA la financiará; FONASA monitorea la actividad comprometida e informa su cumplimiento. Uno de sus programas financia el funcionamiento de todos los establecimientos que dependen administrativamente del Servicio, como el Violeta Parra \citep{acuerdo2026nuble}.
+
+\needspace{9\baselineskip}\subsubsection*{Familias que afectan la remuneración del personal}
+
+Dos familias asocian el cumplimiento de metas a una bonificación de quienes trabajan en el establecimiento.
+
+\textbf{Metas sanitarias de la Ley 18.834.} Son metas de desempeño institucional para los funcionarios regidos por el Estatuto Administrativo que trabajan en establecimientos dependientes de un Servicio de Salud. El Ministerio fija las metas nacionales y el Director del Servicio establece las metas e indicadores específicos de cada establecimiento; su cumplimiento se asocia a una bonificación en la remuneración de los funcionarios \citep{minsal2025metas18834}. Aplica al Violeta Parra porque depende del Servicio de Salud (sección~\ref{sec:dependencia}).
+
+\newpage
+\textbf{Metas sanitarias de la Ley 19.664.} Son el equivalente para médicos, químicos farmacéuticos, bioquímicos y odontólogos. La ley les otorga una bonificación por desempeño colectivo institucional, sujeta al cumplimiento de las metas del programa de trabajo que cada establecimiento acuerda con la Dirección del Servicio; el cumplimiento lo revisa un validador técnico externo de la Dirección de Presupuestos \citep{minsal2025metas19664}.
+
+\needspace{9\baselineskip}\subsubsection*{Familias de calidad y derechos}
+
+Tres familias evalúan la calidad de la atención y el cumplimiento de derechos de las personas, más que el volumen de actividad.
+
+\textbf{Garantías Explícitas en Salud (GES).} La Ley 19.966 garantiza, para un conjunto de problemas de salud, el acceso a la atención, su calidad ---que exige un prestador acreditado---, su oportunidad ---un plazo máximo para recibirla--- y una protección financiera \citep[art.~4]{ley19966}. El cumplimiento de las garantías cuyas acciones se ejecutan en la atención primaria es una de las metas IAAPS del CESFAM, con un objetivo del 100\,\% \citep{ssnuble2026ord255}.
+
+\textbf{Acreditación de calidad.} La Superintendencia de Salud acredita a los prestadores que cumplen un estándar mínimo de calidad; para los establecimientos de atención ambulatoria existe un manual específico \citep{superintendencia2009manual}. El CESFAM Violeta Parra ha sido acreditado en tres oportunidades (tabla~\ref{tab:ficha-cesfam}).
+
+\textbf{Certificación del modelo de salud familiar.} El Ministerio evalúa cuánto ha avanzado cada centro en la aplicación del modelo descrito en la sección~\ref{sec:cesfam-modelo}. Desde 2015 lo hace con un instrumento de nueve ejes que combina una autoevaluación del equipo del establecimiento con una evaluación del Servicio de Salud \citep{minsal2024certificacion}. La autoevaluación con ese instrumento es, a su vez, la primera meta del IAAPS \citep{ssnuble2026ord255}.
+
+\needspace{9\baselineskip}\subsubsection*{La familia que evalúa al Servicio de Salud}
+
+Una familia no evalúa al CESFAM, sino al Servicio del que depende, aunque con datos que produce el CESFAM.
+
+\textbf{Compromisos de Gestión (COMGES).} Son el instrumento con que la Subsecretaría de Redes Asistenciales orienta, monitorea y evalúa el desempeño de los Servicios de Salud según las prioridades sanitarias nacionales. Para 2026 se organizan en nueve líneas estratégicas, cada una con indicadores ponderados, y se monitorean en abril y agosto ---con datos a marzo y a julio--- y se evalúan al cierre del año \citep{minsal2026comges}. El evaluado es el Servicio de Salud, pero los datos con que se le evalúa los producen sus establecimientos.
+
+\needspace{9\baselineskip}\subsubsection*{La familia interna}
+
+A estas nueve familias externas se suma una interna: la Estructura Interna del CESFAM ordena a su Unidad Información para la Gestión proponer un \textbf{cuadro mínimo de indicadores}, consolidado cada mes y sintetizado cada trimestre para la Dirección \citep[art.~21]{cesfam2026estructura}.
+
+\subsection{Muchos evaluadores, muchos calendarios}
+\label{sec:calendarios}
+
+Vistas en conjunto, las familias muestran dos rasgos que importan para este proyecto. El primero es que \textbf{responden a evaluadores distintos}: el Ministerio, la Subsecretaría de Redes Asistenciales, el Servicio de Salud, FONASA, la Superintendencia y la propia Dirección del CESFAM (figura~\ref{fig:evaluadores}). Cada uno define sus indicadores con sus propias reglas, aunque muchas veces midan la misma actividad.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm,
+    fam/.style={font=\scriptsize\singuiones, text=gristexto, align=center}]
+  \node[cajaazul, minimum width=36mm, minimum height=14mm] (cvp) at (0,0) {CESFAM\\Violeta Parra};
+  \node[caja, minimum width=40mm] (ss) at (0,30) {Servicio de Salud Ñuble};
+  \node[caja] (min) at (-52,52) {Ministerio de Salud};
+  \node[caja] (sub) at (52,52) {Subsecretaría de\\Redes Asistenciales};
+  \node[caja] (fon) at (-58,0) {FONASA};
+  \node[caja] (sis) at (58,0) {Superintendencia\\de Salud};
+  \node[caja] (dir) at (0,-28) {Dirección del CESFAM};
+
+  \draw[depende] (min.south) |- (ss.west) node[fam, pos=0.25, left=1mm] {IAAPS, metas\\sanitarias, PRAPS,\\certificación};
+  \draw[depende] (sub.south) |- (ss.east) node[fam, pos=0.25, right=1mm] {COMGES,\\acuerdo de\\gestión};
+  \draw[camino] (ss) -- node[fam, right=1mm] {metas e indicadores\\del establecimiento} (cvp);
+  \draw[depende] (fon) -- node[fam, above=1mm] {GES, acuerdo\\de gestión} (cvp);
+  \draw[depende] (sis) -- node[fam, above=1mm] {acreditación,\\calidad GES} (cvp);
+  \draw[depende] (dir) -- node[fam, right=1mm] {cuadro mínimo\\interno} (cvp);
+\end{tikzpicture}
+\caption{Quién exige indicadores al CESFAM Violeta Parra. Varias familias llegan al CESFAM a través del Servicio de Salud, que fija las metas específicas del establecimiento. Fuente: elaboración propia a partir de las orientaciones técnicas citadas en la sección~\ref{sec:familias}.}
+\label{fig:evaluadores}
+\end{figure}
+
+El segundo rasgo es que \textbf{cada familia tiene su propio calendario}. El IAAPS se corta en mayo, julio, septiembre y diciembre; los COMGES se monitorean con datos a marzo y a julio y se evalúan a diciembre; las metas sanitarias se evalúan por año calendario; y el cuadro interno del CESFAM se consolida cada mes y se sintetiza cada trimestre. La figura~\ref{fig:calendario} superpone esos calendarios para 2026. El resultado es que prácticamente no hay mes del año en que el establecimiento no deba entregar o revisar el estado de alguna familia de indicadores.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=10.6mm, y=9mm]
+  % Meses
+  \foreach \m/\n in {1/Ene,2/Feb,3/Mar,4/Abr,5/May,6/Jun,7/Jul,8/Ago,9/Sep,10/Oct,11/Nov,12/Dic}{
+    \node[font=\scriptsize, text=gristexto] at (\m,0.6) {\n};
+    \draw[grisfilete!60] (\m,0.25) -- (\m,-4.3);
+  }
+  % Filas
+  \foreach \y/\t in {0/IAAPS,-1/COMGES,-2/Metas sanitarias,-3/Cuadro interno CESFAM}{
+    \node[font=\footnotesize, anchor=east, align=right] at (0.35,\y-0.3) {\t};
+  }
+  % IAAPS: cuatro cortes acumulados desde enero
+  \foreach \c/\k in {5/1,7/2,9/3,12/4}{
+    \fill[azulubb] (\c,-0.3) circle (1.6mm);
+    \node[font=\tiny, text=white] at (\c,-0.3) {\k};
+  }
+  \draw[azulubb, line width=1pt] (1,-0.3) -- (4.85,-0.3);
+  % COMGES: monitoreo con datos a marzo y julio, evaluación anual a diciembre
+  \foreach \c in {3,7}{\fill[black!45] (\c,-1.3) circle (1.4mm);}
+  \fill[black!75] (12,-1.3) circle (1.6mm);
+  % Metas sanitarias: año calendario
+  \draw[black!35, line width=3pt] (1,-2.3) -- (12,-2.3);
+  \fill[black!75] (12,-2.3) circle (1.6mm);
+  % Cuadro interno: mensual y síntesis trimestral
+  \foreach \c in {1,...,12}{\fill[black!35] (\c,-3.3) circle (0.9mm);}
+  \foreach \c in {3,6,9,12}{\fill[black!75] (\c,-3.3) circle (1.6mm);}
+\end{tikzpicture}
+\caption{Calendario de evaluación de 2026 de algunas familias de indicadores. Los círculos marcan los períodos de corte o de evaluación: en el IAAPS, los cuatro cortes acumulados desde enero; en los COMGES, los monitoreos con datos a marzo y julio y la evaluación anual; en el cuadro interno, la consolidación mensual y la síntesis trimestral. Fuente: elaboración propia a partir de \citet{minsal2026iaaps}, \citet{minsal2026comges}, \citet{minsal2025metas18834} y \citet[art.~21]{cesfam2026estructura}.}
+\label{fig:calendario}
+\end{figure}
+
+Hay un tercer rasgo, que se desarrolla en las secciones siguientes: casi todas estas familias calculan sus indicadores a partir de \textbf{la misma fuente de datos}, el registro estadístico mensual que todo establecimiento de atención primaria debe mantener. La sección~\ref{sec:rem} lo describe.
+
+\section{El REM, la fuente de los datos}
+\label{sec:rem}
+
+La sección~\ref{sec:niveles-atencion} mostró que la ley obliga a todo establecimiento de atención primaria a cumplir las instrucciones del Ministerio sobre la recolección de datos y los sistemas de información \citep[art.~18]{dfl1-2005}. El principal de esos sistemas es el \textbf{Resumen Estadístico Mensual}, conocido como REM: un conjunto de formularios oficiales en que cada establecimiento informa, mes a mes, el resumen de toda la actividad que realizó. Es la herramienta con que el sistema público mide el rendimiento de la atención primaria, y de él se construyen los indicadores del IAAPS y de las metas sanitarias \citep{mansilla2013rem}.
+
+La palabra clave es \emph{resumen}. El REM no registra personas ni atenciones individuales: registra \textbf{cantidades}. No dice que una persona determinada se atendió con un médico, sino cuántas consultas médicas se hicieron en el mes, separadas por grupo de edad, por sexo o por el profesional que las realizó. Por eso no contiene datos que identifiquen a nadie, y por eso también sus cifras solo pueden sumarse y compararse, no seguirse hasta un paciente.
+
+\subsection{De la atención al REM}
+\label{sec:atencion-rem}
+
+El dato nace en cada atención. Cuando un profesional atiende a una persona, registra lo que hizo en el \emph{registro clínico electrónico}, la ficha clínica digital del establecimiento, o en los sistemas auxiliares de cada servicio \citep[art.~20]{cesfam2026estructura}. Ese registro sí es individual: dice quién se atendió, cuándo y qué se le hizo.
+
+El REM se construye después, contando. Al cerrar cada mes, el establecimiento suma sus registros según lo que pide cada casilla del formulario ---por ejemplo, cuántas consultas médicas se hicieron a mujeres de 20 a 24 años--- y anota esas cantidades en el REM. En el CESFAM Violeta Parra esa tarea la realiza la Unidad Información para la Gestión, como se describe en la sección~\ref{sec:situacion-actual}. El REM, entonces, no es el registro de la atención, sino un resumen de ese registro, armado cada mes por el propio establecimiento y enviado al Ministerio.
+
+\subsection{Cómo está hecho}
+\label{sec:rem-estructura}
+
+El REM se entrega como un conjunto de libros de Excel que el Ministerio publica cada año en blanco, uno por \emph{serie}. Para 2026 son cuatro \citep{minsal2026formularios}:
+
+\begin{itemize}
+  \item la \textbf{serie A}, que registra las atenciones y actividades del mes: controles de salud, consultas, urgencias, atención dental, visitas domiciliarias, actividades de promoción y muchas otras;
+  \item la \textbf{serie P}, que registra la \emph{población en control} de cada programa ---cuántas personas están siendo seguidas por el programa cardiovascular, el de salud mental o el de la infancia, por ejemplo---;
+  \item la \textbf{serie BS}, que registra las atenciones y actividades de apoyo diagnóstico y terapéutico; y
+  \item la \textbf{serie D}, que registra los programas de alimentación complementaria para la infancia y para las personas mayores.
+\end{itemize}
+
+Cada libro se organiza en tres niveles, de lo general a lo particular. El libro se divide en \textbf{hojas}, una por tema; por ejemplo, la hoja A04 es la de consultas y otras atenciones. Cada hoja se divide en \textbf{secciones}, tablas con su propio encabezado; por ejemplo, la sección A de la hoja A04 es la de consultas médicas. Y cada sección es una grilla de \textbf{casillas}, en la que cada casilla es el cruce de una fila ---un tipo de atención--- con una columna ---un grupo de edad o de sexo---. Además, cada libro tiene una hoja inicial que identifica al establecimiento y al mes informado. La figura~\ref{fig:rem-niveles} ilustra esa jerarquía.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 6mm,
+    nivel/.style={caja, minimum width=34mm, minimum height=12mm, font=\small\bfseries},
+    ejemplo/.style={font=\footnotesize, text=gristexto, align=left, anchor=west}]
+  \node[nivel] (lib) {Libro};
+  \node[nivel, below=of lib] (hoj) {Hoja};
+  \node[nivel, below=of hoj] (sec) {Sección};
+  \node[cajaazul, minimum width=34mm, minimum height=12mm, below=of sec] (cas) {Casilla};
+  \draw[depende] (lib) -- (hoj); \draw[depende] (hoj) -- (sec); \draw[depende] (sec) -- (cas);
+  \node[ejemplo] at ($(lib.east)+(6mm,0)$) {Serie A de un mes: 27 hojas};
+  \node[ejemplo] at ($(hoj.east)+(6mm,0)$) {A04: consultas y otras atenciones en la red};
+  \node[ejemplo] at ($(sec.east)+(6mm,0)$) {Sección A: consultas médicas};
+  \node[ejemplo] at ($(cas.east)+(6mm,0)$) {Cantidad de consultas de un tipo,\\en un grupo de edad y sexo};
+\end{tikzpicture}
+\caption{Los tres niveles en que se organiza un libro REM, con un ejemplo de la serie A. Fuente: elaboración propia a partir de \citet{minsal2026formularios}.}
+\label{fig:rem-niveles}
+\end{figure}
+
+No todas las casillas se llenan a mano. Las hojas vienen protegidas: el formulario solo deja escribir en las casillas de dato, y los totales y subtotales son fórmulas que se calculan solas. La tabla~\ref{tab:rem-series} muestra el tamaño de cada serie contando ambas clases de casillas en los formularios de 2026. Solo la serie A suma 27 hojas, 412 secciones y más de 73 mil casillas en que alguien debe anotar una cifra cada mes.
+
+\begin{table}[H]
+\centering
+\caption{Tamaño de los formularios REM de 2026. Las casillas de dato son las que el formulario deja escribir; las fórmulas calculan totales y subtotales. Fuente: elaboración propia a partir de \citet{minsal2026formularios}.}
+\label{tab:rem-series}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}X>{\raggedleft\arraybackslash}p{1.3cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{2.2cm}>{\raggedleft\arraybackslash}p{1.6cm}@{}}
+\gruesa
+\textbf{Serie} & \textbf{Hojas} & \textbf{Secciones} & \textbf{Casillas de dato} & \textbf{Fórmulas} \\ \hline
+\textbf{\color{azulubb}A: atenciones y actividades} & \textbf{\color{azulubb}27} & \textbf{\color{azulubb}412} & \textbf{\color{azulubb}73\,319} & \textbf{\color{azulubb}37\,268} \\ \hline
+P: población en control & 11 & 62 & 13\,909 & 9\,939 \\ \hline
+BS: apoyo diagnóstico y terapéutico & 2 & 15 & 66\,123 & 70\,315 \\ \hline
+D: alimentación complementaria & 2 & 9 & 349 & 346 \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\subsection{Cuándo se entrega}
+\label{sec:rem-calendario}
+
+El REM de cada mes se informa durante el mes siguiente, a través de un sistema de cargas del Departamento de Estadísticas e Información de Salud (DEIS) del Ministerio. Para cada mes, el sistema abre un período de carga ---el \emph{puerto}--- de alrededor de una semana, y pocos días después de cerrarlo publica los datos. La tabla~\ref{tab:calendario-rem} reproduce el calendario oficial de 2026: el REM de enero, por ejemplo, se cargó entre el 13 y el 20 de febrero, y sus datos quedaron disponibles el 24 de febrero \citep{minsal2026comges}. Ese cierre es definitivo para la evaluación: los indicadores con fuente oficial no consideran datos extraídos después de la fecha de corte \citep{minsal2026comges}.
+
+\begin{table}[H]
+\centering
+\caption{Calendario oficial del sistema de cargas REM para 2026. Fuente: \citet[tabla~4]{minsal2026comges}.}
+\label{tab:calendario-rem}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}X>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\gruesa
+\textbf{REM del mes} & \textbf{Apertura de la carga} & \textbf{Cierre de la carga} & \textbf{Publicación} \\ \hline
+Enero & 13 de febrero & 20 de febrero & 24 de febrero \\ \hline
+Febrero & 13 de marzo & 20 de marzo & 24 de marzo \\ \hline
+Marzo & 15 de abril & 22 de abril & 24 de abril \\ \hline
+Abril & 15 de mayo & 25 de mayo & 27 de mayo \\ \hline
+Mayo & 12 de junio & 19 de junio & 23 de junio \\ \hline
+Junio & 14 de julio & 22 de julio & 24 de julio \\ \hline
+Julio & 14 de agosto & 21 de agosto & 25 de agosto \\ \hline
+Agosto & 14 de septiembre & 22 de septiembre & 25 de septiembre \\ \hline
+Septiembre & 15 de octubre & 22 de octubre & 26 de octubre \\ \hline
+Octubre & 13 de noviembre & 20 de noviembre & 24 de noviembre \\ \hline
+Noviembre & 15 de diciembre & 22 de diciembre & 24 de diciembre \\ \hline
+Diciembre & 15 de enero de 2027 & 22 de enero de 2027 & 26 de enero de 2027 \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\subsection{Del REM al indicador}
+\label{sec:rem-indicador}
+
+Un indicador se calcula combinando casillas del REM según una regla que fija la orientación técnica de su familia. Para entender lo que eso implica, conviene seguir un caso concreto: la meta 3 del IAAPS, la tasa de consultas médicas de morbilidad por habitante, cuya meta para el CESFAM Violeta Parra en 2026 es de 1,00 consulta por persona al año \citep{ssnuble2026ord255}.
+
+Las consultas médicas de morbilidad no están en un solo lugar del REM, porque cada hoja registra un ámbito distinto de la atención. Por eso, el numerador del indicador suma casillas de \textbf{cinco secciones ubicadas en cinco hojas diferentes} de la serie A, y el denominador es la población inscrita validada por FONASA \citep{minsal2026iaaps}. La figura~\ref{fig:iaaps3} muestra la receta completa.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=3mm,
+    hoja/.style={caja, text width=64mm, align=left, font=\footnotesize\singuiones, inner sep=4pt}]
+  \node[hoja] (h1) {\textbf{A04}, sección A: consultas médicas en el establecimiento};
+  \node[hoja, below=of h1] (h2) {\textbf{A07}, sección A.1: atenciones de especialidad realizadas en la atención primaria (medicina familiar)};
+  \node[hoja, below=of h2] (h3) {\textbf{A08}, sección A.4: atenciones de urgencia en establecimientos de atención primaria que no son SAPU};
+  \node[hoja, below=of h3] (h4) {\textbf{A23}, sección D: consultas de morbilidad respiratoria en salas IRA, ERA y mixtas};
+  \node[hoja, below=of h4] (h5) {\textbf{A32}, sección C: consultas médicas por llamada telefónica o videollamada};
+  \node[draw=grisfilete, dashed, rounded corners=3pt, inner sep=3mm, fit=(h1)(h5), label={[font=\footnotesize, text=gristexto]above:Numerador: se suman}] (num) {};
+  \node[cajaazul, right=16mm of num, minimum width=34mm, minimum height=14mm] (ind) {Meta 3 del IAAPS\\[1pt]{\footnotesize\mdseries consultas por habitante}};
+  \node[caja, below=10mm of ind, minimum width=34mm] (den) {Denominador\\[1pt]{\footnotesize población inscrita}\\{\footnotesize validada por FONASA}};
+  \draw[camino] (num) -- (ind);
+  \draw[depende] (den) -- node[right, font=\footnotesize] {divide} (ind);
+\end{tikzpicture}
+\caption{De dónde sale la meta 3 del IAAPS: su numerador suma casillas de cinco hojas distintas de la serie A. Fuente: elaboración propia a partir de \citet{minsal2026iaaps}.}
+\label{fig:iaaps3}
+\end{figure}
+
+La meta 3 no es un caso aislado. La tabla~\ref{tab:fuentes-iaaps} lista las 24 metas IAAPS que el Servicio de Salud Ñuble fijó al CESFAM para 2026, con la fuente de su numerador y de su denominador según la orientación técnica. De las 24, \textbf{17 se calculan con casillas del REM}, y entre todas ocupan 18 hojas distintas: 14 de la serie A y 4 de la serie P. Las \textbf{7 restantes salen de otros sistemas}: la plataforma de certificación del modelo de salud familiar, un formulario de visita de supervisión, el sistema de gestión de las garantías GES, el registro nacional de inmunizaciones, la base de datos de COMGES y los egresos hospitalarios. Además, \textbf{13 metas dividen por la población inscrita validada por FONASA}, un dato que tampoco está en el REM. La figura~\ref{fig:hojas-iaaps} muestra cuántas metas dependen de cada hoja: un error en la A05 o en la P6, por ejemplo, afecta a la vez a tres o cuatro metas.
+
+\begin{table}[H]
+\centering
+\caption{Metas IAAPS 2026 del CESFAM Violeta Parra y la fuente de cada una. «PIV» es la población inscrita validada por FONASA; «menos P1» indica que a la población se le restan las gestantes de esa hoja. Fuente: elaboración propia a partir de \citet{ssnuble2026ord255} para las metas y de \citet[anexo~4]{minsal2026iaaps} para las fuentes.}
+\label{tab:fuentes-iaaps}
+{\singlespacing\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{0.9cm}XL{1.3cm}L{3.3cm}L{2.6cm}@{}}
+\gruesa
+\textbf{Meta} & \textbf{Indicador} & \textbf{Meta 2026} & \textbf{Numerador} & \textbf{Denominador} \\ \hline
+1 & Centros autoevaluados en el modelo de salud familiar & 100\,\% & Plataforma de certificación & Centros comprometidos \\ \hline
+2.1 & Funcionamiento de 8 a 20 h y sábados & 100\,\% & Formulario de supervisión & Formulario de supervisión \\ \hline
+2.2 & Fármacos trazadores disponibles & 100\,\% & Formulario de supervisión & Formulario de supervisión \\ \hline
+\textbf{\color{azulubb}3} & \textbf{\color{azulubb}Consultas médicas de morbilidad por habitante} & \textbf{\color{azulubb}1,00} & \textbf{\color{azulubb}A04, A07, A08, A23, A32} & \textbf{\color{azulubb}PIV} \\ \hline
+4 & Derivación al nivel secundario & 11,2\,\% & A07 & A01, A04, A06, A07, A08, A23, A32 \\ \hline
+5 & Visita domiciliaria integral por habitante & 0,20 & A26, A33 & PIV \\ \hline
+6.1.A & Examen de medicina preventiva, mujeres de 20 a 64 años & 16,9\,\% & A02 & PIV menos P1 \\ \hline
+6.1.B & Examen de medicina preventiva, hombres de 20 a 64 años & 16,0\,\% & A02 & PIV \\ \hline
+6.2 & Examen de medicina preventiva, 65 años y más & 47,3\,\% & A02 & PIV \\ \hline
+7 & Evaluación del desarrollo psicomotor, 12 a 23 meses & 95,1\,\% & A03 & P2 \\ \hline
+8 & Control de salud integral de adolescentes & 12,9\,\% & A01 & PIV \\ \hline
+9.1 & Cobertura de atención integral en salud mental & 23,8\,\% & P6, A05 & PIV \\ \hline
+9.2 & Controles de atención integral en salud mental & 5,91 & A06, A19a, A32, A04 & P6, A05 \\ \hline
+9.3 & Altas clínicas en salud mental & 10,9\,\% & A05 & P6, A05 \\ \hline
+10 & Cumplimiento de garantías GES en atención primaria & 100\,\% & SIGGES & SIGGES \\ \hline
+11 & Vacunación antiinfluenza & No aplica & Registro de inmunizaciones & Población objetivo \\ \hline
+12 & Ingreso precoz a control de embarazo & 94,5\,\% & A05 & A05 \\ \hline
+13 & Regulación de fertilidad en adolescentes & 18,3\,\% & P1 & PIV \\ \hline
+14 & Cobertura de diabetes mellitus tipo 2 & 81,2\,\% & P4 & Prevalencia nacional por PIV \\ \hline
+15 & Cobertura de hipertensión arterial & 64,3\,\% & P4 & Prevalencia nacional por PIV \\ \hline
+16 & Utilización de servicios de salud & Línea base & Base de datos de COMGES & PIV \\ \hline
+17 & Menores de 3 años libres de caries & 60,0\,\% & A09 & PIV \\ \hline
+18 & Normalidad del desarrollo en menores de 2 años & 59,1\,\% & P2 & P2 \\ \hline
+19 & Hospitalizaciones evitables & Línea base & Egresos hospitalarios & PIV \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar, width=0.7\linewidth, height=10cm,
+    xmin=0, xmax=5, xtick={0,1,...,5}, bar width=6pt,
+    symbolic y coords={P6,P4,P2,P1,A33,A32,A26,A23,A19a,A09,A08,A07,A06,A05,A04,A03,A02,A01},
+    ytick=data, y tick label style={font=\scriptsize},
+    x tick label style={font=\footnotesize},
+    xlabel={Número de metas IAAPS que usan la hoja}, xlabel style={font=\footnotesize},
+    nodes near coords, nodes near coords style={font=\scriptsize, anchor=west},
+    axis x line*=bottom, axis y line*=left,
+    enlarge y limits=0.03, xmajorgrids, grid style={grisfilete!60},
+  ]
+  \addplot[fill=azulubb, draw=none] coordinates {
+    (2,A01) (3,A02) (1,A03) (3,A04) (4,A05) (2,A06) (2,A07) (2,A08) (1,A09) (1,A19a)
+    (2,A23) (1,A26) (3,A32) (1,A33) (2,P1) (2,P2) (2,P4) (3,P6)};
+\end{axis}
+\end{tikzpicture}
+\caption{Número de metas IAAPS 2026 del CESFAM que usan cada hoja del REM, en el numerador o en el denominador. Fuente: elaboración propia a partir de la tabla~\ref{tab:fuentes-iaaps}.}
+\label{fig:hojas-iaaps}
+\end{figure}
+
+El ejemplo y la tabla muestran tres cosas que se repiten en todas las familias de indicadores. La primera es que \textbf{la regla de cálculo vive fuera del REM}: el formulario solo guarda las cantidades, y cuáles se suman y cómo lo dice un documento aparte, distinto para cada familia y que cambia de un año a otro. La segunda es que \textbf{un mismo indicador depende de muchas casillas dispersas}: basta un error en una de ellas, o una casilla omitida en la suma, para que el resultado cambie. La tercera es que \textbf{las familias comparten hojas}: la hoja A08, de urgencias, y la P4, del programa cardiovascular, por ejemplo, aparecen tanto en el IAAPS como en las metas sanitarias de las dos leyes \citep{minsal2026iaaps,minsal2025metas18834,minsal2025metas19664}. Con esto en mente, la sección siguiente describe cómo se hace hoy ese cálculo en el CESFAM Violeta Parra.
+
+\section{Cómo se producen hoy los indicadores}
+\label{sec:situacion-actual}
+
+Las secciones anteriores describieron qué se mide, quién lo exige y de dónde salen los datos. Esta sección describe el camino que recorren esos datos dentro del CESFAM Violeta Parra hasta convertirse en indicadores: primero, qué unidades participan y qué hace cada una; después, cómo ocurre en la práctica.
+
+\subsection{El ciclo del dato}
+\label{sec:flujo-formal}
+
+El dato con que se construye un indicador recorre cinco grupos de unidades del CESFAM antes de volver al punto de partida (figura~\ref{fig:flujo-formal}):
+
+\begin{enumerate}
+  \item las unidades de las subdirecciones de \textbf{Gestión Clínica} y de \textbf{Apoyo Diagnóstico y Terapéutico} atienden a las personas y, al hacerlo, generan el dato;
+  \item la \textbf{Unidad Información para la Gestión}, de la Subdirección Administrativa, tabula esos datos en los REM;
+  \item la \textbf{Unidad Gestión Estratégica}, asesora de la Dirección, los analiza y arma los tableros de seguimiento;
+  \item la \textbf{Dirección y los cuatro subdirectores}, reunidos como comité, deciden; y
+  \item la \textbf{Subdirección Modelo de Atención} implementa los cambios que se decidieron, que vuelven a las unidades que atienden.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm,
+    etapa/.style={caja, text width=40mm, align=center, minimum height=17mm, font=\footnotesize\singuiones},
+    etapaazul/.style={cajaazul, text width=40mm, align=center, minimum height=17mm, font=\footnotesize\singuiones}]
+  \node[etapa] (e1) at (0,48) {\textbf{Gestión Clínica y Apoyo Diagnóstico y Terapéutico}\\[2pt]atienden y generan el dato};
+  \node[etapaazul] (e2) at (62,48) {\textbf{Información para la Gestión}\\[2pt]{\mdseries tabula los REM}};
+  \node[etapaazul] (e3) at (62,16) {\textbf{Gestión Estratégica}\\[2pt]{\mdseries analiza y arma tableros}};
+  \node[etapa] (e4) at (31,-14) {\textbf{Dirección y subdirectores}\\[2pt]deciden};
+  \node[etapa] (e5) at (0,16) {\textbf{Modelo de Atención}\\[2pt]implementa los cambios};
+  \draw[depende] (e1) -- (e2);
+  \draw[camino] (e2) -- (e3);
+  \draw[depende] (e3) |- (e4);
+  \draw[depende] (e4) -| (e5);
+  \draw[depende] (e5) -- (e1);
+\end{tikzpicture}
+\caption{Ciclo del dato en el CESFAM Violeta Parra. En azul, las dos unidades donde los datos se convierten en indicadores.}
+\label{fig:flujo-formal}
+\end{figure}
+
+La Estructura Interna formaliza parte de este ciclo: asigna a la Unidad Información para la Gestión la transformación de los datos en información y la elaboración de reportes, a la Unidad Gestión Estratégica el cuadro síntesis y las propuestas estratégicas, y a las subdirecciones y la Dirección la decisión \citep[art.~20]{cesfam2026estructura}. Además, ordena que cada subdirección y unidad designe un \emph{responsable de datos}, encargado de la calidad, integridad y trazabilidad de los registros a su cargo \citep[art.~20]{cesfam2026estructura}, y encarga a la Unidad Información para la Gestión un \textbf{cuadro mínimo de indicadores}, consolidado cada mes y sintetizado cada trimestre para la Dirección \citep[art.~21]{cesfam2026estructura}. Cada indicador de ese cuadro debe tener su definición, su fórmula de cálculo, su responsable de reporte, su fuente de datos, su frecuencia y su meta inicial, y cualquier cambio en una fórmula requiere la aprobación de la Dirección y quedar registrado con fecha y responsable \citep[anexo~F]{cesfam2026estructura}.
+
+Esa formalización es reciente y su implementación es progresiva: la Estructura Interna dio un plazo de 30 días para designar a los responsables de datos y de 90 días para aprobar el Manual de Organización y Funciones, que debe detallar los procedimientos y la matriz de responsabilidades de cada proceso crítico \citep[arts.~29 y~31]{cesfam2026estructura}. Es decir, la norma define \emph{quién} debe transformar los datos en indicadores y \emph{con qué reglas}, pero no dice con qué herramientas ni en cuánto tiempo.
+
+\subsection{Cómo ocurre en la práctica}
+\label{sec:practica}
+
+% Las afirmaciones atribuidas al levantamiento del equipo vienen de lo que el equipo
+% observó en el CESFAM. Antes de entregar el informe, precisar aquí el método y las
+% fechas del levantamiento (entrevistas, reuniones u observación).
+Según el levantamiento realizado por el equipo del proyecto en el establecimiento, el ciclo descrito se cumple hoy con una capacidad muy concentrada. La Unidad Información para la Gestión dedica su trabajo a producir los propios REM cada mes, y el análisis de los indicadores recae en la Unidad Gestión Estratégica, que está a cargo de una sola persona y arma sus tableros en Power BI. El cálculo de cada familia de indicadores se hace aparte, siguiendo la orientación técnica que le corresponde, sin un procedimiento común que vaya desde las casillas del REM hasta el indicador publicado.
+
+Los plazos oficiales permiten ver, además, cuánto tarda un indicador en estar disponible. La figura~\ref{fig:tiempos-iaaps} sigue el primer corte del IAAPS de 2026, que mide la actividad de enero a mayo. Las metas del CESFAM para ese corte le fueron comunicadas por el Servicio de Salud el 8 de mayo \citep{ssnuble2026ord255}, cuando ya habían transcurrido cuatro de los cinco meses que el corte evalúa. El REM de mayo, el último del corte, se cargó entre el 12 y el 19 de junio y se publicó el 23 de junio \citep{minsal2026comges}; el Servicio de Salud tenía plazo hasta el 8 de julio para enviar el cálculo del índice, y la rebaja correspondiente se aplica en agosto \citep{minsal2026iaaps}. En otras palabras, el resultado oficial de lo hecho en enero se conoce más de cinco meses después, y para entonces el período ya no se puede corregir.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=12.2mm, y=1mm]
+  % Meses de 2026
+  \foreach \m/\n in {1/Ene,2/Feb,3/Mar,4/Abr,5/May,6/Jun,7/Jul,8/Ago}{
+    \node[font=\scriptsize, text=gristexto] at (\m+0.5,8) {\n};
+    \draw[grisfilete!60] (\m,5) -- (\m,-50);
+  }
+  \draw[grisfilete!60] (9,5) -- (9,-50);
+  % Período evaluado por el primer corte
+  \fill[azulubb!14] (1,0) rectangle (6,-6);
+  \draw[azulubb, line width=0.8pt] (1,0) rectangle (6,-6);
+  \node[font=\footnotesize, text=azulubb] at (3.5,-3) {actividad evaluada en el primer corte};
+  % Hitos
+  \newcommand{\hito}[4]{%
+    \fill[#4] (#1,#2) circle (1.5mm);
+    \node[font=\scriptsize\singuiones, anchor=west, align=left, text width=30mm, fill=white, inner sep=1pt] at (#1+0.12,#2) {#3};}
+  \hito{5.26}{-13}{8 may: el Servicio comunica las metas al CESFAM}{black!75}
+  \hito{6.4}{-24}{12 al 19 jun: carga del REM de mayo; 23 jun: publicación}{black!45}
+  \hito{7.26}{-35}{8 jul: plazo del Servicio para enviar el cálculo}{black!45}
+  \hito{8.1}{-45}{ago: se aplica la rebaja}{black!75}
+\end{tikzpicture}
+\caption{Plazos del primer corte del IAAPS de 2026 para el CESFAM Violeta Parra. La franja azul es el período que el corte evalúa; los puntos marcan cuándo se fijan las metas, cuándo están los datos y cuándo se conoce el resultado. Fuente: elaboración propia a partir de \citet{ssnuble2026ord255}, \citet{minsal2026comges} y \citet{minsal2026iaaps}.}
+\label{fig:tiempos-iaaps}
+\end{figure}
+
+% El título, la frase de entrada y el recuadro del enunciado van en la misma página.
+\needspace{16\baselineskip}
+\section{El problema}
+\label{sec:problema}
+
+El recorrido de este capítulo permite enunciar el problema que aborda el proyecto:
+
+\begin{center}
+\begin{minipage}{0.9\linewidth}
+\itshape
+El CESFAM Violeta Parra es evaluado con diez familias de indicadores, que exigen distintos organismos con reglas y calendarios propios, pero no dispone de un medio sistemático para transformar los datos que registra en esos indicadores. El cálculo depende de muchas casillas dispersas del REM y de reglas que cambian cada año, recae en una capacidad concentrada en pocas personas y entrega los resultados cuando el período evaluado ya cerró.
+\end{minipage}
+\end{center}
+
+\subsection{Causas}
+\label{sec:causas}
+
+El problema no tiene una sola causa. Las secciones anteriores permiten identificar cinco:
+
+\begin{enumerate}
+  \item \textbf{Muchas familias, muchos evaluadores, muchos calendarios.} El CESFAM responde a nueve familias externas y una interna, cada una con su propio evaluador, sus reglas y sus fechas, que se superponen durante todo el año (sección~\ref{sec:calendarios}).
+  \item \textbf{Las reglas de cálculo viven fuera del registro.} El REM guarda cantidades; cuáles se suman para obtener cada indicador lo dicen documentos aparte, distintos para cada familia y renovados cada año (sección~\ref{sec:rem-indicador}).
+  \item \textbf{Cada indicador depende de casillas dispersas.} Un solo indicador puede sumar secciones de cinco hojas distintas de un formulario que tiene más de 73 mil casillas de dato, y varias metas comparten las mismas hojas (secciones~\ref{sec:rem-estructura} y~\ref{sec:rem-indicador}).
+  \item \textbf{Parte de los datos no está en el REM.} Siete de las 24 metas IAAPS salen de otros sistemas, y trece dividen por una población que entrega FONASA (sección~\ref{sec:rem-indicador}).
+  \item \textbf{La capacidad está concentrada.} La transformación de los datos en indicadores depende de dos unidades, una de ellas a cargo de una sola persona, y la norma interna que la ordena no define con qué herramientas hacerlo (secciones~\ref{sec:flujo-formal} y~\ref{sec:practica}).
+\end{enumerate}
+
+\subsection{Consecuencias}
+\label{sec:consecuencias}
+
+\begin{itemize}
+  \item \textbf{Los indicadores llegan tarde.} El resultado oficial de un período se conoce meses después de que el período cerró, cuando ya no se puede corregir (figura~\ref{fig:tiempos-iaaps}). Sin un indicador oportuno, las brechas se descubren cuando el incumplimiento ya está consumado.
+  \item \textbf{Los resultados son difíciles de verificar.} Como cada valor resulta de sumar muchas casillas según reglas externas, no es simple rastrear de dónde salió una cifra ni detectar un error. La confiabilidad de los REM ya ha sido cuestionada: un estudio que comparó los REM con la Encuesta Nacional de Salud encontró que los REM mostraban mejores resultados en el control de la hipertensión y concluyó que su información no era confiable \citep{mansilla2013rem}.
+  \item \textbf{Hay recursos y personas en juego.} Del cumplimiento dependen el aporte estatal, las bonificaciones de los funcionarios y profesionales, los recursos de los convenios y la evaluación del propio Servicio de Salud (tabla~\ref{tab:familias}).
+  \item \textbf{La conducción tiende a ser reactiva.} Sin una visión oportuna y completa de las familias de indicadores, la Dirección debe decidir con información parcial o tardía, y el ciclo del dato de la figura~\ref{fig:flujo-formal} no alcanza a cerrarse a tiempo para corregir el rumbo dentro del período.
+\end{itemize}
+
+La figura~\ref{fig:arbol-problema} reúne causas y consecuencias en un árbol de problemas.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm,
+    causa/.style={caja, text width=24mm, align=center, minimum height=18mm, font=\scriptsize\singuiones},
+    efecto/.style={caja, text width=30mm, align=center, minimum height=13mm, font=\scriptsize\singuiones}]
+  % El problema, al centro y a lo ancho, para que todas las flechas lo toquen.
+  \node[cajaazul, text width=140mm, align=center, minimum height=14mm, font=\footnotesize\bfseries\singuiones] (p) at (0,0) {El CESFAM no dispone de un medio sistemático para transformar sus datos\\en los indicadores con que es evaluado};
+  % Causas, abajo, centradas bajo el problema.
+  \foreach \x/\n/\t in {-60/c1/{Muchas familias, evaluadores y calendarios},
+                        -30/c2/{Reglas de cálculo fuera del registro},
+                          0/c3/{Indicadores que dependen de casillas dispersas},
+                         30/c4/{Datos que no están en el REM},
+                         60/c5/{Capacidad concentrada en pocas personas}}{
+    \node[causa] (\n) at (\x,-32) {\t};
+    \draw[depende] (\n.north) -- (\n.north |- p.south);
+  }
+  % Consecuencias, arriba, centradas sobre el problema.
+  \foreach \x/\n/\t in {-54/e1/{Indicadores que llegan tarde},
+                        -18/e2/{Resultados difíciles de verificar},
+                         18/e3/{Recursos y bonificaciones en riesgo},
+                         54/e4/{Conducción reactiva}}{
+    \node[efecto] (\n) at (\x,28) {\t};
+    \draw[depende] (\n.south |- p.north) -- (\n.south);
+  }
+  \node[font=\footnotesize\bfseries, text=gristexto, anchor=south west] at ($(e1.north west)+(0,1mm)$) {Consecuencias};
+  \node[font=\footnotesize\bfseries, text=gristexto, anchor=north west] at ($(c1.south west)+(0,-1mm)$) {Causas};
+\end{tikzpicture}
+\caption{Árbol de problemas. Las causas, abajo, y las consecuencias, arriba, resumen lo expuesto en las secciones~\ref{sec:evaluacion} a~\ref{sec:situacion-actual}.}
+\label{fig:arbol-problema}
+\end{figure}
+
+Este es el punto de partida del proyecto. Las causas identificadas no exigen cambiar lo que el CESFAM mide ni a quién responde: las familias de indicadores, sus reglas y sus calendarios seguirán siendo los que fijan los organismos del sector. Lo que sí admite una solución es el camino entre el registro y el indicador: hacer que ese camino sea sistemático, que cada cifra pueda rastrearse hasta las casillas de donde salió y que los resultados estén disponibles mientras todavía se puede actuar. Los capítulos siguientes definen el proyecto que se propone con ese fin.

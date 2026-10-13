@@ -26,6 +26,14 @@
 \RequirePackage{fancyhdr}
 \RequirePackage{float}
 \RequirePackage{caption}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage[round,authoryear]{natbib}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{needspace}
+\RequirePackage{lipsum}   % texto de relleno mientras se escriben los capítulos
 \RequirePackage[hidelinks]{hyperref}
 
 % --- Fuentes ---------------------------------------------------------------
@@ -66,15 +74,35 @@
   {\textcolor{azulubb}{\thesubsection}}{0.8em}{#1}
 \titlespacing*{\subsection}{0pt}{14pt}{2pt}
 
-\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}
-  {\textcolor{azulubb}{\thesubsubsection}}{0.8em}{#1}
-\titlespacing*{\subsubsection}{0pt}{10pt}{0pt}
+% En azul y sin cursiva, para que no se confunda con los párrafos que empiezan en negrita.
+\titleformat{\subsubsection}{\normalfont\fontsize{11.5}{15}\bfseries\color{azulubb}}
+  {\thesubsubsection}{0.8em}{#1}
+\titlespacing*{\subsubsection}{0pt}{16pt}{4pt}
+
+% Párrafo con título: el título en negrita, seguido del texto en la misma línea.
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{#1}
+\titlespacing*{\paragraph}{0pt}{10pt}{0.6em}
+% Subpárrafo: dentro de un grupo de párrafos, el título en cursiva negrita.
+\titleformat{\subparagraph}[runin]{\normalfont\normalsize\bfseries\itshape}{}{0pt}{#1}
+\titlespacing*{\subparagraph}{0pt}{6pt}{0.6em}
 
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 
-% Los capítulos de la plantilla se abren con \capitulo{...}.
-\newcommand{\capitulo}[1]{\chapter{#1}}
+% Los capítulos se abren con \capitulo{...}. Ninguno fija su número: lo da el orden
+% de los \input en main.tex.
+\newcommand{\capitulo}[1]{%
+  \ifprimeranexo
+    \global\primeranexofalse
+    \addtocontents{toc}{\protect\addvspace{16pt}{\protect\bfseries\protect\color{azulubb}Anexos}\protect\par}%
+  \fi
+  \chapter{#1}}
+
+% \anexos va en main.tex antes de los anexos: desde ahí los capítulos se numeran
+% A, B, C… El título «Anexos» del índice lo pone el primer anexo, para que no
+% aparezca si ninguno está activo.
+\newif\ifprimeranexo
+\newcommand{\anexos}{\appendix\global\primeranexotrue}
 
 % Títulos de las páginas sin número: resumen, abstract e índices.
 \newcommand{\tituloPreliminar}[1]{%
@@ -140,6 +168,7 @@
 \renewcommand{\arraystretch}{1.3}
 \AtBeginEnvironment{table}{\singlespacing}
 \AtBeginEnvironment{longtable}{\singlespacing}
+\AtBeginEnvironment{figure}{\singlespacing}
 % Una página que solo tiene tablas o figuras las pone arriba, no centradas.
 \makeatletter
 \setlength{\@fptop}{0pt}
@@ -148,5 +177,43 @@
 
 \captionsetup{font={small,singlespacing}, labelfont={bf,color=azulubb},
   labelsep=period, skip=6pt}
+
+% --- Bibliografía ----------------------------------------------------------
+% Citas autor-año. El título lo pone el capítulo 13; la lista no agrega otro.
+\renewcommand{\bibsection}{}
+\setlength{\bibsep}{6pt}
+\renewcommand{\bibfont}{\small}
+
+% --- Diagramas -------------------------------------------------------------
+% Texto de caja sin cortar palabras con guion, para nombres largos en diagramas.
+\newcommand{\singuiones}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+\tikzset{
+  caja/.style={draw=grisfilete, line width=0.6pt, rounded corners=2pt, fill=white,
+    align=center, font=\small, inner sep=6pt, minimum height=11mm},
+  cajaazul/.style={caja, draw=azulubb, line width=1pt, fill=azulubb!6, font=\small\bfseries},
+  depende/.style={-{Stealth[length=5pt]}, line width=0.6pt, color=black!55},
+  supervigila/.style={-{Stealth[length=5pt]}, line width=0.6pt, color=black!55, dashed},
+  camino/.style={-{Stealth[length=6pt]}, line width=1.2pt, color=azulubb}
+}
+
+% --- Recuadros de conceptos -------------------------------------------------
+% Para definir términos que el lector necesita antes de seguir leyendo.
+\newtcolorbox{concepto}[1]{enhanced, breakable, colback=azulubb!4, colframe=azulubb,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\color{azulubb}, coltitle=azulubb, colbacktitle=azulubb!4,
+  title={#1}, attach title to upper={\par\smallskip}, before upper={\singlespacing\small}}
+
+% Marca para la profesora guía de un capítulo que todavía se está escribiendo.
+% Se pone al final del título y se quita cuando el capítulo está terminado.
+\DeclareRobustCommand{\enDesarrollo}{\textcolor{red}{(EN DESARROLLO)}}
+
+% --- Cortes de página ---------------------------------------------------------
+% Ningún párrafo deja su primera línea sola al pie de una página ni su última línea
+% sola al comienzo de la siguiente; si no caben dos líneas, el párrafo pasa entero.
+% Las páginas pueden quedar algo más cortas en vez de estirar el espacio vertical.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
 
 \AtBeginDocument{\sloppy}

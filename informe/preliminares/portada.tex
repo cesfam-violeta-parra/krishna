@@ -1,16 +1,12 @@
-% Portada, resumen, abstract e índices.
-% La plantilla pide que la portada lleve el título del tema, el nombre de los
+% Portada. La plantilla pide que la portada lleve el título del tema, el nombre de los
 % alumnos y el título al que se opta, sin fijar un diseño. Esta es una portada de
 % proyecto de título clásica: escudo, institución, título entre filetes, grado,
-% autores, profesora guía y lugar y fecha. El azul es el del escudo de la UBB.
-\definecolor{azulubb}{RGB}{0,65,173}
+% autores, profesora guía y lugar y fecha.
 % Mes y año del día en que se compila, para el pie de la portada.
 \newcommand{\mesyanio}{\ifcase\month\or enero\or febrero\or marzo\or abril\or mayo\or
   junio\or julio\or agosto\or septiembre\or octubre\or noviembre\or diciembre\fi
   \ de \the\year}
 
-% Las páginas preliminares se numeran en romanos; el capítulo 1 parte en la página 1.
-\pagenumbering{roman}
 % La portada usa márgenes propios, centrados, y vuelve después a los del documento.
 \newgeometry{left=3cm,right=3cm,top=2.5cm,bottom=2.5cm}
 \thispagestyle{empty}
@@ -31,7 +27,7 @@
   \textcolor{azulubb}{\rule{\linewidth}{1.4pt}}\par
   \vfill
   {\fontsize{11.5}{15}\selectfont
-  Proyecto de título para optar al título de\\ \textbf{Ingeniero Civil en Informática}\par}
+  Proyecto de título para optar al título de\\ \textbf{Ingeniero/a Civil en Informática}\par}
   \vfill
   {\fontsize{10}{12}\selectfont\scshape\color{black!65}\addfontfeature{LetterSpace=6} Autores\par}
   \vspace{0.15cm}
@@ -45,21 +41,3 @@
   \vfill
   {\fontsize{11}{14}\selectfont Chillán, Chile\\ \mesyanio\par}}
 \restoregeometry
-
-\tituloPreliminar{Resumen}
-\textit{Este proyecto se presenta para dar conformidad a los requisitos exigidos por la Universidad de Bío-Bío en el proceso de titulación para a la carrera de XXXX . El proyecto titulado "XXX" \ldots.}
-
-A continuación se detalla la empresa/área en la cual se enmarca el proyecto de desarrollo de software, la o las problemáticas que resuelve, las principales características funcionales y técnicas del sistema y la forma como fue desarrollado.
-
-Como último párrafo se plantean los beneficios o ventajas alcanzados con el proyecto.
-
-El resumen debe contener un máximo de 300 palabras.
-
-\tituloPreliminar{Abstract}
-Ídem al resumen, en Inglés.
-
-\tableofcontents
-\listoftables
-\listoffigures
-\clearpage
-\pagenumbering{arabic}
