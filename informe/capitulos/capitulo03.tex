@@ -1,0 +1,158 @@
+% El número del capítulo lo fija la plantilla UBB: este archivo es siempre el 3,
+% aunque los anteriores estén desactivados en main.tex.
+\setcounter{chapter}{2}
+\capitulo{Definición proyecto}
+\label{cap:definicion-proyecto}
+
+\section{Objetivos del proyecto}
+
+Objetivos generales y específicos del proyecto, estos objetivos son distintos a los objetivos del software/sistema de Sw.
+
+Los Objetivos del proyecto terminan con el proyecto y los objetivos del software se logran con el uso del software, es decir van más allá de la fecha de término del proyecto. Por ejemplo un objetivo del proyecto puede comenzar como "\textit{diseñar e implementar una solución a\ldots"}
+
+\section{Ambiente de Ingeniería de Software}
+\label{sec:ambiente}
+
+Esta sección justifica la metodología con que se desarrolla KRISHNA, la forma en que se organiza el trabajo, las técnicas y notaciones, los estándares y las herramientas empleadas, e indica para qué se usa cada elemento. La arquitectura del sistema se detalla en el capítulo~7.
+
+\subsection{Metodología de desarrollo}
+
+El proyecto utiliza una adaptación de Scrum ajustada a un equipo de dos personas y a una ventana de catorce semanas, desde el lunes 24 de agosto hasta el domingo 29 de noviembre de 2026. El trabajo se organiza en cuatro incrementos de tres o cuatro semanas (tabla~\ref{tab:incrementos}).
+
+\begin{table}[H]
+\centering
+\caption{Incrementos del proyecto y criterio de aceptación de cada uno.}
+\label{tab:incrementos}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{3.3cm}L{1.3cm}L{1.7cm}X@{}}
+\gruesa
+\textbf{Incremento} & \textbf{Semanas} & \textbf{Cierre} & \textbf{Qué debe funcionar al cerrar} \\ \hline
+I1. Camino completo sobre un indicador & S1–S4 & 20 sep 2026 & Un libro REM de la serie A se carga y se valida, y un indicador IAAPS aparece en pantalla con sus celdas de origen \\ \hline
+I2. Familia IAAPS navegable & S5–S8 & 18 oct 2026 & IAAPS completa con proyección por corte, cuadro síntesis y acceso por rol \\ \hline
+I3. Las cuatro familias del MVP & S9–S11 & 8 nov 2026 & Las cuatro familias del producto mínimo viable sobre datos sintéticos, con auditoría y exportaciones \\ \hline
+I4. Exactitud, autonomía y cierre & S12–S14 & 29 nov 2026 & Contraste contra el cálculo manual, autonomía de operación (RNF04), memoria y defensa \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+Cada incremento es una rebanada vertical: atraviesa la ingesta, el cálculo, los servicios y la interfaz sobre un alcance menor, y termina en software que se puede demostrar. Se descartó expresamente un plan organizado por capas de arquitectura ---primero el levantamiento, luego la ingesta, luego el motor, luego la interfaz--- porque posterga hasta el último mes la primera prueba de que el flujo completo funciona. El eje de rebanado son las familias de indicadores, y se comienza por IAAPS.
+
+Por la misma razón, los criterios de aceptación se redactan como demostraciones y no como entregables documentales. Un incremento se da por cerrado cuando lo que describe la tabla~\ref{tab:incrementos} funciona frente a un observador.
+
+Dentro de cada incremento avanzan en paralelo cuatro corrientes de trabajo:
+\begin{itemize}
+  \item \textbf{Producto:} la interfaz y los servicios.
+  \item \textbf{Datos:} el esquema de la base, la lectura de los libros REM y su validación.
+  \item \textbf{Dominio:} el catálogo de definiciones de indicadores. Formalizar un indicador exige leer su orientación técnica, identificar las celdas del REM que intervienen y resolver las ambigüedades con el referente que hoy lo calcula. No es programación, pero condiciona todo lo demás, y es la corriente que concentra el riesgo.
+  \item \textbf{Gestión y calidad:} las pruebas, las demostraciones, la validación institucional y el cierre.
+\end{itemize}
+
+La definición de terminado exige código revisado, pruebas aprobadas, documentación actualizada y ausencia de datos institucionales o secretos en el repositorio. Cada incremento cierra con sus propias pruebas.
+
+Hasta el contraste del incremento I4, todo el desarrollo opera sobre datos sintéticos construidos con el esquema real de los formularios. Eso demuestra que el flujo funciona, pero no que los resultados sean correctos respecto de la realidad del establecimiento: lo segundo solo lo prueba el contraste contra el cálculo manual de un período cerrado.
+
+\subsection{Organización del trabajo}
+
+El código vive en un repositorio Git alojado en GitHub, dentro de la organización \texttt{cesfam-violeta-parra}. El repositorio sigue un flujo de ramas con dos ramas permanentes y cuatro tipos de rama de trabajo (tabla~\ref{tab:ramas}).
+
+\begin{table}[H]
+\centering
+\caption{Ramas del repositorio y su propósito.}
+\label{tab:ramas}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{2.4cm}X@{}}
+\gruesa
+\textbf{Rama} & \textbf{Propósito} \\ \hline
+\texttt{main} & Versión de producción. Solo recibe lo que ya fue probado en \texttt{develop} \\ \hline
+\texttt{develop} & Rama de desarrollo y rama por defecto. Cada cambio que llega a ella se prueba y se despliega automáticamente \\ \hline
+\texttt{feature/\ldots} & Funcionalidad nueva \\ \hline
+\texttt{fix/\ldots} & Corrección de un error \\ \hline
+\texttt{chore/\ldots} & Mantenimiento, como la configuración de contenedores \\ \hline
+\texttt{docs/\ldots} & Documentación \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+Cada cambio se desarrolla en su propia rama, que sale de \texttt{develop} y vuelve a ella mediante una solicitud de integración (\textit{pull request}). Al 23 de septiembre de 2026 se habían integrado 43 solicitudes de este tipo. Los mensajes de commit se escriben en español y en infinitivo, y describen el cambio desde el punto de vista de quien lo lee después; por ejemplo, «Validar las casillas del libro con Pandera».
+
+La integración y el despliegue son continuos. Cada solicitud de integración y cada cambio en \texttt{develop} disparan las pruebas del servicio y la revisión del código de la interfaz sobre una base de datos desechable. Si las pruebas pasan, el sistema se actualiza por sí solo en el servidor \texttt{parra} de la Universidad, incluidas las migraciones de la base de datos, y queda disponible sin que nadie despliegue a mano.
+
+Cada avance desplegado recibe un número de versión. Durante el incremento I1 los números son \texttt{0.1.x}; el incremento I2 abre la serie \texttt{0.2.0}. Cada versión se describe en un historial de cambios que registra qué se hizo y por qué.
+
+El repositorio no contiene ni debe contener datos institucionales. Los libros REM reales y cualquier archivo con información del establecimiento están excluidos del control de versiones, porque lo que entra al historial de Git permanece en él aunque luego se borre.
+
+\subsection{Técnicas y notaciones}
+
+La tabla~\ref{tab:tecnicas} resume las técnicas y notaciones que se usan y el propósito de cada una.
+
+\begin{table}[H]
+\centering
+\caption{Técnicas y notaciones utilizadas.}
+\label{tab:tecnicas}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{4cm}X@{}}
+\gruesa
+\textbf{Técnica o notación} & \textbf{Para qué se usa} \\ \hline
+BPMN 2.0 & Modelar el proceso actual de generación de indicadores y el proceso futuro con el sistema \\ \hline
+Historias de usuario & Expresar los requerimientos desde el punto de vista de cada usuario, con su criterio de aceptación \\ \hline
+Modelo entidad-relación & Modelar los datos del sistema antes de llevarlos a la base \\ \hline
+Arquitectura hexagonal (puertos y adaptadores) & Aislar el motor de cálculo de Excel y de PostgreSQL, de modo que una fuente de datos distinta se incorpore sin modificar el núcleo (RNF08) \\ \hline
+Almacenamiento en cuatro capas & Separar el dato crudo e inmutable, el dato curado, los indicadores y la capa de servicio \\ \hline
+Linaje de datos & Registrar, para cada medición, las celdas exactas del formulario de las que proviene \\ \hline
+Contratos de datos & Verificar que un libro cumple el esquema esperado antes de calcular con él \\ \hline
+Migraciones versionadas & Llevar el esquema de la base de datos de una versión a la siguiente de forma reproducible \\ \hline
+Carta Gantt & Planificar los incrementos y sus actividades en el tiempo \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+\subsection{Estándares}
+
+\begin{itemize}
+  \item \textbf{IEEE Std 830-1998:} estructura la especificación de requerimientos de software del capítulo~4.
+  \item \textbf{IEEE Std 829-1998:} estructura la documentación de pruebas del capítulo~8.
+  \item \textbf{ISO/IEC 9126:} define los atributos de calidad del producto. Su sucesora vigente es ISO/IEC 25010.
+  \item \textbf{Formularios REM 2026 del Ministerio de Salud:} son el formato oficial de los datos de entrada. El lector del sistema se construye sobre los formularios en blanco de cada serie.
+  \item \textbf{Convenciones del repositorio:} nombres de rama por tipo de cambio, una solicitud de integración por cambio y numeración de versiones por incremento, descritos en la sección anterior.
+\end{itemize}
+
+\subsection{Herramientas}
+
+La tabla~\ref{tab:herramientas} lista las herramientas de apoyo al desarrollo, con la versión que fija el proyecto cuando corresponde.
+
+\begin{table}[H]
+\centering
+\caption{Herramientas de apoyo al desarrollo.}
+\label{tab:herramientas}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{1.6cm}X@{}}
+\gruesa
+\textbf{Herramienta} & \textbf{Versión} & \textbf{Para qué se usa} \\ \hline
+\multicolumn{3}{@{}l}{\textbf{Servicio y datos}} \\ \hline
+Python & 3.14 & Lenguaje del servicio, del lector de libros y del motor de cálculo \\ \hline
+openpyxl & — & Leer los libros REM en formato Excel, incluidas sus celdas combinadas \\ \hline
+Pandera & — & Validar las casillas de un libro contra su contrato antes de guardarlas \\ \hline
+PostgreSQL & 16 & Base de datos del sistema, organizada en cuatro capas \\ \hline
+SQLAlchemy y psycopg & 2 y 3 & Conectar el servicio con PostgreSQL \\ \hline
+Alembic & — & Versionar y aplicar las migraciones del esquema \\ \hline
+FastAPI y Uvicorn & — & Publicar la interfaz de programación que consume la pantalla \\ \hline
+pytest & — & Ejecutar las pruebas del servicio \\ \hline
+\multicolumn{3}{@{}l}{\textbf{Interfaz}} \\ \hline
+React & 19 & Construir la interfaz web \\ \hline
+TypeScript & 6 & Tipar el código de la interfaz y los datos que recibe del servicio \\ \hline
+Vite & 8 & Servir la interfaz durante el desarrollo y empaquetarla para producción \\ \hline
+Node.js & 24 & Entorno de ejecución de las herramientas de la interfaz \\ \hline
+oxlint & 1 & Revisar el código de la interfaz en busca de errores \\ \hline
+\multicolumn{3}{@{}l}{\textbf{Operación y gestión}} \\ \hline
+Podman y Compose & — & Levantar la base, el servicio y la pantalla como contenedores, en desarrollo y en el servidor \\ \hline
+nginx & 1.29 & Servir la interfaz ya empaquetada en el servidor \\ \hline
+Git y GitHub & — & Control de versiones y revisión de cambios mediante solicitudes de integración \\ \hline
+GitHub Actions & — & Integración continua (pruebas) y despliegue continuo al servidor \texttt{parra} \\ \hline
+ClickUp & — & Seguimiento de las tareas del equipo \\ \hline
+Visual Studio Code & — & Editor de código \\ \hline
+\LaTeX{} (Tectonic) & — & Redactar y compilar este informe y la carta Gantt \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+Las versiones con guion no están fijadas: se instala la más reciente compatible. Python, PostgreSQL y Node.js se fijan en la integración continua y en los contenedores, para que los dos computadores del equipo y el servidor ejecuten exactamente lo mismo.
+
+\section{Definiciones, Siglas y Abreviaciones}
+
+Este ítem se incluye la definición de las siglas, abreviaciones, conceptos técnicos o de negocio que son necesarios para el buen entendimiento de este documento.

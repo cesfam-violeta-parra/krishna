@@ -1,0 +1,63 @@
+% El número del capítulo lo fija la plantilla UBB: este archivo es siempre el 17,
+% aunque los anteriores estén desactivados en main.tex.
+\setcounter{chapter}{16}
+\capitulo{ANEXO: ESPECIFICACION DE LAS PRUEBAS}
+\label{cap:anexo-pruebas}
+
+
+\section{Pruebas de Unidad}
+
+El siguiente ítem se repite para cada unidad o módulo independiente.
+
+\subsection{<nombre unidad>}
+
+En este ítem se especifican:
+\begin{itemize}
+  \item Las configuración Hw, Sw, SO o de comunicaciones que son necesarias para la prueba.
+  \item Pre condiciones de las pruebas. Por ejemplo en la prueba del módulo de "registra venta" se requiere que existan productos con stock disponible ingresados a la BD.
+\end{itemize}
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}L{1.2cm}|L{1.6cm}|*{7}{C{0.28cm}|}C{1.2cm}|C{1.2cm}|C{1.1cm}|L{2.2cm}@{}}
+\gruesa
+\multirow{2}{=}{\textbf{ID Caso De Prueba}} & \multirow{2}{=}{\textbf{Características a Probar}} & \multicolumn{7}{c|}{\textbf{Datos de Entrada}} & \multirow{2}{=}{\centering\textbf{Salida esperada}} & \multirow{2}{=}{\centering\textbf{Salida Obtenida}} & \multirow{2}{=}{\centering\textbf{Éxito / Fracaso}} & \multirow{2}{=}{\textbf{Observaciones}} \\ \cline{3-9}
+ & & \textbf{D1} & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & & \\ \gruesa
+\end{tabular}}
+
+\section{Sistema}
+
+En este ítem se especifican:
+\begin{itemize}
+  \item Condiciones de la prueba. Esta prueba debe ser ejecutada en un ambiente lo más parecido al que utiliza el usuario.
+  \item Las configuración Hw, Sw, SO, comunicaciones que son necesarias para la prueba.
+\end{itemize}
+
+\vspace{\baselineskip}
+\newcommand{\tablasistema}{%
+\noindent\hspace*{-\sangria}{\fuentetabla\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}C{0.4cm}|L{1.8cm}|*{6}{C{0.3cm}|}C{1.2cm}|C{1.2cm}|C{1.1cm}|L{3.2cm}@{}}
+\gruesa
+\multirow{3}{=}{\textbf{Id}} & \multirow{3}{=}{\textbf{Descripción Requerimiento Funcional}} & \multicolumn{6}{l|}{\textbf{Entrada}} & \multirow{3}{=}{\centering\textbf{Salida esperada}} & \multirow{3}{=}{\centering\textbf{Salida Obtenida}} & \multicolumn{2}{l}{\textbf{Evaluación}} \\ \cline{3-8}\cline{11-12}
+ & & \multirow{2}{*}{\textbf{D1}} & & & & & & & & \multirow{2}{=}{\textbf{Éxito / Fracaso}} & \multirow{2}{=}{\textbf{Criticidad en caso Fracaso}} \\
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \hline
+ & & & & & & & & & & & \\ \gruesa
+\end{tabular}}}
+\tablasistema
+
+\section{Aceptación}
+
+Prueba alfa realizada junto al usuario, prueba beta realizada por el usuario sin asistencia del desarrollador.
+
+\tablasistema

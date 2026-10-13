@@ -1,0 +1,72 @@
+% El número del capítulo lo fija la plantilla UBB: este archivo es siempre el 7,
+% aunque los anteriores estén desactivados en main.tex.
+\setcounter{chapter}{6}
+\capitulo{Diseño}
+\label{cap:diseno}
+
+\section{Diseño de Físico de la Base de datos}
+
+El modelo físico de la Base de datos es la representación de \textbf{la organización y estructura de la base de datos} que será utilizada por el Sw, por lo tanto debe ser "consistente" con el modelo especificado en el ítem~\ref{sec:modelamiento-datos}.
+
+El diagrama de la Base de datos debe ser incorporado aquí. Dentro del diseño físico de la BD se deben especificar los procedimientos almacenados que podrán ser desarrollados para optimizar el uso de los datos.
+
+\section{Diseño de arquitectura funcional}
+
+Su objetivo es realizar un diseño de la arquitectura funcional del sistema.
+
+Para éste punto se deben especificar las interrelaciones entre todos los módulos del sw (propios y aquellos utilizados desde librerías) y la dependencia de ellos. Para realizar esta actividad se puede construir un Árbol de descomposición funcional, como se muestra en el ejemplo para un sistema de biblioteca en la página~\pageref{sec:arbol} de éste documento. Es importante que considere que los últimos niveles de descomposición del árbol corresponderá a los módulos que serán codificados (por ejemplo, librerías, procedimientos - funciones), por lo tanto es importante el nivel de detalle al que se llegue sin olvidar "\textit{implementar módulos reutilizables, maximizar la cohesión y minimizar el acoplamiento}"
+
+Los primeros niveles de descomposición de éste árbol debe ser consistente con el Diagrama de Casos de Uso o el Diagrama de flujos de datos, según corresponda.
+
+\section{Diseño interfaz y navegación}
+
+El diseño de la interfaz de usuario debe considerar un diseño estándar que será respetado en todas las pantallas. En el diseño se considera la organización y el aspecto de la interfaz. El aspecto considera muchos elementos, entre ellos, los colores, imágenes de fondo, uso de iconos entre otros.
+
+La organización de una pantalla considera la ubicación de cada uno de los tipos de elementos de la interfaz, considerando por ejemplo las siguientes áreas: (ver ítem~\ref{sec:esquema-interfaz}, página~\pageref{sec:esquema-interfaz})
+\begin{itemize}
+  \item De ingresos de datos
+  \item De Botones de opción general
+  \item De botones de opciones específicas a la ventana
+  \item De Menús
+  \item De títulos
+  \item De Barras de Herramientas
+  \item De pie de página
+  \item De Encabezados
+  \item De Logos
+\end{itemize}
+
+\vspace{\baselineskip}
+El diseño de menú/ navegación considera las opciones / medios que tendrá el usuario para acceder a la funcionalidad del Sw.,
+
+Debe considerar:
+\begin{vinetas}
+  \item Nombre de ítem y opciones representativas para el usuario
+  \item Organización/ jerarquía representativas para el usuario
+  \item Facilidad de acceso a opciones relacionadas
+\end{vinetas}
+La jerarquía de menú solo representa los anidamientos y agrupaciones de las opciones de menú y el mapa de navegación representa las opciones que tendrá el usuario para "navegar / recorrer" dentro de las distintas opciones (ver Diagrama para representar la jerarquía de menú, página~\pageref{sec:jerarquia-menu}).
+
+\section{Especificación de módulos}
+
+Cada uno de los Procesos del \textbf{último nivel} de descomposición del \textbf{diseño arquitectónico} funcional deberá corresponder a los módulos de programas que serán construidos en la codificación, por lo tanto deben ser especificados a través del siguiente formato.
+
+Los \textbf{módulos de programa creados para esta aplicación} se describen como sigue:
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}XL{1.6cm}|XL{1.6cm}@{}}
+\gruesa
+\multicolumn{2}{@{}l|}{\textbf{N° Módulo}: xxxxx} & \multicolumn{2}{l@{}}{\textbf{Nombre Módulo}: xxxxxxxxxxxxxxxxxxx} \\ \hline
+\multicolumn{2}{@{}l|}{\textbf{Parámetros de entrada}} & \multicolumn{2}{l@{}}{\textbf{Parámetros de Salida}} \\ \hline
+\textbf{Nombre:} & \textbf{Tipo de dato:} & \textbf{Nombre:} & \textbf{Tipo de dato:} \\ \gruesa
+ & & & \\ \hline
+ & & & \\ \gruesa
+\end{tabularx}}
+
+\vspace{\baselineskip}
+Los módulos de programa utilizados desde librerías externas se describen como sigue:
+\begin{itemize}
+  \item Nombre
+  \item Objetivo
+  \item Parámetros
+\end{itemize}
