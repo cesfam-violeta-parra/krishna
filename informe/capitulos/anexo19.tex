@@ -1,0 +1,527 @@
+% El número del capítulo lo fija la plantilla UBB: este archivo es siempre el 19,
+% aunque los anteriores estén desactivados en main.tex.
+\setcounter{chapter}{18}
+\capitulo{EJEMPLOS (QUITAR ESTE APARTADO)}
+\label{cap:ejemplos}
+
+\section{ISO/IEC 9126: Tecnología de Información – Evaluación del producto de software}
+\label{sec:iso9126}
+
+ISO/IEC 9126: Tecnología de Información – Evaluación del producto de software – Características de calidad y Guías para su uso. La ISO 9126 provee un marco de trabajo para la evaluación de la calidad del software, el cual puede ser aplicable a todo tipo de software. Este estándar define seis características que describen la calidad del software:
+\begin{itemize}
+  \item Funcionalidad: conjunto de atributos que se sostienen sobre la existencia de un conjunto de funciones y sus propiedades específicas. Las funciones son aquellas que satisfacen necesidades implícitas y establecidas.
+  \item Fiabilidad: conjunto de atributos que se sostienen sobre la capacidad del software para mantener su nivel de rendimiento bajo condiciones establecidas para un período de tiempo establecido.
+  \item Usabilidad: conjunto de atributos que se sostienen sobre el esfuerzo necesario para el uso, y sobre la evaluación individual de tal uso, por un conjunto de usuarios implícitos o establecidos.
+  \item Eficiencia: conjunto de atributos que se sostienen sobre la relación entre el nivel de rendimiento del software y la cantidad de recursos usados, bajo condiciones establecidas.
+  \item Mantenibilidad: conjunto de atributos que se sostienen sobre el esfuerzo necesario para realizar modificaciones especificadas.
+  \item Portabilidad: conjunto de atributos que se sostienen sobre la habilidad del software para ser transferido desde un entorno a otro.
+\end{itemize}
+Para cada característica se sugiere un conjunto de subcaracterísticas de calidad, las que se definen a continuación:
+
+\begin{center}
+\includegraphics[page=1, viewport=140 550 505 712, clip]{figuras/ejemplos-p20.pdf}
+\end{center}
+
+\section{Esquema especificación de Interfaz}
+\label{sec:esquema-interfaz}
+
+\begin{center}
+\includegraphics[page=1, viewport=110 249 480 526, clip]{figuras/ejemplos-p20.pdf}
+\end{center}
+\vspace{-6pt}
+\begin{enumerate}[label=Area \arabic*., leftmargin=1.4cm, labelsep=0.25cm]
+  \item Menú. Incluye opciones como……
+  \item Barra de herramientas. Incluye iconos como……
+  \item Imagen CORPORATIVA
+  \item Título de ventana con contexto
+  \item Despliegue e ingreso de datos
+  \item Botones de optimización / navegación (BUSCAR, INGRESAR NUEVO, VER DETALLES, entre otros)
+  \item Botones de opción general (GUARDAR, ACEPTAR, CACELAR, CERRAR)
+  \item Pié de página, sistema, fecha, hora , día, entre otros)
+\end{enumerate}
+
+\section{Diagrama para representar la jerarquía de menú}
+\label{sec:jerarquia-menu}
+
+\noindent\hspace*{-\sangria}\includegraphics[page=1, viewport=85 435 503 697, clip, width=\dimexpr\textwidth+\sangria]{figuras/ejemplos-p22.pdf}
+
+\section{Árbol de descomposición funcional}
+\label{sec:arbol}
+
+\begin{center}
+\includegraphics[page=1, viewport=110 106 472 376, clip]{figuras/ejemplos-p22.pdf}
+\end{center}
+
+\section{Estimación de tamaño de Sw: Punto Función}
+
+\textbf{Identificar las transacciones}
+
+Lista de chequeo para identificar las transacciones (EI, EO, EQ) y datos (ILF, EIF). Cada una de las preguntas debe ser contestada como SI.
+
+\newlist{chequeo}{enumerate}{1}
+\setlist[chequeo]{label=\arabic*., leftmargin=1.3cm, labelsep=0.9cm, align=left}
+\newcommand{\regla}[1]{\hspace*{0.2cm}#1\par}
+
+Entradas Externas
+\begin{chequeo}
+  \item Entran datos desde exterior de la aplicación
+  \item Existen datos en algún fichero lógico interno que son actualizados
+  \item El proceso es la unidad mínima de actividad que tiene sentido para el usuario
+  \item El proceso es completo y deja al sistema en un estado consistente
+  \item Para el proceso subyacente se debe de cumplir alguna de las siguientes reglas ( A o B)
+\end{chequeo}
+\regla{A La lógica del proceso es exclusiva de esta entrada, o la primera vez que la contamos}
+\regla{B Los datos elementales son diferentes de otras entradas}
+Salidas Externas
+\begin{chequeo}
+  \item El proceso envía datos o información al exterior de la aplicación
+  \item El proceso es la unidad mínima de actividad que tiene sentido para el usuario
+  \item El proceso es completo y deja al sistema en un estado consistente
+  \item Para el proceso subyacente se debe de cumplir alguna de las siguientes reglas ( A o B)
+\end{chequeo}
+\regla{A La lógica del proceso es exclusiva de esta salida (o la primera vez)}
+\regla{B Los datos elementales son diferentes de otras salida}
+Peticiones o Consultas Externas
+\begin{chequeo}
+  \item Una petición atraviesa la frontera del sistema
+  \item El proceso envía datos o información al exterior de la aplicación
+  \item Se recuperan datos
+  \item No se calculan datos derivados para enviar al exterior
+  \item El proceso (entrada/salida) es la unidad mínima de actividad que tiene sentido para el usuario
+  \item El proceso es completo y deja al sistema en un estado consistente
+  \item El proceso no actualiza ningún Fichero Lógico Interno
+  \item Para el proceso subyacente se debe de cumplir alguna de las siguientes reglas ( A o B)
+\end{chequeo}
+\regla{A La lógica del proceso en su parte de entrada o salida, es distinta del de otras consulta del sistema (o la primera vez)}
+\regla{B Los datos elementales de la entrada o salida son diferentes de otras consultas}
+
+\vspace{\baselineskip}
+\textbf{Identificar Archivos}
+
+Archivos de Interfaz Interna
+\begin{chequeo}
+  \item Se trata de una agrupación de datos lógica o identificable desde el punto de vista del usuario y satisface un requerimiento especifico del usuario
+  \item La agrupación de datos es mantenida por procesos de la aplicación en estudio
+  \item La agrupación de datos es mantenida mediante un proceso elemental de la aplicación
+  \item La agrupación de datos no ha sido contada como un fichero de interfaz externo
+\end{chequeo}
+Archivos de Interfaz Externa
+\begin{chequeo}
+  \item Se trata de una agrupación de datos lógica o identificable desde el punto de vista del usuario y satisface un requerimiento especifico del usuario
+  \item La agrupación de datos es referenciada, y externa, a la aplicación en estudio
+  \item La agrupación de datos no es mantenida mediante la aplicación en estudio
+  \item La agrupación de datos ha sido contada como un fichero lógico Interno en otra aplicación
+  \item La agrupación de datos no ha sido contada como un fichero lógico Interno de la aplicación en estudio
+\end{chequeo}
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}L{1.4cm}XL{1.9cm}L{1.9cm}L{1.9cm}C{1.5cm}@{}}
+\gruesa
+\multirow{2}{*}{\textbf{ID Tipo}} & \multirow{2}{*}{\textbf{Descripción}} & \multicolumn{3}{c}{\textbf{Complejidad}} & \multirow{2}{*}{\textbf{Total}} \\ \cline{3-5}
+ & & \textbf{Simple} & \textbf{Promedio} & \textbf{Compleja} & \\ \hline
+EI & Entradas Externas & *3= & *4= & *6= & \\ \hline
+EO & Salidas Externas & *4= & *5= & *7= & \\ \hline
+EQ & Consultas Externas & *3= & *4= & *6= & \\ \hline
+ILF & Archivos Lógicos Internos & *7= & *10= & *15= & \\ \hline
+EIF & Archivo de Interfaz Externos & *3= & *7= & *10= & \\ \gruesa
+\multicolumn{5}{@{}l}{\textbf{Total de Puntos de Función sin ajustar (brutos) FC}} & \\
+\end{tabularx}}
+
+\vspace{\baselineskip}
+\begin{itemize}
+  \item Data Element Type (DET): es un campo único (no repetitivo) reconocible por el usuario
+  \item File Type Referenced (FTR): es un tipo de archivo al que se hace referencia en una transacción; tiene que ser un ILF o EIF
+  \item Record Element Type (RET): es un subconjunto de campos de un archivo, reconocible como tal por el usuario
+\end{itemize}
+
+% Tabla de dificultad: título de la tabla, encabezado de columnas y filas.
+\newcommand{\tabladificultad}[5]{%
+\par\vspace{0.8\baselineskip}\textbf{#1}\par\vspace{2pt}
+\noindent\hspace*{-\sangria}{\fuentetabla\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}XXXX@{}}
+ & \multicolumn{3}{c}{\textbf{#2}} \\ \gruesa
+\textbf{#3} & #4 \\ \hline
+#5 \gruesa
+\end{tabularx}}\par}
+
+\tabladificultad{DIFICULTAD EO y EQ}{Número de Campos o Atributos de la Salida DET}{FTR}
+  {\textbf{1-5 DET} & \textbf{6-19 DET} & \textbf{20 + DET}}
+  {0 ó 1 FTR & BAJA & BAJA & MEDIA \\ \hline 2 ó 3 FTR & BAJA & MEDIA & ALTA \\ \hline 4 + FTR & MEDIA & ALTA & ALTA \\}
+\tabladificultad{DIFICULTAD EI}{Número de Campos o Atributos de la Entrada DET}{FTR}
+  {\textbf{1-4 DET} & \textbf{5-15 DET} & \textbf{16 + DET}}
+  {0 ó 1 FTR & BAJA & BAJA & MEDIA \\ \hline 2 -3FTR & BAJA & MEDIA & ALTA \\ \hline 3 + FTR & MEDIA & ALTA & ALTA \\}
+\tabladificultad{DIFICULTAD ILF y EIF}{Número de Campos o Atributos DET}{RET}
+  {\textbf{1-19 Atributos} & \textbf{20-50 Atributos} & \textbf{51 + Atributos}}
+  {1 RET & BAJA & BAJA & MEDIA \\ \hline 2 a 5 RET & BAJA & MEDIA & ALTA \\ \hline 6 o más RET & MEDIA & ALTA & ALTA \\}
+
+\vspace{\baselineskip}
+\textbf{COMPLEXITY ADJUSTEMENT}
+
+FC1: Comunicación de datos
+
+0: Sistema aislado del exterior
+
+1: Batch, usa periféricos E o S remotos
+
+2: Batch, usa periféricos E y S remotos
+
+3: Captura de datos en línea o teleproceso que pasa los datos o sistema de consulta
+
+4: Varios teleprocesos con mismo protocolo
+
+5: Varios protocolos. Sistema Abierto y con interfaces de todo tipo al exterior.
+
+FC2: Proceso distribuido
+
+0: Sistema totalmente centralizado
+
+1: Sistema realiza procesos en un equipo, salidas usadas vía Sw por otros equipos
+
+2: Sistema captura, los trata en otro
+
+3: Proceso distribuido, transacciones en una sola dirección.
+
+4: idem, transferencia en ambas direcciones.
+
+5: procesos cooperantes ejecutándose en distintos equipos.
+
+FC3: Objetivos de rendimiento
+
+0: Rendimiento normal (no se da énfasis)
+
+1: Se indican requisitos, no medida especial.
+
+2: Crítico en algunos momentos. Procesos acabados antes de la próxima sesión de trabajo.
+
+3: Tiempo de respuesta es crítico.
+
+4: … en diseño hacer análisis de rendimiento en tiempo respuesta o cantidad oper./hora
+
+5: .. Uso herramientas para alcanzar el rendimiento demandado por el usuario
+
+FC4: Conf. explotación usada intensamente por otros sistemas
+
+0: No se indican restricciones
+
+1: Existen las restricciones usuales
+
+2: Características de seguridad o tiempos.
+
+3: Restricciones en algún procesador
+
+4: El Sw deberá funcionar con restricciones de uso en algún procesador.
+
+5: Restricciones especiales para aplicación en los componentes distribuidos del sistema
+
+FC5: Tasa de transacciones
+
+0: No se prevén picos
+
+1: Se prevén picos poco frecuentes (mensual)
+
+2: Se prevén picos semanales
+
+3: Se prevén horas punta, diarias
+
+4: Tasa de trans. tan elevada que en diseño se hace análisis de rendimiento
+
+5: Análisis de rendimiento en diseño, implementación e instalación.
+
+FC6: Entrada de datos en línea
+
+0: Todo es Batch
+
+1: 1\%<entradas interactivas <7\%
+
+2: 8\%<entradas interactivas <15\%
+
+3: 16\%<entradas interactivas <23\%
+
+4: 24\%<entradas interactivas <30\%
+
+5: Entradas interactivas >30\%
+
+FC7: Eficiencia con el usuario final
+
+0: No se da énfasis al tema
+
+1: 1 a 3 de los factores
+
+2: 4 a 5 de los factores
+
+3: 6 o más factores, sin requerir eficiencia
+
+4: … con requerimientos que implican estudio de los factores humanos en el diseño
+
+5: … se demandan prototipos y herramientas para verificar que se alcanzaran los objetivos
+
+\vspace{\baselineskip}
+Eficiencia del usuario con Menús, Uso de ratón, Ayudas "en línea", Movimiento automático del cursor, Efectos de Scroll, Teclas de función predefinidas, Lanzamiento de procesos Batch desde las transacciones "en línea", Selección mediante cursor de datos de la pantalla, Pantallas con muchos colores y efectos, Ventanas de "pop-up", Aplicación bilingüe (cuenta por cuatro), Aplicación Multilingüe (más de dos, cuenta por seis).
+
+\vspace{\baselineskip}
+FC8: Actualizaciones en línea
+
+0: No hay
+
+1: De 1 a 3 ficheros con información de control. Cantidad baja y ficheros recuperables
+
+2: … pero con 4 o más ficheros de control
+
+3: Actualización de ficheros importantes
+
+4: … esencial la protección ante pérdidas
+
+5: Gran cantidad de actualizaciones interactivas. Sistemas de recuperación muy automatizados
+
+FC9: Lógica de proceso interno compleja
+
+0: Ninguna de las características
+
+1: 1 Característica
+
+2: 2 Características
+
+…
+
+5: Las 5 características
+
+\vspace{\baselineskip}
+Lógica de Proceso Interno Compleja. La complejidad interna en un proceso está en función de las siguientes características: Especificados algoritmos matemáticos complejos, Proceso con lógica compleja, Especificado muchas excepciones, consecuencia de transacciones incompletas, que deberán tratarse, Manejar múltiples dispositivos de entrada/salida, Se incorporaran sistemas de seguridad y control.
+
+\vspace{\baselineskip}
+FC10: Reusabilidad del código
+
+0: No se prevé
+
+1: Reutilizar código en la misma aplicación
+
+2: Menos de un 10\% de la aplicación tiene en cuenta las necesidades de + de 1 usuario
+
+3: El 10 \% o más …
+
+4: Aplicación preparada para ser reutilizable. Nivel de código
+
+5: Aplicación preparada para ser reutilizable. Por medio de parámetros
+
+FC11: Contempla conversión e instalación
+
+0: No se requiere conversión.
+
+1: Se solicita facilidad de instalación
+
+2: Se solicitan procesos de conversión e instalación, no importantes para el proyecto
+
+3: … si son importantes
+
+4: 2, y herramientas conversión e instalación
+
+5: 3, y herramientas conversión e instalación. Sistema crítico para la empresa
+
+FC12: Facilidad de operación
+
+0: Nada, en todo caso, back-up
+
+1 a 4: Suma de ítems
+
+\regla{Arranque, back-up y recuperación}
+\regla{Idem, sin intervención operador ( X2 )}
+\regla{Minimizar necesidad de disp. externos almac.}
+\regla{Minimiza necesidad de manejar papel}
+5: Sistema automático sin intervención humana
+
+FC13: Instalaciones múltiples
+
+0: 1 solo lugar
+
+1: Múltiples lugares, mismo Hw y Sw
+
+2: En diseño se tiene en cuenta el caso (1)
+
+3: En diseño se tiene en cuenta múltiples entornos Hw y Sw
+
+4: Se documenta y planea para (1) y (2)
+
+5: Idem, para (3)
+
+FC14: Facilidad de cambios
+
+0: No se especifica nada
+
+1: Un ítem de valor 1
+
+2: Ítems por valor 2
+
+3: …
+
+5: Ítems por valor 5
+
+\vspace{\baselineskip}
+Ítems a tener en cuenta:
+
+• Consultas flexibles del usuario:
+
+• Simples con condiciones. lógicas and/or que implican un único fichero lógico
+
+• Medias con cond. lógicas sobre más de 1 F.L. (X2)
+
+• Complejas con condiciones lógicas complejas que afectan a varios F.L. (X3)
+
+• Parámetros de la aplic. con tablas ajenas al código:
+
+• El cambio se hace efectivo al arrancar el sistema
+
+• El cambio es interactivo (X2)
+
+\vspace{2\baselineskip}
+Processing Complexity Adjustement PCA
+
+PCA = 0.65 + (0.01*PC)=
+
+Function Point Measure FP
+
+FP = FC * PCA =
+
+\section{Estimación de tamaño de Sw: Puntos de Casos de Uso}
+
+\vspace{4pt}
+\hspace*{0.2cm}• Clasificar Actores
+
+\hspace*{0.2cm}• Clasificar casos de uso
+
+\hspace*{0.2cm}• Factores técnicos
+
+\hspace*{0.2cm}• Factores del entorno
+
+\hspace*{0.2cm}• Calcular puntos de Casos de uso
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}L{0.9cm}L{2.6cm}C{3cm}X@{}}
+\gruesa
+\multicolumn{4}{@{}l}{\textbf{Tipo de caso de uso}} \\ \hline
+5 & Simple & Menos de 5 clases 5 & 3 transacciones o menos \\ \hline
+10 & Medio & 5 a 10 clases 10 & 4 a 7 transacciones \\ \hline
+15 & Complejo & Más de 10 clases 18 & Más de 7 transacciones \\ \gruesa
+\end{tabularx}}
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}L{0.9cm}L{1.6cm}X@{}}
+\gruesa
+\multicolumn{3}{@{}l}{\textbf{Tipo de actor D}} \\ \hline
+1 & Simple & Otro sistema que interactúa con el sistema a desarrollar mediante una interfaz de programación (API). \\ \hline
+2 & Medio & Otro sistema interactuando a través de un protocolo (ej. TCP/IP) o una persona interactuando a través de una interfaz en modo texto \\ \hline
+3 & Complejo & Una persona que interactúa con el sistema mediante una interfaz gráfica (GUI). \\ \gruesa
+\end{tabularx}}
+
+\vspace{\baselineskip}
+Calcular UUCP (Unadjusted Use Case Point)
+
+UUCP= UAW+UUCW
+
+Calcular TCF (Technical Complexity Factor)
+
+TCF=0.6+(0.01*TFactor)
+
+Calcular EF (Environmental Factor)
+
+EF=1.4+(-0.03*EFactor)
+
+UCP = UUCP * TCF * EF
+
+\vspace{\baselineskip}
+Calculate TCF (Technical Complexity Factor)
+
+\noindent\hspace*{-\sangria}{\fuentetabla\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}XL{2.8cm}@{}}
+\gruesa
+\textbf{Technical Factor} & \textbf{Multiplier} \\ \hline
+Distributed System & 2 \\ \hline
+Application performance objectives, in either response or throughput & 1 \\ \hline
+End-user efficiency (on-line) & 1 \\ \hline
+Complex internal processing & 1 \\ \hline
+Reusability, the code must be able to reuse in other applications & 1 \\ \hline
+Installation ease & 0,5 \\ \hline
+Operational ease, usability & 0,5 \\ \hline
+Portability & 2 \\ \hline
+Changeability & 1 \\ \hline
+Concurrency & 1 \\ \hline
+Special security features & 1 \\ \hline
+Provide direct access for third parties & 1 \\ \hline
+Special user training facilities & 1 \\ \gruesa
+\end{tabularx}}
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabular}{@{}L{3.2cm}L{3cm}@{}}
+\gruesa
+\textbf{Descripción} & \textbf{Valor} \\ \hline
+Irrelevante De & 0 a 2. \\ \hline
+Medio De & 3 a 4. \\ \hline
+Esencial & 5 \\ \gruesa
+\end{tabular}}
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}XL{2.8cm}@{}}
+\gruesa
+\textbf{Environmental Factor} & \textbf{Multiplier} \\ \hline
+Familiar with Objectory + RUP & 1,5 \\ \hline
+Application experience & 0,5 \\ \hline
+Object Oriented experience & 1 \\ \hline
+Analyst capability & 0,5 \\ \hline
+Motivation & 1 \\ \hline
+Stable requirements & 2 \\ \hline
+Par time workers & -1 \\ \hline
+Difficult programming language & -1 \\ \gruesa
+\end{tabularx}}
+
+\vspace{\baselineskip}
+Level of Effort. Schneider and Winters, proponen que: Si la suma entre (el número de factores de entorno (F1 a F6) superiores a 3 y el número de factores de entorno (F7 a F8) inferiores a 3).
+\begin{itemize}
+  \item es menor o igual a 2 entonces LOE=20,
+  \item es 3 o 4 LOE=28.
+  \item es mayor a 4 reconsiderar el proyecto. Por ejemplo reducir los riesgos relacionados con los factores de entorno.
+\end{itemize}
+
+\section{Aspectos de Seguridad Informática a considerar en proyectos de Sw}
+
+Seguridad: Decisiones y acciones tendientes a llevar los riesgos a un nivel aceptado (Eliminarlos, reducirlos o asumirlos)
+
+La seguridad apunta a proteger: Los recursos existentes y los procesos que apuntan a la generación de nuevos recursos
+
+\vspace{\baselineskip}
+{\fuentetabla\bfseries\renewcommand{\arraystretch}{1.05}
+\setlength{\LTleft}{-\sangria}\setlength{\LTright}{0pt}
+\begin{longtable}{@{}L{2.6cm}L{5.1cm}L{7.2cm}@{}}
+\gruesa
+AREAS DE RIESGO & ASPECTOS A ASEGURAR & MEDIDAS DE SEGURIDAD \\ \hline
+\endhead
+PROYECTO & Sustentabilidad económica & Estudio de Factibilidad Económica: VAN y TIR \\ \hline
+\multirow{2}{=}{HARDWARE} & Integridad física del HW & Seguros; resguardos para evitar destrucción, mantención \\ \cline{2-3}
+ & Operatividad del HW & Verificar configuración y compatibilidades de SW básico \\ \hline
+\multirow{12}{=}{PERSONAS DEL EQUIPO DE DESARROLLO} & Calidad de la gestión Informática & Seguir indicaciones de propuesta CobiT \\ \cline{2-3}
+ & Calidad de la Concepción del Sistema & Formalizar problema-requerimientos empresa-requerimientos TIC-Restricciones \\ \cline{2-3}
+ & \multirow{2}{=}{Calidad del Diseño Lógico} & Asegurar calidad de interfaces apropiadas para usuario \\ \cline{3-3}
+ & & Formalizar aprobación de E/S por Usuario \\ \cline{2-3}
+ & \multirow{3}{=}{Calidad del Diseño Físico} & Documentar rigurosamente aspectos técnicos del sistema \\ \cline{3-3}
+ & & Procedimiento de creación del ambiente de desarrollo \\ \cline{3-3}
+ & & Apropiada arquitectura de HW, módulos de SW y Datos \\ \cline{2-3}
+ & Calidad de la Construcción de Sistema & Control de concordancia con el diseño \\ \cline{2-3}
+ & Calidad de la operación del Sistema & Existencia de instrucciones de operación adecuadas \\ \hline
+\multirow{2}{=}{PRODUCTO DE SOFTWARE} & Calidad: Confiabilidad-Legalidad-Disponibilidad Efectividad-Eficiencia-Flexibilidad y otros & Seguimiento para verificar la calidad \\ \cline{2-3}
+ & Acciones frente a fallas de software & Procedimientos de mantención y correctivos ágiles \\ \hline
+\multirow{4}{=}{CONTINUIDAD DEL SISTEMA EN OPERACIÓN} & \multirow{4}{=}{Continuidad frente a catástrofe con pérdida de integridad lógica y/o Física del Sistema (programas y datos)} & Respaldos automatizados de Sistema completo \\ \cline{3-3}
+ & & Procedimiento de restauración automatizado de Sistema \\ \cline{3-3}
+ & & Disponer de log histórico en sistemas transaccionales \\ \cline{3-3}
+ & & Reprocesos Batch en sistemas transaccionales \\ \gruesa
+\end{longtable}}
+
+El riesgo (probabilidad de falla) de cada aspecto se puede establecer de las siguientes formas
+
+1-En base a estadísticas de fallas para sistemas antiguos
+
+2-En base a investigación de literatura disponible
+
+3-En base a criterios lógicos
