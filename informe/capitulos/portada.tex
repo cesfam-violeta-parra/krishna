@@ -1,34 +1,59 @@
-% Portada, resumen, abstract e índices, como en las páginas 1 a 7 del .doc.
-\thispagestyle{fancy}
-\vspace*{0.05cm}
-\noindent\hspace*{-\sangria}\parbox{\dimexpr\textwidth+\sangria}{\centering
-  \fontsize{16}{20}\selectfont\bfseries Plantilla de Documentación del Proyecto de Desarrollo de Software\par}
-\par
-\begin{center}
-  \vspace{1.1cm}
-  {\fontsize{11.5}{15}\selectfont \today\par Concepción - Chile\par}
+% Portada, resumen, abstract e índices.
+% La plantilla pide que la portada lleve el título del tema, el nombre de los
+% alumnos y el título al que se opta, sin fijar un diseño. Esta es una portada de
+% proyecto de título clásica: escudo, institución, título entre filetes, grado,
+% autores, profesora guía y lugar y fecha. El azul es el del escudo de la UBB.
+\definecolor{azulubb}{RGB}{0,65,173}
+% Mes y año del día en que se compila, para el pie de la portada.
+\newcommand{\mesyanio}{\ifcase\month\or enero\or febrero\or marzo\or abril\or mayo\or
+  junio\or julio\or agosto\or septiembre\or octubre\or noviembre\or diciembre\fi
+  \ de \the\year}
+
+% Las páginas preliminares se numeran en romanos; el capítulo 1 parte en la página 1.
+\pagenumbering{roman}
+% La portada usa márgenes propios, centrados, y vuelve después a los del documento.
+\newgeometry{left=3cm,right=3cm,top=2.5cm,bottom=2.5cm}
+\thispagestyle{empty}
+\noindent\parbox[t][\textheight][s]{\textwidth}{\centering
+  \includegraphics[width=4cm]{figuras/escudo-ubb.png}\par
   \vspace{0.45cm}
-  {\fontsize{10.5}{12.5}\selectfont
-  Recomendación general\par
-  Portada: Título del tema; Nombre(s) del o los alumnos; Título al que se opta.\par
-  \vspace{0.35cm}
-  Redacción: Se recomienda a los alumnos que a lo largo de todo el desarrollo de este\\
-  documento redacten en tiempo presente y tercera persona.\par
-  \vspace{0.35cm}
-  Tipología: Fuente Cambria, Times new Roman o Arial tamaño 11; espaciado 1,5\par
-  Enumeración de tablas y figuras.\par}
-\end{center}
+  {\fontsize{11}{14}\selectfont\scshape\addfontfeature{LetterSpace=6}
+  Facultad de Ciencias Empresariales\par
+  Escuela de Ingeniería Civil en Informática\par}
+  \vfill
+  \textcolor{azulubb}{\rule{\linewidth}{1.4pt}}\par
+  \vspace{0.55cm}
+  {\fontsize{20}{26}\selectfont\bfseries
+  Plataforma de Gobernanza de Indicadores\\ para la Atención Primaria de Salud\par}
+  \vspace{0.3cm}
+  {\fontsize{13}{16}\selectfont\itshape CESFAM Violeta Parra de Chillán\par}
+  \vspace{0.55cm}
+  \textcolor{azulubb}{\rule{\linewidth}{1.4pt}}\par
+  \vfill
+  {\fontsize{11.5}{15}\selectfont
+  Proyecto de título para optar al título de\\ \textbf{Ingeniero Civil en Informática}\par}
+  \vfill
+  {\fontsize{10}{12}\selectfont\scshape\color{black!65}\addfontfeature{LetterSpace=6} Autores\par}
+  \vspace{0.15cm}
+  {\fontsize{13}{17}\selectfont
+  Alejandro Ignacio Ortiz Ortega\par
+  Antonia Graciela Merino Troncoso\par}
+  \vspace{0.6cm}
+  {\fontsize{10}{12}\selectfont\scshape\color{black!65}\addfontfeature{LetterSpace=6} Profesora guía\par}
+  \vspace{0.15cm}
+  {\fontsize{13}{17}\selectfont Mg. María Antonieta Soto Chico\par}
+  \vfill
+  {\fontsize{11}{14}\selectfont Chillán, Chile\\ \mesyanio\par}}
+\restoregeometry
 
 \tituloPreliminar{Resumen}
-\hspace*{-0.3cm}\parbox{\dimexpr\textwidth+0.3cm}{%
 \textit{Este proyecto se presenta para dar conformidad a los requisitos exigidos por la Universidad de Bío-Bío en el proceso de titulación para a la carrera de XXXX . El proyecto titulado "XXX" \ldots.}
 
-\vspace{\baselineskip}
 A continuación se detalla la empresa/área en la cual se enmarca el proyecto de desarrollo de software, la o las problemáticas que resuelve, las principales características funcionales y técnicas del sistema y la forma como fue desarrollado.
 
 Como último párrafo se plantean los beneficios o ventajas alcanzados con el proyecto.
 
-El resumen debe contener un máximo de 300 palabras.}
+El resumen debe contener un máximo de 300 palabras.
 
 \tituloPreliminar{Abstract}
 Ídem al resumen, en Inglés.
@@ -37,3 +62,4 @@ El resumen debe contener un máximo de 300 palabras.}
 \listoftables
 \listoffigures
 \clearpage
+\pagenumbering{arabic}
