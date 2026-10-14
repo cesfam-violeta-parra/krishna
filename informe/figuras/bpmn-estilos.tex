@@ -1,0 +1,156 @@
+% Estilos BPMN 2.0 sobre TikZ para las figuras de procesos del informe.
+% Se carga dentro del entorno figure (\input{figuras/bpmn-estilos}), así que los
+% estilos y colores valen solo para esa figura y no chocan con los de otras.
+% La paleta usa el azul UBB y los grises del resto del informe.
+
+% --------------------------------------------------------------------------
+%  1. PALETA
+% --------------------------------------------------------------------------
+\colorlet{bpmnLinea}{black!78}      % trazo general y texto
+\colorlet{bpmnBorde}{azulubb}       % borde de tareas y compuertas
+\colorlet{bpmnTarea}{azulubb!6}     % relleno de tareas
+\colorlet{bpmnLane}{white}          % fondo de los carriles
+\colorlet{bpmnCabecera}{azulubb!10} % bandas de título de los carriles
+\colorlet{bpmnPool}{azulubb!20}     % banda de título del pool
+\colorlet{bpmnDato}{black!4}        % objetos de datos
+\colorlet{bpmnAlmacen}{azulubb!16}  % almacén de datos
+\colorlet{bpmnGateway}{white}       % compuertas
+\colorlet{bpmnTareaSis}{azulubb!16} % tareas automáticas del software
+
+% --------------------------------------------------------------------------
+%  2. GEOMETRIA DEL POOL  (ajusta aqui, no dentro del diagrama)
+% --------------------------------------------------------------------------
+\def\bpmnIzq{0}            % x del borde izquierdo del area de contenido
+\def\bpmnDer{20.6}         % x del borde derecho
+\def\bpmnAlturaLane{3.4}   % alto de cada carril
+\def\bpmnCabAncho{2.3}     % ancho de la banda de titulo de cada lane
+\def\bpmnPoolAncho{1.0}    % ancho de la banda de titulo del pool
+
+% --------------------------------------------------------------------------
+%  3. ESTILOS DE LOS ELEMENTOS BPMN
+% --------------------------------------------------------------------------
+\tikzset{
+  % evita cortes de palabra feos dentro de las cajas (con-solidar, den-tro)
+  singuiones/.style={execute at begin node={%
+    \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
+  % ---- actividades -------------------------------------------------------
+  tarea/.style={singuiones,
+    draw=bpmnBorde, line width=0.8pt, rounded corners=3pt, fill=bpmnTarea,
+    text width=2.9cm, align=center, minimum height=1.0cm, inner sep=3pt,
+    font=\small, text=bpmnLinea},
+  % subproceso: tarea con el marcador [+] abajo al centro
+  subproceso/.style={tarea,
+    append after command={
+      ([yshift=2.6mm]\tikzlastnode.south)
+        node[draw=bpmnLinea, line width=0.5pt, inner sep=0.5pt,
+             minimum size=3.2mm, font=\tiny, fill=white] {$+$}}},
+  % tarea de servicio (automatica, la ejecuta un sistema) y tarea de usuario
+  % (la ejecuta una persona con apoyo de un sistema). El marcador va en la
+  % esquina superior izquierda, como manda BPMN; por eso llevan mas alto.
+  % El alto extra no es estetico: deja libre la esquina donde va el marcador.
+  % Si el texto pasa de 3 lineas, sube el minimum height o se pisan.
+  tareaservicio/.style={tarea, fill=bpmnTareaSis, minimum height=2.2cm,
+    append after command={
+      ([shift={(3.8mm,-3.2mm)}]\tikzlastnode.north west) pic{bpmnengranaje}}},
+  tareausuario/.style={tarea, minimum height=2.2cm,
+    append after command={
+      ([shift={(3.8mm,-3.2mm)}]\tikzlastnode.north west) pic{bpmnpersona}}},
+  % ---- eventos -----------------------------------------------------------
+  inicio/.style={circle, draw=bpmnBorde, line width=1pt, fill=white,
+    minimum size=9mm, inner sep=0pt},
+  fin/.style={circle, draw=bpmnBorde, line width=2.4pt, fill=bpmnTarea,
+    minimum size=9mm, inner sep=0pt},
+  intermedio/.style={circle, draw=bpmnLinea, line width=0.8pt, double,
+    double distance=1.1pt, fill=white, minimum size=9mm, inner sep=0pt},
+  % texto que acompana a un evento
+  etiqevento/.style={singuiones, font=\scriptsize, text=bpmnLinea,
+    align=center, text width=2.8cm},
+  % ---- compuertas --------------------------------------------------------
+  gateway/.style={diamond, draw=bpmnBorde, line width=0.9pt, fill=bpmnGateway,
+    minimum width=1.5cm, minimum height=1.5cm, inner sep=0pt,
+    font=\large, text=bpmnLinea},
+  % ---- datos -------------------------------------------------------------
+  % objeto de datos: hoja con la esquina superior derecha doblada
+  % text width deja margen para que el doblez no pise el texto
+  dato/.style={singuiones,
+    draw=none, fill=none, text width=1.5cm, align=center, inner sep=4pt,
+    minimum height=1.0cm, minimum width=2.3cm,
+    font=\scriptsize, text=bpmnLinea,
+    path picture={
+      \path[fill=bpmnDato, draw=bpmnLinea, line width=0.7pt]
+        (path picture bounding box.south west) --
+        (path picture bounding box.north west) --
+        ([xshift=-3.5mm]path picture bounding box.north east) --
+        ([yshift=-3.5mm]path picture bounding box.north east) --
+        (path picture bounding box.south east) -- cycle;
+      \path[draw=bpmnLinea, line width=0.7pt]
+        ([xshift=-3.5mm]path picture bounding box.north east) --
+        ([xshift=-3.5mm,yshift=-3.5mm]path picture bounding box.north east) --
+        ([yshift=-3.5mm]path picture bounding box.north east);}},
+  % almacen de datos: cilindro (base de datos)
+  almacen/.style={singuiones, cylinder, shape border rotate=90, aspect=0.22,
+    draw=bpmnLinea, line width=0.7pt, fill=bpmnAlmacen,
+    minimum width=1.7cm, minimum height=2.3cm, inner sep=2pt,
+    text width=1.6cm, align=center, font=\scriptsize, text=bpmnLinea},
+  % ---- conectores --------------------------------------------------------
+  flujo/.style={draw=bpmnLinea, line width=0.8pt,
+    -{Triangle[width=5pt,length=5.5pt]}},
+  mensaje/.style={draw=bpmnLinea, line width=0.8pt, dashed, dash pattern=on 4pt off 2pt,
+    -{Triangle[width=5pt,length=5.5pt,open]}},
+  asociacion/.style={draw=bpmnLinea, line width=0.7pt, dotted,
+    -{Stealth[width=4pt,length=4.5pt]}},
+  % ---- textos sobre los conectores --------------------------------------
+  etiqflujo/.style={singuiones, font=\scriptsize, text=bpmnLinea,
+    fill=bpmnLane, inner sep=1.5pt, align=center},
+  % ---- marcadores de tipo de tarea ---------------------------------------
+  pics/bpmnengranaje/.style={code={
+    \draw[line width=0.35pt, draw=bpmnLinea, fill=white] (0,0) circle (1.4pt);
+    \foreach \a in {0,45,...,315}
+      {\draw[line width=0.85pt, draw=bpmnLinea] (\a:1.6pt) -- (\a:2.7pt);}}},
+  % cabeza + hombros; el hueco entre ambos es lo que lo hace legible en chico
+  pics/bpmnpersona/.style={code={
+    \draw[line width=0.4pt, draw=bpmnLinea, fill=white] (0,1.5pt) circle (1.2pt);
+    \draw[line width=0.4pt, draw=bpmnLinea, fill=white]
+      (-2.5pt,-2.8pt) -- (-1.7pt,-0.4pt) -- (1.7pt,-0.4pt)
+      -- (2.5pt,-2.8pt) -- cycle;}},
+}
+
+% --------------------------------------------------------------------------
+%  4. MACROS DE CARRILES Y POOL
+%  Se dibujan en la capa de fondo: agregar tareas NUNCA descuadra el marco.
+%
+%    \bpmnlane[<color de fondo>]{<y del centro>}{<nombre del area>}
+%    \bpmnpool{<y del lane superior>}{<y del lane inferior>}{<nombre del pool>}
+%
+%  El color es opcional (por defecto bpmnLane) y sirve para destacar un
+%  carril, por ejemplo el del software.
+%  Llama primero a todos los \bpmnlane y al final a \bpmnpool.
+% --------------------------------------------------------------------------
+\newcommand{\bpmnlane}[3][bpmnLane]{%
+  \begin{scope}[on background layer]
+    % banda del carril
+    \fill[#1] (\bpmnIzq,{#2-\bpmnAlturaLane/2})
+      rectangle (\bpmnDer,{#2+\bpmnAlturaLane/2});
+    \draw[bpmnLinea,line width=0.7pt] (\bpmnIzq,{#2-\bpmnAlturaLane/2})
+      rectangle (\bpmnDer,{#2+\bpmnAlturaLane/2});
+    % cabecera con el nombre del area, rotado
+    \fill[bpmnCabecera] ({\bpmnIzq-\bpmnCabAncho},{#2-\bpmnAlturaLane/2})
+      rectangle (\bpmnIzq,{#2+\bpmnAlturaLane/2});
+    \draw[bpmnLinea,line width=0.7pt] ({\bpmnIzq-\bpmnCabAncho},{#2-\bpmnAlturaLane/2})
+      rectangle (\bpmnIzq,{#2+\bpmnAlturaLane/2});
+    \node[singuiones, rotate=90, font=\small\bfseries, text=bpmnLinea,
+          align=center, text width={\bpmnAlturaLane*1cm-6mm}]
+      at ({\bpmnIzq-\bpmnCabAncho/2},#2) {#3};
+  \end{scope}}
+
+\newcommand{\bpmnpool}[3]{%
+  \begin{scope}[on background layer]
+    \fill[bpmnPool] ({\bpmnIzq-\bpmnCabAncho-\bpmnPoolAncho},{#2-\bpmnAlturaLane/2})
+      rectangle ({\bpmnIzq-\bpmnCabAncho},{#1+\bpmnAlturaLane/2});
+    \draw[bpmnLinea,line width=1.1pt] ({\bpmnIzq-\bpmnCabAncho-\bpmnPoolAncho},{#2-\bpmnAlturaLane/2})
+      rectangle ({\bpmnIzq-\bpmnCabAncho},{#1+\bpmnAlturaLane/2});
+    \draw[bpmnLinea,line width=1.1pt] ({\bpmnIzq-\bpmnCabAncho-\bpmnPoolAncho},{#2-\bpmnAlturaLane/2})
+      rectangle (\bpmnDer,{#1+\bpmnAlturaLane/2});
+    \node[rotate=90, font=\bfseries, text=bpmnLinea]
+      at ({\bpmnIzq-\bpmnCabAncho-\bpmnPoolAncho/2},{(#1+#2)/2}) {#3};
+  \end{scope}}

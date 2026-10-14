@@ -1,0 +1,121 @@
+% Proceso actual del ciclo del dato en el CESFAM Violeta Parra, en BPMN 2.0.
+% Lo usa la sección 1.5.2 del capítulo Contexto y problema, en una página horizontal.
+% Los carriles llevan el rol en inglés y, debajo, la unidad del CESFAM que lo cumple.
+% Las coordenadas de columnas (\cA…\cF) y carriles (\yOper…\yAnal) se cambian arriba;
+% el resto de los elementos se ubica respecto de ellas.
+\begin{tikzpicture}
+
+% --------------------------------------------------------------------------
+%  REJILLA: columnas (x) y carriles (y).  Mover un elemento = cambiar aqui.
+% --------------------------------------------------------------------------
+\def\cA{1.4}   \def\cB{4.6}   \def\cC{8.0}
+\def\cD{11.4}  \def\cE{14.8}  \def\cF{18.6}
+
+\def\yOper{0}      % Operators
+\def\ySupp{-3.4}   % Support Staff
+\def\yGest{-6.8}   % U. Gestion Estrategica
+\def\yChief{-10.2} % Chief
+\def\yAnal{-13.6}  % Analysts
+
+% --------------------------------------------------------------------------
+%  CARRILES Y POOL
+%  El orden de los carriles sigue el recorrido del dato, de arriba a abajo.
+%  Agregar un area = una linea \def + una linea \bpmnlane
+%  (y actualizar el carril inferior en \bpmnpool).
+% --------------------------------------------------------------------------
+\bpmnlane{\yOper}{Operators\\[2pt]\scriptsize\mdseries
+  SD Gestión Clínica y\\SD Apoyo Diagnóstico y\\Terapéutico}
+\bpmnlane{\ySupp}{Support Staff\\[2pt]\scriptsize\mdseries
+  SD Administrativa\\(U. Información para\\la Gestión)}
+\bpmnlane{\yGest}{U. Gestión\\Estratégica\\[2pt]\scriptsize\mdseries
+  asesor de Dirección}
+\bpmnlane{\yChief}{Chief\\[2pt]\scriptsize\mdseries
+  Dirección y las cuatro\\subdirecciones}
+\bpmnlane{\yAnal}{Analysts\\[2pt]\scriptsize\mdseries
+  SD Modelo de Atención}
+\bpmnpool{\yOper}{\yAnal}{CESFAM}
+
+% ==========================================================================
+%  1. OPERATORS: la atencion genera el dato
+% ==========================================================================
+\node[inicio] (inicio) at (\cA,\yOper) {};
+\node[etiqevento, above=2mm of inicio] {Paciente ingresa a atención};
+
+\node[tarea] (t1) at (\cB,\yOper) {Atender al paciente y registrar en la ficha clínica};
+
+\node[dato] (d1) at (\cC,\yOper) {Fichas clínicas y registros};
+
+\draw[flujo] (inicio) -- (t1);
+\draw[asociacion] (t1) -- (d1);
+
+% ==========================================================================
+%  2. SUPPORT STAFF: U. Informacion para la Gestion tabula los REM
+% ==========================================================================
+\node[tarea] (t2) at (\cB,\ySupp) {Recibir los datos de fichas y registros};
+\node[tarea] (t3) at (\cC,\ySupp) {Tabular los datos en los REM};
+\node[almacen] (bd) at ({\cD+0.5},\ySupp) {Libros REM (Excel)};
+
+\draw[flujo] ([xshift=8mm]t1.south) -- ([xshift=8mm]t2.north);
+\draw[flujo] (t2) -- (t3);
+\draw[asociacion] (t3) -- (bd) node[etiqflujo, midway, above] {escribe};
+
+% Pool externo, cerrado: el Ministerio recibe cada mes el REM por el sistema de
+% cargas del DEIS. Se dibuja solo su borde porque su proceso interno no se modela.
+\def\xMinIzq{21.3} \def\xMinDer{22.4}
+\draw[bpmnLinea, line width=1.1pt, fill=bpmnPool]
+  (\xMinIzq,{\yAnal-\bpmnAlturaLane/2}) rectangle (\xMinDer,{\yOper+\bpmnAlturaLane/2});
+\node[rotate=90, font=\bfseries, text=bpmnLinea, align=center]
+  at ({(\xMinIzq+\xMinDer)/2},{(\yOper+\yAnal)/2})
+  {Ministerio de Salud\\[1pt]{\mdseries\small sistema de cargas del DEIS}};
+% Flujo de mensaje: sale del CESFAM y cruza el borde del pool, como manda BPMN.
+\draw[mensaje] (t3.north) |- (\xMinIzq,{\ySupp+1.25})
+  node[etiqflujo, pos=0.86, below=1pt] {carga mensual del REM};
+
+% ==========================================================================
+%  3. UNIDAD DE GESTION ESTRATEGICA: dashboards y analisis
+% ==========================================================================
+\node[tarea] (t4) at (\cC,\yGest) {Construir los dashboards en Power BI};
+\node[tarea] (t5) at (\cD,\yGest) {Analizar los indicadores e informar a la Dirección};
+\node[dato] (d2) at (\cE,\yGest) {Dashboard e informe de análisis};
+
+\draw[flujo] (t3) -- (t4) node[etiqflujo, pos=0.28, right=1mm] {envía los REM};
+\draw[asociacion] (bd) -- (t4.north east) node[etiqflujo, pos=0.55] {lee};
+\draw[flujo] (t4) -- (t5);
+\draw[asociacion] (t5) -- (d2);
+
+% ==========================================================================
+%  4. CHIEF: el comite de direccion decide
+% ==========================================================================
+\node[tarea] (t6) at (\cD,\yChief) {Analizar los resultados en comité de dirección};
+\node[gateway] (gw) at (\cE,\yChief) {$\times$};
+\node[etiqevento, above=2mm of gw, text width=3.2cm] {¿Se requieren cambios?};
+
+% Rama "no": el ciclo de gestion de este periodo cierra conforme.
+% (La atencion sigue ocurriendo; lo que termina es esta vuelta del ciclo.)
+\node[fin] (fin) at (\cF,\yChief) {};
+\node[etiqevento, below=2mm of fin, text width=2.8cm] {Ciclo del período cerrado conforme};
+
+\draw[flujo] (t5) -- (t6);
+\draw[flujo] (t6) -- (gw);
+\draw[flujo] (gw) -- (fin) node[etiqflujo, midway, above] {no};
+
+% ==========================================================================
+%  5. ANALYSTS: implementan los cambios en el sistema
+% ==========================================================================
+\node[tarea] (t7) at (\cE,\yAnal) {Implementar los cambios en la atención};
+\node[dato] (d3) at ({\cE-4.3},\yAnal) {Decisión de la Dirección};
+
+\draw[flujo] (gw) -- (t7) node[etiqflujo, pos=0.35, right=1mm] {sí};
+\draw[asociacion] (d3) -- (t7);
+
+% ==========================================================================
+%  RETORNO DEL CICLO: tras implementar los cambios se vuelve a medir.
+%  El loop termina cuando Chief responde "no" a la compuerta.
+% ==========================================================================
+\draw[flujo, rounded corners=8pt]
+  (t7.south) -- ++(0,-0.6) -- (0.7,-14.9) -- (0.7,-1.45)
+  -- (3.8,-1.45) -- ([xshift=-8mm]t1.south);
+\node[etiqflujo, text width=5.4cm] at (9.0,-14.9)
+  {la atención continúa con los cambios aplicados y se vuelve a medir};
+
+\end{tikzpicture}
