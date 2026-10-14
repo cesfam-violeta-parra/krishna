@@ -28,6 +28,10 @@
 \RequirePackage{caption}
 \RequirePackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
+% Los diagramas BPMN usan rombos y cilindros, y dibujan los carriles en el fondo.
+\usetikzlibrary{shapes.geometric,backgrounds}
+% Páginas horizontales para diagramas anchos; el PDF las muestra giradas.
+\RequirePackage{pdflscape}
 \RequirePackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \RequirePackage[round,authoryear]{natbib}
@@ -181,6 +185,9 @@
 % --- Bibliografía ----------------------------------------------------------
 % Citas autor-año. El título lo pone el capítulo 13; la lista no agrega otro.
 \renewcommand{\bibsection}{}
+% Guion simple para los rangos de páginas del .bib. El estilo plainnat convierte
+% cualquier «-» del campo pages en guion largo; dentro de una macro no lo ve.
+\newcommand{\guion}{-}
 \setlength{\bibsep}{6pt}
 \renewcommand{\bibfont}{\small}
 
