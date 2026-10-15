@@ -1,4 +1,4 @@
-# El adaptador de almacenamiento para la carga de un libro y el calculo de sus
+﻿# El adaptador de almacenamiento para la carga de un libro y el calculo de sus
 # indicadores: aqui vive el SQL, y en ninguna otra parte de ese camino.
 #
 # Cada funcion recibe la conexion ya abierta y devuelve datos simples. Quien las llama
@@ -195,28 +195,47 @@ def recetas_de_la_serie(conexion, serie_id):
     ).all()
 
 
-def partes_del_numerador(conexion, definicion_id):
-    """Las partes que suma el numerador de una receta, con su seccion y su selector."""
+def partes_de_la_definicion(conexion, definicion_id, rol):
+    """Las partes de un rol de la receta, con su seccion y su selector."""
+    if rol not in ("numerador", "denominador"):
+        raise ValueError(f"Rol de componente no valido: {rol}")
+
     return conexion.execute(
         text(
-            "SELECT k.seccion_id, k.selector, k.filas, s.hoja, s.codigo"
+            "SELECT k.seccion_id, k.selector, k.filas, k.selector_fila,"
+            " s.hoja, s.codigo"
             "  FROM indicadores.componente_definicion k"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
+            " WHERE k.definicion_id = :id AND k.rol = :rol"
             " ORDER BY k.id"
         ),
-        {"id": definicion_id},
+        {"id": definicion_id, "rol": rol},
     ).all()
+
+
+def partes_del_numerador(conexion, definicion_id):
+    """Las partes que suma el numerador de una receta."""
+    return partes_de_la_definicion(conexion, definicion_id, "numerador")
+
+
+def partes_del_denominador(conexion, definicion_id):
+    """Las partes que forman el denominador de una receta."""
+    return partes_de_la_definicion(conexion, definicion_id, "denominador")
 
 
 def _casillas_de_la_parte(carga_id, parte):
     """Los valores con que se buscan las casillas de una parte de la receta."""
     return {
-        "carga": carga_id,
-        "seccion": parte.seccion_id,
-        "selector": json.dumps(parte.selector),
-        "filas": parte.filas,
-    }
+    "carga": carga_id,
+    "seccion": parte.seccion_id,
+    "selector": json.dumps(parte.selector),
+    "filas": parte.filas,
+    "selector_fila": (
+        json.dumps(parte.selector_fila)
+        if parte.selector_fila is not None
+        else None
+    ),
+}
 
 
 # El selector busca por significado: las columnas cuyo encabezado contiene lo que pide
@@ -224,9 +243,11 @@ def _casillas_de_la_parte(carga_id, parte):
 CONDICION_DE_LA_PARTE = (
     " WHERE carga_id = :carga AND seccion_id = :seccion"
     "   AND ruta_encabezado @> CAST(:selector AS jsonb)"
-    "   AND (CAST(:filas AS text[]) IS NULL OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
+    "   AND (CAST(:filas AS text[]) IS NULL"
+    "        OR etiqueta_fila = ANY(CAST(:filas AS text[])))"
+    "   AND (CAST(:selector_fila AS jsonb) IS NULL"
+    "        OR ruta_fila @> CAST(:selector_fila AS jsonb))"
 )
-
 
 def valores_de_la_parte(conexion, carga_id, parte):
     """Los valores de las casillas que esta parte aporta al numerador."""
@@ -289,14 +310,23 @@ def anotar_medicion(conexion, medicion):
     ).scalar()
 
 
-def anotar_linaje(conexion, medicion_id, carga_id, parte):
+def anotar_linaje(conexion, medicion_id, carga_id, parte, rol="numerador"):
     """Anota que casillas entraron en una medicion. Devuelve cuantas."""
+    if rol not in ("numerador", "denominador"):
+        raise ValueError(f"Rol de linaje no valido: {rol}")
+
     resultado = conexion.execute(
         text(
-            "INSERT INTO indicadores.linaje_medicion (medicion_id, celda_origen_id, rol)"
-            " SELECT :medicion, id, 'numerador' FROM curada.celda_origen"
+            "INSERT INTO indicadores.linaje_medicion "
+            "(medicion_id, celda_origen_id, rol)"
+            " SELECT :medicion, id, :rol FROM curada.celda_origen"
             + CONDICION_DE_LA_PARTE
         ),
-        {"medicion": medicion_id, **_casillas_de_la_parte(carga_id, parte)},
+        {
+            "medicion": medicion_id,
+            "rol": rol,
+            **_casillas_de_la_parte(carga_id, parte),
+        },
     )
+
     return resultado.rowcount

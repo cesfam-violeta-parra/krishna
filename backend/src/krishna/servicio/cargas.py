@@ -1,4 +1,4 @@
-# El paso a paso de una carga, en un solo lugar: registrar, guardar y validar las
+﻿# El paso a paso de una carga, en un solo lugar: registrar, guardar y validar las
 # casillas, y calcular los indicadores.
 #
 # Aqui se abre la transaccion y se ordenan los pasos. La regla del indicador vive en
@@ -8,6 +8,7 @@
 import itertools
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 
@@ -204,14 +205,27 @@ def calcular_mediciones(conexion, carga, motivo=None):
     resultados = []
     for receta in repositorios.recetas_de_la_serie(conexion, carga["serie_id"]):
         partes = repositorios.partes_del_numerador(conexion, receta.id)
+        partes_denominador = repositorios.partes_del_denominador(
+            conexion, receta.id
+        )
 
-        afectadas = [f"{p.hoja} {p.codigo}" for p in partes if p.seccion_id in bloqueadas]
+        afectadas = [
+            f"{p.hoja} {p.codigo}"
+            for p in partes + partes_denominador
+            if p.seccion_id in bloqueadas
+        ]
+
         if afectadas:
-            resultados.append({"codigo": receta.codigo, "omitida": True, "secciones": afectadas})
+            resultados.append({
+                "codigo": receta.codigo,
+                "omitida": True,
+                "secciones": afectadas,
+            })
             continue
 
-        # Aca solo se buscan datos: las casillas de cada parte y el denominador, que no
-        # viene en el REM. Sumar y dividir es cosa del dominio.
+
+         # Aca solo se buscan los datos necesarios para la receta.
+         # Sumar el numerador y calcular el valor final es responsabilidad del dominio.
         casillas_por_parte = [
             ParteDelNumerador(
                 parte.hoja,
@@ -223,10 +237,30 @@ def calcular_mediciones(conexion, carga, motivo=None):
 
         especificacion = receta.especificacion
         denominador = None
-        if especificacion.get("denominador_fuente") == "poblacion_inscrita_validada_anio_anterior":
+        fuente_denominador = especificacion.get("denominador_fuente")
+
+        if fuente_denominador == "poblacion_inscrita_validada_anio_anterior":
             denominador = repositorios.poblacion_inscrita_validada(
                 conexion, carga["establecimiento_id"], carga["anio"] - 1
             )
+        elif fuente_denominador == "rem":
+            denominador = Decimal(0)
+
+            for parte in partes_denominador:
+                valores = repositorios.valores_de_la_parte(
+                    conexion, carga["id"], parte
+                )
+
+                if not valores:
+                    raise LibroRechazado(
+                        f"La carga {carga['id']} no tiene casillas de "
+                        f"{parte.hoja} seccion {parte.codigo} para el "
+                        f"denominador de {receta.codigo} version {receta.version}."
+                    )
+                denominador += sum(
+                    (valor for valor in valores if valor is not None),
+                    Decimal(0),
+                )
 
         definicion = Definicion(
             codigo=receta.codigo,
@@ -269,10 +303,32 @@ def calcular_mediciones(conexion, carga, motivo=None):
             "motivo_reemplazo": motivo_reemplazo,
         })
 
-        anotadas = sum(
-            repositorios.anotar_linaje(conexion, medicion_id, carga["id"], parte)
+        anotadas_numerador = sum(
+            repositorios.anotar_linaje(
+                conexion,
+                medicion_id,
+                carga["id"],
+                parte,
+                "numerador",
+            )
             for parte in partes
         )
+
+        anotadas_denominador = 0
+
+        if fuente_denominador == "rem":
+            anotadas_denominador = sum(
+                repositorios.anotar_linaje(
+                    conexion,
+                    medicion_id,
+                    carga["id"],
+                    parte,
+                    "denominador",
+                )
+                for parte in partes_denominador
+            )
+
+        anotadas = anotadas_numerador + anotadas_denominador
 
         resultados.append({
             "codigo": receta.codigo,
