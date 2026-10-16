@@ -1,0 +1,71 @@
+\capitulo{Análisis}
+\label{cap:analisis}
+
+\section{Procesos de Negocios futuros}
+
+Descripciones de los procesos de negocio (UML/BPMN) como punto de partida del modelamiento del software. Debería existir una nueva "vista" del proceso de negocio que solucione de mejor forma el problema, por ejemplo el e-commerce hace que el proceso de negocio sea totalmente distinto al que existía en la empresa.
+
+\section{Diagrama de Flujo de Datos}
+\label{sec:dfd}
+
+Considera la representación de la funcionalidad del software, en 3 niveles de descomposición contexto, superior y detalle. Este ítem es EXCLUYENTE al ítem~\ref{sec:casos-uso}.
+
+\section{Diagrama de casos de uso}
+\label{sec:casos-uso}
+
+Cada uno de los requerimientos funcionales deben ser representados a través de 1 o más CU. Recuerde que esta técnica no admite DESCOMPOSICIÓN. Este ítem es EXCLUYENTE al ítem~\ref{sec:dfd}.
+
+\subsection{Actores}
+
+Por cada actor se debe describir:
+\begin{itemize}
+  \item Su rol o funciones dentro de la empresa
+  \item Nivel de conocimientos técnicos requeridos
+  \item Nivel privilegio en el sistema y las funcionalidades del software a las cuales tiene acceso
+\end{itemize}
+
+\subsection{Casos de Uso y descripción}
+
+Aquí se presenta el diagrama de los casos de uso para mostrar la interacción entre los actores y los casos de uso. Además del diagrama se debe describir en forma textual (palabras) la forma como los actores harán uso del sistema. Esta descripción es general y no debe indicar el detalle de la ejecución de cada caso de uso.
+
+\subsection{Especificación de los Casos de Uso}
+
+Para cada caso de uso (ovalo) del diagrama deben describir el ítem (\ref{sec:caso-uso-ficha})
+
+\subsubsection{Caso de Uso: <nombre caso de uso>}
+\label{sec:caso-uso-ficha}
+
+\begin{itemize}
+  \item Descripción: Descripción general del Caso de Uso
+  \item Pre-Condiciones: Se listan las condiciones que deben cumplirse para que ocurra el caso de Uso 1
+  \item Flujo de Eventos Básicos: Descripción de la secuencia de acciones del caso de uso para clarificar en lenguaje natural lo que el sistema hace cuando el caso de uso es comenzado por un actor y cómo el sistema interactúa con los actores
+\end{itemize}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{|X|X|}
+\hline
+Al actor & El sistema \\ \hline
+1 & 2 \\ \hline
+3 & 4 \\ \hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.25}
+\begin{itemize}
+  \item Flujo de Eventos Alternativo: Se describe cada uno de los flujos alternativos que el caso de uso puede tener.
+\end{itemize}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{|X|X|}
+\hline
+Al actor & El sistema \\ \hline
+2(a) & 5 \\ \hline
+ & \\ \hline
+\end{tabularx}
+\renewcommand{\arraystretch}{1.25}
+\begin{itemize}
+  \item Post-Condiciones: Lista de posibles condiciones o estados de la base de datos que pueden o deben cumplirse al terminar el Caso de Uso.
+\end{itemize}
+
+\section{Modelamiento de datos}
+\label{sec:modelamiento-datos}
+
+En este ítem se incluye una introducción al modelo y el diagrama. Esta introducción es una explicación, en términos de la empresa, de las entidades o clases y relaciones más representativas del software.
+
+Para el modelamiento se puede utilizar modelos E-R o de clases. Recuerde respetar una codificación para nombrar distintos elementos del modelo.

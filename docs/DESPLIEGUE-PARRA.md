@@ -73,8 +73,9 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         1. git reset --hard al commit que pasó el CI
         2. podman compose build servicio pantalla
         3. podman compose run --rm servicio alembic upgrade head
-        4. podman compose up -d --force-recreate servicio pantalla
-        5. comprueba que 127.0.0.1:8006/api/ responde
+        4. podman compose run --rm servicio python -m krishna.comandos.catalogo
+        5. podman compose up -d --force-recreate servicio pantalla
+        6. comprueba que 127.0.0.1:8006/api/ responde
 ```
 
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
@@ -86,6 +87,25 @@ paso, y su parte pública está en `~/.ssh/authorized_keys` de parra.
 
 **Las migraciones.** El paso 3 las aplica dentro de parra. Nadie las corre a mano, y
 nunca se baja una migración en parra.
+
+**El catálogo.** El paso 4 carga en parra lo que dice `catalogo/`: dónde está cada
+tabla del REM y la receta de cada indicador. Va en cada despliegue y no hace falta
+decidir si corresponde, porque si el catálogo no cambió no cambia nada. Va **después**
+de las migraciones, que son las que dejan las tablas al día, y **antes** de levantar el
+servicio, para que nadie alcance a pedir un indicador con media receta guardada.
+
+Dos cosas que ese paso puede avisar, y que hay que leer en el registro del despliegue:
+
+- **Una sección cambió de posición y ya tenía casillas leídas con la anterior.** Esas
+  casillas quedaron guardadas donde estaban: corregir el formato no corrige lo que ya
+  se leyó con el formato equivocado. Hay que volver a cargar los libros de esos
+  períodos.
+- **Una receta cambió y ya había mediciones con la versión vieja.** Esas mediciones no
+  se mueven solas —apuntan a la versión con que se calcularon, y eso es RN2—; para que
+  pasen a la nueva hay que recalcular sus cargas.
+
+Si el catálogo está mal escrito, el paso falla, no guarda nada y dice qué línea está
+mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.
 
 ---
 

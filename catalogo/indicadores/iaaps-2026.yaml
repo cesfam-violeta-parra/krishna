@@ -1,0 +1,80 @@
+# Las recetas de los indicadores IAAPS del año 2026.
+#
+# Cada indicador dice de donde sale su numerador —en que hoja, en que seccion, en que
+# filas y bajo que encabezado— y de donde su denominador. Lo que no dice es ninguna
+# posicion: las posiciones estan en catalogo/series/, y el que las junta es el lector.
+#
+# Este archivo es la fuente. Lo que esta en la base se carga desde aqui, y no al
+# reves: una receta nueva se escribe en este archivo, se revisa en un pull request y
+# se carga. Cambiar lo que altera el numero —el factor, de donde sale el denominador,
+# las partes del numerador— guarda una version nueva y deja intacta la que rige, asi
+# que las mediciones ya calculadas siguen apuntando a la suya (RN2). Arreglar como
+# esta escrito un enunciado se corrige en la version que rige, porque el numero es el
+# mismo.
+#
+# La fuente normativa es la orientacion tecnica IAAPS 2026 v1.0, que vive en
+# «Indicadores CESFAM Violeta Parra/IAAPS/». Cada indicador cita ahi su meta.
+
+familia: IAAPS
+anio_normativo: 2026
+vigente_desde: 2026-01-01
+
+indicadores:
+  # Meta 3 de la orientacion tecnica. La formula es una tasa y no un porcentaje: el
+  # factor es 1 y el resultado se lee «consultas por habitante al año».
+  #
+  # El numerador son cinco partes y no una. Cada hoja del REM registra consultas
+  # medicas de morbilidad de un ambito distinto, y la meta 3 las cuenta todas:
+  #
+  #   A04 seccion A      consultas medicas en el centro de salud
+  #   A07 seccion A.1    las de especialidad realizadas en APS, fila Medicina Familiar
+  #   A08 seccion A.4    las de urgencia en establecimientos APS no SAPU, fila Medico
+  #   A23 seccion D      las de morbilidad respiratoria en salas IRA, ERA y mixta
+  #   A32 seccion C      las remotas, por llamada telefonica o videollamada
+  #
+  # En el formato cada una de esas celdas es una formula que suma las casillas de edad
+  # y sexo. La receta suma esas casillas y no la celda del total, porque el total no se
+  # puede rastrear hasta su origen y las casillas si.
+  - codigo: IAAPS-3
+    enunciado: Tasa de consultas médicas de morbilidad por habitante año
+    factor: 1
+    numerador: N° de consultas de morbilidad realizadas por profesional médico
+    denominador: Población inscrita validada FONASA
+    denominador_fuente: poblacion_inscrita_validada_anio_anterior
+    medio_de_verificacion: >-
+      REM A04 sección A, A07 sección A.1, A08 sección A.4, A23 sección D y A32
+      sección C (orientación técnica IAAPS 2026 v1.0, meta 3)
+    partes:
+      - hoja: A04
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Consultas realizadas en APS e informadas (contenidas en sección A)
+        filas:
+          - Medicina Familiar
+
+      - hoja: A08
+        seccion: A.4
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico
+
+      - hoja: A23
+        seccion: D
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A32
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Medicina General
+          - Atención remota de morbilidad (Plataforma Telesalud)

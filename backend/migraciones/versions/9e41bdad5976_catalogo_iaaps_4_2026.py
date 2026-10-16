@@ -473,7 +473,7 @@ def agregar_iaaps_4(conexion):
                 "INSERT INTO curada.seccion_rem "
                 "(serie_id, hoja, codigo, nombre, fila_marcador, "
                 " filas_encabezado, niveles_encabezado, columna_etiquetas, "
-                " columnas_etiquetas, primera_fila_dato) "
+                " dimensiones_de_fila, primera_fila_dato) "
                 "VALUES "
                 "(:serie, :hoja, :codigo, :nombre, :marcador, "
                 " CAST(:filas_encabezado AS int[]), "

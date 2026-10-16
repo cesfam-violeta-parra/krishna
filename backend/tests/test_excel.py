@@ -147,7 +147,7 @@ def test_a01_conserva_tipo_de_control_y_profesional():
         32,
         [9, 10],
         ["grupo", "rango_etario"],
-        columnas_etiquetas={
+        dimensiones_de_fila={
             "tipo_control": 1,
             "profesional": 2,
         },
@@ -172,7 +172,7 @@ def test_libro_rem_conserva_ruta_fila_de_a01():
         niveles_encabezado=["grupo", "rango_etario"],
         columna_etiquetas=1,
         primera_fila_dato=11,
-        columnas_etiquetas={
+        dimensiones_de_fila={
             "tipo_control": 1,
             "profesional": 2,
         },
@@ -199,7 +199,7 @@ def test_a25_conserva_tres_dimensiones_de_fila():
         17,
         [10, 11],
         ["grupo", "detalle"],
-        columnas_etiquetas={
+        dimensiones_de_fila={
             "donante": 1,
             "tipo": 2,
             "estado": 3,
@@ -244,7 +244,7 @@ def test_ruta_fila_admite_cantidad_variable_de_dimensiones():
         3,
         [1],
         ["grupo"],
-        columnas_etiquetas={
+        dimensiones_de_fila={
             "actividad": 1,
             "profesional": 2,
             "condicion": 3,

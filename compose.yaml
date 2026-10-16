@@ -14,10 +14,17 @@ services:
     restart: unless-stopped
 
   servicio:
-    build: ./backend
+    # El contexto es la raiz y no backend/, porque la imagen necesita tambien el
+    # catalogo, que no es codigo y por eso vive fuera.
+    build:
+      context: .
+      dockerfile: backend/Containerfile
     environment:
       KRISHNA_BD_URL: postgresql+psycopg://krishna:${KRISHNA_DB_CLAVE}@base:5432/krishna
       KRISHNA_LIBROS: /libros
+      # Dentro del contenedor el paquete esta copiado en site-packages, asi que el
+      # comando no puede encontrar catalogo/ contando carpetas hacia arriba.
+      KRISHNA_CATALOGO: /app/catalogo
     volumes:
       # Los libros REM que llegan por la pantalla se guardan tal cual y no se tocan
       # nunca mas (RN4), asi que viven fuera del contenedor.

@@ -1,7 +1,7 @@
 """rutas de fila serie a
 
 Revision ID: 5ebec17118fb
-Revises: a7c25e10b9d4
+Revises: c4b8e2d1a930
 Create Date: 2026-09-20 18:23:52.522269
 
 """
@@ -19,12 +19,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Describe que columnas del REM forman la identidad semantica de una fila.
-    # Ejemplo A01:
-    # {"tipo_control": 1, "profesional": 2}
+    # Que columnas de la hoja forman la identidad de una fila. En A01 una fila no se
+    # identifica con un solo nombre: es el tipo de control y el profesional juntos.
+    # Ejemplo: {"tipo_control": 1, "profesional": 2}
     op.execute("""
         ALTER TABLE curada.seccion_rem
-        ADD COLUMN columnas_etiquetas jsonb
+        ADD COLUMN dimensiones_de_fila jsonb
     """)
 
     # Conserva el significado completo de la fila de cada casilla extraida.
@@ -43,5 +43,5 @@ def downgrade() -> None:
 
     op.execute("""
         ALTER TABLE curada.seccion_rem
-        DROP COLUMN IF EXISTS columnas_etiquetas
+        DROP COLUMN IF EXISTS dimensiones_de_fila
     """)

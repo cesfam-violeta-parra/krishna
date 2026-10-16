@@ -118,7 +118,7 @@ def test_selector_fila_filtra_por_ruta_semantica(
             " (serie_id, hoja, codigo, nombre, fila_marcador,"
             "  filas_encabezado, niveles_encabezado,"
             "  columna_etiquetas, primera_fila_dato,"
-            "  columnas_etiquetas)"
+            "  dimensiones_de_fila)"
             " VALUES (:serie, 'A01', 'A',"
             "  'CONTROLES DE SALUD SEXUAL Y REPRODUCTIVA', 8,"
             "  ARRAY[9, 10], ARRAY['grupo', 'rango_etario'],"

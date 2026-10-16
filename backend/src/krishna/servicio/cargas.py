@@ -13,6 +13,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import repositorios
+from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
 from krishna.dominio.motor import (
     Definicion,
     ParteDelNumerador,
@@ -109,7 +110,7 @@ def guardar_casillas(conexion, fuente, carga):
             niveles_encabezado=seccion.niveles_encabezado,
             columna_etiquetas=seccion.columna_etiquetas,
             primera_fila_dato=seccion.primera_fila_dato,
-            columnas_etiquetas=seccion.columnas_etiquetas,
+            dimensiones_de_fila=seccion.dimensiones_de_fila,
         )
         try:
             casillas = fuente.casillas_de(pedida)
@@ -239,12 +240,14 @@ def calcular_mediciones(conexion, carga, motivo=None):
         denominador = None
         fuente_denominador = especificacion.get("denominador_fuente")
 
-        if fuente_denominador == "poblacion_inscrita_validada_anio_anterior":
+        if fuente_denominador == POBLACION_INSCRITA_DEL_ANIO_ANTERIOR:
             denominador = repositorios.poblacion_inscrita_validada(
                 conexion, carga["establecimiento_id"], carga["anio"] - 1
             )
+
         elif fuente_denominador == "rem":
             denominador = Decimal(0)
+
 
             for parte in partes_denominador:
                 valores = repositorios.valores_de_la_parte(

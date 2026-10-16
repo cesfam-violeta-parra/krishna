@@ -1,0 +1,226 @@
+% Diseño del informe de título. La estructura y el texto guía vienen de la
+% «Plantilla de Documentación del Proyecto de Desarrollo de Software» v11 de la
+% Universidad del Bío-Bío; el diseño cumple su recomendación general (Cambria 11,
+% interlineado 1,5, tablas y figuras numeradas) con un acabado de memoria de
+% título: capítulos en página nueva, encabezado con el capítulo en curso y el azul
+% del escudo de la Universidad como único color.
+%
+% fuentes/ contiene enlaces simbólicos a las fuentes de Microsoft Word, así que el
+% informe se compila en un Mac con Word instalado.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{formato}
+
+\RequirePackage[left=3cm,right=2.5cm,top=2.8cm,bottom=2.6cm,
+  headheight=14pt,headsep=0.8cm,footskip=1.2cm]{geometry}
+\RequirePackage[spanish,es-tabla,shorthands=off]{babel}
+\RequirePackage{fontspec}
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{amssymb}
+\RequirePackage{array,tabularx,multirow,longtable,makecell}
+\RequirePackage{enumitem}
+\RequirePackage{setspace}
+\RequirePackage{etoolbox}
+\RequirePackage[explicit]{titlesec}
+\RequirePackage{titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{float}
+\RequirePackage{caption}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+% Los diagramas BPMN usan rombos y cilindros, y dibujan los carriles en el fondo.
+\usetikzlibrary{shapes.geometric,backgrounds}
+% Páginas horizontales para diagramas anchos; el PDF las muestra giradas.
+\RequirePackage{pdflscape}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage[round,authoryear]{natbib}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{needspace}
+\RequirePackage{lipsum}   % texto de relleno mientras se escriben los capítulos
+\RequirePackage[hidelinks]{hyperref}
+
+% --- Fuentes ---------------------------------------------------------------
+\setmainfont{Cambria.ttc}[Path=fuentes/, BoldFont=Cambriab.ttf,
+  ItalicFont=Cambriai.ttf, BoldItalicFont=Cambriaz.ttf]
+\newfontfamily\arial{Arial}
+
+% --- Color y medidas -------------------------------------------------------
+\definecolor{azulubb}{RGB}{0,65,173}   % el azul del escudo de la UBB
+\definecolor{gristexto}{gray}{0.35}
+\definecolor{grisfilete}{gray}{0.72}
+
+% Interlineado 1,5, como pide la plantilla; párrafos separados por un espacio
+% y sin sangría de primera línea.
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt}
+
+% Los capítulos traídos de la plantilla todavía usan esta medida para correr
+% tablas hacia el margen; con el diseño actual no hay nada que correr.
+\newlength{\sangria}\setlength{\sangria}{0pt}
+\newenvironment{alborde}{}{}
+
+% --- Títulos ---------------------------------------------------------------
+% Capítulo: página nueva, número grande en azul a la derecha sobre un filete,
+% y el título debajo, a la izquierda.
+\titleformat{\chapter}[display]{\normalfont\bfseries\singlespacing}
+  {\filleft{\fontsize{64}{64}\selectfont\color{azulubb}\thechapter}\\[2pt]
+   \filleft{\color{azulubb}\rule{0.4\textwidth}{1.2pt}}}
+  {22pt}{\filright\fontsize{24}{30}\selectfont #1}
+\titlespacing*{\chapter}{0pt}{10pt}{34pt}
+
+\titleformat{\section}{\normalfont\fontsize{14}{18}\bfseries}
+  {\textcolor{azulubb}{\thesection}}{0.8em}{#1}
+\titlespacing*{\section}{0pt}{18pt}{4pt}
+
+\titleformat{\subsection}{\normalfont\fontsize{12}{16}\bfseries}
+  {\textcolor{azulubb}{\thesubsection}}{0.8em}{#1}
+\titlespacing*{\subsection}{0pt}{14pt}{2pt}
+
+% En azul y sin cursiva, para que no se confunda con los párrafos que empiezan en negrita.
+\titleformat{\subsubsection}{\normalfont\fontsize{11.5}{15}\bfseries\color{azulubb}}
+  {\thesubsubsection}{0.8em}{#1}
+\titlespacing*{\subsubsection}{0pt}{16pt}{4pt}
+
+% Párrafo con título: el título en negrita, seguido del texto en la misma línea.
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{#1}
+\titlespacing*{\paragraph}{0pt}{10pt}{0.6em}
+% Subpárrafo: dentro de un grupo de párrafos, el título en cursiva negrita.
+\titleformat{\subparagraph}[runin]{\normalfont\normalsize\bfseries\itshape}{}{0pt}{#1}
+\titlespacing*{\subparagraph}{0pt}{6pt}{0.6em}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% Los capítulos se abren con \capitulo{...}. Ninguno fija su número: lo da el orden
+% de los \input en main.tex.
+\newcommand{\capitulo}[1]{%
+  \ifprimeranexo
+    \global\primeranexofalse
+    \addtocontents{toc}{\protect\addvspace{16pt}{\protect\bfseries\protect\color{azulubb}Anexos}\protect\par}%
+  \fi
+  \chapter{#1}}
+
+% \anexos va en main.tex antes de los anexos: desde ahí los capítulos se numeran
+% A, B, C… El título «Anexos» del índice lo pone el primer anexo, para que no
+% aparezca si ninguno está activo.
+\newif\ifprimeranexo
+\newcommand{\anexos}{\appendix\global\primeranexotrue}
+
+% Títulos de las páginas sin número: resumen, abstract e índices.
+\newcommand{\tituloPreliminar}[1]{%
+  \clearpage
+  \thispagestyle{plain}%
+  {\singlespacing\normalfont\bfseries\fontsize{24}{30}\selectfont #1\par}
+  \vspace{4pt}{\color{azulubb}\rule{0.4\textwidth}{1.2pt}}\par
+  \vspace{24pt}}
+
+% --- Índices ---------------------------------------------------------------
+\titlecontents{chapter}[1.8em]{\addvspace{10pt}\bfseries}
+  {\contentslabel{1.8em}}{}{\hfill\contentspage}[\addvspace{2pt}]
+\titlecontents{section}[4.4em]{}
+  {\contentslabel{2.6em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[7.6em]{\small}
+  {\contentslabel{3.2em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{table}[3em]{}
+  {\contentslabel{3em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{figure}[3em]{}
+  {\contentslabel{3em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+
+\makeatletter
+\renewcommand{\tableofcontents}{\tituloPreliminar{Índice general}%
+  {\singlespacing\@starttoc{toc}}}
+\renewcommand{\listoftables}{\tituloPreliminar{Índice de tablas}%
+  {\singlespacing\@starttoc{lot}}}
+\renewcommand{\listoffigures}{\tituloPreliminar{Índice de figuras}%
+  {\singlespacing\@starttoc{lof}}}
+\makeatother
+
+% --- Encabezado y pie ------------------------------------------------------
+% Arriba el capítulo en curso sobre un filete fino; abajo el número centrado.
+% La primera página de cada capítulo lleva solo el número.
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gristexto}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrule}{{\color{grisfilete}\hrule height 0.4pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrule}{}}
+
+% --- Listas ----------------------------------------------------------------
+\setlist{itemsep=2pt, topsep=4pt, parsep=0pt, partopsep=0pt}
+\setlist[itemize,1]{label={\color{azulubb}\scalebox{0.6}{$\blacksquare$}},
+  leftmargin=1.2cm, labelsep=0.4cm}
+\setlist[itemize,2]{label={\color{azulubb}\textendash}, leftmargin=0.8cm}
+\newlist{vinetas}{itemize}{1}
+\setlist[vinetas]{label={\color{azulubb}\textbullet}, leftmargin=1.2cm, labelsep=0.4cm}
+\setlist[enumerate,1]{leftmargin=1.2cm, labelsep=0.4cm}
+\setlist[description]{font=\normalfont\bfseries, leftmargin=1.2cm}
+
+% --- Tablas y figuras ------------------------------------------------------
+% Tablas a interlineado simple, con filete azul arriba y abajo y filetes grises
+% finos entre filas.
+\newcommand{\gruesa}{\noalign{{\color{azulubb}\hrule height 1pt}}}
+\arrayrulecolor{grisfilete}
+\newcommand{\fuentetabla}{\singlespacing\footnotesize}
+\newcommand{\fuentecuadro}{\singlespacing\small}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.3}
+\AtBeginEnvironment{table}{\singlespacing}
+\AtBeginEnvironment{longtable}{\singlespacing}
+\AtBeginEnvironment{figure}{\singlespacing}
+% Una página que solo tiene tablas o figuras las pone arriba, no centradas.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{18pt}
+\makeatother
+
+\captionsetup{font={small,singlespacing}, labelfont={bf,color=azulubb},
+  labelsep=period, skip=6pt}
+
+% --- Bibliografía ----------------------------------------------------------
+% Citas autor-año. El título lo pone el capítulo 13; la lista no agrega otro.
+\renewcommand{\bibsection}{}
+% Guion simple para los rangos de páginas del .bib. El estilo plainnat convierte
+% cualquier «-» del campo pages en guion largo; dentro de una macro no lo ve.
+\newcommand{\guion}{-}
+\setlength{\bibsep}{6pt}
+\renewcommand{\bibfont}{\small}
+
+% --- Diagramas -------------------------------------------------------------
+% Texto de caja sin cortar palabras con guion, para nombres largos en diagramas.
+\newcommand{\singuiones}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+\tikzset{
+  caja/.style={draw=grisfilete, line width=0.6pt, rounded corners=2pt, fill=white,
+    align=center, font=\small, inner sep=6pt, minimum height=11mm},
+  cajaazul/.style={caja, draw=azulubb, line width=1pt, fill=azulubb!6, font=\small\bfseries},
+  depende/.style={-{Stealth[length=5pt]}, line width=0.6pt, color=black!55},
+  supervigila/.style={-{Stealth[length=5pt]}, line width=0.6pt, color=black!55, dashed},
+  camino/.style={-{Stealth[length=6pt]}, line width=1.2pt, color=azulubb}
+}
+
+% --- Recuadros de conceptos -------------------------------------------------
+% Para definir términos que el lector necesita antes de seguir leyendo.
+\newtcolorbox{concepto}[1]{enhanced, breakable, colback=azulubb!4, colframe=azulubb,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\color{azulubb}, coltitle=azulubb, colbacktitle=azulubb!4,
+  title={#1}, attach title to upper={\par\smallskip}, before upper={\singlespacing\small}}
+
+% Marca para la profesora guía de un capítulo que todavía se está escribiendo.
+% Se pone al final del título y se quita cuando el capítulo está terminado.
+\DeclareRobustCommand{\enDesarrollo}{\textcolor{red}{(EN DESARROLLO)}}
+
+% --- Cortes de página ---------------------------------------------------------
+% Ningún párrafo deja su primera línea sola al pie de una página ni su última línea
+% sola al comienzo de la siguiente; si no caben dos líneas, el párrafo pasa entero.
+% Las páginas pueden quedar algo más cortas en vez de estirar el espacio vertical.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+
+\AtBeginDocument{\sloppy}

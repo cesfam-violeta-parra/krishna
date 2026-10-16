@@ -1,0 +1,51 @@
+% !TEX program = xelatex
+% Informe de proyecto de título de KRISHNA. Este archivo solo arma el documento:
+% el formato está en formato.sty, la portada, el resumen, el abstract y los índices en
+% preliminares/, los capítulos en capitulos/, los anexos en anexos/
+% y la bibliografía (el .tex que la arma y el .bib con las fuentes) en referencias/.
+%
+% Los capítulos se numeran en el orden en que aparecen aquí (1, 2, 3…) y los anexos,
+% después de \anexos, con letras (A, B, C…). Ningún archivo trae su número: para
+% agregar uno se escribe el .tex y se pone su \input donde corresponda; para sacarlo
+% se le antepone un %. Las referencias se hacen con \ref a su \label, nunca con el
+% número escrito a mano.
+%
+% Compilar:  ./build.sh
+\documentclass[11pt,letterpaper,oneside]{report}
+\usepackage{formato}
+
+\begin{document}
+
+% Las páginas preliminares se numeran en romanos; el capítulo 1 parte en la página 1.
+\pagenumbering{roman}
+\input{preliminares/portada}
+\input{preliminares/resumen}
+\input{preliminares/abstract}
+\input{preliminares/indices}
+\clearpage
+\pagenumbering{arabic}
+
+\input{capitulos/contexto-y-problema}
+% \input{capitulos/institucion}           % Definición de la empresa o institución
+\input{capitulos/definicion-proyecto}
+% \input{capitulos/requerimientos}        % Especificación de requerimientos de software
+% \input{capitulos/factibilidad}
+% \input{capitulos/analisis}
+% \input{capitulos/diseno}
+% \input{capitulos/pruebas}
+% \input{capitulos/capacitacion}          % Plan de capacitación y entrenamiento
+% \input{capitulos/implantacion}          % Plan de implantación y puesta en marcha
+% \input{capitulos/esfuerzo}              % Resumen del esfuerzo requerido
+% \input{capitulos/conclusiones}
+
+\input{referencias/bibliografia}
+
+\anexos
+% \input{anexos/planificacion}            % Planificación inicial del proyecto
+% \input{anexos/iteraciones}              % Resultados de iteraciones en el desarrollo
+% \input{anexos/manual-de-usuario}
+% \input{anexos/especificacion-de-pruebas}
+% \input{anexos/diccionario-de-datos}
+% \input{anexos/ejemplos-plantilla}       % Ejemplos de la plantilla (quitar)
+
+\end{document}

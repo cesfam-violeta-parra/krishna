@@ -1,0 +1,107 @@
+\capitulo{Especificación de requerimientos de Software}
+\label{cap:requerimientos}
+
+Adaptación basada en \textit{IEEE Software requirements Specifications Std 830-1998.}
+
+\section{Alcances}
+
+Este ítem del estándar considera la descripción de las características de este producto de software que lo diferencian de otros. Se debe explicar en términos de lo que hará el producto y si es necesario que no hará.
+
+\section{Objetivo del software}
+
+Se describen los objetivos que debe cumplir el software en forma general y específica. Debería señalarse en el objetivo global y correspondientes específicos los siguientes elementos o aspectos:
+
+\textit{\textbf{INFORMACION} que considera /almacena / gestiona /maneja /etc-el \textbf{PROCESO} que apoya/realiza- y el \textbf{RESULTADO} que se logra.}
+
+\vspace{\baselineskip}
+Ejemplo: \textit{El sistema \textbf{manejará} información sobre el \textbf{proceso productivo} que permita una \textbf{planificación integral del mismo y logra un uso optimo de los recursos utilizados en el proceso.}}
+
+\section{Descripción Global del Producto}
+
+\subsection{Interfaz de usuario}
+
+Se indican las características lógicas de cada interfaz entre el software y los usuarios. No se refiere al diseño de la interfaz sino a los requerimientos que existen en la empresa respecto a la interfaces de sw.
+
+Por ejemplo puede incluir características de configuración como formato de pantalla, o layout de informes, uso de colores, iconografía, usos de teclas programables, etc.
+
+Se indican también todos los aspectos de optimización, que indique las forma como el software debe y no debe aparecer al usuario.
+
+\subsection{Interfaz De Hardware}
+
+Especifica las características lógicas de cada interfaz entre el software y los periféricos hardware, por ejemplo:
+
+\vspace{0.5\baselineskip}
+\begin{itemize}
+  \item Sensor XWS, N° Interrupción, puerto
+\end{itemize}
+Estas interfaces se especifican especialmente cuando el sw interactúa con hw. específico que requiere, para manejarlos correctamente, configurar conexiones, puertos o interrupciones y evitar colisiones con otros dispositivos.
+
+\subsection{Interfaz Software}
+
+Se especifica el uso de otros productos software (por ejemplo un sistema de administración de datos, sistema operativo o paquetes matemáticos), e interfaces con otros sistemas (p.e., en las relaciones entre un sistema de cuentas por cobrar y un sistema de contabilidad general). Para cada producto software con el cual existe alguna relación o interfaz, se detalla:
+\begin{vinetas}
+  \item Nombre;
+  \item Abreviación;
+  \item Número especificación o Versión;
+  \item Fuente.
+\end{vinetas}
+
+\subsection{Interfaces de comunicación}
+
+Se indican las interfaces para la comunicación tales como el/los protocolos de comunicación.
+
+\section{Requerimientos Específicos}
+
+\subsection{Requerimientos Funcionales del sistema}
+
+La lista de los requerimientos funcionales específicos. Se recomienda el uso de la forma verbal en infinitivo para denotar las acciones que el software debe realizar. Los requerimientos deben ser enumerados para facilitar su seguimiento.
+
+En la descripción de cada requerimiento se incluyen condiciones o restricciones del requerimiento, por ejemplo "\textit{los registros de los clientes pueden ser eliminados si y sólo si el cliente no ha efectuado ninguna compra en los 5 últimos años}".
+
+Los requerimientos pueden ser agrupados por distintos criterios, por ejemplo tipo de usuario o módulo (otras organizaciones se encuentran en el anexo del estándar \textit{IEEE Std 830-1998)}.
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}L{1.8cm}L{2.6cm}X@{}}
+\gruesa
+\textbf{Id} & \textbf{Nombre} & \textbf{Descripción} \\ \gruesa
+ & & \\ \hline
+ & & \\ \hline
+ & & \\ \hline
+ & & \\ \gruesa
+\end{tabularx}}
+
+\subsection{Interfaces externas de entrada}
+
+Cada interfaz de entrada indica todos los grupos de datos que serán ingresados al sistema independiente del medio de ingreso.
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria-1.2cm}{@{}L{2cm}L{3.3cm}X@{}}
+\gruesa
+\textbf{Identificador} & \textbf{Nombre del ítem.} & \textbf{Detalle de Datos contenidos en ítem} \\ \hline
+\multicolumn{1}{@{}C{2cm}}{DE\_01} & \multicolumn{1}{C{3.3cm}}{Datos del proveedor} & NOMBRE, RUT, GIRO, DIRECCION,TELEFONO \\[6pt] \gruesa
+\end{tabularx}}
+
+\subsection{Interfaces externas de Salida}
+
+Se especifica cada salida del sistema, indicando en cada caso el formato o medio de salida.
+
+\vspace{\baselineskip}
+\noindent\hspace*{-\sangria}{\fuentetabla
+\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}L{2cm}L{3.1cm}XC{1.7cm}@{}}
+\gruesa
+\textbf{Identificador} & \textbf{Nombre del ítem.} & \textbf{Detalle de Datos contenidos en ítem} & \textbf{Medio Salida} \\ \hline
+\multicolumn{1}{@{}C{2cm}}{\raisebox{-1.2ex}{IS\_01}} & \multicolumn{1}{C{3.1cm}}{Informe de los\newline proveedores} & \raisebox{-1.2ex}{NOMBRE, RUT, CODIGO,GIRO,DIRECCION,TELEFONO} & Archivo XLS\newline Impresora\newline Pantalla \\ \gruesa
+\end{tabularx}}
+
+\subsection{Atributos del producto}
+
+Tomando como referencia el modelo ISO/IEC 9126 (ver sección~\ref{sec:iso9126}, página~\pageref{sec:iso9126}), se indican los atributos de calidad del producto software que se desarrolla. Considere que no es necesario que todos los atributos sean aplicables al producto, solo indique los que se consideran críticos. Defina en términos claros como se concretan cada uno de los atributos de calidad de forma que sean fáciles de comprobar.
+
+Por ejemplo:
+\begin{itemize}
+  \item USABILIDAD- OPERABILIDAD. Que los mensajes de error sean claros para el usuario. Es decir que en el 100\% de los mensajes de error, relacionados con el ingreso y procesamiento de datos, se indique claramente el error, la causa y la solución.
+  \item EFICIENCIA- TIEMPO DE EJECUCIÓN/RESPUESTA. El sistema debe garantizar un tiempo de carga inferior a X segundos considerando una conexión de red de velocidad estándar de XYZ Mbyte/s y 10 usuarios conectados (Se pueden indicar consideraciones respecto al número de transacciones y tareas, usuarios o cantidad de datos soportados en un periodo de tiempo, en condiciones normales o en un peak).
+  \item FUNCIONALIDAD-SEGURIDAD. El sistema debe mantener un control de acceso a la funcionalidad a través de login –password establecido según los perfiles definidos para los usuarios del sistema. El sistema debe exigir que los datos de login-password sean renovados cada 15 días.
+\end{itemize}
