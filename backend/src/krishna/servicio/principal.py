@@ -3,7 +3,10 @@
 # Aqui no hay SQL ni reglas de calculo. Cada ruta abre la conexion, le pide al almacen
 # lo que necesita y arma la respuesta.
 
+import logging
 import os
+import threading
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,16 +14,55 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import Body, FastAPI, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, UploadFile
 from sqlalchemy import create_engine
 
-from krishna.almacen import consultas
+from krishna.almacen import consultas, repositorios
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
-from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir, recalcular_carga
+from krishna.servicio.cargas import (
+    LibroRechazado,
+    describir,
+    guardar_libro,
+    informe_de_validacion,
+    procesar_pendientes,
+    recalcular_carga,
+    reintentar_carga,
+    soltar_al_arrancar,
+)
 from krishna.servicio.catalogo import acumulado_del_corte, con_su_estado
 
+log = logging.getLogger(__name__)
+
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
+
+
+def abrir_libro_guardado(ruta):
+    """Como se vuelve a abrir un libro que ya esta en disco, para procesarlo."""
+    return LibroREM(Path(ruta))
+
+
+def procesar_lo_pendiente():
+    procesar_pendientes(motor, abrir_libro_guardado)
+
+
+@asynccontextmanager
+async def al_arrancar(_app):
+    """Retoma lo que quedo sin procesar si el servicio se reinicio.
+
+    Las que quedaron procesando cuando se cayo vuelven a la cola, y la cola se procesa
+    en un hilo aparte para no demorar el arranque. Si algo de esto falla, el servicio
+    arranca igual: leer lo que ya esta calculado no depende de esto, y el detalle queda
+    en el registro.
+    """
+    try:
+        sueltas = soltar_al_arrancar(motor)
+        if sueltas:
+            log.warning("%s libros quedaron a medio procesar y vuelven a la cola", sueltas)
+        threading.Thread(target=procesar_lo_pendiente, daemon=True).start()
+    except Exception:
+        log.exception("No se pudo retomar la cola de libros al arrancar")
+    yield
 
 # Donde quedan guardados los libros que llegan por la pantalla. En parra es un volumen
 # aparte de la base; en el computador de quien programa, lo que diga KRISHNA_LIBROS.
@@ -28,7 +70,7 @@ CARPETA_DE_LIBROS = Path(os.environ.get("KRISHNA_LIBROS", "/libros"))
 EXTENSIONES_DE_LIBRO = {".xlsm", ".xlsx"}
 TAMANO_MAXIMO = 25 * 1024 * 1024
 
-app = FastAPI(title="KRISHNA")
+app = FastAPI(title="KRISHNA", lifespan=al_arrancar)
 
 
 @app.get("/")
@@ -134,13 +176,18 @@ def carga_de_la_medicion(medicion_id: int):
     return respuesta
 
 
-@app.post("/cargas", status_code=201)
-async def cargar(archivo: UploadFile):
-    """Recibe un libro REM, lo guarda tal cual y lo carga.
+# ---------------------------------------------------------------------------
+# Los libros: se guardan al subirlos y se procesan despues, en segundo plano.
+# ---------------------------------------------------------------------------
 
-    Es el mismo camino del comando de terminal: registrar, validar y calcular en una
-    sola transaccion. Si el libro se rechaza no queda nada guardado, ni en la base ni
-    en el disco.
+@app.post("/libros", status_code=201)
+async def subir_libro(archivo: UploadFile, en_segundo_plano: BackgroundTasks):
+    """Guarda un libro REM tal cual y lo deja en la cola para procesarlo.
+
+    Responde apenas lo guarda, en menos de un segundo. Leer sus casillas, validarlas y
+    calcular los indicadores lo hace el servicio despues, de a uno y en orden de
+    llegada. Si se rechaza al guardar —repetido, sin mes, de un establecimiento
+    desconocido— no queda nada, ni en la base ni en el disco.
     """
     nombre = Path(archivo.filename or "").name
     if Path(nombre).suffix.lower() not in EXTENSIONES_DE_LIBRO:
@@ -150,16 +197,20 @@ async def cargar(archivo: UploadFile):
     if len(contenido) > TAMANO_MAXIMO:
         raise HTTPException(status_code=413, detail="El archivo pesa mas de 25 MB")
 
-    # El original se guarda tal cual y no se toca nunca mas (RN4). La fecha y la hora
-    # en el nombre evitan que dos libros que se llaman igual se pisen.
+    # El original se guarda tal cual y no se toca nunca mas (RN4). La fecha y la hora,
+    # hasta el microsegundo, evitan que dos libros que se llaman igual se pisen; y se
+    # crea en modo exclusivo, que falla en vez de sobrescribir si igual chocaran. Con
+    # subidas en lote dos archivos de carpetas distintas pueden llamarse igual, y
+    # sobrescribir uno dejaria a su carga apuntando al contenido del otro.
     CARPETA_DE_LIBROS.mkdir(parents=True, exist_ok=True)
-    ruta = CARPETA_DE_LIBROS / f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{nombre}"
-    ruta.write_bytes(contenido)
+    ruta = CARPETA_DE_LIBROS / f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S-%f')}-{nombre}"
+    with ruta.open("xb") as destino:
+        destino.write(contenido)
 
     try:
-        # Mientras no haya inicio de sesion, una carga hecha desde la web queda a
-        # nombre de la pantalla y no del usuario del contenedor, que seria root.
-        resultado = cargar_libro(motor, LibroREM(ruta), "pantalla")
+        # Mientras no haya inicio de sesion, un libro subido desde la web queda a nombre
+        # de la pantalla y no del usuario del contenedor, que seria root.
+        carga = guardar_libro(motor, LibroREM(ruta), "pantalla", nombre_archivo=nombre)
     except LibroRechazado as motivo:
         ruta.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
@@ -167,14 +218,48 @@ async def cargar(archivo: UploadFile):
         ruta.unlink(missing_ok=True)
         raise
 
-    return {
-        "carga": resultado.carga["id"],
-        "anio": resultado.carga["anio"],
-        "mes": resultado.carga["mes"],
-        "casillas": resultado.casillas,
-        "informe": resultado.informe,
-        "mediciones": [describir(m).strip() for m in resultado.mediciones],
-    }
+    en_segundo_plano.add_task(procesar_lo_pendiente)
+    return {"carga": carga["id"], "anio": carga["anio"], "mes": carga["mes"], "estado": "recibida"}
+
+
+@app.get("/libros")
+def libros():
+    """Los libros subidos, del mas nuevo al mas viejo, con su estado."""
+    with motor.connect() as conexion:
+        return [dict(fila) for fila in repositorios.libros_guardados(conexion)]
+
+
+@app.get("/libros/{carga_id}")
+def libro(carga_id: int):
+    """Un libro con el detalle de lo que paso al procesarlo.
+
+    El informe de validacion y las mediciones solo existen una vez procesado: antes de
+    eso, decir «sin observaciones» seria afirmar algo que nadie reviso.
+    """
+    with motor.connect() as conexion:
+        filas = repositorios.libros_guardados(conexion, carga_id)
+        if not filas:
+            raise HTTPException(status_code=404, detail="No existe ese libro")
+        respuesta = dict(filas[0])
+        procesado = respuesta["estado"] in ("validada", "en_cuarentena")
+        respuesta["informe"] = informe_de_validacion(conexion, carga_id) if procesado else []
+        respuesta["mediciones"] = (
+            [dict(m) for m in repositorios.mediciones_de_la_carga(conexion, carga_id)]
+            if procesado
+            else []
+        )
+    return respuesta
+
+
+@app.post("/libros/{carga_id}/reintentar")
+def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks):
+    """Vuelve a poner en la cola un libro rechazado, sin tener que subirlo de nuevo."""
+    try:
+        reintentar_carga(motor, carga_id)
+    except LibroRechazado as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    en_segundo_plano.add_task(procesar_lo_pendiente)
+    return {"carga": carga_id, "estado": "recibida"}
 
 
 @app.post("/cargas/{carga_id}/recalcular")

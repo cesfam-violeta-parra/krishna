@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
 from krishna.ingesta.fuente_excel import LibroREM
-from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir
+from krishna.servicio.cargas import LibroRechazado, ProcesadoRechazado, cargar_libro, describir
 
 
 def main():
@@ -30,6 +30,9 @@ def main():
 
     try:
         resultado = cargar_libro(motor, LibroREM(ruta), getuser())
+    except ProcesadoRechazado as rechazo:
+        # Ya estaba guardado cuando fallo: queda anotado, con el motivo, para mirarlo.
+        sys.exit(f"Libro rechazado al procesarlo: {rechazo}\nQueda guardado como la carga {rechazo.carga_id}.")
     except LibroRechazado as motivo:
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 

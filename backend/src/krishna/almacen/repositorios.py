@@ -56,14 +56,17 @@ def periodo(conexion, anio, mes):
     ).scalar()
 
 
-def anotar_carga(conexion, establecimiento_id, serie_id, periodo_id, ruta, huella, usuario, version):
+def anotar_carga(
+    conexion, establecimiento_id, serie_id, periodo_id, ruta, huella, usuario, version,
+    nombre_archivo=None,
+):
     """Anota la carga como recibida y devuelve su id."""
     return conexion.execute(
         text(
             "INSERT INTO cruda.carga"
-            "  (establecimiento_id, serie_id, periodo_id, archivo_ruta,"
+            "  (establecimiento_id, serie_id, periodo_id, archivo_ruta, nombre_archivo,"
             "   huella_sha256, cargado_por, version_esquema, estado)"
-            " VALUES (:establecimiento, :serie, :periodo, :ruta,"
+            " VALUES (:establecimiento, :serie, :periodo, :ruta, :nombre,"
             "         :huella, :usuario, :version, 'recibida')"
             " RETURNING id"
         ),
@@ -72,6 +75,7 @@ def anotar_carga(conexion, establecimiento_id, serie_id, periodo_id, ruta, huell
             "serie": serie_id,
             "periodo": periodo_id,
             "ruta": ruta,
+            "nombre": nombre_archivo,
             "huella": huella,
             "usuario": usuario,
             "version": version,
@@ -83,7 +87,8 @@ def carga(conexion, carga_id):
     """Los datos de una carga ya guardada, o None."""
     return conexion.execute(
         text(
-            "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes"
+            "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes,"
+            "       c.archivo_ruta, c.estado"
             "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
             " WHERE c.id = :id"
         ),
@@ -92,11 +97,122 @@ def carga(conexion, carga_id):
 
 
 def marcar_estado_de_carga(conexion, carga_id, estado):
-    """Deja la carga como validada o en cuarentena."""
+    """Deja la carga como validada o en cuarentena, y anota cuando termino de procesarse."""
     conexion.execute(
-        text("UPDATE cruda.carga SET estado = :estado WHERE id = :id"),
+        text(
+            "UPDATE cruda.carga SET estado = :estado, procesada_en = now(), motivo_rechazo = NULL"
+            " WHERE id = :id"
+        ),
         {"estado": estado, "id": carga_id},
     )
+
+
+# ---------------------------------------------------------------------------
+# Guardar ahora, procesar despues.
+# ---------------------------------------------------------------------------
+#
+# Subir un libro lo deja recibido; el servicio lo procesa despues, de a uno. Estas son
+# las consultas de esa cola. La cola no es una tabla aparte: son las cargas en estado
+# recibida, de la mas antigua a la mas nueva.
+
+def tomar_la_siguiente(conexion):
+    """Toma la carga recibida mas antigua, la marca procesando y devuelve su id, o None.
+
+    Tomarla y marcarla van en una sola sentencia, y la que esta tomada por otro se
+    salta (SKIP LOCKED): aunque dos procesadores corrieran a la vez, nunca tomarian la
+    misma carga.
+    """
+    return conexion.execute(
+        text(
+            "UPDATE cruda.carga SET estado = 'procesando'"
+            " WHERE id = ("
+            "   SELECT id FROM cruda.carga WHERE estado = 'recibida'"
+            "    ORDER BY cargado_en, id LIMIT 1 FOR UPDATE SKIP LOCKED"
+            " )"
+            " RETURNING id"
+        )
+    ).scalar()
+
+
+def marcar_rechazada(conexion, carga_id, motivo):
+    """Deja la carga rechazada con su motivo. El libro sigue guardado en disco."""
+    conexion.execute(
+        text(
+            "UPDATE cruda.carga"
+            "   SET estado = 'rechazada', motivo_rechazo = :motivo, procesada_en = now()"
+            " WHERE id = :id"
+        ),
+        {"motivo": motivo, "id": carga_id},
+    )
+
+
+def volver_a_recibida(conexion, carga_id):
+    """Devuelve una carga rechazada a la cola. Devuelve si estaba rechazada."""
+    return conexion.execute(
+        text(
+            "UPDATE cruda.carga"
+            "   SET estado = 'recibida', motivo_rechazo = NULL, procesada_en = NULL"
+            " WHERE id = :id AND estado = 'rechazada'"
+            " RETURNING id"
+        ),
+        {"id": carga_id},
+    ).scalar() is not None
+
+
+def soltar_las_que_quedaron_procesando(conexion):
+    """Las que quedaron procesando cuando se cayo el servicio vuelven a la cola.
+
+    Su transaccion se deshizo con la caida, asi que no dejaron nada a medias: basta
+    con volver a ponerlas en recibida. Devuelve cuantas.
+    """
+    return conexion.execute(
+        text("UPDATE cruda.carga SET estado = 'recibida' WHERE estado = 'procesando'")
+    ).rowcount
+
+
+def libros_guardados(conexion, carga_id=None):
+    """Los libros subidos, del mas nuevo al mas viejo, con su estado y sus casillas.
+
+    Con carga_id, solo ese.
+    """
+    return conexion.execute(
+        text(
+            "SELECT c.id, c.nombre_archivo, c.estado, c.motivo_rechazo,"
+            "       c.cargado_en, c.procesada_en, c.cargado_por,"
+            "       e.nombre AS establecimiento, p.anio, p.mes,"
+            "       (SELECT count(*) FROM curada.celda_origen o WHERE o.carga_id = c.id) AS casillas,"
+            "       (SELECT count(*) FROM cruda.observacion_validacion v"
+            "         WHERE v.carga_id = c.id AND v.severidad = 'bloqueante') AS bloqueantes,"
+            "       (SELECT count(*) FROM cruda.observacion_validacion v"
+            "         WHERE v.carga_id = c.id AND v.severidad = 'advertencia') AS advertencias"
+            "  FROM cruda.carga c"
+            "  JOIN nucleo.establecimiento e ON e.id = c.establecimiento_id"
+            "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            " WHERE CAST(:carga AS bigint) IS NULL OR c.id = :carga"
+            " ORDER BY c.cargado_en DESC, c.id DESC"
+        ),
+        {"carga": carga_id},
+    ).mappings().all()
+
+
+def mediciones_de_la_carga(conexion, carga_id):
+    """Las mediciones que se calcularon con casillas de esta carga.
+
+    Se buscan por el linaje y no por el periodo: una medicion del mismo mes calculada
+    con otro libro no es de este.
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT m.id, d.codigo, m.valor, m.no_calculable"
+            "  FROM indicadores.linaje_medicion l"
+            "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+            "  JOIN indicadores.medicion m ON m.id = l.medicion_id"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            " WHERE o.carga_id = :carga"
+            " ORDER BY d.codigo"
+        ),
+        {"carga": carga_id},
+    ).mappings().all()
 
 
 def secciones_de_la_serie(conexion, serie_id):
@@ -330,3 +446,16 @@ def anotar_linaje(conexion, medicion_id, carga_id, parte, rol="numerador"):
     )
 
     return resultado.rowcount
+
+
+def tomar_candado(conexion, clave):
+    """Toma el candado del procesador, si esta libre. Devuelve si lo tomo.
+
+    Es un candado de la sesion: dura mientras la conexion siga abierta, y si el servicio
+    se cae la base lo suelta sola.
+    """
+    return conexion.execute(text("SELECT pg_try_advisory_lock(:clave)"), {"clave": clave}).scalar()
+
+
+def soltar_candado(conexion, clave):
+    conexion.execute(text("SELECT pg_advisory_unlock(:clave)"), {"clave": clave})
