@@ -14,10 +14,11 @@ import pytest
 import yaml
 from sqlalchemy import text
 
+from krishna.almacen import consultas
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
-from krishna.servicio.catalogo import aplicar_catalogo, describir
+from krishna.servicio.catalogo import aplicar_catalogo, con_su_estado, describir
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. escribir es una fixture y se importa para poder pedirla aqui.
 from test_catalogo import CATALOGO, INDICADORES, con_cambios, escribir  # noqa: F401
@@ -308,3 +309,101 @@ def test_cargar_las_metas_dos_veces_no_cambia_nada(conexion):
     segunda = cargar(conexion, CATALOGO)
 
     assert [c for c in segunda.cambios if c.que == "meta"] == []
+
+
+# ---------------------------------------------------------------------------
+# Lo que el servicio responde: la medicion con su meta y su estado.
+# ---------------------------------------------------------------------------
+
+def con_poblacion(conexion, cesfam, cantidad):
+    conexion.execute(text(
+        "INSERT INTO nucleo.poblacion_inscrita_validada"
+        "  (establecimiento_id, anio, cantidad, fuente, registrado_por)"
+        " VALUES (:cesfam, 2025, :cantidad, 'una prueba', 'pytest')"
+    ), {"cesfam": cesfam, "cantidad": cantidad})
+
+
+def con_meta(conexion, cesfam, valor):
+    conexion.execute(text(
+        "INSERT INTO indicadores.meta_indicador"
+        "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
+        " VALUES ('IAAPS-3', 2026, :cesfam, 'numero', :valor, 'una prueba')"
+    ), {"cesfam": cesfam, "valor": valor})
+
+
+def medir(conexion, cesfam, libro_de_prueba, poblacion, meta, mes="MARZO"):
+    """Deja una medicion de IAAPS-3 calculada, con su poblacion y su meta."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, poblacion)
+    con_meta(conexion, cesfam, meta)
+    fuente = LibroREM(libro_de_prueba(mes))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+    return con_su_estado(fila)
+
+
+# El libro de prueba da un numerador de 485. Con 400 inscritos la tasa es 1,21 y con
+# 600 es 0,81: a un lado y al otro de una meta de 1,00.
+
+def test_una_medicion_que_alcanza_la_meta_queda_en_rango(conexion, cesfam, libro_de_prueba):
+    medicion = medir(conexion, cesfam, libro_de_prueba, poblacion=400, meta=Decimal("1.00"))
+
+    assert medicion["estado"] == "en_rango"
+    assert medicion["meta"]["valor"] == Decimal("1.00")
+
+
+def test_una_medicion_que_no_alcanza_queda_bajo_lo_esperado(conexion, cesfam, libro_de_prueba):
+    medicion = medir(conexion, cesfam, libro_de_prueba, poblacion=600, meta=Decimal("1.00"))
+
+    assert medicion["estado"] == "bajo_lo_esperado"
+
+
+def test_sin_meta_el_servicio_devuelve_el_numero_sin_veredicto(conexion, cesfam, libro_de_prueba):
+    """La medicion se muestra igual; lo que no hay es con que compararla."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 400)
+    fuente = LibroREM(libro_de_prueba("ABRIL"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+    medicion = con_su_estado(fila)
+
+    assert medicion["meta"] is None
+    assert medicion["estado"] == "sin_meta"
+    assert medicion["valor"] is not None
+
+
+def test_sin_denominador_no_hay_estado_que_dar(conexion, cesfam, libro_de_prueba):
+    cargar(conexion, CATALOGO)
+    con_meta(conexion, cesfam, Decimal("1.00"))
+    fuente = LibroREM(libro_de_prueba("MAYO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+
+    assert con_su_estado(fila)["estado"] == "no_calculable"
+
+
+def test_cargar_el_catalogo_del_proyecto_dos_veces_no_reporta_nada(conexion):
+    """Con el catalogo de verdad, no con uno de juguete.
+
+    Esta prueba existe porque ya paso una vez: se agregaron campos al archivo y al
+    lector y se olvido guardarlos, asi que el cargador los veia distintos en cada
+    corrida y los «corregia» para siempre. Con el catalogo chico de las otras pruebas
+    no se notaba, porque ese no los usa.
+    """
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+    cargar(conexion, CATALOGO)
+
+    segunda = cargar(conexion, CATALOGO)
+
+    assert segunda.cambios == []

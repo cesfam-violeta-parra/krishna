@@ -18,6 +18,7 @@ from krishna.almacen import consultas
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir, recalcular_carga
+from krishna.servicio.catalogo import con_su_estado
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
@@ -41,7 +42,7 @@ def mediciones():
     with motor.connect() as conexion:
         filas = consultas.mediciones_vigentes(conexion)
 
-    return [dict(fila) for fila in filas]
+    return [con_su_estado(fila) for fila in filas]
 
 
 @app.get("/mediciones/{medicion_id}")
@@ -53,7 +54,7 @@ def medicion(medicion_id: int):
     if fila is None:
         raise HTTPException(status_code=404, detail="No existe esa medicion")
 
-    return dict(fila)
+    return con_su_estado(fila)
 
 
 @app.get("/mediciones/{medicion_id}/historial")

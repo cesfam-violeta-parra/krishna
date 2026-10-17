@@ -175,6 +175,10 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
         advertencia=especificacion.get("advertencia"),
         no_calculable_porque=especificacion.get("no_calculable_porque"),
+        sentido=especificacion.get("sentido"),
+        meta_nacional=especificacion.get("meta_nacional"),
+        importancia_relativa=especificacion.get("importancia_relativa"),
+        cortes=tuple(especificacion.get("cortes") or ()),
         unidad_responsable=fila["unidad_responsable"],
         vigente_desde=fila["vigente_desde"],
         vigente_hasta=fila["vigente_hasta"],
@@ -195,6 +199,11 @@ def _especificacion(indicador):
         "medio_de_verificacion": indicador.medio_de_verificacion,
         "advertencia": indicador.advertencia,
         "no_calculable_porque": indicador.no_calculable_porque,
+        "sentido": indicador.sentido,
+        "meta_nacional": indicador.meta_nacional,
+        "importancia_relativa": indicador.importancia_relativa,
+        # Los cortes van como lista y no como texto, porque la proyeccion los recorre.
+        "cortes": list(indicador.cortes) or None,
     }
     return {clave: valor for clave, valor in escrito.items() if valor is not None}
 

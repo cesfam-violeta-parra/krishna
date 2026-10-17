@@ -17,11 +17,17 @@ def mediciones_vigentes(conexion):
             "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
             # El numerador y el denominador van en la lista porque la pantalla del
             # indicador dibuja la serie de las consultas, no solo la de la tasa.
-            "       m.numerador, m.denominador"
+            "       m.numerador, m.denominador,"
+            # La meta y hacia donde se cumple viajan con la medicion: sin las dos, la
+            # pantalla no puede decir si el numero alcanza, y mostrar un numero sin
+            # referencia invita a que cada uno le ponga la suya.
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
             "  FROM indicadores.medicion m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
             " WHERE NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
         )
@@ -41,12 +47,17 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'denominador' AS denominador_descripcion,"
             "       pob.fuente AS fuente_denominador,"
             "       pob.anio AS anio_poblacion,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       d.especificacion->>'meta_nacional' AS meta_nacional,"
+            "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente,"
             "       m.reemplaza_a, m.motivo_reemplazo,"
             "       (SELECT r.id FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS reemplazada_por"
             "  FROM indicadores.medicion m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
             "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
             "         ON m.denominador IS NOT NULL"
             "        AND pob.establecimiento_id = m.establecimiento_id"

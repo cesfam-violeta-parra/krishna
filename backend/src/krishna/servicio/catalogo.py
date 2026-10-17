@@ -17,7 +17,7 @@
 from dataclasses import dataclass, field
 
 from krishna.almacen import catalogo as almacen
-from krishna.dominio.catalogo import cambio_de_receta, cambio_de_texto
+from krishna.dominio.catalogo import MetaDeclarada, cambio_de_receta, cambio_de_texto, estado
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.servicio.cargas import cantidad
 
@@ -297,3 +297,34 @@ def describir(resultado):
         lineas.append(f"  Aviso: {aviso}")
 
     return lineas
+
+
+def con_su_estado(fila):
+    """Una medicion vista como la responde el servicio: con su meta y su estado.
+
+    La fila trae la meta del establecimiento y hacia donde se cumple el indicador; el
+    veredicto lo da dominio. Aqui solo se arma el diccionario, para que las dos rutas
+    que devuelven mediciones respondan con la misma forma.
+    """
+    datos = dict(fila)
+    clase = datos.pop("meta_clase", None)
+    valor_meta = datos.pop("meta_valor", None)
+    fuente = datos.pop("meta_fuente", None)
+    sentido = datos.get("sentido")
+
+    meta = None
+    if clase is not None:
+        meta = MetaDeclarada(
+            codigo=datos.get("codigo", ""),
+            anio_normativo=0,
+            deis="",
+            clase=clase,
+            valor=valor_meta,
+            fuente=fuente,
+        )
+        datos["meta"] = {"clase": clase, "valor": valor_meta, "fuente": fuente}
+    else:
+        datos["meta"] = None
+
+    datos["estado"] = estado(datos.get("valor"), meta, sentido)
+    return datos
