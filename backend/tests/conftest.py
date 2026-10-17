@@ -103,7 +103,7 @@ def catalogo(conexion):
 
 @pytest.fixture(scope="session")
 def libro_de_prueba(tmp_path_factory):
-    """Arma un libro de la serie A donde valen 1 todas las casillas de las hojas de IAAPS-3.
+    """Arma un libro de la serie A donde valen 1 las casillas de las hojas usadas por los indicadores en prueba.
 
     Asi los resultados se saben de antemano. La seccion A de A04 tiene 442 casillas y
     379 son de edad y sexo: el numerador de la version 1. La version 2 suma ademas 2
@@ -118,25 +118,48 @@ def libro_de_prueba(tmp_path_factory):
 
     def armar(mes="MARZO", variante="", cambios=None):
         clave = (mes, variante, tuple(sorted((cambios or {}).items())))
+
         if clave not in armados:
-            libro = openpyxl.load_workbook(FORMATO_SERIE_A, keep_vba=True)
-            for nombre_hoja in ["A04", "A07", "A08", "A23", "A32"]:
+            libro = openpyxl.load_workbook(
+                FORMATO_SERIE_A,
+                keep_vba=True,
+            )
+
+            for nombre_hoja in [
+                "A01",
+                "A04",
+                "A06",
+                "A07",
+                "A08",
+                "A23",
+                "A32",
+            ]:
                 hoja = libro[nombre_hoja]
+
                 for fila in hoja.iter_rows():
                     for celda in fila:
-                        if es_casilla_de_dato(hoja, celda.row, celda.column):
+                        if es_casilla_de_dato(
+                            hoja,
+                            celda.row,
+                            celda.column,
+                        ):
                             celda.value = 1
+
             for referencia, valor in (cambios or {}).items():
                 nombre_hoja, coordenada = referencia.split("!")
                 libro[nombre_hoja][coordenada] = valor
+
             nombre = libro["NOMBRE"]
             nombre["B3"] = f"CESFAM DE PRUEBA {variante}".strip()
             nombre["B6"] = mes
+
             for i, digito in enumerate("123456"):
                 nombre.cell(row=3, column=3 + i).value = digito
+
             ruta = carpeta / f"SA_2026_{mes}{variante}.xlsm"
             libro.save(ruta)
             armados[clave] = ruta
+
         return armados[clave]
 
     return armar
@@ -154,3 +177,23 @@ def agregar_version_2(conexion, catalogo):
     migracion = importlib.util.module_from_spec(especificacion)
     especificacion.loader.exec_module(migracion)
     return lambda: migracion.agregar_version_2(conexion)
+
+@pytest.fixture
+def agregar_iaaps_4(conexion, catalogo):
+    """Devuelve una funcion que agrega IAAPS-4 usando su migracion."""
+
+    ruta = next(
+        (BACKEND / "migraciones" / "versions").glob(
+            "*_catalogo_iaaps_4_2026.py"
+        )
+    )
+
+    especificacion = importlib.util.spec_from_file_location(
+        "migracion_catalogo_iaaps_4",
+        ruta,
+    )
+
+    migracion = importlib.util.module_from_spec(especificacion)
+    especificacion.loader.exec_module(migracion)
+
+    return lambda: migracion.agregar_iaaps_4(conexion)

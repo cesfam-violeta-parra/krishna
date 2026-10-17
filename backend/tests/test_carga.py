@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+﻿from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -91,6 +91,74 @@ def test_con_poblacion_se_calcula_el_valor(conexion, catalogo, libro_de_prueba):
 
     assert resultado["denominador"] == 1000
     assert resultado["valor"] == Decimal("0.379")
+
+def test_un_indicador_puede_calcular_el_denominador_desde_el_rem(
+    conexion, catalogo, libro_de_prueba
+):
+    seccion_id = conexion.execute(
+        text(
+            "SELECT seccion_id"
+            " FROM indicadores.componente_definicion"
+            " WHERE definicion_id = :definicion AND rol = 'numerador'"
+        ),
+        {"definicion": catalogo["definicion_id"]},
+    ).scalar_one()
+
+    conexion.execute(
+        text(
+            "INSERT INTO indicadores.componente_definicion"
+            "   (definicion_id, rol, seccion_id, selector)"
+            " VALUES (:definicion, 'denominador', :seccion,"
+            "         CAST(:selector AS jsonb))"
+        ),
+        {
+            "definicion": catalogo["definicion_id"],
+            "seccion": seccion_id,
+            "selector": '{"grupo": "RANGO ETARIO Y SEXO"}',
+        },
+    )
+
+    conexion.execute(
+        text(
+            "UPDATE indicadores.definicion_indicador"
+            " SET especificacion = CAST(:especificacion AS jsonb)"
+            " WHERE id = :definicion"
+        ),
+        {
+            "definicion": catalogo["definicion_id"],
+            "especificacion": (
+                '{"denominador": "Casillas REM",'
+                ' "denominador_fuente": "rem"}'
+            ),
+        },
+    )
+
+    carga, _ = cargar(
+        conexion,
+        libro_de_prueba("ABRIL", variante="denominador-rem"),
+    )
+    [resultado] = calcular_mediciones(conexion, carga)
+
+    assert resultado["numerador"] == 379
+    assert resultado["denominador"] == 379
+    assert resultado["valor"] == Decimal(1)
+
+    linaje_por_rol = conexion.execute(
+        text(
+            "SELECT rol, count(*)"
+            " FROM indicadores.linaje_medicion"
+            " WHERE medicion_id = :medicion"
+            " GROUP BY rol"
+        ),
+        {"medicion": resultado["medicion"]},
+    ).all()
+
+    assert dict(linaje_por_rol) == {
+        "numerador": 379,
+        "denominador": 379,
+    }
+
+    assert resultado["linaje"] == 758
 
 
 # RN3: recalcular crea una medicion nueva que reemplaza a la vigente, nunca a
