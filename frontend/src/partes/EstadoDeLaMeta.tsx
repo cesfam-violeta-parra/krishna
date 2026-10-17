@@ -40,8 +40,8 @@ const SIN_NUMERO: Record<string, string> = {
   linea_base: 'se mide para saber de dónde se parte',
 }
 
-function comoSeLeeLaMeta(meta: Meta | null): string | null {
-  if (meta === null) return 'sin meta fijada para este año'
+function comoSeLeeLaMeta(meta: Meta | null | undefined): string | null {
+  if (meta === null || meta === undefined) return 'sin meta fijada para este año'
   if (meta.clase === 'numero' && meta.valor !== null) {
     return `meta ${dosDecimales.format(meta.valor)}`
   }
@@ -56,7 +56,11 @@ type Props = {
 }
 
 export default function EstadoDeLaMeta({ estado, meta, conDetalle = false }: Props) {
-  const aspecto = COMO_SE_VE[estado]
+  // Si lo que llega no es ninguno de los cuatro estados —una respuesta vieja guardada
+  // en caché, o el banco de pruebas— se muestra como «sin meta» y no se cae la pantalla
+  // entera. Un chip de menos se nota; una pantalla en blanco deja sin nada a quien
+  // estaba mirando un indicador.
+  const aspecto = COMO_SE_VE[estado] ?? COMO_SE_VE.sin_meta
   const explicacion = comoSeLeeLaMeta(meta)
 
   return (
