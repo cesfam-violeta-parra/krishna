@@ -78,3 +78,174 @@ indicadores:
         filas:
           - Medicina General
           - Atención remota de morbilidad (Plataforma Telesalud)
+
+  # ---------------------------------------------------------------------------
+  # De aqui para abajo van los indicadores que todavia no se pueden calcular.
+  #
+  # No estan por completitud: estan porque esconderlos seria peor. Un cuadro que
+  # muestra once indicadores de una familia de veinticuatro deja al que lo mira
+  # creyendo que vio la familia entera. Declarados, cada uno dice que le falta, y
+  # eso es lo que pide RN5: nunca presentar un vacio como un cero ni callarlo.
+  #
+  # Ninguno tiene partes y todos escriben por que. Mientras no tengan receta, el
+  # sistema no produce una medicion para ellos; cuando la fuente que les falta
+  # exista, se les escribe la receta aqui mismo y empiezan a calcularse.
+  # ---------------------------------------------------------------------------
+
+  - codigo: IAAPS-6.1.A
+    enunciado: Cobertura de Examen de Medicina Preventiva realizado a mujeres de 20 a 64 años
+    factor: 100
+    numerador: N° de Examen de Medicina Preventiva realizados a mujeres de 20 a 64 años
+    denominador: >-
+      Total de la población de mujeres de 20 a 64 años inscrita validada, menos la
+      población de embarazadas de 20 a 54 años en control
+    medio_de_verificacion: REM A02 y REM P01 (orientación técnica IAAPS 2026 v1.0, meta 6.1.A)
+    no_calculable_porque: >-
+      su numerador sale de la serie A, pero el denominador descuenta las embarazadas bajo
+      control, que vienen de la serie P del REM y esa serie todavía no se lee
+
+  - codigo: IAAPS-7
+    enunciado: Cobertura de evaluación del desarrollo psicomotor en niños y niñas de 12 a 23 meses bajo control
+    factor: 100
+    numerador: Niños y niñas de 12 a 23 meses con evaluación del desarrollo psicomotor
+    denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
+    medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2026 v1.0, meta 7)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-9.1
+    enunciado: >-
+      Cobertura de atención integral a personas con factores de riesgo, condicionantes de
+      salud mental y trastornos mentales
+    factor: 100
+    numerador: >-
+      N° de personas con trastornos mentales y condicionantes de la salud mental bajo
+      control de 0 y más años
+    denominador: >-
+      N° de personas con trastornos mentales y condicionantes de la salud mental de 0 y más
+      años esperados según prevalencia
+    medio_de_verificacion: REM P06 y REM A05 (orientación técnica IAAPS 2026 v1.0, meta 9.1)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-9.2
+    enunciado: >-
+      Tasa de controles de atención integral a personas con factores de riesgo,
+      condicionantes de salud mental y trastornos mentales
+    factor: 1
+    numerador: N° de controles de Salud Mental realizados en personas de 0 y más años
+    denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
+    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.2)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-9.3
+    enunciado: Personas bajo control egresadas por alta clínica de 0 y más años
+    factor: 100
+    numerador: N° personas egresadas por alta clínica de 0 y más años
+    denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
+    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.3)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-10
+    enunciado: Cumplimiento GES cuyas acciones son de ejecución en APS
+    factor: 100
+    numerador: N° de casos GES en atención primaria con garantía atendida
+    denominador: N° total de casos GES en APS
+    medio_de_verificacion: Registro de garantías GES (orientación técnica IAAPS 2026 v1.0, meta 10)
+    no_calculable_porque: >-
+      sus casos no se registran en el REM: salen del registro de garantías GES, que es otra
+      fuente y todavía no está conectada
+
+  - codigo: IAAPS-11
+    enunciado: Cobertura de vacunación anti-influenza en población objetivo definida
+    factor: 100
+    numerador: >-
+      N° de personas pertenecientes a grupos objetivos de población definidos, vacunados
+      con anti-influenza
+    denominador: Total de población de los grupos objetivos definidos
+    medio_de_verificacion: >-
+      Registro Nacional de Inmunizaciones (RNI) para el numerador y población de grupos
+      objetivos calculada por DEIS para el denominador (orientación técnica IAAPS 2026
+      v1.0, meta 11)
+    no_calculable_porque: >-
+      las vacunas no se registran en el REM: salen del Registro Nacional de Inmunizaciones,
+      que es otra fuente y todavía no está conectada
+
+  - codigo: IAAPS-13
+    enunciado: >-
+      Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de
+      regulación de la fertilidad
+    factor: 100
+    numerador: >-
+      N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
+      fertilidad
+    denominador: Total adolescentes de 15 a 19 años inscritos
+    medio_de_verificacion: REM P01 (orientación técnica IAAPS 2026 v1.0, meta 13)
+    no_calculable_porque: >-
+      su numerador es la población bajo control, que viene de la serie P del REM y esa serie
+      todavía no se lee
+
+  - codigo: IAAPS-14
+    enunciado: Cobertura de Diabetes Mellitus 2, en personas de 15 años y más
+    factor: 100
+    numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
+    denominador: >-
+      N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 14)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-15
+    enunciado: Cobertura de Hipertensión Arterial en personas de 15 y más años
+    factor: 100
+    numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
+    denominador: >-
+      N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 15)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-16
+    enunciado: Utilización de servicios de salud
+    factor: 100
+    numerador: >-
+      N° de personas individualizadas que al menos han recibido 1 prestación de salud en el
+      año t
+    denominador: N° total de personas inscritas validadas para el año t
+    medio_de_verificacion: >-
+      Base de datos del registro COMGES (orientación técnica IAAPS 2026 v1.0, meta 16)
+    no_calculable_porque: >-
+      cuenta personas y no prestaciones, y el REM cuenta prestaciones; sale de la base del
+      registro COMGES, y la propia orientación técnica dice que durante 2026 el Ministerio
+      recién va a definir sus medios de verificación
+
+  - codigo: IAAPS-18
+    enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
+    factor: 100
+    numerador: N° de niñas y niños menores de dos años con estado nutricional normal
+    denominador: N° de niñas y niños menores de dos años bajo control
+    medio_de_verificacion: REM P2 (orientación técnica IAAPS 2026 v1.0, meta 18)
+    no_calculable_porque: >-
+      es población bajo control, que viene de la serie P del REM y esa serie todavía no se lee
+
+  - codigo: IAAPS-19
+    enunciado: Tasa de hospitalizaciones evitables por condiciones sensibles a la Atención Primaria
+    factor: 10000
+    numerador: >-
+      N° comunal de hospitalizaciones evitables por condiciones sensibles a la Atención
+      Primaria
+    denominador: Total de población inscrita validada comunal
+    medio_de_verificacion: >-
+      Bases de datos de egresos hospitalarios del DEIS y GRD de DIGERA (orientación técnica
+      IAAPS 2026 v1.0, meta 19)
+    no_calculable_porque: >-
+      las hospitalizaciones no pasan por la atención primaria: salen de los egresos
+      hospitalarios del DEIS, que es otra fuente y todavía no está conectada

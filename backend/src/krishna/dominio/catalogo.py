@@ -112,6 +112,10 @@ class IndicadorDeclarado:
     denominador_dicho: str | None = None
     medio_de_verificacion: str | None = None
     advertencia: str | None = None
+    # Por que todavia no se puede calcular. Lo llevan los indicadores sin receta, que
+    # estan declarados a proposito: esconderlos dejaria creyendo que la familia es mas
+    # chica de lo que es, y RN5 pide decir que falta y no callarlo.
+    no_calculable_porque: str | None = None
     unidad_responsable: str | None = None
     vigente_desde: date | None = None
     vigente_hasta: date | None = None
@@ -129,6 +133,7 @@ CAMPOS_DESCRITOS = (
     "denominador_dicho",
     "medio_de_verificacion",
     "advertencia",
+    "no_calculable_porque",
     "unidad_responsable",
     "vigente_desde",
     "vigente_hasta",

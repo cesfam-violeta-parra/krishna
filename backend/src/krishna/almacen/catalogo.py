@@ -174,6 +174,7 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         denominador_dicho=especificacion.get("denominador"),
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
         advertencia=especificacion.get("advertencia"),
+        no_calculable_porque=especificacion.get("no_calculable_porque"),
         unidad_responsable=fila["unidad_responsable"],
         vigente_desde=fila["vigente_desde"],
         vigente_hasta=fila["vigente_hasta"],
@@ -193,6 +194,7 @@ def _especificacion(indicador):
         "denominador_fuente": indicador.denominador_fuente,
         "medio_de_verificacion": indicador.medio_de_verificacion,
         "advertencia": indicador.advertencia,
+        "no_calculable_porque": indicador.no_calculable_porque,
     }
     return {clave: valor for clave, valor in escrito.items() if valor is not None}
 
