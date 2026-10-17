@@ -18,7 +18,7 @@ from krishna.almacen import consultas
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, cargar_libro, describir, recalcular_carga
-from krishna.servicio.catalogo import con_su_estado
+from krishna.servicio.catalogo import acumulado_del_corte, con_su_estado
 
 motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
@@ -65,11 +65,23 @@ def medicion(medicion_id: int):
     """Una medicion con su indicador, su establecimiento y su periodo."""
     with motor.connect() as conexion:
         fila = consultas.ficha_de_medicion(conexion, medicion_id)
+        if fila is None:
+            raise HTTPException(status_code=404, detail="No existe esa medicion")
+        # La cifra del corte se arma con la misma conexion: son varias mediciones del
+        # mismo año y no tiene sentido abrir otra.
+        corte = acumulado_del_corte(conexion, fila)
 
-    if fila is None:
-        raise HTTPException(status_code=404, detail="No existe esa medicion")
-
-    return con_su_estado(fila)
+    respuesta = con_su_estado(fila)
+    respuesta["acumulado"] = None if corte is None else {
+        "corte": corte.corte,
+        "meses": corte.meses,
+        "meses_del_corte": corte.meses_del_corte,
+        "completo": corte.completo,
+        "numerador": corte.numerador,
+        "denominador": corte.denominador,
+        "valor": corte.valor,
+    }
+    return respuesta
 
 
 @app.get("/mediciones/{medicion_id}/historial")

@@ -56,6 +56,18 @@ export type Resumen = {
   estado: EstadoDeMedicion
 }
 
+// Lo que el indicador lleva acumulado en el corte al que pertenece este mes. El IAAPS
+// no se evalua mes a mes: en cada corte se miran las acciones de enero al mes del corte.
+export type AcumuladoDelCorte = {
+  corte: number
+  meses: number
+  meses_del_corte: number
+  completo: boolean
+  numerador: number
+  denominador: number | null
+  valor: number | null
+}
+
 // GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.
 export type Medicion = Omit<Resumen, 'familia'> & {
   version_definicion: number
@@ -68,6 +80,7 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
+  acumulado: AcumuladoDelCorte | null
   reemplaza_a: number | null
   motivo_reemplazo: string | null
   reemplazada_por: number | null

@@ -33,7 +33,13 @@ from decimal import Decimal
 # aparezca en pantalla como no calculable sin que nadie entienda por que.
 POBLACION_INSCRITA_DEL_ANIO_ANTERIOR = "poblacion_inscrita_validada_anio_anterior"
 
-FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR})
+# Hay indicadores cuyo denominador tambien sale del REM: IAAPS-4 divide las
+# interconsultas generadas por el total de controles y consultas realizadas, y las dos
+# cifras estan en el mismo libro. Importa distinguirlos porque al acumular un corte la
+# poblacion no se suma —es el mismo numero todos los meses— y esto si.
+DENOMINADOR_DEL_REM = "rem"
+
+FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, DENOMINADOR_DEL_REM})
 
 
 @dataclass(frozen=True)

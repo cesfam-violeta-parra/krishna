@@ -18,7 +18,12 @@ from krishna.almacen import consultas
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
-from krishna.servicio.catalogo import aplicar_catalogo, con_su_estado, describir
+from krishna.servicio.catalogo import (
+    acumulado_del_corte,
+    aplicar_catalogo,
+    con_su_estado,
+    describir,
+)
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. escribir es una fixture y se importa para poder pedirla aqui.
 from test_catalogo import CATALOGO, INDICADORES, con_cambios, escribir  # noqa: F401
@@ -451,3 +456,54 @@ def test_un_indicador_sin_medicion_se_lista_como_no_calculable(conexion):
 
     assert once["estado"] == "no_calculable"
     assert "Registro Nacional de Inmunizaciones" in once["no_calculable_porque"]
+
+
+# ---------------------------------------------------------------------------
+# La cifra del corte, que es la que se informa al Servicio de Salud.
+# ---------------------------------------------------------------------------
+
+def test_el_corte_suma_los_meses_y_no_repite_la_poblacion(conexion, cesfam, libro_de_prueba):
+    """Dos meses de 485 suman 970; la poblacion es la misma y no se duplica."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    for mes in ("MARZO", "ABRIL"):
+        fuente = LibroREM(libro_de_prueba(mes))
+        carga = registrar_carga(conexion, fuente, "pytest")
+        guardar_casillas(conexion, fuente, carga)
+        calcular_mediciones(conexion, carga)
+
+    # La lista viene de la mas nueva a la mas antigua: la primera es abril.
+    fila = next(f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3")
+    ficha = consultas.ficha_de_medicion(conexion, fila["id"])
+    acumulado = acumulado_del_corte(conexion, ficha)
+
+    assert acumulado.corte == 1
+    assert acumulado.meses == 2
+    assert acumulado.meses_del_corte == 5
+    assert not acumulado.completo
+    assert acumulado.numerador == 970
+    assert acumulado.denominador == 7200
+
+
+def test_un_mes_no_calculable_no_entra_al_corte(conexion, cesfam, libro_de_prueba):
+    """Sumar un cero por un mes del que no se sabe seria inventar que no hubo actividad."""
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    sin_poblacion = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, sin_poblacion)
+    calcular_mediciones(conexion, sin_poblacion)
+
+    con_poblacion(conexion, cesfam, 7200)
+    fuente = LibroREM(libro_de_prueba("ABRIL"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [
+        f for f in consultas.mediciones_vigentes(conexion)
+        if f["codigo"] == "IAAPS-3" and f["mes"] == 4
+    ]
+    acumulado = acumulado_del_corte(conexion, consultas.ficha_de_medicion(conexion, fila["id"]))
+
+    assert acumulado.meses == 1
+    assert acumulado.numerador == 485

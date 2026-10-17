@@ -17,7 +17,15 @@
 from dataclasses import dataclass, field
 
 from krishna.almacen import catalogo as almacen
-from krishna.dominio.catalogo import MetaDeclarada, cambio_de_receta, cambio_de_texto, estado
+from krishna.almacen import consultas as almacen_consultas
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    MetaDeclarada,
+    cambio_de_receta,
+    cambio_de_texto,
+    estado,
+)
+from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, acumular
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.servicio.cargas import cantidad
 
@@ -328,3 +336,38 @@ def con_su_estado(fila):
 
     datos["estado"] = estado(datos.get("valor"), meta, sentido)
     return datos
+
+
+def acumulado_del_corte(conexion, ficha):
+    """La cifra del corte al que pertenece una medicion.
+
+    El IAAPS no se evalua mes a mes: en cada corte se miran las acciones efectuadas
+    entre enero y el mes del corte. La medicion mensual sirve para seguir la marcha, y
+    esta es la que se informa.
+
+    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
+    poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
+    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma.
+    """
+    corte = ficha["corte"]
+    sumado = almacen_consultas.acumulado_del_corte(
+        conexion,
+        codigo=ficha["codigo"],
+        anio_normativo=ficha["anio_normativo"],
+        establecimiento_id=ficha["establecimiento_id"],
+        anio=ficha["anio"],
+        hasta_mes=ULTIMO_MES_DEL_CORTE[corte],
+    )
+    if not sumado["meses"]:
+        return None
+
+    del_rem = ficha.get("denominador_fuente") == DENOMINADOR_DEL_REM
+    denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
+
+    definicion = Definicion(
+        codigo=ficha["codigo"],
+        version=ficha.get("version_definicion", 1),
+        factor=ficha["factor"],
+        denominador="",
+    )
+    return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])

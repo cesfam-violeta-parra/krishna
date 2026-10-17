@@ -50,6 +50,11 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            # Lo que hace falta para armar la cifra del corte: de donde sale el
+            # denominador decide si se suma o no, y el resto identifica la serie.
+            "       d.anio_normativo, d.factor,"
+            "       d.especificacion->>'denominador_fuente' AS denominador_fuente,"
+            "       m.establecimiento_id,"
             "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente,"
             "       m.reemplaza_a, m.motivo_reemplazo,"
             "       (SELECT r.id FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS reemplazada_por"
@@ -190,3 +195,40 @@ def catalogo_con_su_ultima_medicion(conexion):
             " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
         )
     ).mappings().all()
+
+
+def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, anio, hasta_mes):
+    """Lo que un indicador lleva sumado entre enero y el mes que se pida.
+
+    Suma los numeradores y los denominadores por separado y cuenta los meses; que el
+    denominador corresponda sumarlo o no lo decide quien llama, segun de donde salga.
+
+    Solo entran las mediciones vigentes y calculables: un mes no calculable no aporta
+    un cero al acumulado, porque eso seria inventar que ese mes no hubo actividad. Por
+    eso se devuelven tambien los meses que si entraron, para poder decir sobre cuantos
+    esta hecha la cifra.
+    """
+    return conexion.execute(
+        text(
+            "SELECT count(*) AS meses,"
+            "       coalesce(sum(m.numerador), 0) AS numerador,"
+            "       sum(m.denominador) AS suma_denominadores,"
+            "       max(m.denominador) AS mayor_denominador,"
+            "       max(p.mes) AS ultimo_mes"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
+            "   AND m.establecimiento_id = :establecimiento"
+            "   AND p.anio = :anio AND p.mes <= :hasta"
+            "   AND NOT m.no_calculable"
+            "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+        ),
+        {
+            "codigo": codigo,
+            "anio_normativo": anio_normativo,
+            "establecimiento": establecimiento_id,
+            "anio": anio,
+            "hasta": hasta_mes,
+        },
+    ).mappings().one()

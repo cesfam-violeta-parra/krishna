@@ -98,3 +98,59 @@ def calcular(
         no_calculable=False,
         causa_no_calculable=None,
     )
+
+
+# El ultimo mes que entra en cada corte. Son los cuatro periodos del Decreto Afecto
+# N°30: enero a mayo, a julio, a septiembre y a diciembre.
+ULTIMO_MES_DEL_CORTE = {1: 5, 2: 7, 3: 9, 4: 12}
+
+
+@dataclass(frozen=True)
+class Acumulado:
+    """Lo que un indicador lleva en un corte, que es lo que la norma evalua.
+
+    El IAAPS no se evalua mes a mes: en cada corte se miran las acciones efectuadas
+    entre enero y el mes del corte. Una medicion mensual sirve para seguir la marcha;
+    la cifra que se informa al Servicio de Salud es esta.
+    """
+
+    corte: int
+    meses: int               # cuantos meses del corte ya estan cargados
+    # Cuantos meses tiene el corte completo. Es el mismo numero que su ultimo mes
+    # porque los cuatro periodos empiezan en enero.
+    meses_del_corte: int
+    numerador: Decimal
+    denominador: Decimal | None
+    valor: Decimal | None
+
+    @property
+    def completo(self) -> bool:
+        return self.meses == self.meses_del_corte
+
+
+def acumular(
+    definicion: Definicion,
+    corte: int,
+    numerador: Decimal,
+    denominador: Decimal | None,
+    meses: int,
+) -> Acumulado:
+    """Arma la cifra de un corte a partir de lo que ya esta calculado.
+
+    El numerador se suma siempre: son acciones, y las acciones del periodo son todas
+    las del periodo. El denominador no, y de eso se encarga quien llama: cuando es la
+    poblacion inscrita es el mismo numero todos los meses y sumarlo multiplicaria por
+    doce el tamaño del CESFAM; cuando sale del REM son acciones tambien y se suma.
+    """
+    valor = None
+    if denominador is not None and denominador != 0:
+        valor = numerador * definicion.factor / denominador
+
+    return Acumulado(
+        corte=corte,
+        meses=meses,
+        meses_del_corte=ULTIMO_MES_DEL_CORTE[corte],
+        numerador=numerador,
+        denominador=denominador,
+        valor=valor,
+    )

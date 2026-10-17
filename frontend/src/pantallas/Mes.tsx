@@ -118,9 +118,47 @@ export default function Mes(props: {
           {medicion.version_definicion}
           <br />
           Calculada el {fechaYHora.format(new Date(medicion.calculado_en))}.
-          {!medicion.no_calculable && ' Es el valor de un solo mes: la evaluación por corte acumula los meses y todavía no está implementada.'}
         </p>
       </section>
+
+      {/* El IAAPS no se evalúa mes a mes. La cifra que el Servicio de Salud recibe es
+          la del corte, acumulada desde enero, y por eso va al lado de la del mes y no
+          escondida: son dos cosas distintas y las dos se miran. */}
+      {medicion.acumulado && (
+        <section className="tarjeta" aria-labelledby="titulo-corte">
+          <h2 className="titulo-seccion" id="titulo-corte">
+            El corte {medicion.acumulado.corte}
+          </h2>
+
+          <div className="valor-fila">
+            <span className="valor cifra">
+              {medicion.acumulado.valor === null
+                ? '—'
+                : dosDecimales.format(medicion.acumulado.valor)}
+            </span>
+            <span className="fraccion cifra">
+              {entero.format(medicion.acumulado.numerador)}
+              <span className="barra-div">/</span>
+              {entero.format(medicion.acumulado.denominador ?? 0)}
+            </span>
+            <span className="chip neutro">Acumulado desde enero</span>
+            {!medicion.acumulado.completo && (
+              <span className="chip sin-dato">
+                <span className="glifo" aria-hidden="true">○</span>
+                Corte incompleto
+              </span>
+            )}
+          </div>
+
+          <p className="pie">
+            {medicion.acumulado.completo
+              ? `El corte está completo: entran sus ${medicion.acumulado.meses_del_corte} meses.`
+              : `Van ${medicion.acumulado.meses} de los ${medicion.acumulado.meses_del_corte} meses del corte. ` +
+                'Los meses que faltan y los que no se pudieron calcular no entran: no se suma un cero por un mes del que no se sabe.'}
+            {' '}Esta es la cifra que se informa al Servicio de Salud; la de arriba es la marcha del mes.
+          </p>
+        </section>
+      )}
 
       {historial.length > 1 && (
         <section className="tarjeta" aria-labelledby="titulo-historial">
