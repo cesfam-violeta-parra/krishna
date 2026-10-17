@@ -4,6 +4,91 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.12 — 17 de octubre de 2026
+
+**La familia IAAPS deja de verse más chica de lo que es, y entra el primer indicador
+con denominador del REM.** Dos trabajos que llegaron juntos a parra.
+
+### Los trece que todavía no se pueden calcular
+
+De los veinticuatro indicadores que el Ord. N°255 le fija al CESFAM para 2026, trece no
+se pueden calcular con lo que el sistema lee hoy. Nueve esperan el lector de la serie P
+del REM. Los otros cuatro no salen del REM en absoluto: la 10 del registro de garantías
+GES, la 11 del Registro Nacional de Inmunizaciones, la 16 de la base del registro COMGES
+y la 19 de los egresos hospitalarios del DEIS.
+
+Quedan **declarados igual**, cada uno con su enunciado, su numerador, su denominador, su
+medio de verificación y la razón por la que todavía no se calcula. Están porque
+esconderlos sería peor: un cuadro que muestra once indicadores de una familia de
+veinticuatro deja al que lo mira creyendo que vio la familia entera. Ninguno produce una
+medición: no hay de dónde sacar el número y no se inventa uno.
+
+Para esto el contrato del catálogo cambió: un indicador **dice de dónde sale su
+numerador, o dice por qué todavía no se puede calcular**, nunca las dos cosas y nunca
+ninguna. Las dos juntas dejarían al sistema calculando algo que el propio catálogo da
+por imposible.
+
+Las causas están verificadas una por una contra los medios de verificación de la
+orientación técnica, no escritas de memoria.
+
+### IAAPS-4
+
+Trabajo de Antonia Merino. Es el primer indicador cuyo **denominador sale del REM** y no
+de la población inscrita: divide las interconsultas generadas por el total de controles y
+consultas médicas realizadas en APS, y las dos cifras están en el mismo libro, repartidas
+en nueve secciones de siete hojas.
+
+Trajo también el **selector de fila por significado**: en A01 una fila no es
+«Preconcepcional» ni «Médico/a» por separado, es las dos cosas juntas, y la receta tiene
+que poder elegir por eso. Es lo que aprovecha la `ruta_fila` que la versión 0.1.10 empezó
+a guardar.
+
+---
+
+## v0.1.11 — 8 de octubre de 2026
+
+**El catálogo deja de vivir escrito a mano en la base y pasa a ser archivos.** Agregar un
+indicador era escribir una migración con su SQL adentro; ahora es editar un archivo de
+texto que se lee, se revisa en un pull request y se vuelve a cargar cuantas veces haga
+falta.
+
+El problema que resuelve no era teórico. Ninguna migración creaba la versión 1 de
+IAAPS-3: la que existe agrega la versión 2 y, si no encuentra la 1, no hace nada y no
+avisa. En parra la versión 1 la escribió alguien a mano, y una base nueva quedaba sin
+ningún indicador.
+
+### Dos carpetas, porque son dos cosas
+
+En `catalogo/series/` está dónde queda cada tabla dentro de un formato del REM; en
+`catalogo/indicadores/`, la receta de cada indicador. Separadas porque el formato lo
+cambia el Ministerio y las recetas la orientación técnica, y casi nunca el mismo año. Las
+cinco secciones de IAAPS-3 están verificadas contra `SA_26_V1.2(19.02.26).xlsm`.
+
+### Se revisa antes de tocar la base
+
+Un catálogo mal escrito no falla: lee casillas que no corresponden y entrega un número
+que parece bueno. Contra esa clase de error se rechazan, con la razón escrita en
+español, un piso de encabezado sin su nombre —el lector los empareja de a uno y si sobra
+uno lo ignora en silencio—, datos que empiezan antes del encabezado, una receta que pide
+columnas por un nivel que su sección no declara, y una que apunta a una sección que no
+existe.
+
+### Qué cambia una receta y qué no
+
+Cambiar lo que altera el número —el factor, de dónde sale el denominador, las partes del
+numerador— guarda una **versión nueva** y deja intacta la anterior, porque las mediciones
+ya calculadas apuntan a ella (RN2). Arreglar cómo está escrito un enunciado se corrige
+donde está: el número es el mismo, y una versión nueva diría que hubo un cambio de regla
+que no hubo. Tiene precedente: la migración `c4b8e2d1a930` corrigió así el «ano» de
+IAAPS-3.
+
+Cargar dos veces el mismo catálogo no cambia nada la segunda vez, y por eso el despliegue
+lo corre siempre, después de las migraciones y antes de levantar el servicio. El primer
+despliegue sobre parra lo confirmó: no nació ninguna versión, se corrigieron las tildes
+de dos secciones y el medio de verificación de IAAPS-3.
+
+---
+
 ## v0.1.10 — 2 de octubre de 2026
 
 **El lector de la serie A entiende las filas de varias dimensiones.** Trabajo de Antonia
