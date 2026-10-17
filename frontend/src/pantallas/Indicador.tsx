@@ -26,6 +26,7 @@ import Matriz from '../partes/Matriz'
 import MiniBarras from '../partes/MiniBarras'
 import Variacion, { saltosDe } from '../partes/Variacion'
 import { conLuz } from '../partes/luz'
+import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
 const CORTES = [
   { numero: 1, meses: 'enero a mayo' },
@@ -163,6 +164,11 @@ export default function Indicador(props: {
             ) : (
               <span className="cifra-grande cifra">{dosDecimales.format(ultimo.valor ?? 0)}</span>
             )}
+            {/* El estado va pegado a la cifra: el numero sin su meta no dice si
+                alcanza, y separarlos obliga a buscar la referencia en otra parte. */}
+            <span className="resumen-estado">
+              <EstadoDeLaMeta estado={ultimo.estado} meta={ultimo.meta} conDetalle />
+            </span>
             <span className="dato-pie">
               {nombreDelMes(ultimo)} · corte {ultimo.corte}
               <span className="familia-flecha" aria-hidden="true">→</span>

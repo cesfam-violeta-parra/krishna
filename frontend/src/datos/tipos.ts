@@ -1,6 +1,17 @@
 // Lo que responde el servicio, dicho en tipos. Una forma por ruta, con el nombre de la
 // ruta al lado: si el servicio cambia, se corrige aqui y el compilador muestra donde.
 
+// Lo que un documento le exige a este establecimiento en este indicador y este año.
+// clase dice de que forma se pronuncio: con un numero, «no aplica» o «linea base».
+export type Meta = {
+  clase: 'numero' | 'no_aplica' | 'linea_base'
+  valor: number | null
+  fuente: string | null
+}
+
+// Como se lee la medicion frente a su meta. Lo decide el dominio, no la pantalla.
+export type EstadoDeMedicion = 'en_rango' | 'bajo_lo_esperado' | 'sin_meta' | 'no_calculable'
+
 // GET /mediciones
 export type Resumen = {
   id: number
@@ -17,6 +28,8 @@ export type Resumen = {
   // la tasa: por eso la lista trae las dos cifras de las que sale cada valor.
   numerador: number | null
   denominador: number | null
+  meta: Meta | null
+  estado: EstadoDeMedicion
 }
 
 // GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.

@@ -14,6 +14,7 @@ import type { Carga, Casilla, Linaje, Medicion, Version } from '../datos/tipos'
 import { MESES, dosDecimales, entero, fechaYHora } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import '../estilos/mes.css'
+import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
 // Lo que significa el estado de una carga, dicho para quien mira la ficha.
 const ESTADOS_DE_CARGA: Record<Carga['estado'], string> = {
@@ -91,6 +92,7 @@ export default function Mes(props: {
               {entero.format(medicion.denominador ?? 0)}
             </span>
             <span className="chip neutro">Valor del mes</span>
+            <EstadoDeLaMeta estado={medicion.estado} meta={medicion.meta} conDetalle />
           </div>
         )}
 

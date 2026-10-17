@@ -357,7 +357,7 @@
 
 .fila-indicador {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 110px 160px 20px;
+  grid-template-columns: 96px minmax(0, 1fr) 84px 150px 150px 20px;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -368,6 +368,11 @@
 
 .fila-indicador:hover {
   background: var(--superficie-2);
+}
+
+.fila-estado {
+  display: flex;
+  justify-content: flex-start;
 }
 
 .fila-codigo {
@@ -1634,4 +1639,11 @@ button.mini-celda:hover {
   .mini-barra {
     animation: none;
   }
+}
+
+/* El estado debajo de la cifra grande del ultimo mes. */
+.resumen-estado {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
 }

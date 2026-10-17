@@ -3,6 +3,7 @@
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
+import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
 // Un indicador, armado a partir de sus mediciones: la mas reciente manda.
 type Indicador = {
@@ -64,14 +65,15 @@ export default function Familia(props: {
                 <span className="fila-codigo">{indicador.codigo}</span>
                 <span className="fila-enunciado">{indicador.enunciado}</span>
                 <span className="fila-cifra cifra">
-                  {indicador.ultima.no_calculable ? (
-                    <span className="chip sin-dato">
-                      <span className="glifo" aria-hidden="true">○</span>
-                      No calculable
-                    </span>
-                  ) : (
-                    dosDecimales.format(indicador.ultima.valor ?? 0)
-                  )}
+                  {indicador.ultima.no_calculable
+                    ? '—'
+                    : dosDecimales.format(indicador.ultima.valor ?? 0)}
+                </span>
+                <span className="fila-estado">
+                  <EstadoDeLaMeta
+                    estado={indicador.ultima.estado}
+                    meta={indicador.ultima.meta}
+                  />
                 </span>
                 <span className="fila-periodo">
                   {MESES[indicador.ultima.mes - 1]} {indicador.ultima.anio}

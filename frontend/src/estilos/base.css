@@ -184,6 +184,26 @@ button {
   color: var(--azul-oscuro);
 }
 
+/* Verde y rojo son los dos colores que el sistema no usa para ninguna otra cosa: solo
+   para decir si una medicion alcanza su meta. Por eso aparecen recien ahora, cuando hay
+   metas con que compararla. El glifo acompaña al color, porque el color solo no basta. */
+.chip.en-rango {
+  border-color: var(--en-rango-bd);
+  background: var(--en-rango-bg);
+  color: var(--en-rango);
+}
+
+.chip.bajo {
+  border-color: var(--bajo-bd);
+  background: var(--bajo-bg);
+  color: var(--bajo);
+}
+
+.chip-detalle {
+  opacity: 0.8;
+  font-weight: 400;
+}
+
 .chip.sin-dato {
   border-color: var(--sin-dato-bd);
   background: var(--sin-dato-bg);
