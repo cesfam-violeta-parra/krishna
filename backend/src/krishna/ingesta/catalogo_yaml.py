@@ -32,6 +32,7 @@ import yaml
 from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.catalogo import (
     CLASES_DE_META,
+    DENOMINADOR_DEL_REM,
     FUENTES_DE_DENOMINADOR,
     META_NUMERO,
     MetaDeclarada,
@@ -123,7 +124,18 @@ def _receta_o_razon(fila):
     calcular dejaria al sistema calculando algo que el propio catalogo da por imposible.
     Ninguna de las dos es un indicador del que no se sabe nada.
     """
-    return (len(fila["partes"]) > 0) != (fila["no_calculable_porque"] is not None)
+    return (len(fila["partes_del_numerador"]) > 0) != (fila["no_calculable_porque"] is not None)
+
+
+def _denominador_completo(fila):
+    """Un denominador que sale del REM dice de que partes, y solo ese las tiene.
+
+    Sin esta regla, declarar la fuente y olvidar las partes daria un denominador de
+    cero y una division que nadie podria explicar; y declarar partes sin la fuente las
+    dejaria guardadas sin que nadie las sume, en silencio.
+    """
+    del_rem = fila["denominador_fuente"] == DENOMINADOR_DEL_REM
+    return del_rem == (len(fila["partes_del_denominador"]) > 0)
 
 
 def _vigencia_en_orden(fila):
@@ -157,7 +169,8 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         "familia": pa.Column(str, pa.Check.str_length(min_value=1, name="familia")),
         "enunciado": pa.Column(str, pa.Check.str_length(min_value=1, name="enunciado")),
         "factor": pa.Column(object, pa.Check(lambda v: v > 0, element_wise=True, name="factor")),
-        "partes": pa.Column(object),
+        "partes_del_numerador": pa.Column(object),
+        "partes_del_denominador": pa.Column(object),
         "no_calculable_porque": pa.Column(object, nullable=True),
         "sentido": pa.Column(
             object,
@@ -198,6 +211,7 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
     checks=[
         pa.Check(lambda t: t.apply(_vigencia_en_orden, axis=1), name="vigencia_en_orden"),
         pa.Check(lambda t: t.apply(_receta_o_razon, axis=1), name="receta_o_razon"),
+        pa.Check(lambda t: t.apply(_denominador_completo, axis=1), name="denominador_completo"),
     ],
     strict=False,
 )
@@ -220,6 +234,10 @@ MENSAJES = {
         " sistema no puede decir si un numero alcanza"
     ),
     "cortes": "los cortes en que se evalua un indicador van entre 1 y 4",
+    "denominador_completo": (
+        "un denominador que sale del REM dice de que partes se suma, y solo ese las"
+        " tiene: o falta la fuente, o faltan las partes"
+    ),
     "receta_o_razon": (
         "un indicador dice de donde sale su numerador, o dice por que todavia no se puede"
         " calcular; nunca las dos cosas y nunca ninguna"
@@ -306,6 +324,25 @@ def leer_serie(archivo: Path) -> SerieDeclarada:
     )
 
 
+def _partes(escritas) -> tuple[ParteDeclarada, ...]:
+    """Las partes de un numerador o de un denominador: se declaran igual las dos."""
+    return tuple(
+        ParteDeclarada(
+            hoja=str(p.get("hoja") or ""),
+            seccion=str(p.get("seccion") or ""),
+            columnas={str(k): str(v) for k, v in (p.get("columnas") or {}).items()},
+            filas=tuple(str(f) for f in p["filas"]) if p.get("filas") else None,
+            filas_por=(
+                {str(k): str(v) for k, v in p["filas_por"].items()}
+                if p.get("filas_por")
+                else None
+            ),
+            operador=str(p.get("operador", "suma")),
+        )
+        for p in (escritas or [])
+    )
+
+
 def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
     """Lee un archivo de catalogo/indicadores/ y devuelve las recetas que declara."""
     escrito = yaml.safe_load(archivo.read_text(encoding="utf-8")) or {}
@@ -326,7 +363,12 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "familia": [str(i.get("familia") or familia) for i in indicadores],
         "enunciado": [str(i.get("enunciado") or "") for i in indicadores],
         "factor": _columna_de_objetos(_factor(i.get("factor", 100)) for i in indicadores),
-        "partes": _columna_de_objetos(list(i.get("partes") or []) for i in indicadores),
+        "partes_del_numerador": _columna_de_objetos(
+            list(i.get("partes_del_numerador") or []) for i in indicadores
+        ),
+        "partes_del_denominador": _columna_de_objetos(
+            list(i.get("partes_del_denominador") or []) for i in indicadores
+        ),
         "no_calculable_porque": _columna_de_objetos(
             _texto(i.get("no_calculable_porque")) for i in indicadores
         ),
@@ -355,16 +397,8 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             enunciado=str(i["enunciado"]),
             factor=_factor(i.get("factor", 100)),
             denominador_fuente=_texto(i.get("denominador_fuente")),
-            partes=tuple(
-                ParteDeclarada(
-                    hoja=str(p.get("hoja") or ""),
-                    seccion=str(p.get("seccion") or ""),
-                    columnas={str(k): str(v) for k, v in (p.get("columnas") or {}).items()},
-                    filas=tuple(str(f) for f in p["filas"]) if p.get("filas") else None,
-                    operador=str(p.get("operador", "suma")),
-                )
-                for p in (i.get("partes") or [])
-            ),
+            partes_del_numerador=_partes(i.get("partes_del_numerador")),
+            partes_del_denominador=_partes(i.get("partes_del_denominador")),
             no_calculable_porque=_texto(i.get("no_calculable_porque")),
             sentido=_texto(i.get("sentido")),
             meta_nacional=_texto(i.get("meta_nacional")),
@@ -476,7 +510,7 @@ def leer_catalogo(carpeta):
 
     problemas = []
     for indicador in indicadores:
-        for parte in indicador.partes:
+        for parte in indicador.partes_del_numerador + indicador.partes_del_denominador:
             seccion = por_anio.get((indicador.anio_normativo, parte.hoja, parte.seccion))
             if seccion is None:
                 problemas.append(
@@ -491,6 +525,24 @@ def leer_catalogo(carpeta):
                     f" por {', '.join(sorted(desconocidos))}, y esa seccion tiene"
                     f" {', '.join(seccion.niveles_encabezado)}"
                 )
+            # Elegir filas por significado necesita que la seccion diga que columnas
+            # forman la identidad de una fila. Sin eso el lector no arma la ruta y la
+            # receta no encontraria ninguna casilla, en silencio.
+            if parte.filas_por:
+                dimensiones = set(seccion.dimensiones_de_fila or {})
+                if not dimensiones:
+                    problemas.append(
+                        f"{indicador.codigo} elige filas de {parte.hoja} seccion"
+                        f" {parte.seccion} por su significado, y esa seccion no declara"
+                        " sus dimensiones de fila"
+                    )
+                elif set(parte.filas_por) - dimensiones:
+                    faltan = sorted(set(parte.filas_por) - dimensiones)
+                    problemas.append(
+                        f"{indicador.codigo} elige filas de {parte.hoja} seccion"
+                        f" {parte.seccion} por {', '.join(faltan)}, y esa seccion tiene"
+                        f" {', '.join(sorted(dimensiones))}"
+                    )
     # Una meta con numero sobre un indicador que no dice hacia donde se cumple no se
     # puede juzgar: el sistema no sabria si pasarse de la meta es bueno o malo. Se
     # revisa aqui porque hace falta ver las dos cosas a la vez.

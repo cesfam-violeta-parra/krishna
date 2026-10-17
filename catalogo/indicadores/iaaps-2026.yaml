@@ -48,7 +48,7 @@ indicadores:
     medio_de_verificacion: >-
       REM A04 sección A, A07 sección A.1, A08 sección A.4, A23 sección D y A32
       sección C (orientación técnica IAAPS 2026 v1.0, meta 3)
-    partes:
+    partes_del_numerador:
       - hoja: A04
         seccion: A
         columnas:
@@ -82,6 +82,243 @@ indicadores:
         filas:
           - Medicina General
           - Atención remota de morbilidad (Plataforma Telesalud)
+
+  # Meta 4. Se cumple hacia abajo: derivar menos al nivel secundario es cumplir.
+  #
+  # Es el primero cuyo denominador sale del REM y no de la poblacion inscrita: son
+  # todos los controles y consultas medicas realizadas en APS, repartidos en nueve
+  # secciones de siete hojas. Por eso el denominador se declara en partes, igual que
+  # el numerador, y al acumular un corte se suma, a diferencia de la poblacion.
+  #
+  # La receta la escribio Antonia Merino y entro como migracion; aqui esta la misma,
+  # traida al catalogo para que exista tambien en una base nueva.
+  - codigo: IAAPS-4
+    enunciado: Porcentaje de derivación al nivel secundario
+    factor: 100
+    sentido: hacia_abajo
+    meta_nacional: "< 10 %"
+    importancia_relativa: "5 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° SIC de controles y consultas médicas generadas en APS
+    denominador: N° total de controles y consultas médicas realizadas en APS
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM Serie A 2026: A01 A/B/C, A04 A, A06 A.1, A07 A.1, A08 A.4, A23 D/E y A32 C/F2
+    partes_del_numerador:
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Total Interconsultas generadas en APS para derivación Especialidad
+
+    partes_del_denominador:
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Preconcepcional
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Prenatal
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Post Parto
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Post Aborto
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Puérpera con recién nacido hasta 10 días de vida
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Puérpera con recién nacido entre 11 y 28 días
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Recién nacido hasta 10 días de vida
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Recién nacido entre 11 y 28 días
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Ginecológico
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Climaterio
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Regulación de Fecundidad
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: De salud
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: De Salud Cardiovascular
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Seguimiento Autovalente con riesgo
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Seguimiento riesgo dependencia
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: De Infección Transmisión Sexual
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Otros problemas de salud
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Niños/as con necesidades especiales
+          profesional: Médico/a
+
+      - hoja: A04
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+
+      - hoja: A06
+        seccion: A.1
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles Salud Mental
+          profesional: Médico/a
+
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Consultas realizadas en APS e informadas (contenidas en sección A)
+        filas:
+          - Medicina Familiar
+
+      - hoja: A08
+        seccion: A.4
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico
+
+      - hoja: A23
+        seccion: D
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A23
+        seccion: E
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A32
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Medicina General
+          - Atención remota de morbilidad (Plataforma Telesalud)
+
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por llamadas telefónicas
+          profesional: Médico/a
+
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por videollamadas
+          profesional: Médico/a
 
   # ---------------------------------------------------------------------------
   # De aqui para abajo van los indicadores que todavia no se pueden calcular.

@@ -61,3 +61,82 @@ secciones:
     niveles_encabezado: [grupo, rango_etario]
     columna_etiquetas: 1
     primera_fila_dato: 28
+
+  # ---------------------------------------------------------------------------
+  # Las que agrega IAAPS-4. Su denominador son todos los controles y consultas
+  # realizados en APS, y eso esta repartido en varias hojas.
+  #
+  # Estas si declaran sus dimensiones de fila: en A01 una fila no es «Preconcepcional»
+  # ni «Médico/a» por separado, es las dos cosas juntas, y la receta elige por eso.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A01
+    codigo: A
+    nombre: CONTROLES DE SALUD SEXUAL Y REPRODUCTIVA
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A01
+    codigo: B
+    nombre: CONTROLES DE SALUD SEGÚN CICLO VITAL
+    fila_marcador: 33
+    filas_encabezado: [34, 35]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 36
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A01
+    codigo: C
+    nombre: CONTROLES SEGÚN PROBLEMA DE SALUD
+    fila_marcador: 40
+    filas_encabezado: [41, 42, 43]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A06
+    codigo: A.1
+    nombre: CONTROLES DE ATENCIÓN PRIMARIA / ESPECIALIDADES
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+    dimensiones_de_fila:
+      actividad: 1
+      profesional: 2
+
+  - hoja: A23
+    codigo: E
+    nombre: CONTROLES REALIZADOS (CRONICOS)
+    fila_marcador: 59
+    filas_encabezado: [60, 61, 62]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 63
+    dimensiones_de_fila:
+      profesional: 1
+
+  - hoja: A32
+    codigo: F2
+    nombre: CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)
+    fila_marcador: 126
+    filas_encabezado: [127, 128, 129]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 130
+    dimensiones_de_fila:
+      actividad: 1
+      profesional: 2

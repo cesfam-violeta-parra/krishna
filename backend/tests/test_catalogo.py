@@ -62,7 +62,7 @@ INDICADORES = {
             "numerador": "N° de cosas contadas",
             "denominador": "Población inscrita validada FONASA",
             "denominador_fuente": "poblacion_inscrita_validada_anio_anterior",
-            "partes": [
+            "partes_del_numerador": [
                 {"hoja": "A04", "seccion": "A", "columnas": {"grupo": "RANGO ETARIO Y SEXO"}}
             ],
         }
@@ -111,13 +111,15 @@ def test_el_catalogo_del_proyecto_se_lee():
     [serie_a] = [s for s in series if s.codigo == "A" and s.anio_normativo == 2026]
     [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
 
-    assert {(s.hoja, s.codigo) for s in serie_a.secciones} == {
-        ("A04", "A"), ("A07", "A.1"), ("A08", "A.4"), ("A23", "D"), ("A32", "C")
+    # Las cinco de IAAPS-3 tienen que estar; el formato crece con cada indicador nuevo,
+    # asi que se pide que esten y no que sean las unicas.
+    assert {("A04", "A"), ("A07", "A.1"), ("A08", "A.4"), ("A23", "D"), ("A32", "C")} <= {
+        (s.hoja, s.codigo) for s in serie_a.secciones
     }
     assert iaaps_3.factor == Decimal(1)
     assert iaaps_3.vigente_desde == date(2026, 1, 1)
     assert iaaps_3.denominador_fuente == "poblacion_inscrita_validada_anio_anterior"
-    assert len(iaaps_3.partes) == 5
+    assert len(iaaps_3.partes_del_numerador) == 5
 
 
 def test_el_catalogo_del_proyecto_dice_las_cinco_partes_de_la_meta_3():
@@ -125,7 +127,7 @@ def test_el_catalogo_del_proyecto_dice_las_cinco_partes_de_la_meta_3():
     _, indicadores, _ = leer_catalogo(CATALOGO)
     [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
 
-    partes = {(p.hoja, p.seccion): p for p in iaaps_3.partes}
+    partes = {(p.hoja, p.seccion): p for p in iaaps_3.partes_del_numerador}
 
     assert set(partes) == {("A04", "A"), ("A07", "A.1"), ("A08", "A.4"), ("A23", "D"), ("A32", "C")}
     assert partes[("A04", "A")].filas is None
@@ -152,7 +154,7 @@ def test_los_datos_no_pueden_empezar_antes_del_encabezado(escribir):
 
 def test_una_receta_no_puede_pedir_un_nivel_que_la_seccion_no_declara(escribir):
     indicadores = con_cambios({
-        "partes": [{"hoja": "A04", "seccion": "A", "columnas": {"edad": "RANGO ETARIO Y SEXO"}}]
+        "partes_del_numerador": [{"hoja": "A04", "seccion": "A", "columnas": {"edad": "RANGO ETARIO Y SEXO"}}]
     })
 
     with pytest.raises(CatalogoInvalido, match="pide las columnas de A04 seccion A por edad"):
@@ -161,7 +163,7 @@ def test_una_receta_no_puede_pedir_un_nivel_que_la_seccion_no_declara(escribir):
 
 def test_una_receta_no_puede_apuntar_a_una_seccion_que_no_existe(escribir):
     indicadores = con_cambios({
-        "partes": [{"hoja": "A99", "seccion": "Z", "columnas": {"grupo": "RANGO ETARIO Y SEXO"}}]
+        "partes_del_numerador": [{"hoja": "A99", "seccion": "Z", "columnas": {"grupo": "RANGO ETARIO Y SEXO"}}]
     })
 
     with pytest.raises(CatalogoInvalido, match="que no esta declarada para 2026"):
@@ -178,7 +180,7 @@ def test_un_denominador_que_el_sistema_no_sabe_pedir_se_rechaza(escribir):
 
 def test_un_indicador_sin_receta_y_sin_razon_se_rechaza(escribir):
     with pytest.raises(CatalogoInvalido, match="nunca las dos cosas y nunca ninguna"):
-        leer_catalogo(escribir(indicadores=con_cambios({"partes": []})))
+        leer_catalogo(escribir(indicadores=con_cambios({"partes_del_numerador": []})))
 
 
 def test_un_indicador_con_receta_y_con_razon_se_rechaza(escribir):
@@ -190,12 +192,12 @@ def test_un_indicador_con_receta_y_con_razon_se_rechaza(escribir):
 
 
 def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
-    sin_receta = con_cambios({"partes": [], "no_calculable_porque": "falta la serie P"})
+    sin_receta = con_cambios({"partes_del_numerador": [], "no_calculable_porque": "falta la serie P"})
 
     _, indicadores, _ = leer_catalogo(escribir(indicadores=sin_receta))
 
     [uno] = indicadores
-    assert uno.partes == ()
+    assert uno.partes_del_numerador == ()
     assert uno.no_calculable_porque == "falta la serie P"
 
 
@@ -204,7 +206,7 @@ def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
 
 def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular():
     _, indicadores, _ = leer_catalogo(CATALOGO)
-    sin_receta = [i for i in indicadores if not i.partes]
+    sin_receta = [i for i in indicadores if not i.partes_del_numerador]
 
     assert len(sin_receta) == 13
     assert all(i.no_calculable_porque for i in sin_receta)
@@ -219,7 +221,7 @@ def test_los_indicadores_sin_receta_igual_dicen_que_miden():
     """Sin numerador ni denominador escritos, la pantalla no podria explicar que falta."""
     _, indicadores, _ = leer_catalogo(CATALOGO)
 
-    for indicador in (i for i in indicadores if not i.partes):
+    for indicador in (i for i in indicadores if not i.partes_del_numerador):
         assert indicador.enunciado
         assert indicador.numerador_dicho
         assert indicador.denominador_dicho
@@ -259,7 +261,7 @@ def receta(**cambios):
         "enunciado": "Indicador de prueba",
         "factor": Decimal(100),
         "denominador_fuente": "poblacion_inscrita_validada_anio_anterior",
-        "partes": (
+        "partes_del_numerador": (
             ParteDeclarada("A04", "A", {"grupo": "RANGO ETARIO Y SEXO"}),
             ParteDeclarada("A08", "A.4", {"grupo": "RANGO ETARIO Y SEXO"}, ("Médico",)),
         ),
@@ -280,23 +282,23 @@ def test_cambiar_el_factor_cambia_la_receta():
 
 
 def test_quitarle_una_parte_al_numerador_cambia_la_receta():
-    sin_urgencia = receta(partes=(ParteDeclarada("A04", "A", {"grupo": "RANGO ETARIO Y SEXO"}),))
+    sin_urgencia = receta(partes_del_numerador=(ParteDeclarada("A04", "A", {"grupo": "RANGO ETARIO Y SEXO"}),))
 
-    assert set(cambio_de_receta(sin_urgencia, receta())) == {"partes"}
+    assert set(cambio_de_receta(sin_urgencia, receta())) == {"partes_del_numerador"}
 
 
 def test_pedir_otras_filas_cambia_la_receta():
-    otra_fila = receta(partes=(
+    otra_fila = receta(partes_del_numerador=(
         ParteDeclarada("A04", "A", {"grupo": "RANGO ETARIO Y SEXO"}),
         ParteDeclarada("A08", "A.4", {"grupo": "RANGO ETARIO Y SEXO"}, ("Médico/a",)),
     ))
 
-    assert set(cambio_de_receta(otra_fila, receta())) == {"partes"}
+    assert set(cambio_de_receta(otra_fila, receta())) == {"partes_del_numerador"}
 
 
 def test_el_orden_en_que_se_escriben_las_partes_no_es_parte_de_la_receta():
     """Sumar A04 y despues A08 da el mismo numero que al reves."""
-    al_reves = receta(partes=tuple(reversed(receta().partes)))
+    al_reves = receta(partes_del_numerador=tuple(reversed(receta().partes_del_numerador)))
 
     assert cambio_de_receta(al_reves, receta()) == {}
 
@@ -421,3 +423,45 @@ def test_una_meta_con_numero_sobre_un_indicador_sin_sentido_se_rechaza(escribir,
 
     with pytest.raises(CatalogoInvalido, match="no dice hacia donde se cumple"):
         leer_catalogo(escribir())
+
+
+def test_una_seccion_cuyas_filas_tienen_varias_dimensiones_las_declara():
+    """En A01 una fila no es «Preconcepcional» ni «Médico/a», es las dos juntas."""
+    series, _, _ = leer_catalogo(CATALOGO)
+    [serie_a] = [s for s in series if s.codigo == "A"]
+    secciones = {(s.hoja, s.codigo): s for s in serie_a.secciones}
+
+    assert secciones[("A01", "A")].dimensiones_de_fila == {"tipo_control": 1, "profesional": 2}
+    assert secciones[("A04", "A")].dimensiones_de_fila is None
+
+
+def test_un_denominador_que_sale_del_rem_declara_sus_partes():
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    [cuatro] = [i for i in indicadores if i.codigo == "IAAPS-4"]
+
+    assert cuatro.denominador_fuente == "rem"
+    assert len(cuatro.partes_del_numerador) == 1
+    assert len(cuatro.partes_del_denominador) == 27
+    assert cuatro.sentido == "hacia_abajo"
+
+
+def test_declarar_la_fuente_rem_sin_partes_del_denominador_se_rechaza(escribir):
+    sin_partes = con_cambios({"denominador_fuente": "rem"})
+
+    with pytest.raises(CatalogoInvalido, match="de que partes se suma"):
+        leer_catalogo(escribir(indicadores=sin_partes))
+
+
+def test_elegir_filas_por_significado_exige_que_la_seccion_lo_declare(escribir):
+    """Sin dimensiones de fila el lector no arma la ruta y la receta no hallaria nada."""
+    por_significado = con_cambios({
+        "partes_del_numerador": [{
+            "hoja": "A04",
+            "seccion": "A",
+            "columnas": {"grupo": "RANGO ETARIO Y SEXO"},
+            "filas_por": {"profesional": "Médico/a"},
+        }]
+    })
+
+    with pytest.raises(CatalogoInvalido, match="no declara sus dimensiones de fila"):
+        leer_catalogo(escribir(indicadores=por_significado))

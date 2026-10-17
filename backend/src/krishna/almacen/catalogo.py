@@ -143,14 +143,28 @@ def indicador_vigente(conexion, codigo, anio_normativo):
 
     partes = conexion.execute(
         text(
-            "SELECT s.hoja, s.codigo, k.selector, k.filas, k.operador"
+            "SELECT s.hoja, s.codigo, k.rol, k.selector, k.filas, k.selector_fila, k.operador"
             "  FROM indicadores.componente_definicion k"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
+            " WHERE k.definicion_id = :id"
             " ORDER BY k.id"
         ),
         {"id": fila["id"]},
     ).mappings().all()
+
+    def armar(rol):
+        return tuple(
+            ParteDeclarada(
+                hoja=p["hoja"],
+                seccion=p["codigo"],
+                columnas=dict(p["selector"] or {}),
+                filas=tuple(p["filas"]) if p["filas"] else None,
+                filas_por=dict(p["selector_fila"]) if p["selector_fila"] else None,
+                operador=p["operador"],
+            )
+            for p in partes
+            if p["rol"] == rol
+        )
 
     especificacion = fila["especificacion"] or {}
     return fila["id"], IndicadorDeclarado(
@@ -160,16 +174,8 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         enunciado=fila["enunciado"],
         factor=Decimal(str(fila["factor"])),
         denominador_fuente=especificacion.get("denominador_fuente"),
-        partes=tuple(
-            ParteDeclarada(
-                hoja=p["hoja"],
-                seccion=p["codigo"],
-                columnas=dict(p["selector"] or {}),
-                filas=tuple(p["filas"]) if p["filas"] else None,
-                operador=p["operador"],
-            )
-            for p in partes
-        ),
+        partes_del_numerador=armar("numerador"),
+        partes_del_denominador=armar("denominador"),
         numerador_dicho=especificacion.get("numerador"),
         denominador_dicho=especificacion.get("denominador"),
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
@@ -235,27 +241,38 @@ def insertar_indicador(conexion, indicador, version):
 
 
 def insertar_partes(conexion, definicion_id, indicador, seccion_de):
-    """Guarda las partes del numerador de una version.
+    """Guarda las partes de una version, las del numerador y las del denominador.
 
     seccion_de dice el id de la seccion de cada (hoja, codigo). Lo arma quien llama,
     que es el que acaba de guardar las secciones.
     """
-    for parte in indicador.partes:
-        conexion.execute(
-            text(
-                "INSERT INTO indicadores.componente_definicion"
-                "  (definicion_id, rol, seccion_id, selector, operador, filas)"
-                " VALUES (:definicion, 'numerador', :seccion, CAST(:selector AS jsonb),"
-                "   :operador, CAST(:filas AS text[]))"
-            ),
-            {
-                "definicion": definicion_id,
-                "seccion": seccion_de[(parte.hoja, parte.seccion)],
-                "selector": json.dumps(parte.columnas, ensure_ascii=False),
-                "operador": parte.operador,
-                "filas": list(parte.filas) if parte.filas else None,
-            },
-        )
+    por_rol = (
+        ("numerador", indicador.partes_del_numerador),
+        ("denominador", indicador.partes_del_denominador),
+    )
+    for rol, partes in por_rol:
+        for parte in partes:
+            conexion.execute(
+                text(
+                    "INSERT INTO indicadores.componente_definicion"
+                    "  (definicion_id, rol, seccion_id, selector, operador, filas, selector_fila)"
+                    " VALUES (:definicion, :rol, :seccion, CAST(:selector AS jsonb),"
+                    "   :operador, CAST(:filas AS text[]), CAST(:selector_fila AS jsonb))"
+                ),
+                {
+                    "definicion": definicion_id,
+                    "rol": rol,
+                    "seccion": seccion_de[(parte.hoja, parte.seccion)],
+                    "selector": json.dumps(parte.columnas, ensure_ascii=False),
+                    "operador": parte.operador,
+                    "filas": list(parte.filas) if parte.filas else None,
+                    "selector_fila": (
+                        json.dumps(parte.filas_por, ensure_ascii=False)
+                        if parte.filas_por
+                        else None
+                    ),
+                },
+            )
 
 
 def corregir_texto(conexion, definicion_id, indicador):

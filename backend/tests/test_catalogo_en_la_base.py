@@ -109,7 +109,7 @@ def test_corregir_el_texto_no_crea_una_version_nueva(conexion, escribir):
 def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escribir):
     cargar(conexion, escribir())
     otra_receta = con_cambios({
-        "partes": [
+        "partes_del_numerador": [
             {
                 "hoja": "A04",
                 "seccion": "A",
@@ -123,7 +123,7 @@ def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escri
 
     [cambio] = resultado.cambios
     assert cambio.accion == "version_nueva"
-    assert cambio.detalle == "partes"
+    assert cambio.detalle == "partes_del_numerador"
     assert cambio.version == 2
 
     versiones = conexion.execute(text(
@@ -249,7 +249,12 @@ def test_un_indicador_sin_receta_no_produce_medicion(conexion, cesfam, libro_de_
 
     resultados = calcular_mediciones(conexion, carga)
 
-    assert [r["codigo"] for r in resultados] == ["IAAPS-3"]
+    _, declarados, _ = leer_catalogo(CATALOGO)
+    sin_receta = {i.codigo for i in declarados if not i.partes_del_numerador}
+    calculados = {r["codigo"] for r in resultados}
+
+    assert calculados.isdisjoint(sin_receta)
+    assert "IAAPS-3" in calculados
 
 
 # La prueba que importa: con el catalogo cargado desde los archivos, un libro tiene que
@@ -263,13 +268,25 @@ def test_el_catalogo_de_los_archivos_calcula_igual_que_la_receta_a_mano(
 
     fuente = LibroREM(libro_de_prueba("JUNIO"))
     carga = registrar_carga(conexion, fuente, "pytest")
-    casillas = guardar_casillas(conexion, fuente, carga)
-    [resultado] = calcular_mediciones(conexion, carga)
+    guardar_casillas(conexion, fuente, carga)
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
 
-    assert casillas == 442 + 1650 + 222 + 37 + 46
-    assert resultado["codigo"] == "IAAPS-3"
-    assert resultado["numerador"] == 485
-    assert resultado["linaje"] == 485
+    # Las cinco secciones de IAAPS-3, con las casillas que cada una aporta. Va por
+    # seccion y no sobre el total porque el total crece cada vez que un indicador nuevo
+    # trae secciones suyas, y eso no dice nada de esta receta.
+    leidas = dict(conexion.execute(text(
+        "SELECT s.hoja || ' ' || s.codigo, count(*)"
+        "  FROM curada.celda_origen c JOIN curada.seccion_rem s ON s.id = c.seccion_id"
+        " WHERE c.carga_id = :carga GROUP BY 1"
+    ), {"carga": carga["id"]}).all())
+    assert leidas["A04 A"] == 442
+    assert leidas["A07 A.1"] == 1650
+    assert leidas["A08 A.4"] == 222
+    assert leidas["A23 D"] == 37
+    assert leidas["A32 C"] == 46
+
+    assert resultados["IAAPS-3"]["numerador"] == 485
+    assert resultados["IAAPS-3"]["linaje"] == 485
 
 
 # ---------------------------------------------------------------------------
@@ -420,14 +437,16 @@ def test_cargar_el_catalogo_del_proyecto_dos_veces_no_reporta_nada(conexion):
 
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
+    _, declarados, _ = leer_catalogo(CATALOGO)
     cargar(conexion, CATALOGO)
 
     filas = consultas.catalogo_con_su_ultima_medicion(conexion)
 
-    assert len(filas) == 14
+    assert {f["codigo"] for f in filas} == {i.codigo for i in declarados}
     assert all(f["medicion"] is None for f in filas)
-    sin_receta = [f for f in filas if f["no_calculable_porque"]]
-    assert len(sin_receta) == 13
+    assert {f["codigo"] for f in filas if f["no_calculable_porque"]} == {
+        i.codigo for i in declarados if not i.partes_del_numerador
+    }
 
 
 def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(

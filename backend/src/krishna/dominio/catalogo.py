@@ -77,15 +77,22 @@ class SerieDeclarada:
 class ParteDeclarada:
     """Una parte del numerador: que casillas de una seccion entran en la suma.
 
-    columnas dice bajo que encabezado tienen que estar; filas, cuales filas cuentan. Si
-    filas es None cuentan todas. Nunca hay un numero de fila ni una letra de columna:
-    eso lo resuelve el lector con la seccion.
+    columnas dice bajo que encabezado tienen que estar; filas, cuales cuentan por su
+    etiqueta; filas_por, cuales cuentan por lo que significan. Si no se dice ninguna de
+    las dos, cuentan todas. Nunca hay un numero de fila ni una letra de columna: eso lo
+    resuelve el lector con la seccion.
+
+    Hay dos maneras de nombrar una fila porque hay dos clases de fila. La etiqueta
+    alcanza cuando la fila se llama de una sola cosa —«Médico»—; cuando su identidad son
+    varias juntas —el tipo de control y el profesional— hay que decir cada una, y para
+    eso la seccion tiene que declarar sus dimensiones de fila.
     """
 
     hoja: str
     seccion: str
     columnas: dict[str, str]
     filas: tuple[str, ...] | None = None
+    filas_por: dict[str, str] | None = None
     operador: str = "suma"
 
     def como_se_compara(self):
@@ -95,6 +102,7 @@ class ParteDeclarada:
             self.seccion,
             tuple(sorted(self.columnas.items())),
             self.filas,
+            tuple(sorted(self.filas_por.items())) if self.filas_por else None,
             self.operador,
         )
 
@@ -113,7 +121,8 @@ class IndicadorDeclarado:
     enunciado: str
     factor: Decimal
     denominador_fuente: str | None
-    partes: tuple[ParteDeclarada, ...]
+    partes_del_numerador: tuple[ParteDeclarada, ...]
+    partes_del_denominador: tuple[ParteDeclarada, ...] = ()
     numerador_dicho: str | None = None
     denominador_dicho: str | None = None
     medio_de_verificacion: str | None = None
@@ -136,7 +145,12 @@ class IndicadorDeclarado:
 
 
 # Lo que cambia el numero. Si alguno de estos quedo distinto, es otra receta.
-CAMPOS_DE_LA_RECETA = ("factor", "denominador_fuente", "partes")
+CAMPOS_DE_LA_RECETA = (
+    "factor",
+    "denominador_fuente",
+    "partes_del_numerador",
+    "partes_del_denominador",
+)
 
 # Lo que cambia como se lee y no lo que vale. Se corrige en la version que rige.
 CAMPOS_DESCRITOS = (
@@ -160,7 +174,7 @@ CAMPOS_DESCRITOS = (
 def _comparable(indicador: IndicadorDeclarado, campo: str):
     """El valor de un campo en una forma que se puede comparar sin sorpresas."""
     valor = getattr(indicador, campo)
-    if campo == "partes":
+    if campo in ("partes_del_numerador", "partes_del_denominador"):
         # El orden en que se escriben las partes no es parte de la receta: sumar A04 y
         # despues A08 da lo mismo que al reves.
         return sorted(parte.como_se_compara() for parte in valor)
