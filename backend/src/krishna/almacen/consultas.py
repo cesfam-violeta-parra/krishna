@@ -146,3 +146,47 @@ def observaciones_de_carga(conexion, carga_id):
         ),
         {"carga": carga_id},
     ).mappings().all()
+
+
+def catalogo_con_su_ultima_medicion(conexion):
+    """Cada indicador del catalogo, con la ultima medicion que tenga, si tiene alguna.
+
+    Las otras consultas parten de las mediciones, y por eso un indicador que todavia no
+    se puede calcular no aparece en ninguna parte: no tiene ninguna. Esta parte del
+    catalogo y la medicion es lo opcional, que es lo que hace falta para mostrar una
+    familia entera diciendo que le falta a cada uno.
+
+    De cada indicador va la version mas nueva de su receta; de cada uno, su medicion
+    vigente mas reciente, que es la que nadie reemplazo todavia (RN3).
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
+            "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version,"
+            "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       d.especificacion->>'meta_nacional' AS meta_nacional,"
+            "       u.id AS medicion, u.anio, u.mes, u.corte, u.valor, u.no_calculable,"
+            "       u.numerador, u.denominador, u.meses,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
+            "  FROM indicadores.definicion_indicador d"
+            # La medicion mas reciente de ese indicador, y de paso cuantos meses tiene.
+            "  LEFT JOIN LATERAL ("
+            "      SELECT m.id, m.corte, m.valor, m.no_calculable, m.numerador, m.denominador,"
+            "             m.establecimiento_id, p.anio, p.mes,"
+            "             count(*) OVER () AS meses"
+            "        FROM indicadores.medicion m"
+            "        JOIN indicadores.definicion_indicador v ON v.id = m.definicion_id"
+            "        JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "       WHERE v.codigo = d.codigo AND v.anio_normativo = d.anio_normativo"
+            "         AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+            "       ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
+            "       LIMIT 1"
+            "  ) u ON true"
+            "  LEFT JOIN indicadores.meta_indicador mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = u.establecimiento_id"
+            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
+        )
+    ).mappings().all()

@@ -1,44 +1,39 @@
 // Piso 2 del recorrido: los indicadores de una familia.
 
-import type { Resumen } from '../datos/tipos'
+import type { IndicadorDelCatalogo, Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
-// Un indicador, armado a partir de sus mediciones: la mas reciente manda.
-type Indicador = {
-  codigo: string
-  enunciado: string
-  ultima: Resumen
-  meses: number
+// Los codigos se ordenan por lo que son y no por como se escriben: IAAPS-2.1 va antes
+// que IAAPS-10, aunque alfabeticamente sea al reves.
+function porNumero(codigo: string): number[] {
+  return (codigo.match(/\d+/g) ?? []).map(Number)
 }
 
-function indicadoresDe(entradas: Resumen[], familia: string): Indicador[] {
-  const porCodigo = new Map<string, Resumen[]>()
-  for (const entrada of entradas.filter((e) => e.familia === familia)) {
-    const suyas = porCodigo.get(entrada.codigo)
-    if (suyas) suyas.push(entrada)
-    else porCodigo.set(entrada.codigo, [entrada])
+function comparar(a: IndicadorDelCatalogo, b: IndicadorDelCatalogo): number {
+  const [na, nb] = [porNumero(a.codigo), porNumero(b.codigo)]
+  for (let i = 0; i < Math.max(na.length, nb.length); i += 1) {
+    const diferencia = (na[i] ?? -1) - (nb[i] ?? -1)
+    if (diferencia !== 0) return diferencia
   }
-
-  // La lista llega de la mas nueva a la mas antigua, asi que la primera es la ultima.
-  return Array.from(porCodigo, ([codigo, mediciones]) => ({
-    codigo,
-    enunciado: mediciones[0].enunciado,
-    ultima: mediciones[0],
-    meses: mediciones.length,
-  }))
+  return a.codigo.localeCompare(b.codigo)
 }
 
 export default function Familia(props: {
   entradas: Resumen[]
+  catalogo: IndicadorDelCatalogo[]
   familia: string
   alAbrirIndicador: (codigo: string) => void
   alVolverAIndicadores: () => void
 }) {
-  const { entradas, familia, alAbrirIndicador, alVolverAIndicadores } = props
+  const { entradas, catalogo, familia, alAbrirIndicador, alVolverAIndicadores } = props
   const deLaFamilia = familiasDe(entradas.map((e) => e.familia)).find((f) => f.nombre === familia)
-  const indicadores = indicadoresDe(entradas, familia)
+
+  // La lista sale del catalogo y no de las mediciones. Partir de lo calculado dejaba
+  // fuera a los indicadores que todavia no se pueden calcular, y un cuadro que muestra
+  // uno de catorce deja creyendo que la familia tiene uno.
+  const indicadores = catalogo.filter((i) => i.familia === familia).sort(comparar)
 
   return (
     <>
@@ -60,28 +55,40 @@ export default function Familia(props: {
               <button
                 className="fila-indicador"
                 onClick={() => alAbrirIndicador(indicador.codigo)}
-                title={`Abrir ${indicador.codigo}`}
+                disabled={indicador.medicion === null}
+                title={
+                  indicador.medicion === null
+                    ? indicador.no_calculable_porque ?? 'Todavía no tiene mediciones'
+                    : `Abrir ${indicador.codigo}`
+                }
               >
                 <span className="fila-codigo">{indicador.codigo}</span>
                 <span className="fila-enunciado">{indicador.enunciado}</span>
                 <span className="fila-cifra cifra">
-                  {indicador.ultima.no_calculable
-                    ? '—'
-                    : dosDecimales.format(indicador.ultima.valor ?? 0)}
+                  {indicador.valor === null ? '—' : dosDecimales.format(indicador.valor)}
                 </span>
                 <span className="fila-estado">
-                  <EstadoDeLaMeta
-                    estado={indicador.ultima.estado}
-                    meta={indicador.ultima.meta}
-                  />
+                  <EstadoDeLaMeta estado={indicador.estado} meta={indicador.meta} />
                 </span>
                 <span className="fila-periodo">
-                  {MESES[indicador.ultima.mes - 1]} {indicador.ultima.anio}
-                  <span className="fila-meses">
-                    {indicador.meses === 1 ? '1 mes cargado' : `${indicador.meses} meses cargados`}
-                  </span>
+                  {/* Donde iria el periodo, los que no se calculan dicen que les falta.
+                      Es la unica forma de que la familia se lea entera sin mentir. */}
+                  {indicador.medicion === null ? (
+                    <span className="fila-falta">{indicador.no_calculable_porque}</span>
+                  ) : (
+                    <>
+                      {MESES[(indicador.mes ?? 1) - 1]} {indicador.anio}
+                      <span className="fila-meses">
+                        {indicador.meses === 1
+                          ? '1 mes cargado'
+                          : `${indicador.meses} meses cargados`}
+                      </span>
+                    </>
+                  )}
                 </span>
-                <span className="fila-flecha" aria-hidden="true">→</span>
+                <span className="fila-flecha" aria-hidden="true">
+                  {indicador.medicion === null ? '' : '→'}
+                </span>
               </button>
             </li>
           ))}

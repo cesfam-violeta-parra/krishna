@@ -407,3 +407,47 @@ def test_cargar_el_catalogo_del_proyecto_dos_veces_no_reporta_nada(conexion):
     segunda = cargar(conexion, CATALOGO)
 
     assert segunda.cambios == []
+
+
+# ---------------------------------------------------------------------------
+# La familia entera, no solo lo que se alcanzo a calcular.
+# ---------------------------------------------------------------------------
+
+def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
+    """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
+    cargar(conexion, CATALOGO)
+
+    filas = consultas.catalogo_con_su_ultima_medicion(conexion)
+
+    assert len(filas) == 14
+    assert all(f["medicion"] is None for f in filas)
+    sin_receta = [f for f in filas if f["no_calculable_porque"]]
+    assert len(sin_receta) == 13
+
+
+def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
+    conexion, cesfam, libro_de_prueba
+):
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    for mes in ("MARZO", "ABRIL"):
+        fuente = LibroREM(libro_de_prueba(mes))
+        carga = registrar_carga(conexion, fuente, "pytest")
+        guardar_casillas(conexion, fuente, carga)
+        calcular_mediciones(conexion, carga)
+
+    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+
+    assert filas["IAAPS-3"]["mes"] == 4          # la mas reciente de las dos
+    assert filas["IAAPS-3"]["meses"] == 2
+    assert filas["IAAPS-7"]["medicion"] is None  # declarado, sin receta
+
+
+def test_un_indicador_sin_medicion_se_lista_como_no_calculable(conexion):
+    cargar(conexion, CATALOGO)
+
+    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+    once = con_su_estado(filas["IAAPS-11"])
+
+    assert once["estado"] == "no_calculable"
+    assert "Registro Nacional de Inmunizaciones" in once["no_calculable_porque"]

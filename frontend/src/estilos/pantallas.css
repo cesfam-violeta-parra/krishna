@@ -1647,3 +1647,22 @@ button.mini-celda:hover {
   justify-content: center;
   margin-top: 8px;
 }
+
+/* Lo que le falta a un indicador que todavia no se calcula, donde iria su periodo. */
+.fila-falta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.fila-indicador:disabled {
+  cursor: default;
+}
+
+.fila-indicador:disabled:hover {
+  background: transparent;
+}

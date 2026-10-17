@@ -45,6 +45,21 @@ def mediciones():
     return [con_su_estado(fila) for fila in filas]
 
 
+@app.get("/indicadores")
+def indicadores():
+    """El catalogo entero, con la ultima medicion de cada indicador si la tiene.
+
+    /mediciones parte de lo calculado, asi que un indicador que todavia no se puede
+    calcular no sale ahi. Esta ruta parte del catalogo, y por eso una familia se puede
+    mostrar completa: los que tienen cifra con su cifra, y los que no, con la razon
+    por la que todavia no la tienen.
+    """
+    with motor.connect() as conexion:
+        filas = consultas.catalogo_con_su_ultima_medicion(conexion)
+
+    return [con_su_estado(fila) for fila in filas]
+
+
 @app.get("/mediciones/{medicion_id}")
 def medicion(medicion_id: int):
     """Una medicion con su indicador, su establecimiento y su periodo."""

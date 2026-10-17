@@ -12,6 +12,30 @@ export type Meta = {
 // Como se lee la medicion frente a su meta. Lo decide el dominio, no la pantalla.
 export type EstadoDeMedicion = 'en_rango' | 'bajo_lo_esperado' | 'sin_meta' | 'no_calculable'
 
+// GET /indicadores. Parte del catalogo y no de lo calculado, asi que trae tambien los
+// indicadores que todavia no se pueden calcular, con la razon escrita.
+export type IndicadorDelCatalogo = {
+  codigo: string
+  familia: string
+  anio_normativo: number
+  enunciado: string
+  version: number
+  no_calculable_porque: string | null
+  meta_nacional: string | null
+  // Lo de la ultima medicion, si tiene alguna. Si no tiene, todo esto viene vacio.
+  medicion: number | null
+  anio: number | null
+  mes: number | null
+  corte: number | null
+  valor: number | null
+  no_calculable: boolean | null
+  numerador: number | null
+  denominador: number | null
+  meses: number | null
+  meta: Meta | null
+  estado: EstadoDeMedicion
+}
+
 // GET /mediciones
 export type Resumen = {
   id: number
