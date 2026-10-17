@@ -285,3 +285,63 @@ def mediciones_de(conexion, definicion_id):
         text("SELECT count(*) FROM indicadores.medicion WHERE definicion_id = :id"),
         {"id": definicion_id},
     ).scalar()
+
+
+def establecimiento_por_deis(conexion, deis):
+    """El id del establecimiento con ese codigo DEIS, o None."""
+    return conexion.execute(
+        text("SELECT id FROM nucleo.establecimiento WHERE codigo_deis = :deis"),
+        {"deis": deis},
+    ).scalar()
+
+
+def indicadores_que_existen(conexion, anio_normativo):
+    """Los codigos de indicador que la base conoce para ese año.
+
+    Una meta apunta a un indicador, no a una version de su receta, asi que basta el
+    codigo. Sirve para separar las metas que se pueden guardar de las que todavia
+    esperan a que su indicador exista.
+    """
+    return set(conexion.execute(
+        text(
+            "SELECT DISTINCT codigo FROM indicadores.definicion_indicador"
+            " WHERE anio_normativo = :anio"
+        ),
+        {"anio": anio_normativo},
+    ).scalars())
+
+
+def metas_guardadas(conexion, establecimiento_id, anio_normativo):
+    """Las metas que la base tiene de un establecimiento y un año, por codigo."""
+    filas = conexion.execute(
+        text(
+            "SELECT codigo, clase, valor, fuente FROM indicadores.meta_indicador"
+            " WHERE establecimiento_id = :establecimiento AND anio_normativo = :anio"
+        ),
+        {"establecimiento": establecimiento_id, "anio": anio_normativo},
+    ).mappings().all()
+    return {f["codigo"]: f for f in filas}
+
+
+def guardar_meta(conexion, meta, establecimiento_id):
+    """Deja la meta de un indicador como la fija su documento."""
+    conexion.execute(
+        text(
+            "INSERT INTO indicadores.meta_indicador"
+            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
+            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente)"
+            " ON CONFLICT (codigo, anio_normativo, establecimiento_id) DO UPDATE"
+            "    SET clase = EXCLUDED.clase,"
+            "        valor = EXCLUDED.valor,"
+            "        fuente = EXCLUDED.fuente,"
+            "        registrado_en = now()"
+        ),
+        {
+            "codigo": meta.codigo,
+            "anio": meta.anio_normativo,
+            "establecimiento": establecimiento_id,
+            "clase": meta.clase,
+            "valor": meta.valor,
+            "fuente": meta.fuente,
+        },
+    )

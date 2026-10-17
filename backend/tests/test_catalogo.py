@@ -13,10 +13,18 @@ import pytest
 import yaml
 
 from krishna.dominio.catalogo import (
+    BAJO_LO_ESPERADO,
+    EN_RANGO,
+    HACIA_ABAJO,
+    HACIA_ARRIBA,
+    NO_CALCULABLE,
+    SIN_META,
     IndicadorDeclarado,
+    MetaDeclarada,
     ParteDeclarada,
     cambio_de_receta,
     cambio_de_texto,
+    estado,
 )
 from krishna.ingesta.catalogo_yaml import CatalogoInvalido, leer_catalogo
 
@@ -99,7 +107,7 @@ def con_cambios(cambios):
 # siempre. Esta es la prueba que avisa si una receta nueva quedo mal escrita.
 
 def test_el_catalogo_del_proyecto_se_lee():
-    series, indicadores = leer_catalogo(CATALOGO)
+    series, indicadores, _ = leer_catalogo(CATALOGO)
     [serie_a] = [s for s in series if s.codigo == "A" and s.anio_normativo == 2026]
     [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
 
@@ -114,7 +122,7 @@ def test_el_catalogo_del_proyecto_se_lee():
 
 def test_el_catalogo_del_proyecto_dice_las_cinco_partes_de_la_meta_3():
     """Las cinco hojas de la orientacion tecnica, con las filas que nombra cada una."""
-    _, indicadores = leer_catalogo(CATALOGO)
+    _, indicadores, _ = leer_catalogo(CATALOGO)
     [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
 
     partes = {(p.hoja, p.seccion): p for p in iaaps_3.partes}
@@ -184,7 +192,7 @@ def test_un_indicador_con_receta_y_con_razon_se_rechaza(escribir):
 def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
     sin_receta = con_cambios({"partes": [], "no_calculable_porque": "falta la serie P"})
 
-    _, indicadores = leer_catalogo(escribir(indicadores=sin_receta))
+    _, indicadores, _ = leer_catalogo(escribir(indicadores=sin_receta))
 
     [uno] = indicadores
     assert uno.partes == ()
@@ -195,7 +203,7 @@ def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
 # once de veinticuatro deja creyendo que la familia es mas chica de lo que es.
 
 def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular():
-    _, indicadores = leer_catalogo(CATALOGO)
+    _, indicadores, _ = leer_catalogo(CATALOGO)
     sin_receta = [i for i in indicadores if not i.partes]
 
     assert len(sin_receta) == 13
@@ -209,7 +217,7 @@ def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular()
 
 def test_los_indicadores_sin_receta_igual_dicen_que_miden():
     """Sin numerador ni denominador escritos, la pantalla no podria explicar que falta."""
-    _, indicadores = leer_catalogo(CATALOGO)
+    _, indicadores, _ = leer_catalogo(CATALOGO)
 
     for indicador in (i for i in indicadores if not i.partes):
         assert indicador.enunciado
@@ -306,3 +314,110 @@ def test_el_medio_de_verificacion_es_texto_y_no_receta():
 
     assert cambio_de_receta(citado, receta()) == {}
     assert set(cambio_de_texto(citado, receta())) == {"medio_de_verificacion"}
+
+
+# ---------------------------------------------------------------------------
+# Las metas y la regla de cumplimiento.
+# ---------------------------------------------------------------------------
+
+def test_el_oficio_del_cesfam_se_lee_entero():
+    """Las veinticuatro filas del Ord. N°255, aunque el sistema calcule menos."""
+    _, _, metas = leer_catalogo(CATALOGO)
+
+    assert len(metas) == 24
+    assert {m.deis for m in metas} == {"117301"}
+    assert all("255" in m.fuente for m in metas)
+
+    por_codigo = {m.codigo: m for m in metas}
+    assert por_codigo["IAAPS-3"].valor == Decimal("1.00")
+    assert por_codigo["IAAPS-4"].valor == Decimal("11.2")
+
+
+def test_las_metas_sin_numero_se_guardan_como_lo_que_dicen():
+    """«No aplica» y «linea base» son pronunciamientos del documento, no vacios."""
+    _, _, metas = leer_catalogo(CATALOGO)
+    sin_numero = {m.codigo: m.clase for m in metas if not m.exige_un_numero}
+
+    assert sin_numero == {
+        "IAAPS-11": "no_aplica",
+        "IAAPS-16": "linea_base",
+        "IAAPS-19": "linea_base",
+    }
+
+
+def test_la_meta_4_se_cumple_hacia_abajo():
+    """Derivar menos al nivel secundario es cumplir; suponer lo contrario la daria
+    por cumplida justo cuando esta peor."""
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    sentido = {i.codigo: i.sentido for i in indicadores}
+
+    assert sentido["IAAPS-3"] == "hacia_arriba"
+    assert all(s in (None, "hacia_arriba", "hacia_abajo") for s in sentido.values())
+
+
+def test_no_todos_los_indicadores_se_evaluan_en_los_cuatro_cortes():
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    cortes = {i.codigo: i.cortes for i in indicadores}
+
+    assert cortes["IAAPS-3"] == (1, 2, 3, 4)
+    assert cortes["IAAPS-11"] == (2, 3)
+    assert cortes["IAAPS-13"] == (2, 4)
+    assert cortes["IAAPS-16"] == (3, 4)
+
+
+def meta(valor=None, clase="numero"):
+    return MetaDeclarada("IAAPS-X", 2026, "117301", clase, valor, "una prueba")
+
+
+def test_hacia_arriba_cumple_el_que_llega_o_se_pasa():
+    assert estado(Decimal("1.2"), meta(Decimal("1.0")), HACIA_ARRIBA) == EN_RANGO
+    assert estado(Decimal("1.0"), meta(Decimal("1.0")), HACIA_ARRIBA) == EN_RANGO
+    assert estado(Decimal("0.9"), meta(Decimal("1.0")), HACIA_ARRIBA) == BAJO_LO_ESPERADO
+
+
+def test_hacia_abajo_cumple_el_que_se_queda_debajo():
+    assert estado(Decimal("8.0"), meta(Decimal("11.2")), HACIA_ABAJO) == EN_RANGO
+    assert estado(Decimal("11.2"), meta(Decimal("11.2")), HACIA_ABAJO) == EN_RANGO
+    assert estado(Decimal("14.0"), meta(Decimal("11.2")), HACIA_ABAJO) == BAJO_LO_ESPERADO
+
+
+def test_sin_meta_que_exija_un_numero_no_se_juzga():
+    """Lo mismo que RN5, llevado al cumplimiento: lo que no se sabe se declara."""
+    assert estado(Decimal("50"), meta(clase="no_aplica"), HACIA_ARRIBA) == SIN_META
+    assert estado(Decimal("50"), meta(clase="linea_base"), HACIA_ARRIBA) == SIN_META
+    assert estado(Decimal("50"), None, HACIA_ARRIBA) == SIN_META
+
+
+def test_sin_sentido_escrito_tampoco_se_juzga():
+    """Sin saber hacia donde se cumple, cualquier veredicto seria una moneda al aire."""
+    assert estado(Decimal("50"), meta(Decimal("40")), None) == SIN_META
+
+
+def test_una_medicion_no_calculable_no_tiene_estado():
+    assert estado(None, meta(Decimal("1.0")), HACIA_ARRIBA) == NO_CALCULABLE
+
+
+def test_una_meta_con_clase_inventada_se_rechaza(escribir, tmp_path):
+    (tmp_path / "metas").mkdir(exist_ok=True)
+    (tmp_path / "metas" / "x.yaml").write_text(yaml.safe_dump({
+        "establecimiento": {"deis": "117301"},
+        "anio_normativo": 2026,
+        "fuente": "una prueba",
+        "metas": [{"codigo": "IAAPS-X", "clase": "ojala"}],
+    }, allow_unicode=True), encoding="utf-8")
+
+    with pytest.raises(CatalogoInvalido, match="no_aplica o linea_base"):
+        leer_catalogo(escribir())
+
+
+def test_una_meta_con_numero_sobre_un_indicador_sin_sentido_se_rechaza(escribir, tmp_path):
+    (tmp_path / "metas").mkdir(exist_ok=True)
+    (tmp_path / "metas" / "x.yaml").write_text(yaml.safe_dump({
+        "establecimiento": {"deis": "117301"},
+        "anio_normativo": 2026,
+        "fuente": "una prueba",
+        "metas": [{"codigo": "IAAPS-X", "valor": 40}],
+    }, allow_unicode=True), encoding="utf-8")
+
+    with pytest.raises(CatalogoInvalido, match="no dice hacia donde se cumple"):
+        leer_catalogo(escribir())

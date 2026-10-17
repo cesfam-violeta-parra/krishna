@@ -116,6 +116,13 @@ class IndicadorDeclarado:
     # estan declarados a proposito: esconderlos dejaria creyendo que la familia es mas
     # chica de lo que es, y RN5 pide decir que falta y no callarlo.
     no_calculable_porque: str | None = None
+    # Lo que dice la norma del indicador y no de su receta: hacia donde se cumple, que
+    # meta fija el pais, cuanto pesa en el indice y en que cortes se evalua. Nada de
+    # esto cambia el numero que se calcula; cambia como se lee.
+    sentido: str | None = None
+    meta_nacional: str | None = None
+    importancia_relativa: str | None = None
+    cortes: tuple[int, ...] = ()
     unidad_responsable: str | None = None
     vigente_desde: date | None = None
     vigente_hasta: date | None = None
@@ -134,6 +141,10 @@ CAMPOS_DESCRITOS = (
     "medio_de_verificacion",
     "advertencia",
     "no_calculable_porque",
+    "sentido",
+    "meta_nacional",
+    "importancia_relativa",
+    "cortes",
     "unidad_responsable",
     "vigente_desde",
     "vigente_hasta",
@@ -172,3 +183,79 @@ def cambio_de_texto(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado):
 def como_version(indicador: IndicadorDeclarado, version: int) -> IndicadorDeclarado:
     """El mismo indicador, numerado."""
     return replace(indicador, version=version)
+
+
+# ---------------------------------------------------------------------------
+# Las metas, y cuando un numero cumple.
+# ---------------------------------------------------------------------------
+#
+# Hasta aqui KRISHNA media y no juzgaba, porque sin meta no se puede decir si un
+# numero esta bien. Con el Ord. N°255 en la mano si se puede, y esto es lo que lo
+# decide. Es la unica parte del sistema que dice «esto no alcanza», asi que conviene
+# que sea corta y que se pueda leer entera.
+#
+# Dos cosas que no son obvias y que estan en la norma:
+#
+#   No todos los indicadores se cumplen hacia arriba. La meta 4 es el porcentaje de
+#   derivacion al nivel secundario, y la orientacion tecnica la escribe «< 10 %»:
+#   derivar menos es cumplir. Suponer que mas siempre es mejor la daria por cumplida
+#   justo cuando esta peor.
+#
+#   Hay metas sin numero. «No aplica» y «linea base» son pronunciamientos del
+#   documento, no vacios: dicen que este año no se exige nada. El indicador se mide y
+#   se muestra, y no se le pone estado.
+
+HACIA_ARRIBA = "hacia_arriba"
+HACIA_ABAJO = "hacia_abajo"
+
+SENTIDOS = frozenset({HACIA_ARRIBA, HACIA_ABAJO})
+
+# Las tres formas en que un documento puede fijar una meta.
+META_NUMERO = "numero"
+META_NO_APLICA = "no_aplica"
+META_LINEA_BASE = "linea_base"
+
+CLASES_DE_META = frozenset({META_NUMERO, META_NO_APLICA, META_LINEA_BASE})
+
+# Lo que se puede decir de una medicion frente a su meta.
+EN_RANGO = "en_rango"
+BAJO_LO_ESPERADO = "bajo_lo_esperado"
+SIN_META = "sin_meta"
+NO_CALCULABLE = "no_calculable"
+
+
+@dataclass(frozen=True)
+class MetaDeclarada:
+    """Lo que un documento le exige a un establecimiento en un indicador y un año.
+
+    clase dice de que forma se pronuncio el documento: con un numero, «no aplica» o
+    «linea base». fuente dice que documento fue, porque una cifra que se lee como
+    oficial tiene que poder mostrar de donde salio.
+    """
+
+    codigo: str
+    anio_normativo: int
+    deis: str
+    clase: str
+    valor: Decimal | None = None
+    fuente: str | None = None
+
+    @property
+    def exige_un_numero(self) -> bool:
+        return self.clase == META_NUMERO
+
+
+def estado(valor: Decimal | None, meta: MetaDeclarada | None, sentido: str | None) -> str:
+    """Como se lee una medicion frente a su meta.
+
+    Sin valor no hay nada que juzgar, y sin meta que exija un numero tampoco: en los
+    dos casos se dice eso mismo y no se inventa un veredicto. Es la misma regla de RN5
+    llevada al cumplimiento: lo que no se sabe se declara, no se rellena.
+    """
+    if valor is None:
+        return NO_CALCULABLE
+    if meta is None or not meta.exige_un_numero or sentido not in SENTIDOS:
+        return SIN_META
+    if sentido == HACIA_ABAJO:
+        return EN_RANGO if valor <= meta.valor else BAJO_LO_ESPERADO
+    return EN_RANGO if valor >= meta.valor else BAJO_LO_ESPERADO

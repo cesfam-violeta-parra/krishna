@@ -8,6 +8,8 @@
 # que volver a cargarlo no invente cambios. Sin esa segunda propiedad el comando no se
 # podria correr en cada despliegue.
 
+from decimal import Decimal
+
 import pytest
 import yaml
 from sqlalchemy import text
@@ -204,7 +206,9 @@ def test_los_nombres_de_las_secciones_se_corrigen_con_sus_tildes(conexion, agreg
 
     cambiadas = {c.nombre: c.detalle for c in resultado.cambios if c.accion == "actualizada"}
     assert cambiadas["A04 seccion A"] == "nombre"
-    assert resultado.avisos == []
+    # Cambiar como se llama una seccion no mueve donde se lee, asi que no hay que
+    # recargar ningun libro. El aviso de las metas es otra cosa y aqui no importa.
+    assert not [a for a in resultado.avisos if "cambio de posicion" in a]
 
     nombre = conexion.execute(text(
         "SELECT nombre FROM curada.seccion_rem WHERE hoja = 'A04' AND codigo = 'A'"
@@ -260,3 +264,47 @@ def test_el_catalogo_de_los_archivos_calcula_igual_que_la_receta_a_mano(
     assert resultado["codigo"] == "IAAPS-3"
     assert resultado["numerador"] == 485
     assert resultado["linaje"] == 485
+
+
+# ---------------------------------------------------------------------------
+# Las metas del Ord. N°255.
+# ---------------------------------------------------------------------------
+
+def test_las_metas_se_guardan_para_el_cesfam(conexion):
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+
+    resultado = cargar(conexion, CATALOGO)
+
+    guardadas = conexion.execute(text(
+        "SELECT codigo, clase, valor FROM indicadores.meta_indicador ORDER BY codigo"
+    )).mappings().all()
+    por_codigo = {g["codigo"]: g for g in guardadas}
+
+    assert por_codigo["IAAPS-3"]["valor"] == Decimal("1.00")
+    assert por_codigo["IAAPS-11"]["clase"] == "no_aplica"
+    assert por_codigo["IAAPS-11"]["valor"] is None
+    assert por_codigo["IAAPS-16"]["clase"] == "linea_base"
+    assert any("esperan a que su indicador exista" in a for a in resultado.avisos)
+
+
+def test_sin_el_establecimiento_las_metas_no_se_guardan_y_se_avisa(conexion):
+    """El oficio es de un CESFAM: sin ese CESFAM en la base no hay a quien exigirle."""
+    resultado = cargar(conexion, CATALOGO)
+
+    assert conexion.execute(text("SELECT count(*) FROM indicadores.meta_indicador")).scalar() == 0
+    assert any("codigo DEIS 117301" in a for a in resultado.avisos)
+
+
+def test_cargar_las_metas_dos_veces_no_cambia_nada(conexion):
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+    cargar(conexion, CATALOGO)
+
+    segunda = cargar(conexion, CATALOGO)
+
+    assert [c for c in segunda.cambios if c.que == "meta"] == []

@@ -50,8 +50,8 @@ def main():
 
     try:
         if solo_revisar:
-            series, indicadores = revisar_catalogo(carpeta)
-            print(f"Catalogo revisado en {carpeta}: {resumir(series, indicadores)}. Sin problemas.")
+            series, indicadores, metas = revisar_catalogo(carpeta)
+            print(f"Catalogo revisado en {carpeta}: {resumir(series, indicadores, metas)}. Sin problemas.")
             return
 
         motor = create_engine(os.environ["KRISHNA_BD_URL"])

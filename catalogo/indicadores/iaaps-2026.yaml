@@ -38,6 +38,10 @@ indicadores:
   - codigo: IAAPS-3
     enunciado: Tasa de consultas médicas de morbilidad por habitante año
     factor: 1
+    sentido: hacia_arriba
+    meta_nacional: "1,0"
+    importancia_relativa: "6 %"
+    cortes: [1, 2, 3, 4]
     numerador: N° de consultas de morbilidad realizadas por profesional médico
     denominador: Población inscrita validada FONASA
     denominador_fuente: poblacion_inscrita_validada_anio_anterior
@@ -95,6 +99,10 @@ indicadores:
   - codigo: IAAPS-6.1.A
     enunciado: Cobertura de Examen de Medicina Preventiva realizado a mujeres de 20 a 64 años
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "27 %"
+    importancia_relativa: "3 %"
+    cortes: [1, 2, 3, 4]
     numerador: N° de Examen de Medicina Preventiva realizados a mujeres de 20 a 64 años
     denominador: >-
       Total de la población de mujeres de 20 a 64 años inscrita validada, menos la
@@ -107,6 +115,10 @@ indicadores:
   - codigo: IAAPS-7
     enunciado: Cobertura de evaluación del desarrollo psicomotor en niños y niñas de 12 a 23 meses bajo control
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "95 %"
+    importancia_relativa: "5 %"
+    cortes: [1, 2, 3, 4]
     numerador: Niños y niñas de 12 a 23 meses con evaluación del desarrollo psicomotor
     denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
     medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2026 v1.0, meta 7)
@@ -119,6 +131,10 @@ indicadores:
       Cobertura de atención integral a personas con factores de riesgo, condicionantes de
       salud mental y trastornos mentales
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "20 %"
+    importancia_relativa: "5,5 %"
+    cortes: [1, 2, 3, 4]
     numerador: >-
       N° de personas con trastornos mentales y condicionantes de la salud mental bajo
       control de 0 y más años
@@ -135,6 +151,10 @@ indicadores:
       Tasa de controles de atención integral a personas con factores de riesgo,
       condicionantes de salud mental y trastornos mentales
     factor: 1
+    sentido: hacia_arriba
+    meta_nacional: "6,5"
+    importancia_relativa: "3,3 %"
+    cortes: [1, 2, 3, 4]
     numerador: N° de controles de Salud Mental realizados en personas de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.2)
@@ -145,6 +165,10 @@ indicadores:
   - codigo: IAAPS-9.3
     enunciado: Personas bajo control egresadas por alta clínica de 0 y más años
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "14 %"
+    importancia_relativa: "2,2 %"
+    cortes: [1, 2, 3, 4]
     numerador: N° personas egresadas por alta clínica de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.3)
@@ -155,6 +179,10 @@ indicadores:
   - codigo: IAAPS-10
     enunciado: Cumplimiento GES cuyas acciones son de ejecución en APS
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "indicador crítico, se evalúa por separado"
+    cortes: [1, 2, 3, 4]
     numerador: N° de casos GES en atención primaria con garantía atendida
     denominador: N° total de casos GES en APS
     medio_de_verificacion: Registro de garantías GES (orientación técnica IAAPS 2026 v1.0, meta 10)
@@ -165,6 +193,10 @@ indicadores:
   - codigo: IAAPS-11
     enunciado: Cobertura de vacunación anti-influenza en población objetivo definida
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "85 %"
+    importancia_relativa: "5 %"
+    cortes: [2, 3]
     numerador: >-
       N° de personas pertenecientes a grupos objetivos de población definidos, vacunados
       con anti-influenza
@@ -182,6 +214,10 @@ indicadores:
       Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de
       regulación de la fertilidad
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "6 %"
+    cortes: [2, 4]
     numerador: >-
       N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
       fertilidad
@@ -194,6 +230,10 @@ indicadores:
   - codigo: IAAPS-14
     enunciado: Cobertura de Diabetes Mellitus 2, en personas de 15 años y más
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "63 %"
+    importancia_relativa: "6 %"
+    cortes: [2, 4]
     numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
     denominador: >-
       N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
@@ -205,6 +245,10 @@ indicadores:
   - codigo: IAAPS-15
     enunciado: Cobertura de Hipertensión Arterial en personas de 15 y más años
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "62 %"
+    importancia_relativa: "6 %"
+    cortes: [2, 4]
     numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
     denominador: >-
       N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
@@ -216,6 +260,9 @@ indicadores:
   - codigo: IAAPS-16
     enunciado: Utilización de servicios de salud
     factor: 100
+    meta_nacional: Línea Base
+    importancia_relativa: "0 %"
+    cortes: [3, 4]
     numerador: >-
       N° de personas individualizadas que al menos han recibido 1 prestación de salud en el
       año t
@@ -230,6 +277,10 @@ indicadores:
   - codigo: IAAPS-18
     enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
     factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "65 %"
+    importancia_relativa: "4 %"
+    cortes: [2, 4]
     numerador: N° de niñas y niños menores de dos años con estado nutricional normal
     denominador: N° de niñas y niños menores de dos años bajo control
     medio_de_verificacion: REM P2 (orientación técnica IAAPS 2026 v1.0, meta 18)
@@ -239,6 +290,9 @@ indicadores:
   - codigo: IAAPS-19
     enunciado: Tasa de hospitalizaciones evitables por condiciones sensibles a la Atención Primaria
     factor: 10000
+    meta_nacional: Línea Base
+    importancia_relativa: "0 %"
+    cortes: [3, 4]
     numerador: >-
       N° comunal de hospitalizaciones evitables por condiciones sensibles a la Atención
       Primaria

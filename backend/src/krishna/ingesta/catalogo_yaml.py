@@ -31,7 +31,11 @@ import yaml
 
 from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.catalogo import (
+    CLASES_DE_META,
     FUENTES_DE_DENOMINADOR,
+    META_NUMERO,
+    MetaDeclarada,
+    SENTIDOS,
     IndicadorDeclarado,
     ParteDeclarada,
     SeccionDeclarada,
@@ -155,6 +159,19 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         "factor": pa.Column(object, pa.Check(lambda v: v > 0, element_wise=True, name="factor")),
         "partes": pa.Column(object),
         "no_calculable_porque": pa.Column(object, nullable=True),
+        "sentido": pa.Column(
+            object,
+            pa.Check(lambda v: v is None or v in SENTIDOS, element_wise=True, name="sentido"),
+            nullable=True,
+        ),
+        "cortes": pa.Column(
+            object,
+            pa.Check(
+                lambda v: all(isinstance(c, int) and 1 <= c <= 4 for c in v),
+                element_wise=True,
+                name="cortes",
+            ),
+        ),
         "denominador_fuente": pa.Column(
             object,
             pa.Check(
@@ -198,6 +215,11 @@ MENSAJES = {
     "pisos_emparejados": "sobra o falta un nombre de nivel: hay un nombre por fila de encabezado",
     "en_orden": "el marcador va antes del encabezado, y el encabezado antes de los datos",
     "factor": "el factor multiplica el resultado y tiene que ser mayor que cero",
+    "sentido": (
+        "hacia donde se cumple la meta se escribe hacia_arriba o hacia_abajo; sin eso el"
+        " sistema no puede decir si un numero alcanza"
+    ),
+    "cortes": "los cortes en que se evalua un indicador van entre 1 y 4",
     "receta_o_razon": (
         "un indicador dice de donde sale su numerador, o dice por que todavia no se puede"
         " calcular; nunca las dos cosas y nunca ninguna"
@@ -308,6 +330,8 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "no_calculable_porque": _columna_de_objetos(
             _texto(i.get("no_calculable_porque")) for i in indicadores
         ),
+        "sentido": _columna_de_objetos(_texto(i.get("sentido")) for i in indicadores),
+        "cortes": _columna_de_objetos(list(i.get("cortes") or []) for i in indicadores),
         "denominador_fuente": _columna_de_objetos(
             _texto(i.get("denominador_fuente")) for i in indicadores
         ),
@@ -342,6 +366,10 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
                 for p in (i.get("partes") or [])
             ),
             no_calculable_porque=_texto(i.get("no_calculable_porque")),
+            sentido=_texto(i.get("sentido")),
+            meta_nacional=_texto(i.get("meta_nacional")),
+            importancia_relativa=_texto(i.get("importancia_relativa")),
+            cortes=tuple(int(c) for c in (i.get("cortes") or [])),
             numerador_dicho=_texto(i.get("numerador")),
             denominador_dicho=_texto(i.get("denominador")),
             medio_de_verificacion=_texto(i.get("medio_de_verificacion")),
@@ -352,6 +380,70 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         )
         for i in indicadores
     ]
+
+
+def leer_metas(archivo: Path) -> list[MetaDeclarada]:
+    """Lee un archivo de catalogo/metas/ y devuelve lo que ese documento le exige.
+
+    Una meta sin clase escrita es un numero, que es el caso corriente. Las otras dos
+    —«no aplica» y «linea base»— se escriben, porque son un pronunciamiento del
+    documento y no un dato que falte.
+    """
+    escrito = yaml.safe_load(archivo.read_text(encoding="utf-8")) or {}
+    establecimiento = escrito.get("establecimiento") or {}
+    deis = _texto(establecimiento.get("deis"))
+    anio = escrito.get("anio_normativo")
+    fuente = _texto(escrito.get("fuente"))
+    metas = escrito.get("metas") or []
+
+    problemas = []
+    if not deis:
+        problemas.append("el archivo no dice de que establecimiento son las metas")
+    if not anio:
+        problemas.append("el archivo no dice de que año normativo son las metas")
+    if not fuente:
+        problemas.append("el archivo no dice de que documento salieron las metas")
+    if not metas:
+        problemas.append("el archivo no declara ninguna meta")
+    if problemas:
+        raise CatalogoInvalido(archivo, problemas)
+
+    leidas, vistos = [], set()
+    for meta in metas:
+        codigo = _texto(meta.get("codigo"))
+        clase = _texto(meta.get("clase")) or META_NUMERO
+        valor = meta.get("valor")
+
+        if not codigo:
+            problemas.append("hay una meta sin indicador")
+            continue
+        if codigo in vistos:
+            problemas.append(f"{codigo} tiene dos metas en el mismo archivo")
+        vistos.add(codigo)
+        if clase not in CLASES_DE_META:
+            problemas.append(
+                f"{codigo}: la meta se escribe con un numero, o como no_aplica o"
+                f" linea_base; dice {clase!r}"
+            )
+            continue
+        if (clase == META_NUMERO) != (valor is not None):
+            problemas.append(
+                f"{codigo}: una meta con numero lleva valor y una sin numero no lo lleva"
+            )
+            continue
+
+        leidas.append(MetaDeclarada(
+            codigo=codigo,
+            anio_normativo=int(anio),
+            deis=deis,
+            clase=clase,
+            valor=_factor(valor) if valor is not None else None,
+            fuente=fuente,
+        ))
+
+    if problemas:
+        raise CatalogoInvalido(archivo, problemas)
+    return leidas
 
 
 def leer_catalogo(carpeta):
@@ -369,6 +461,9 @@ def leer_catalogo(carpeta):
     indicadores = []
     for archivo in sorted((carpeta / "indicadores").glob("*.yaml")):
         indicadores.extend(leer_indicadores(archivo))
+    metas = []
+    for archivo in sorted((carpeta / "metas").glob("*.yaml")):
+        metas.extend(leer_metas(archivo))
 
     if not series:
         raise CatalogoInvalido(carpeta / "series", ["no hay ningun formato declarado"])
@@ -396,7 +491,18 @@ def leer_catalogo(carpeta):
                     f" por {', '.join(sorted(desconocidos))}, y esa seccion tiene"
                     f" {', '.join(seccion.niveles_encabezado)}"
                 )
+    # Una meta con numero sobre un indicador que no dice hacia donde se cumple no se
+    # puede juzgar: el sistema no sabria si pasarse de la meta es bueno o malo. Se
+    # revisa aqui porque hace falta ver las dos cosas a la vez.
+    sentido_de = {i.codigo: i.sentido for i in indicadores}
+    for meta in metas:
+        if meta.exige_un_numero and meta.codigo in sentido_de and not sentido_de[meta.codigo]:
+            problemas.append(
+                f"{meta.codigo} tiene una meta de {meta.valor} y no dice hacia donde se"
+                " cumple: le falta sentido en el catalogo de indicadores"
+            )
+
     if problemas:
         raise CatalogoInvalido(carpeta, problemas)
 
-    return series, indicadores
+    return series, indicadores, metas
