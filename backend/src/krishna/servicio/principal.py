@@ -8,6 +8,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -15,8 +16,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
 
+from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
@@ -31,6 +34,13 @@ from krishna.servicio.cargas import (
     soltar_al_arrancar,
 )
 from krishna.servicio.catalogo import acumulado_del_corte, con_su_estado
+from krishna.servicio.metas import (
+    MetaQueCambio,
+    MetaRechazada,
+    NoExiste,
+    como_se_responde,
+    poner_meta,
+)
 
 log = logging.getLogger(__name__)
 
@@ -295,3 +305,61 @@ def recalcular(carga_id: int, motivo: str = Body(embed=True)):
             for r in resultados
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Las metas: las del catalogo llegan solas; estas rutas son para ponerlas a mano.
+# ---------------------------------------------------------------------------
+
+class MetaPedida(BaseModel):
+    anio_normativo: int
+    clase: str
+    valor: Decimal | None = None
+    fuente: str = Field(max_length=300)
+    # La meta que quien edita veia como vigente, o nada si no habia ninguna.
+    en_lugar_de: int | None = None
+
+
+@app.get("/establecimientos")
+def establecimientos():
+    with motor.connect() as conexion:
+        return [dict(fila) for fila in consultas.establecimientos(conexion)]
+
+
+@app.get("/establecimientos/{establecimiento_id}/metas")
+def metas(establecimiento_id: int):
+    """Cada indicador del catalogo con la meta que hoy le rige a ese establecimiento."""
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        filas = consultas.metas_del_establecimiento(conexion, establecimiento_id)
+
+    return [como_se_responde(fila) for fila in filas]
+
+
+@app.get("/establecimientos/{establecimiento_id}/metas/{codigo}")
+def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int):
+    """Todas las metas que tuvo un indicador, de la que rige a la primera."""
+    with motor.connect() as conexion:
+        filas = consultas.historial_de_meta(conexion, establecimiento_id, codigo, anio)
+
+    return [dict(fila) for fila in filas]
+
+
+@app.post("/establecimientos/{establecimiento_id}/metas/{codigo}", status_code=201)
+def poner_una_meta(establecimiento_id: int, codigo: str, pedido: MetaPedida):
+    """Pone una meta a mano. No pisa la anterior: la reemplaza, y la anterior queda."""
+    try:
+        with motor.begin() as conexion:
+            nueva = poner_meta(
+                conexion, establecimiento_id, codigo, pedido.anio_normativo,
+                pedido.clase, pedido.valor, pedido.fuente, pedido.en_lugar_de,
+            )
+    except NoExiste as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except MetaQueCambio as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except MetaRechazada as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+
+    return {"meta": nueva}

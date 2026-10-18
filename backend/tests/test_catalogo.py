@@ -25,6 +25,7 @@ from krishna.dominio.catalogo import (
     cambio_de_receta,
     cambio_de_texto,
     estado,
+    problema_de_la_meta,
 )
 from krishna.ingesta.catalogo_yaml import CatalogoInvalido, leer_catalogo
 
@@ -397,6 +398,24 @@ def test_sin_sentido_escrito_tampoco_se_juzga():
 
 def test_una_medicion_no_calculable_no_tiene_estado():
     assert estado(None, meta(Decimal("1.0")), HACIA_ARRIBA) == NO_CALCULABLE
+
+
+def test_una_meta_bien_puesta_se_puede_guardar():
+    assert problema_de_la_meta(meta(Decimal("11.2")), HACIA_ABAJO) is None
+    assert problema_de_la_meta(meta(clase="linea_base"), None) is None
+
+
+@pytest.mark.parametrize("puesta, sentido, se_reclama", [
+    (meta(), HACIA_ARRIBA, "Falta el número"),
+    (meta(Decimal("5"), clase="no_aplica"), HACIA_ARRIBA, "no lleva número"),
+    (meta(Decimal("-1")), HACIA_ARRIBA, "mayor que cero"),
+    (meta(Decimal("NaN")), HACIA_ARRIBA, "mayor que cero"),
+    (meta(Decimal("1"), clase="casi"), HACIA_ARRIBA, "«no aplica»"),
+    (MetaDeclarada("IAAPS-X", 2026, "", "numero", Decimal("1"), "  "), HACIA_ARRIBA, "documento"),
+    (meta(Decimal("1")), None, "sentido"),
+])
+def test_una_meta_mal_puesta_dice_por_que(puesta, sentido, se_reclama):
+    assert se_reclama in problema_de_la_meta(puesta, sentido)
 
 
 def test_una_meta_con_clase_inventada_se_rechaza(escribir, tmp_path):

@@ -1,0 +1,243 @@
+/* La pantalla de metas. Los botones chicos y la nota de rechazo son los de la pantalla
+   de libros (carga.css): son el mismo gesto en las dos. */
+
+.metas-titulo {
+  margin-top: 26px;
+}
+
+.elegir-establecimiento {
+  display: inline-grid;
+  gap: 4px;
+  margin-top: 16px;
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.elegir-establecimiento select {
+  padding: 7px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+}
+
+/* La columna puede quedar mas angosta que lo que lleva adentro. Sin eso, en un telefono
+   el ancho minimo de un campo de texto estiraba la lista y la tarjeta lo cortaba. */
+.lista-metas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  list-style: none;
+  overflow: hidden;
+}
+
+.meta + .meta {
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* La ultima columna tiene ancho fijo por lo mismo que en la lista de libros: unas filas
+   llevan un boton y otras dos, y con ancho automatico quedaban desalineadas. */
+.meta-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.meta-indicador,
+.meta-rige {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-codigo {
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.meta-enunciado,
+.meta-de-donde {
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+.meta-de-donde {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-valor {
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.meta-valor.sin-meta {
+  color: var(--texto-tenue);
+  font-weight: 500;
+}
+
+.meta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.meta-acciones .boton-chico {
+  white-space: nowrap;
+}
+
+.meta-aviso {
+  margin: 0 16px 4px;
+}
+
+.formulario-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 16px 14px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+}
+
+.formulario-meta .nota {
+  margin-top: 0;
+}
+
+/* En un telefono los dos botones no caben lado a lado: el segundo baja. */
+.formulario-meta .panel-botones {
+  flex-wrap: wrap;
+}
+
+.clases-de-meta {
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  border: 0;
+  color: var(--texto);
+  font-size: 13px;
+}
+
+.clases-de-meta legend {
+  width: 100%;
+  margin-bottom: 6px;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.clases-de-meta label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clases-de-meta label:has(input:disabled) {
+  color: var(--texto-tenue);
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo label {
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.campo input {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  font-size: 13px;
+}
+
+.campo input:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--sin-dato);
+}
+
+.formulario-nota {
+  max-width: 70ch;
+  color: var(--texto-medio);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.meta-historial {
+  display: grid;
+  gap: 6px;
+  margin: 0 16px 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--borde);
+  list-style: none;
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+.meta-historial li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.meta-historial li.rige {
+  color: var(--texto);
+}
+
+.historial-valor {
+  font-weight: 650;
+}
+
+.historial-cuando {
+  color: var(--texto-tenue);
+}
+
+/* En un telefono la fila se apila: el indicador arriba, la meta debajo y los botones al
+   final, para que no se salgan de la tarjeta. */
+@media (max-width: 640px) {
+  .meta-fila {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .meta-acciones {
+    justify-content: flex-start;
+  }
+
+  .formulario-meta,
+  .meta-historial {
+    margin-right: 10px;
+    margin-left: 10px;
+  }
+
+  .formulario-meta {
+    padding: 12px;
+  }
+
+  .meta-historial li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

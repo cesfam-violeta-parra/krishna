@@ -20,6 +20,9 @@ from krishna.almacen import catalogo as almacen
 from krishna.almacen import consultas as almacen_consultas
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
+    META_DEL_CATALOGO,
+    META_NUMERO,
+    META_PUESTA_A_MANO,
     MetaDeclarada,
     cambio_de_receta,
     cambio_de_texto,
@@ -188,6 +191,12 @@ def _guardar_metas(conexion, metas, resultado):
     Una meta que apunta a un indicador que la base todavia no conoce no se guarda y no
     es un error: el oficio fija veinticuatro metas y el sistema por ahora declara
     menos. Se cuentan y se dicen, para que no se pierdan de vista.
+
+    El archivo llena lo que esta vacio y corrige lo que el mismo puso, pero una meta
+    puesta a mano no la pisa: alguien la puso a proposito y con su documento, y este
+    paso corre en cada despliegue sin que nadie lo mire. Desde que alguien la pone a
+    mano, esa meta se cambia en la pantalla. Si el archivo dice otra cosa se avisa, y
+    deja de avisar cuando dice lo mismo.
     """
     esperando = []
     for deis in sorted({m.deis for m in metas}):
@@ -220,12 +229,23 @@ def _guardar_metas(conexion, metas, resultado):
                 if igual:
                     resultado.sin_cambios.append(f"meta de {meta.codigo}")
                     continue
+                if antes is not None and antes["origen"] == META_PUESTA_A_MANO:
+                    resultado.sin_cambios.append(f"meta de {meta.codigo}")
+                    resultado.avisos.append(
+                        f"La meta de {meta.codigo} se puso a mano"
+                        f" ({_como_se_lee(antes['clase'], antes['valor'])}, {antes['fuente']})"
+                        f" y se mantiene. El archivo dice {_como_se_lee(meta.clase, meta.valor)}."
+                    )
+                    continue
 
-                almacen.guardar_meta(conexion, meta, establecimiento_id)
-                dice = meta.valor if meta.exige_un_numero else meta.clase.replace("_", " ")
+                almacen.guardar_meta(
+                    conexion, meta, establecimiento_id, META_DEL_CATALOGO,
+                    antes["id"] if antes is not None else None,
+                )
                 resultado.cambios.append(
                     Cambio("meta", f"meta de {meta.codigo}",
-                           "agregada" if antes is None else "actualizada", f"{dice}")
+                           "agregada" if antes is None else "actualizada",
+                           _como_se_lee(meta.clase, meta.valor))
                 )
 
     if esperando:
@@ -233,6 +253,11 @@ def _guardar_metas(conexion, metas, resultado):
             f"{len(esperando)} metas esperan a que su indicador exista en el catalogo:"
             f" {', '.join(sorted(esperando))}."
         )
+
+
+def _como_se_lee(clase, valor):
+    """Lo que dice una meta: su numero, o «no aplica» o «linea base»."""
+    return f"{valor}" if clase == META_NUMERO else clase.replace("_", " ")
 
 
 def revisar_catalogo(carpeta):

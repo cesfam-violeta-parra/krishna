@@ -321,6 +321,30 @@ def establecimiento_por_deis(conexion, deis):
     ).scalar()
 
 
+def establecimiento_existe(conexion, establecimiento_id):
+    """Si la base conoce ese establecimiento."""
+    return conexion.execute(
+        text("SELECT EXISTS (SELECT 1 FROM nucleo.establecimiento WHERE id = :id)"),
+        {"id": establecimiento_id},
+    ).scalar()
+
+
+def indicador_de_la_meta(conexion, codigo, anio_normativo):
+    """El indicador al que apunta una meta, con hacia donde se cumple, o None.
+
+    Va la version mas nueva de la receta, que es la que dice el sentido vigente.
+    """
+    return conexion.execute(
+        text(
+            "SELECT codigo, especificacion->>'sentido' AS sentido"
+            "  FROM indicadores.definicion_indicador"
+            " WHERE codigo = :codigo AND anio_normativo = :anio"
+            " ORDER BY version DESC LIMIT 1"
+        ),
+        {"codigo": codigo, "anio": anio_normativo},
+    ).mappings().one_or_none()
+
+
 def indicadores_que_existen(conexion, anio_normativo):
     """Los codigos de indicador que la base conoce para ese año.
 
@@ -338,10 +362,10 @@ def indicadores_que_existen(conexion, anio_normativo):
 
 
 def metas_guardadas(conexion, establecimiento_id, anio_normativo):
-    """Las metas que la base tiene de un establecimiento y un año, por codigo."""
+    """Las metas vigentes de un establecimiento y un año, por codigo."""
     filas = conexion.execute(
         text(
-            "SELECT codigo, clase, valor, fuente FROM indicadores.meta_indicador"
+            "SELECT id, codigo, clase, valor, fuente, origen FROM indicadores.meta_vigente"
             " WHERE establecimiento_id = :establecimiento AND anio_normativo = :anio"
         ),
         {"establecimiento": establecimiento_id, "anio": anio_normativo},
@@ -349,18 +373,30 @@ def metas_guardadas(conexion, establecimiento_id, anio_normativo):
     return {f["codigo"]: f for f in filas}
 
 
-def guardar_meta(conexion, meta, establecimiento_id):
-    """Deja la meta de un indicador como la fija su documento."""
-    conexion.execute(
+def guardar_meta(conexion, meta, establecimiento_id, origen, anterior):
+    """Guarda una meta nueva y devuelve su id.
+
+    anterior es el id de la meta que la nueva reemplaza: la que quien guarda vio como
+    vigente, o None si vio que no habia ninguna. La anterior no se toca, queda en el
+    historial.
+
+    Si mientras tanto otro guardo una, la base rechaza esta: o las dos reemplazan a la
+    misma anterior y choca el UNIQUE de reemplaza_a, o las dos son la primera y choca
+    el indice parcial. Por eso la anterior se recibe y no se busca aqui: buscarla
+    encontraria la del otro y la reemplazaria sin que nadie la hubiera visto. Solo se
+    acepta una anterior del mismo indicador, año y establecimiento; cualquier otra
+    cuenta como ninguna, y si ya hay una primera choca con ella.
+    """
+    return conexion.execute(
         text(
             "INSERT INTO indicadores.meta_indicador"
-            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
-            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente)"
-            " ON CONFLICT (codigo, anio_normativo, establecimiento_id) DO UPDATE"
-            "    SET clase = EXCLUDED.clase,"
-            "        valor = EXCLUDED.valor,"
-            "        fuente = EXCLUDED.fuente,"
-            "        registrado_en = now()"
+            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente, origen,"
+            "   reemplaza_a)"
+            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente, :origen,"
+            "   (SELECT id FROM indicadores.meta_indicador"
+            "     WHERE id = :anterior AND codigo = :codigo AND anio_normativo = :anio"
+            "       AND establecimiento_id = :establecimiento))"
+            " RETURNING id"
         ),
         {
             "codigo": meta.codigo,
@@ -369,5 +405,7 @@ def guardar_meta(conexion, meta, establecimiento_id):
             "clase": meta.clase,
             "valor": meta.valor,
             "fuente": meta.fuente,
+            "origen": origen,
+            "anterior": anterior,
         },
-    )
+    ).scalar()

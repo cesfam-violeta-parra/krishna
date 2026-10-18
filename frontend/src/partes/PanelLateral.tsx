@@ -34,7 +34,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron'
+  | 'desplegar' | 'chevron' | 'meta'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -85,6 +85,12 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
     ),
     desplegar: (
       <path d="M6.5 3.5L11 8l-4.5 4.5M3 3.5L7.5 8 3 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    ),
+    meta: (
+      <>
+        <circle cx="8" cy="8" r="5.7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="8" cy="8" r="2.4" fill="currentColor" />
+      </>
     ),
     chevron: (
       <path d="M6.25 4L10.25 8l-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -480,6 +486,15 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="indicadores" />
         </button>
+        <button
+          className="boton-riel"
+          aria-current={vista === 'metas' ? 'page' : undefined}
+          onClick={() => alCambiarVista('metas')}
+          title="Metas"
+          aria-label="Metas"
+        >
+          <Icono nombre="meta" />
+        </button>
 
         {/* Desplegar no es una seccion mas del arbol: es lo que manda sobre el panel.
             Arriba, metido entre el logotipo y el buscador, se leia como un icono de
@@ -573,6 +588,19 @@ export default function PanelLateral(props: {
                     {props.librosPorProcesar}
                   </span>
                 )}
+              </button>
+            </div>
+          </li>
+          <li>
+            <div className={vista === 'metas' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+              <span className="rama-glifo" aria-hidden="true" />
+              <button
+                className="rama"
+                aria-current={vista === 'metas' ? 'page' : undefined}
+                onClick={() => alCambiarVista('metas')}
+              >
+                <Icono nombre="meta" />
+                <span className="rama-texto">Metas</span>
               </button>
             </div>
           </li>

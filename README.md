@@ -142,6 +142,11 @@ denominador, las partes del numerador— guarda una **versión nueva** y deja in
 anterior, porque las mediciones ya calculadas apuntan a ella (RN2). Arreglar cómo está
 escrito un enunciado se corrige donde está: el número es el mismo.
 
+Las metas de cada establecimiento están en `catalogo/metas/`, copiadas del oficio que
+las fija, pero también se pueden poner desde la pantalla «Metas» cuando llega un oficio
+nuevo. Una meta puesta a mano no la pisa el catálogo: desde ese momento se cambia en la
+pantalla, y cada cambio deja la anterior en el historial.
+
 ## Estructura
 
 ```
@@ -158,11 +163,12 @@ backend/
 catalogo/
   series/       dónde está cada tabla dentro de un formato del REM
   indicadores/  la receta de cada indicador, por familia y año
+  metas/        lo que un oficio le exige a un establecimiento en cada indicador
 frontend/
   src/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
-    pantallas/  una por piso del recorrido: portada, familia, indicador, mes, carga
+    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más libros y metas
     partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
     estilos/    una hoja por pantalla, más la de los gráficos
 docs/           documentación del proyecto

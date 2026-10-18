@@ -58,3 +58,18 @@ export const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   minute: '2-digit',
   timeZone: 'America/Santiago',
 })
+
+// Los codigos se ordenan por lo que son y no por como se escriben: IAAPS-2.1 va antes
+// que IAAPS-10, aunque alfabeticamente sea al reves.
+function porNumero(codigo: string): number[] {
+  return (codigo.match(/\d+/g) ?? []).map(Number)
+}
+
+export function porCodigo(a: { codigo: string }, b: { codigo: string }): number {
+  const [na, nb] = [porNumero(a.codigo), porNumero(b.codigo)]
+  for (let i = 0; i < Math.max(na.length, nb.length); i += 1) {
+    const diferencia = (na[i] ?? -1) - (nb[i] ?? -1)
+    if (diferencia !== 0) return diferencia
+  }
+  return a.codigo.localeCompare(b.codigo)
+}

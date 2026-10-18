@@ -103,6 +103,10 @@ Dos cosas que ese paso puede avisar, y que hay que leer en el registro del despl
 - **Una receta cambió y ya había mediciones con la versión vieja.** Esas mediciones no
   se mueven solas —apuntan a la versión con que se calcularon, y eso es RN2—; para que
   pasen a la nueva hay que recalcular sus cargas.
+- **Una meta del archivo no es la que se puso a mano.** La puesta a mano se queda: el
+  despliegue corre sin que nadie lo mire y no puede deshacer lo que alguien guardó a
+  propósito, con su documento. El aviso dice las dos. Desde que una meta se pone a
+  mano, se cambia en la pantalla; el aviso desaparece cuando el archivo dice lo mismo.
 
 Si el catálogo está mal escrito, el paso falla, no guarda nada y dice qué línea está
 mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.

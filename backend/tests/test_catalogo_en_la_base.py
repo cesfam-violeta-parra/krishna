@@ -8,13 +8,17 @@
 # que volver a cargarlo no invente cambios. Sin esa segunda propiedad el comando no se
 # podria correr en cada despliegue.
 
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
 import yaml
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
+from krishna.dominio.catalogo import MetaDeclarada
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
@@ -333,6 +337,91 @@ def test_cargar_las_metas_dos_veces_no_cambia_nada(conexion):
     assert [c for c in segunda.cambios if c.que == "meta"] == []
 
 
+def test_una_meta_cambiada_reemplaza_a_la_anterior_sin_borrarla(conexion):
+    """Despues de cambiar una meta tiene que poder saberse cual habia antes."""
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+    series, indicadores, metas = leer_catalogo(CATALOGO)
+    aplicar_catalogo(conexion, series, indicadores, metas)
+    corregidas = [
+        replace(m, valor=Decimal("0.90")) if m.codigo == "IAAPS-3" else m for m in metas
+    ]
+
+    resultado = aplicar_catalogo(conexion, series, indicadores, corregidas)
+
+    historial = conexion.execute(text(
+        "SELECT id, valor, reemplaza_a FROM indicadores.meta_indicador"
+        " WHERE codigo = 'IAAPS-3' ORDER BY id"
+    )).mappings().all()
+    assert [h["valor"] for h in historial] == [Decimal("1.00"), Decimal("0.90")]
+    assert historial[1]["reemplaza_a"] == historial[0]["id"]
+    assert conexion.execute(text(
+        "SELECT valor FROM indicadores.meta_vigente WHERE codigo = 'IAAPS-3'"
+    )).scalars().all() == [Decimal("0.90")]
+    assert ("meta de IAAPS-3", "actualizada") in {(c.nombre, c.accion) for c in resultado.cambios}
+
+
+def test_el_catalogo_no_pisa_una_meta_puesta_a_mano(conexion):
+    """El despliegue carga el catalogo sin que nadie lo mire: no puede deshacer a nadie."""
+    cesfam_id = conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble') RETURNING id"
+    )).scalar()
+    series, indicadores, metas = leer_catalogo(CATALOGO)
+    aplicar_catalogo(conexion, series, indicadores, metas)
+    [del_oficio] = [m for m in metas if m.codigo == "IAAPS-3"]
+    [vigente] = conexion.execute(text(
+        "SELECT id FROM indicadores.meta_vigente WHERE codigo = 'IAAPS-3'"
+    )).scalars()
+    a_mano = replace(del_oficio, valor=Decimal("1.50"), fuente="Ord. N°312")
+    almacen_catalogo.guardar_meta(conexion, a_mano, cesfam_id, "pantalla", vigente)
+
+    resultado = aplicar_catalogo(conexion, series, indicadores, metas)
+
+    assert conexion.execute(text(
+        "SELECT valor FROM indicadores.meta_vigente WHERE codigo = 'IAAPS-3'"
+    )).scalar() == Decimal("1.50")
+    assert [c for c in resultado.cambios if c.que == "meta"] == []
+    [aviso] = [a for a in resultado.avisos if "a mano" in a]
+    assert "IAAPS-3" in aviso and "(1.50, Ord. N°312)" in aviso and "dice 1.0." in aviso
+
+
+def test_nunca_hay_dos_metas_vigentes_para_lo_mismo(conexion, cesfam):
+    """Dos que guardan a la vez, habiendo visto lo mismo: la base deja pasar a uno.
+
+    Ni dos primeras, ni dos que reemplacen a la misma, ni una que diga reemplazar a la
+    meta de otro indicador.
+    """
+    meta = MetaDeclarada("IAAPS-3", 2026, "123456", "numero", Decimal("1.00"), "una prueba")
+    otro_indicador = replace(meta, codigo="IAAPS-4")
+    primera = almacen_catalogo.guardar_meta(conexion, meta, cesfam, "catalogo", None)
+    almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", primera)
+    almacen_catalogo.guardar_meta(conexion, otro_indicador, cesfam, "catalogo", None)
+
+    with pytest.raises(IntegrityError), conexion.begin_nested():
+        almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", None)
+    with pytest.raises(IntegrityError), conexion.begin_nested():
+        almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", primera)
+    with pytest.raises(IntegrityError), conexion.begin_nested():
+        almacen_catalogo.guardar_meta(conexion, otro_indicador, cesfam, "pantalla", primera)
+
+
+def test_la_medicion_se_compara_con_la_meta_vigente(conexion, cesfam, libro_de_prueba):
+    """Con historial hay varias metas para lo mismo, y la medicion sale una sola vez."""
+    medir(conexion, cesfam, libro_de_prueba, poblacion=400, meta=Decimal("1.00"))
+    nueva = MetaDeclarada("IAAPS-3", 2026, "123456", "numero", Decimal("1.50"), "otra prueba")
+    [vieja] = conexion.execute(text("SELECT id FROM indicadores.meta_vigente")).scalars()
+    almacen_catalogo.guardar_meta(conexion, nueva, cesfam, "pantalla", vieja)
+
+    [fila] = consultas.mediciones_vigentes(conexion, "IAAPS-3")
+    medicion = con_su_estado(fila)
+
+    assert medicion["meta"]["valor"] == Decimal("1.50")
+    assert medicion["estado"] == "bajo_lo_esperado"
+
+
 # ---------------------------------------------------------------------------
 # Lo que el servicio responde: la medicion con su meta y su estado.
 # ---------------------------------------------------------------------------
@@ -348,8 +437,8 @@ def con_poblacion(conexion, cesfam, cantidad):
 def con_meta(conexion, cesfam, valor):
     conexion.execute(text(
         "INSERT INTO indicadores.meta_indicador"
-        "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
-        " VALUES ('IAAPS-3', 2026, :cesfam, 'numero', :valor, 'una prueba')"
+        "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente, origen)"
+        " VALUES ('IAAPS-3', 2026, :cesfam, 'numero', :valor, 'una prueba', 'catalogo')"
     ), {"cesfam": cesfam, "valor": valor})
 
 
