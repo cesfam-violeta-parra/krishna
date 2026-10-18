@@ -321,6 +321,30 @@ def establecimiento_por_deis(conexion, deis):
     ).scalar()
 
 
+def establecimiento_existe(conexion, establecimiento_id):
+    """Si la base conoce ese establecimiento."""
+    return conexion.execute(
+        text("SELECT EXISTS (SELECT 1 FROM nucleo.establecimiento WHERE id = :id)"),
+        {"id": establecimiento_id},
+    ).scalar()
+
+
+def indicador_de_la_meta(conexion, codigo, anio_normativo):
+    """El indicador al que apunta una meta, con hacia donde se cumple, o None.
+
+    Va la version mas nueva de la receta, que es la que dice el sentido vigente.
+    """
+    return conexion.execute(
+        text(
+            "SELECT codigo, especificacion->>'sentido' AS sentido"
+            "  FROM indicadores.definicion_indicador"
+            " WHERE codigo = :codigo AND anio_normativo = :anio"
+            " ORDER BY version DESC LIMIT 1"
+        ),
+        {"codigo": codigo, "anio": anio_normativo},
+    ).mappings().one_or_none()
+
+
 def indicadores_que_existen(conexion, anio_normativo):
     """Los codigos de indicador que la base conoce para ese año.
 

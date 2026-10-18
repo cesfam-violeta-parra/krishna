@@ -249,3 +249,61 @@ def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, an
         },
     ).mappings().one()
 
+
+def establecimientos(conexion):
+    """Los establecimientos que la base conoce, por nombre."""
+    return conexion.execute(
+        text("SELECT id, codigo_deis, nombre FROM nucleo.establecimiento ORDER BY nombre, id")
+    ).mappings().all()
+
+
+def metas_del_establecimiento(conexion, establecimiento_id):
+    """Cada indicador del catalogo con la meta que hoy le rige a un establecimiento.
+
+    Parte del catalogo y no de las metas, igual que la familia: un indicador sin meta
+    tiene que aparecer, porque es justo al que hay que ponersela. anteriores cuenta
+    las metas que esa reemplazo, para que la pantalla sepa si hay historial que
+    mostrar.
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
+            "       d.codigo, d.familia, d.anio_normativo, d.enunciado,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       d.especificacion->>'meta_nacional' AS meta_nacional,"
+            "       mt.id AS meta_id, mt.clase AS meta_clase, mt.valor AS meta_valor,"
+            "       mt.fuente AS meta_fuente, mt.origen AS meta_origen,"
+            "       mt.registrado_en AS meta_registrada_en,"
+            "       (SELECT greatest(count(*) - 1, 0) FROM indicadores.meta_indicador a"
+            "         WHERE a.codigo = d.codigo AND a.anio_normativo = d.anio_normativo"
+            "           AND a.establecimiento_id = :establecimiento) AS anteriores"
+            "  FROM indicadores.definicion_indicador d"
+            "  LEFT JOIN indicadores.meta_vigente mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = :establecimiento"
+            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
+        ),
+        {"establecimiento": establecimiento_id},
+    ).mappings().all()
+
+
+def historial_de_meta(conexion, establecimiento_id, codigo, anio_normativo):
+    """Todas las metas que tuvo un indicador en un establecimiento y un año.
+
+    De la mas nueva a la mas antigua. Las metas solo se agregan, nunca se cambian, asi
+    que el orden de llegada es el de reemplazo.
+    """
+    return conexion.execute(
+        text(
+            "SELECT mt.id, mt.clase, mt.valor, mt.fuente, mt.origen, mt.registrado_en,"
+            "       mt.reemplaza_a,"
+            "       NOT EXISTS (SELECT 1 FROM indicadores.meta_indicador r"
+            "                    WHERE r.reemplaza_a = mt.id) AS vigente"
+            "  FROM indicadores.meta_indicador mt"
+            " WHERE mt.establecimiento_id = :establecimiento"
+            "   AND mt.codigo = :codigo AND mt.anio_normativo = :anio"
+            " ORDER BY mt.id DESC"
+        ),
+        {"establecimiento": establecimiento_id, "codigo": codigo, "anio": anio_normativo},
+    ).mappings().all()

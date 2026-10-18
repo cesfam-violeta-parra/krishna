@@ -285,3 +285,29 @@ def estado(valor: Decimal | None, meta: MetaDeclarada | None, sentido: str | Non
         return EN_RANGO if valor <= meta.valor else BAJO_LO_ESPERADO
     return EN_RANGO if valor >= meta.valor else BAJO_LO_ESPERADO
 
+
+def problema_de_la_meta(meta: MetaDeclarada, sentido: str | None) -> str | None:
+    """Lo que impide guardar una meta puesta a mano, o None si se puede guardar.
+
+    Son las reglas que el lector del catalogo le pone al archivo, mas una que en el
+    archivo no hace falta porque lo revisa un pull request: el numero no puede ser
+    negativo. La respuesta llega tal cual a la pantalla, por eso va con tildes.
+    """
+    if meta.clase not in CLASES_DE_META:
+        return "La meta es un número, «no aplica» o «línea base»."
+    if meta.exige_un_numero and meta.valor is None:
+        return "Falta el número de la meta."
+    if not meta.exige_un_numero and meta.valor is not None:
+        return "Una meta «no aplica» o «línea base» no lleva número."
+    if meta.valor is not None and (not meta.valor.is_finite() or meta.valor < 0):
+        return "La meta tiene que ser un número igual o mayor que cero."
+    if not (meta.fuente or "").strip():
+        return "Falta el documento que fija la meta, por ejemplo «Ord. N°255»."
+    # Sin saber hacia donde se cumple, un numero no se puede leer: el sistema no
+    # sabria si pasarse de la meta es bueno o malo. Eso se arregla en el catalogo.
+    if meta.exige_un_numero and sentido not in SENTIDOS:
+        return (
+            f"{meta.codigo} no dice hacia dónde se cumple, así que una meta con número no"
+            " se podría leer. Hay que declararle el sentido en el catálogo."
+        )
+    return None
