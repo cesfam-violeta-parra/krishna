@@ -143,14 +143,28 @@ def indicador_vigente(conexion, codigo, anio_normativo):
 
     partes = conexion.execute(
         text(
-            "SELECT s.hoja, s.codigo, k.selector, k.filas, k.operador"
+            "SELECT s.hoja, s.codigo, k.rol, k.selector, k.filas, k.selector_fila, k.operador"
             "  FROM indicadores.componente_definicion k"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE k.definicion_id = :id AND k.rol = 'numerador'"
+            " WHERE k.definicion_id = :id"
             " ORDER BY k.id"
         ),
         {"id": fila["id"]},
     ).mappings().all()
+
+    def armar(rol):
+        return tuple(
+            ParteDeclarada(
+                hoja=p["hoja"],
+                seccion=p["codigo"],
+                columnas=dict(p["selector"] or {}),
+                filas=tuple(p["filas"]) if p["filas"] else None,
+                filas_por=dict(p["selector_fila"]) if p["selector_fila"] else None,
+                operador=p["operador"],
+            )
+            for p in partes
+            if p["rol"] == rol
+        )
 
     especificacion = fila["especificacion"] or {}
     return fila["id"], IndicadorDeclarado(
@@ -160,21 +174,17 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         enunciado=fila["enunciado"],
         factor=Decimal(str(fila["factor"])),
         denominador_fuente=especificacion.get("denominador_fuente"),
-        partes=tuple(
-            ParteDeclarada(
-                hoja=p["hoja"],
-                seccion=p["codigo"],
-                columnas=dict(p["selector"] or {}),
-                filas=tuple(p["filas"]) if p["filas"] else None,
-                operador=p["operador"],
-            )
-            for p in partes
-        ),
+        partes_del_numerador=armar("numerador"),
+        partes_del_denominador=armar("denominador"),
         numerador_dicho=especificacion.get("numerador"),
         denominador_dicho=especificacion.get("denominador"),
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
         advertencia=especificacion.get("advertencia"),
         no_calculable_porque=especificacion.get("no_calculable_porque"),
+        sentido=especificacion.get("sentido"),
+        meta_nacional=especificacion.get("meta_nacional"),
+        importancia_relativa=especificacion.get("importancia_relativa"),
+        cortes=tuple(especificacion.get("cortes") or ()),
         unidad_responsable=fila["unidad_responsable"],
         vigente_desde=fila["vigente_desde"],
         vigente_hasta=fila["vigente_hasta"],
@@ -195,6 +205,11 @@ def _especificacion(indicador):
         "medio_de_verificacion": indicador.medio_de_verificacion,
         "advertencia": indicador.advertencia,
         "no_calculable_porque": indicador.no_calculable_porque,
+        "sentido": indicador.sentido,
+        "meta_nacional": indicador.meta_nacional,
+        "importancia_relativa": indicador.importancia_relativa,
+        # Los cortes van como lista y no como texto, porque la proyeccion los recorre.
+        "cortes": list(indicador.cortes) or None,
     }
     return {clave: valor for clave, valor in escrito.items() if valor is not None}
 
@@ -226,27 +241,38 @@ def insertar_indicador(conexion, indicador, version):
 
 
 def insertar_partes(conexion, definicion_id, indicador, seccion_de):
-    """Guarda las partes del numerador de una version.
+    """Guarda las partes de una version, las del numerador y las del denominador.
 
     seccion_de dice el id de la seccion de cada (hoja, codigo). Lo arma quien llama,
     que es el que acaba de guardar las secciones.
     """
-    for parte in indicador.partes:
-        conexion.execute(
-            text(
-                "INSERT INTO indicadores.componente_definicion"
-                "  (definicion_id, rol, seccion_id, selector, operador, filas)"
-                " VALUES (:definicion, 'numerador', :seccion, CAST(:selector AS jsonb),"
-                "   :operador, CAST(:filas AS text[]))"
-            ),
-            {
-                "definicion": definicion_id,
-                "seccion": seccion_de[(parte.hoja, parte.seccion)],
-                "selector": json.dumps(parte.columnas, ensure_ascii=False),
-                "operador": parte.operador,
-                "filas": list(parte.filas) if parte.filas else None,
-            },
-        )
+    por_rol = (
+        ("numerador", indicador.partes_del_numerador),
+        ("denominador", indicador.partes_del_denominador),
+    )
+    for rol, partes in por_rol:
+        for parte in partes:
+            conexion.execute(
+                text(
+                    "INSERT INTO indicadores.componente_definicion"
+                    "  (definicion_id, rol, seccion_id, selector, operador, filas, selector_fila)"
+                    " VALUES (:definicion, :rol, :seccion, CAST(:selector AS jsonb),"
+                    "   :operador, CAST(:filas AS text[]), CAST(:selector_fila AS jsonb))"
+                ),
+                {
+                    "definicion": definicion_id,
+                    "rol": rol,
+                    "seccion": seccion_de[(parte.hoja, parte.seccion)],
+                    "selector": json.dumps(parte.columnas, ensure_ascii=False),
+                    "operador": parte.operador,
+                    "filas": list(parte.filas) if parte.filas else None,
+                    "selector_fila": (
+                        json.dumps(parte.filas_por, ensure_ascii=False)
+                        if parte.filas_por
+                        else None
+                    ),
+                },
+            )
 
 
 def corregir_texto(conexion, definicion_id, indicador):
@@ -285,3 +311,63 @@ def mediciones_de(conexion, definicion_id):
         text("SELECT count(*) FROM indicadores.medicion WHERE definicion_id = :id"),
         {"id": definicion_id},
     ).scalar()
+
+
+def establecimiento_por_deis(conexion, deis):
+    """El id del establecimiento con ese codigo DEIS, o None."""
+    return conexion.execute(
+        text("SELECT id FROM nucleo.establecimiento WHERE codigo_deis = :deis"),
+        {"deis": deis},
+    ).scalar()
+
+
+def indicadores_que_existen(conexion, anio_normativo):
+    """Los codigos de indicador que la base conoce para ese año.
+
+    Una meta apunta a un indicador, no a una version de su receta, asi que basta el
+    codigo. Sirve para separar las metas que se pueden guardar de las que todavia
+    esperan a que su indicador exista.
+    """
+    return set(conexion.execute(
+        text(
+            "SELECT DISTINCT codigo FROM indicadores.definicion_indicador"
+            " WHERE anio_normativo = :anio"
+        ),
+        {"anio": anio_normativo},
+    ).scalars())
+
+
+def metas_guardadas(conexion, establecimiento_id, anio_normativo):
+    """Las metas que la base tiene de un establecimiento y un año, por codigo."""
+    filas = conexion.execute(
+        text(
+            "SELECT codigo, clase, valor, fuente FROM indicadores.meta_indicador"
+            " WHERE establecimiento_id = :establecimiento AND anio_normativo = :anio"
+        ),
+        {"establecimiento": establecimiento_id, "anio": anio_normativo},
+    ).mappings().all()
+    return {f["codigo"]: f for f in filas}
+
+
+def guardar_meta(conexion, meta, establecimiento_id):
+    """Deja la meta de un indicador como la fija su documento."""
+    conexion.execute(
+        text(
+            "INSERT INTO indicadores.meta_indicador"
+            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
+            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente)"
+            " ON CONFLICT (codigo, anio_normativo, establecimiento_id) DO UPDATE"
+            "    SET clase = EXCLUDED.clase,"
+            "        valor = EXCLUDED.valor,"
+            "        fuente = EXCLUDED.fuente,"
+            "        registrado_en = now()"
+        ),
+        {
+            "codigo": meta.codigo,
+            "anio": meta.anio_normativo,
+            "establecimiento": establecimiento_id,
+            "clase": meta.clase,
+            "valor": meta.valor,
+            "fuente": meta.fuente,
+        },
+    )

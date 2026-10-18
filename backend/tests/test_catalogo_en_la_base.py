@@ -8,14 +8,22 @@
 # que volver a cargarlo no invente cambios. Sin esa segunda propiedad el comando no se
 # podria correr en cada despliegue.
 
+from decimal import Decimal
+
 import pytest
 import yaml
 from sqlalchemy import text
 
+from krishna.almacen import consultas
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
-from krishna.servicio.catalogo import aplicar_catalogo, describir
+from krishna.servicio.catalogo import (
+    acumulado_del_corte,
+    aplicar_catalogo,
+    con_su_estado,
+    describir,
+)
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. escribir es una fixture y se importa para poder pedirla aqui.
 from test_catalogo import CATALOGO, INDICADORES, con_cambios, escribir  # noqa: F401
@@ -101,7 +109,7 @@ def test_corregir_el_texto_no_crea_una_version_nueva(conexion, escribir):
 def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escribir):
     cargar(conexion, escribir())
     otra_receta = con_cambios({
-        "partes": [
+        "partes_del_numerador": [
             {
                 "hoja": "A04",
                 "seccion": "A",
@@ -115,7 +123,7 @@ def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escri
 
     [cambio] = resultado.cambios
     assert cambio.accion == "version_nueva"
-    assert cambio.detalle == "partes"
+    assert cambio.detalle == "partes_del_numerador"
     assert cambio.version == 2
 
     versiones = conexion.execute(text(
@@ -204,7 +212,9 @@ def test_los_nombres_de_las_secciones_se_corrigen_con_sus_tildes(conexion, agreg
 
     cambiadas = {c.nombre: c.detalle for c in resultado.cambios if c.accion == "actualizada"}
     assert cambiadas["A04 seccion A"] == "nombre"
-    assert resultado.avisos == []
+    # Cambiar como se llama una seccion no mueve donde se lee, asi que no hay que
+    # recargar ningun libro. El aviso de las metas es otra cosa y aqui no importa.
+    assert not [a for a in resultado.avisos if "cambio de posicion" in a]
 
     nombre = conexion.execute(text(
         "SELECT nombre FROM curada.seccion_rem WHERE hoja = 'A04' AND codigo = 'A'"
@@ -239,7 +249,12 @@ def test_un_indicador_sin_receta_no_produce_medicion(conexion, cesfam, libro_de_
 
     resultados = calcular_mediciones(conexion, carga)
 
-    assert [r["codigo"] for r in resultados] == ["IAAPS-3"]
+    _, declarados, _ = leer_catalogo(CATALOGO)
+    sin_receta = {i.codigo for i in declarados if not i.partes_del_numerador}
+    calculados = {r["codigo"] for r in resultados}
+
+    assert calculados.isdisjoint(sin_receta)
+    assert "IAAPS-3" in calculados
 
 
 # La prueba que importa: con el catalogo cargado desde los archivos, un libro tiene que
@@ -253,10 +268,261 @@ def test_el_catalogo_de_los_archivos_calcula_igual_que_la_receta_a_mano(
 
     fuente = LibroREM(libro_de_prueba("JUNIO"))
     carga = registrar_carga(conexion, fuente, "pytest")
-    casillas = guardar_casillas(conexion, fuente, carga)
-    [resultado] = calcular_mediciones(conexion, carga)
+    guardar_casillas(conexion, fuente, carga)
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
 
-    assert casillas == 442 + 1650 + 222 + 37 + 46
-    assert resultado["codigo"] == "IAAPS-3"
-    assert resultado["numerador"] == 485
-    assert resultado["linaje"] == 485
+    # Las cinco secciones de IAAPS-3, con las casillas que cada una aporta. Va por
+    # seccion y no sobre el total porque el total crece cada vez que un indicador nuevo
+    # trae secciones suyas, y eso no dice nada de esta receta.
+    leidas = dict(conexion.execute(text(
+        "SELECT s.hoja || ' ' || s.codigo, count(*)"
+        "  FROM curada.celda_origen c JOIN curada.seccion_rem s ON s.id = c.seccion_id"
+        " WHERE c.carga_id = :carga GROUP BY 1"
+    ), {"carga": carga["id"]}).all())
+    assert leidas["A04 A"] == 442
+    assert leidas["A07 A.1"] == 1650
+    assert leidas["A08 A.4"] == 222
+    assert leidas["A23 D"] == 37
+    assert leidas["A32 C"] == 46
+
+    assert resultados["IAAPS-3"]["numerador"] == 485
+    assert resultados["IAAPS-3"]["linaje"] == 485
+
+
+# ---------------------------------------------------------------------------
+# Las metas del Ord. N°255.
+# ---------------------------------------------------------------------------
+
+def test_las_metas_se_guardan_para_el_cesfam(conexion):
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+
+    resultado = cargar(conexion, CATALOGO)
+
+    guardadas = conexion.execute(text(
+        "SELECT codigo, clase, valor FROM indicadores.meta_indicador ORDER BY codigo"
+    )).mappings().all()
+    por_codigo = {g["codigo"]: g for g in guardadas}
+
+    assert por_codigo["IAAPS-3"]["valor"] == Decimal("1.00")
+    assert por_codigo["IAAPS-11"]["clase"] == "no_aplica"
+    assert por_codigo["IAAPS-11"]["valor"] is None
+    assert por_codigo["IAAPS-16"]["clase"] == "linea_base"
+    assert any("esperan a que su indicador exista" in a for a in resultado.avisos)
+
+
+def test_sin_el_establecimiento_las_metas_no_se_guardan_y_se_avisa(conexion):
+    """El oficio es de un CESFAM: sin ese CESFAM en la base no hay a quien exigirle."""
+    resultado = cargar(conexion, CATALOGO)
+
+    assert conexion.execute(text("SELECT count(*) FROM indicadores.meta_indicador")).scalar() == 0
+    assert any("codigo DEIS 117301" in a for a in resultado.avisos)
+
+
+def test_cargar_las_metas_dos_veces_no_cambia_nada(conexion):
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+    cargar(conexion, CATALOGO)
+
+    segunda = cargar(conexion, CATALOGO)
+
+    assert [c for c in segunda.cambios if c.que == "meta"] == []
+
+
+# ---------------------------------------------------------------------------
+# Lo que el servicio responde: la medicion con su meta y su estado.
+# ---------------------------------------------------------------------------
+
+def con_poblacion(conexion, cesfam, cantidad):
+    conexion.execute(text(
+        "INSERT INTO nucleo.poblacion_inscrita_validada"
+        "  (establecimiento_id, anio, cantidad, fuente, registrado_por)"
+        " VALUES (:cesfam, 2025, :cantidad, 'una prueba', 'pytest')"
+    ), {"cesfam": cesfam, "cantidad": cantidad})
+
+
+def con_meta(conexion, cesfam, valor):
+    conexion.execute(text(
+        "INSERT INTO indicadores.meta_indicador"
+        "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
+        " VALUES ('IAAPS-3', 2026, :cesfam, 'numero', :valor, 'una prueba')"
+    ), {"cesfam": cesfam, "valor": valor})
+
+
+def medir(conexion, cesfam, libro_de_prueba, poblacion, meta, mes="MARZO"):
+    """Deja una medicion de IAAPS-3 calculada, con su poblacion y su meta."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, poblacion)
+    con_meta(conexion, cesfam, meta)
+    fuente = LibroREM(libro_de_prueba(mes))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+    return con_su_estado(fila)
+
+
+# El libro de prueba da un numerador de 485. Con 400 inscritos la tasa es 1,21 y con
+# 600 es 0,81: a un lado y al otro de una meta de 1,00.
+
+def test_una_medicion_que_alcanza_la_meta_queda_en_rango(conexion, cesfam, libro_de_prueba):
+    medicion = medir(conexion, cesfam, libro_de_prueba, poblacion=400, meta=Decimal("1.00"))
+
+    assert medicion["estado"] == "en_rango"
+    assert medicion["meta"]["valor"] == Decimal("1.00")
+
+
+def test_una_medicion_que_no_alcanza_queda_bajo_lo_esperado(conexion, cesfam, libro_de_prueba):
+    medicion = medir(conexion, cesfam, libro_de_prueba, poblacion=600, meta=Decimal("1.00"))
+
+    assert medicion["estado"] == "bajo_lo_esperado"
+
+
+def test_sin_meta_el_servicio_devuelve_el_numero_sin_veredicto(conexion, cesfam, libro_de_prueba):
+    """La medicion se muestra igual; lo que no hay es con que compararla."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 400)
+    fuente = LibroREM(libro_de_prueba("ABRIL"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+    medicion = con_su_estado(fila)
+
+    assert medicion["meta"] is None
+    assert medicion["estado"] == "sin_meta"
+    assert medicion["valor"] is not None
+
+
+def test_sin_denominador_no_hay_estado_que_dar(conexion, cesfam, libro_de_prueba):
+    cargar(conexion, CATALOGO)
+    con_meta(conexion, cesfam, Decimal("1.00"))
+    fuente = LibroREM(libro_de_prueba("MAYO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3"]
+
+    assert con_su_estado(fila)["estado"] == "no_calculable"
+
+
+def test_cargar_el_catalogo_del_proyecto_dos_veces_no_reporta_nada(conexion):
+    """Con el catalogo de verdad, no con uno de juguete.
+
+    Esta prueba existe porque ya paso una vez: se agregaron campos al archivo y al
+    lector y se olvido guardarlos, asi que el cargador los veia distintos en cada
+    corrida y los «corregia» para siempre. Con el catalogo chico de las otras pruebas
+    no se notaba, porque ese no los usa.
+    """
+    conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble')"
+    ))
+    cargar(conexion, CATALOGO)
+
+    segunda = cargar(conexion, CATALOGO)
+
+    assert segunda.cambios == []
+
+
+# ---------------------------------------------------------------------------
+# La familia entera, no solo lo que se alcanzo a calcular.
+# ---------------------------------------------------------------------------
+
+def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
+    """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
+    _, declarados, _ = leer_catalogo(CATALOGO)
+    cargar(conexion, CATALOGO)
+
+    filas = consultas.catalogo_con_su_ultima_medicion(conexion)
+
+    assert {f["codigo"] for f in filas} == {i.codigo for i in declarados}
+    assert all(f["medicion"] is None for f in filas)
+    assert {f["codigo"] for f in filas if f["no_calculable_porque"]} == {
+        i.codigo for i in declarados if not i.partes_del_numerador
+    }
+
+
+def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
+    conexion, cesfam, libro_de_prueba
+):
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    for mes in ("MARZO", "ABRIL"):
+        fuente = LibroREM(libro_de_prueba(mes))
+        carga = registrar_carga(conexion, fuente, "pytest")
+        guardar_casillas(conexion, fuente, carga)
+        calcular_mediciones(conexion, carga)
+
+    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+
+    assert filas["IAAPS-3"]["mes"] == 4          # la mas reciente de las dos
+    assert filas["IAAPS-3"]["meses"] == 2
+    assert filas["IAAPS-7"]["medicion"] is None  # declarado, sin receta
+
+
+def test_un_indicador_sin_medicion_se_lista_como_no_calculable(conexion):
+    cargar(conexion, CATALOGO)
+
+    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+    once = con_su_estado(filas["IAAPS-11"])
+
+    assert once["estado"] == "no_calculable"
+    assert "Registro Nacional de Inmunizaciones" in once["no_calculable_porque"]
+
+
+# ---------------------------------------------------------------------------
+# La cifra del corte, que es la que se informa al Servicio de Salud.
+# ---------------------------------------------------------------------------
+
+def test_el_corte_suma_los_meses_y_no_repite_la_poblacion(conexion, cesfam, libro_de_prueba):
+    """Dos meses de 485 suman 970; la poblacion es la misma y no se duplica."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    for mes in ("MARZO", "ABRIL"):
+        fuente = LibroREM(libro_de_prueba(mes))
+        carga = registrar_carga(conexion, fuente, "pytest")
+        guardar_casillas(conexion, fuente, carga)
+        calcular_mediciones(conexion, carga)
+
+    # La lista viene de la mas nueva a la mas antigua: la primera es abril.
+    fila = next(f for f in consultas.mediciones_vigentes(conexion) if f["codigo"] == "IAAPS-3")
+    ficha = consultas.ficha_de_medicion(conexion, fila["id"])
+    acumulado = acumulado_del_corte(conexion, ficha)
+
+    assert acumulado.corte == 1
+    assert acumulado.meses == 2
+    assert acumulado.meses_del_corte == 5
+    assert not acumulado.completo
+    assert acumulado.numerador == 970
+    assert acumulado.denominador == 7200
+
+
+def test_un_mes_no_calculable_no_entra_al_corte(conexion, cesfam, libro_de_prueba):
+    """Sumar un cero por un mes del que no se sabe seria inventar que no hubo actividad."""
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    sin_poblacion = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, sin_poblacion)
+    calcular_mediciones(conexion, sin_poblacion)
+
+    con_poblacion(conexion, cesfam, 7200)
+    fuente = LibroREM(libro_de_prueba("ABRIL"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calcular_mediciones(conexion, carga)
+
+    [fila] = [
+        f for f in consultas.mediciones_vigentes(conexion)
+        if f["codigo"] == "IAAPS-3" and f["mes"] == 4
+    ]
+    acumulado = acumulado_del_corte(conexion, consultas.ficha_de_medicion(conexion, fila["id"]))
+
+    assert acumulado.meses == 1
+    assert acumulado.numerador == 485

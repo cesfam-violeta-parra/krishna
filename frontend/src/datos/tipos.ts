@@ -1,6 +1,41 @@
 // Lo que responde el servicio, dicho en tipos. Una forma por ruta, con el nombre de la
 // ruta al lado: si el servicio cambia, se corrige aqui y el compilador muestra donde.
 
+// Lo que un documento le exige a este establecimiento en este indicador y este año.
+// clase dice de que forma se pronuncio: con un numero, «no aplica» o «linea base».
+export type Meta = {
+  clase: 'numero' | 'no_aplica' | 'linea_base'
+  valor: number | null
+  fuente: string | null
+}
+
+// Como se lee la medicion frente a su meta. Lo decide el dominio, no la pantalla.
+export type EstadoDeMedicion = 'en_rango' | 'bajo_lo_esperado' | 'sin_meta' | 'no_calculable'
+
+// GET /indicadores. Parte del catalogo y no de lo calculado, asi que trae tambien los
+// indicadores que todavia no se pueden calcular, con la razon escrita.
+export type IndicadorDelCatalogo = {
+  codigo: string
+  familia: string
+  anio_normativo: number
+  enunciado: string
+  version: number
+  no_calculable_porque: string | null
+  meta_nacional: string | null
+  // Lo de la ultima medicion, si tiene alguna. Si no tiene, todo esto viene vacio.
+  medicion: number | null
+  anio: number | null
+  mes: number | null
+  corte: number | null
+  valor: number | null
+  no_calculable: boolean | null
+  numerador: number | null
+  denominador: number | null
+  meses: number | null
+  meta: Meta | null
+  estado: EstadoDeMedicion
+}
+
 // GET /mediciones
 export type Resumen = {
   id: number
@@ -17,6 +52,20 @@ export type Resumen = {
   // la tasa: por eso la lista trae las dos cifras de las que sale cada valor.
   numerador: number | null
   denominador: number | null
+  meta: Meta | null
+  estado: EstadoDeMedicion
+}
+
+// Lo que el indicador lleva acumulado en el corte al que pertenece este mes. El IAAPS
+// no se evalua mes a mes: en cada corte se miran las acciones de enero al mes del corte.
+export type AcumuladoDelCorte = {
+  corte: number
+  meses: number
+  meses_del_corte: number
+  completo: boolean
+  numerador: number
+  denominador: number | null
+  valor: number | null
 }
 
 // GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.
@@ -31,6 +80,7 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
+  acumulado: AcumuladoDelCorte | null
   reemplaza_a: number | null
   motivo_reemplazo: string | null
   reemplazada_por: number | null

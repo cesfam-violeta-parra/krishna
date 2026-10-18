@@ -5,13 +5,141 @@
 # la esquina de arriba a la izquierda y None en el resto. En la hoja A04 eso afecta
 # a 1.023 celdas.
 
+import re
+import zipfile
+
 import openpyxl
+from openpyxl.cell.read_only import EmptyCell
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.cell import coordinate_to_tuple
+from openpyxl.worksheet.cell_range import CellRange
+
+
+# ---------------------------------------------------------------------------
+# Abrir un libro rapido.
+# ---------------------------------------------------------------------------
+#
+# Abrir un libro REM de la manera corriente tardaba tres segundos y medio, de los
+# cuatro que tarda cargarlo entero: openpyxl lee las treinta hojas del libro y arma
+# cada celda con su estilo, aunque se usen ocho. Leer, validar y calcular despues
+# tarda un tercio de segundo.
+#
+# El modo de solo lectura abre el mismo libro en medio segundo, pero tiene dos
+# limites, y los dos se resuelven aqui:
+#
+#   No entrega las celdas combinadas, y el lector las necesita: en A04 el valor de
+#   un encabezado esta solo en la esquina de su rango. Se leen del propio libro, de
+#   la lista <mergeCell> que el archivo guarda por hoja.
+#
+#   Buscar una celda suelta cuesta cuatro milesimas, porque vuelve a recorrer la hoja.
+#   El lector hace miles de busquedas. Por eso cada hoja se lee entera una vez, a
+#   memoria, y las busquedas se hacen ahi.
+#
+# La hoja leida responde las mismas preguntas que una de openpyxl —cell(), max_row,
+# max_column, merged_cells, hoja["B3"]—, asi que el resto del lector no cambia y
+# sigue funcionando tambien con una hoja abierta de la manera corriente, que es como
+# la abren las pruebas y el generador de datos.
+#
+# Se comprobo celda por celda contra la lectura corriente: 158.433 celdas de las ocho
+# hojas que se usan, con su valor y su bloqueo, y ninguna diferencia. La prueba que lo
+# repite esta en test_excel.py.
+
+
+class _Proteccion:
+    __slots__ = ("locked",)
+
+    def __init__(self, locked):
+        self.locked = locked
+
+
+class _Celda:
+    """Lo unico que el lector le pregunta a una celda: que dice y si esta bloqueada."""
+
+    __slots__ = ("value", "protection")
+
+    def __init__(self, value, locked):
+        self.value = value
+        self.protection = _Proteccion(locked)
+
+
+# Una celda que no aparece en el archivo esta vacia y bloqueada, que es lo que
+# openpyxl responde de una celda que nunca se escribio.
+_VACIA = _Celda(None, True)
+
+
+class _Combinadas:
+    __slots__ = ("ranges",)
+
+    def __init__(self, rangos):
+        self.ranges = rangos
+
+
+# Como el archivo guarda cada rango combinado: <mergeCell ref="A9:C11"/>.
+_RANGO_COMBINADO = re.compile(r'<mergeCell\b[^>]*\bref="([^"]+)"')
+
+
+def _combinadas_del_archivo(ruta, hoja_de_solo_lectura):
+    """Los rangos combinados de una hoja, leidos de su XML dentro del libro."""
+    # Es un atributo interno de openpyxl, y por eso la prueba de equivalencia de
+    # test_excel.py importa: si una version nueva lo cambia, esa prueba falla.
+    dentro_del_zip = hoja_de_solo_lectura._worksheet_path.lstrip("/")
+    with zipfile.ZipFile(ruta) as archivo:
+        xml = archivo.read(dentro_del_zip).decode("utf-8", "replace")
+    return [CellRange(rango) for rango in _RANGO_COMBINADO.findall(xml)]
+
+
+class HojaLeida:
+    """Una hoja del libro, leida entera a memoria una sola vez."""
+
+    def __init__(self, hoja_de_solo_lectura, combinadas):
+        self.title = hoja_de_solo_lectura.title
+        self.merged_cells = _Combinadas(combinadas)
+        self._celdas = {}
+        for fila in hoja_de_solo_lectura.iter_rows():
+            for celda in fila:
+                if not isinstance(celda, EmptyCell):
+                    self._celdas[(celda.row, celda.column)] = _Celda(
+                        celda.value, celda.protection.locked
+                    )
+
+        # El tamaño se cuenta desde las celdas que existen, igual que la lectura
+        # corriente, y no se le cree al tamaño que el archivo declara. Excel suele
+        # declarar mas: en el formato de 2026, A01 dice llegar a la columna 114 y su
+        # ultima celda esta en la 111. No cambiaria ninguna casilla —las columnas de
+        # mas estan vacias y bloqueadas—, pero asi las dos lecturas son identicas.
+        self.max_row = max((f for f, _ in self._celdas), default=0)
+        self.max_column = max((c for _, c in self._celdas), default=0)
+
+    def cell(self, row, column):
+        return self._celdas.get((row, column), _VACIA)
+
+    def __getitem__(self, coordenada):
+        fila, columna = coordinate_to_tuple(coordenada)
+        return self.cell(fila, columna)
+
+
+class LibroLeido:
+    """Un libro REM abierto rapido. Cada hoja se lee la primera vez que se pide."""
+
+    def __init__(self, ruta):
+        self.ruta = ruta
+        self._libro = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
+        self.sheetnames = self._libro.sheetnames
+        self._leidas = {}
+
+    def __getitem__(self, nombre):
+        if nombre not in self._leidas:
+            hoja = self._libro[nombre]
+            self._leidas[nombre] = HojaLeida(hoja, _combinadas_del_archivo(self.ruta, hoja))
+        return self._leidas[nombre]
+
+    def __contains__(self, nombre):
+        return nombre in self.sheetnames
 
 
 def abrir_libro(ruta):
     """Abre un libro REM ya calculado: de las formulas interesa su resultado."""
-    return openpyxl.load_workbook(ruta, data_only=True)
+    return LibroLeido(ruta)
 
 
 def nombre_de_celda(fila, columna):

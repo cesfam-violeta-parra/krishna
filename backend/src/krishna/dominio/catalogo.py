@@ -33,7 +33,13 @@ from decimal import Decimal
 # aparezca en pantalla como no calculable sin que nadie entienda por que.
 POBLACION_INSCRITA_DEL_ANIO_ANTERIOR = "poblacion_inscrita_validada_anio_anterior"
 
-FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR})
+# Hay indicadores cuyo denominador tambien sale del REM: IAAPS-4 divide las
+# interconsultas generadas por el total de controles y consultas realizadas, y las dos
+# cifras estan en el mismo libro. Importa distinguirlos porque al acumular un corte la
+# poblacion no se suma —es el mismo numero todos los meses— y esto si.
+DENOMINADOR_DEL_REM = "rem"
+
+FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, DENOMINADOR_DEL_REM})
 
 
 @dataclass(frozen=True)
@@ -71,15 +77,22 @@ class SerieDeclarada:
 class ParteDeclarada:
     """Una parte del numerador: que casillas de una seccion entran en la suma.
 
-    columnas dice bajo que encabezado tienen que estar; filas, cuales filas cuentan. Si
-    filas es None cuentan todas. Nunca hay un numero de fila ni una letra de columna:
-    eso lo resuelve el lector con la seccion.
+    columnas dice bajo que encabezado tienen que estar; filas, cuales cuentan por su
+    etiqueta; filas_por, cuales cuentan por lo que significan. Si no se dice ninguna de
+    las dos, cuentan todas. Nunca hay un numero de fila ni una letra de columna: eso lo
+    resuelve el lector con la seccion.
+
+    Hay dos maneras de nombrar una fila porque hay dos clases de fila. La etiqueta
+    alcanza cuando la fila se llama de una sola cosa —«Médico»—; cuando su identidad son
+    varias juntas —el tipo de control y el profesional— hay que decir cada una, y para
+    eso la seccion tiene que declarar sus dimensiones de fila.
     """
 
     hoja: str
     seccion: str
     columnas: dict[str, str]
     filas: tuple[str, ...] | None = None
+    filas_por: dict[str, str] | None = None
     operador: str = "suma"
 
     def como_se_compara(self):
@@ -89,6 +102,7 @@ class ParteDeclarada:
             self.seccion,
             tuple(sorted(self.columnas.items())),
             self.filas,
+            tuple(sorted(self.filas_por.items())) if self.filas_por else None,
             self.operador,
         )
 
@@ -107,7 +121,8 @@ class IndicadorDeclarado:
     enunciado: str
     factor: Decimal
     denominador_fuente: str | None
-    partes: tuple[ParteDeclarada, ...]
+    partes_del_numerador: tuple[ParteDeclarada, ...]
+    partes_del_denominador: tuple[ParteDeclarada, ...] = ()
     numerador_dicho: str | None = None
     denominador_dicho: str | None = None
     medio_de_verificacion: str | None = None
@@ -116,6 +131,13 @@ class IndicadorDeclarado:
     # estan declarados a proposito: esconderlos dejaria creyendo que la familia es mas
     # chica de lo que es, y RN5 pide decir que falta y no callarlo.
     no_calculable_porque: str | None = None
+    # Lo que dice la norma del indicador y no de su receta: hacia donde se cumple, que
+    # meta fija el pais, cuanto pesa en el indice y en que cortes se evalua. Nada de
+    # esto cambia el numero que se calcula; cambia como se lee.
+    sentido: str | None = None
+    meta_nacional: str | None = None
+    importancia_relativa: str | None = None
+    cortes: tuple[int, ...] = ()
     unidad_responsable: str | None = None
     vigente_desde: date | None = None
     vigente_hasta: date | None = None
@@ -123,7 +145,12 @@ class IndicadorDeclarado:
 
 
 # Lo que cambia el numero. Si alguno de estos quedo distinto, es otra receta.
-CAMPOS_DE_LA_RECETA = ("factor", "denominador_fuente", "partes")
+CAMPOS_DE_LA_RECETA = (
+    "factor",
+    "denominador_fuente",
+    "partes_del_numerador",
+    "partes_del_denominador",
+)
 
 # Lo que cambia como se lee y no lo que vale. Se corrige en la version que rige.
 CAMPOS_DESCRITOS = (
@@ -134,6 +161,10 @@ CAMPOS_DESCRITOS = (
     "medio_de_verificacion",
     "advertencia",
     "no_calculable_porque",
+    "sentido",
+    "meta_nacional",
+    "importancia_relativa",
+    "cortes",
     "unidad_responsable",
     "vigente_desde",
     "vigente_hasta",
@@ -143,7 +174,7 @@ CAMPOS_DESCRITOS = (
 def _comparable(indicador: IndicadorDeclarado, campo: str):
     """El valor de un campo en una forma que se puede comparar sin sorpresas."""
     valor = getattr(indicador, campo)
-    if campo == "partes":
+    if campo in ("partes_del_numerador", "partes_del_denominador"):
         # El orden en que se escriben las partes no es parte de la receta: sumar A04 y
         # despues A08 da lo mismo que al reves.
         return sorted(parte.como_se_compara() for parte in valor)
@@ -172,3 +203,79 @@ def cambio_de_texto(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado):
 def como_version(indicador: IndicadorDeclarado, version: int) -> IndicadorDeclarado:
     """El mismo indicador, numerado."""
     return replace(indicador, version=version)
+
+
+# ---------------------------------------------------------------------------
+# Las metas, y cuando un numero cumple.
+# ---------------------------------------------------------------------------
+#
+# Hasta aqui KRISHNA media y no juzgaba, porque sin meta no se puede decir si un
+# numero esta bien. Con el Ord. N°255 en la mano si se puede, y esto es lo que lo
+# decide. Es la unica parte del sistema que dice «esto no alcanza», asi que conviene
+# que sea corta y que se pueda leer entera.
+#
+# Dos cosas que no son obvias y que estan en la norma:
+#
+#   No todos los indicadores se cumplen hacia arriba. La meta 4 es el porcentaje de
+#   derivacion al nivel secundario, y la orientacion tecnica la escribe «< 10 %»:
+#   derivar menos es cumplir. Suponer que mas siempre es mejor la daria por cumplida
+#   justo cuando esta peor.
+#
+#   Hay metas sin numero. «No aplica» y «linea base» son pronunciamientos del
+#   documento, no vacios: dicen que este año no se exige nada. El indicador se mide y
+#   se muestra, y no se le pone estado.
+
+HACIA_ARRIBA = "hacia_arriba"
+HACIA_ABAJO = "hacia_abajo"
+
+SENTIDOS = frozenset({HACIA_ARRIBA, HACIA_ABAJO})
+
+# Las tres formas en que un documento puede fijar una meta.
+META_NUMERO = "numero"
+META_NO_APLICA = "no_aplica"
+META_LINEA_BASE = "linea_base"
+
+CLASES_DE_META = frozenset({META_NUMERO, META_NO_APLICA, META_LINEA_BASE})
+
+# Lo que se puede decir de una medicion frente a su meta.
+EN_RANGO = "en_rango"
+BAJO_LO_ESPERADO = "bajo_lo_esperado"
+SIN_META = "sin_meta"
+NO_CALCULABLE = "no_calculable"
+
+
+@dataclass(frozen=True)
+class MetaDeclarada:
+    """Lo que un documento le exige a un establecimiento en un indicador y un año.
+
+    clase dice de que forma se pronuncio el documento: con un numero, «no aplica» o
+    «linea base». fuente dice que documento fue, porque una cifra que se lee como
+    oficial tiene que poder mostrar de donde salio.
+    """
+
+    codigo: str
+    anio_normativo: int
+    deis: str
+    clase: str
+    valor: Decimal | None = None
+    fuente: str | None = None
+
+    @property
+    def exige_un_numero(self) -> bool:
+        return self.clase == META_NUMERO
+
+
+def estado(valor: Decimal | None, meta: MetaDeclarada | None, sentido: str | None) -> str:
+    """Como se lee una medicion frente a su meta.
+
+    Sin valor no hay nada que juzgar, y sin meta que exija un numero tampoco: en los
+    dos casos se dice eso mismo y no se inventa un veredicto. Es la misma regla de RN5
+    llevada al cumplimiento: lo que no se sabe se declara, no se rellena.
+    """
+    if valor is None:
+        return NO_CALCULABLE
+    if meta is None or not meta.exige_un_numero or sentido not in SENTIDOS:
+        return SIN_META
+    if sentido == HACIA_ABAJO:
+        return EN_RANGO if valor <= meta.valor else BAJO_LO_ESPERADO
+    return EN_RANGO if valor >= meta.valor else BAJO_LO_ESPERADO

@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { MESES } from './formatos'
-import { useFicha, useLista } from './datos/useMediciones'
+import { useCatalogo, useFicha, useLista } from './datos/useMediciones'
 import { useNavegacion } from './navegacion/useNavegacion'
 import AccionesDelMes from './partes/AccionesDelMes'
 import PanelLateral from './partes/PanelLateral'
@@ -21,6 +21,7 @@ const ANCHO_DEL_PANEL_COLAPSADO = 60
 export default function App() {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   const { lista, error: errorDeLista, recargar } = useLista()
+  const catalogo = useCatalogo()
   const nav = useNavegacion(lista)
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
@@ -74,6 +75,7 @@ export default function App() {
         {nav.vista === 'familia' && nav.familiaAbierta && (
           <Familia
             entradas={lista}
+            catalogo={catalogo}
             familia={nav.familiaAbierta}
             alAbrirIndicador={nav.irAIndicador}
             alVolverAIndicadores={nav.irAIndicadores}

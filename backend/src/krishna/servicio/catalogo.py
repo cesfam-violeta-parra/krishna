@@ -17,7 +17,15 @@
 from dataclasses import dataclass, field
 
 from krishna.almacen import catalogo as almacen
-from krishna.dominio.catalogo import cambio_de_receta, cambio_de_texto
+from krishna.almacen import consultas as almacen_consultas
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    MetaDeclarada,
+    cambio_de_receta,
+    cambio_de_texto,
+    estado,
+)
+from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, acumular
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.servicio.cargas import cantidad
 
@@ -174,6 +182,59 @@ def _guardar_indicadores(conexion, indicadores, secciones_por_anio, resultado):
             resultado.sin_cambios.append(f"{escrito.codigo} version {vigente.version}")
 
 
+def _guardar_metas(conexion, metas, resultado):
+    """Deja las metas de cada establecimiento como las fija su documento.
+
+    Una meta que apunta a un indicador que la base todavia no conoce no se guarda y no
+    es un error: el oficio fija veinticuatro metas y el sistema por ahora declara
+    menos. Se cuentan y se dicen, para que no se pierdan de vista.
+    """
+    esperando = []
+    for deis in sorted({m.deis for m in metas}):
+        suyas = [m for m in metas if m.deis == deis]
+        establecimiento_id = almacen.establecimiento_por_deis(conexion, deis)
+        if establecimiento_id is None:
+            resultado.avisos.append(
+                f"No hay ningun establecimiento con codigo DEIS {deis}, asi que sus"
+                f" {len(suyas)} metas no se guardaron."
+            )
+            continue
+
+        for anio in sorted({m.anio_normativo for m in suyas}):
+            del_anio = [m for m in suyas if m.anio_normativo == anio]
+            existen = almacen.indicadores_que_existen(conexion, anio)
+            guardadas = almacen.metas_guardadas(conexion, establecimiento_id, anio)
+
+            for meta in del_anio:
+                if meta.codigo not in existen:
+                    esperando.append(meta.codigo)
+                    continue
+
+                antes = guardadas.get(meta.codigo)
+                igual = (
+                    antes is not None
+                    and antes["clase"] == meta.clase
+                    and antes["valor"] == meta.valor
+                    and antes["fuente"] == meta.fuente
+                )
+                if igual:
+                    resultado.sin_cambios.append(f"meta de {meta.codigo}")
+                    continue
+
+                almacen.guardar_meta(conexion, meta, establecimiento_id)
+                dice = meta.valor if meta.exige_un_numero else meta.clase.replace("_", " ")
+                resultado.cambios.append(
+                    Cambio("meta", f"meta de {meta.codigo}",
+                           "agregada" if antes is None else "actualizada", f"{dice}")
+                )
+
+    if esperando:
+        resultado.avisos.append(
+            f"{len(esperando)} metas esperan a que su indicador exista en el catalogo:"
+            f" {', '.join(sorted(esperando))}."
+        )
+
+
 def revisar_catalogo(carpeta):
     """Lee el catalogo y revisa su forma, sin base de datos.
 
@@ -183,17 +244,18 @@ def revisar_catalogo(carpeta):
     return leer_catalogo(carpeta)
 
 
-def resumir(series, indicadores):
+def resumir(series, indicadores, metas):
     """Una linea que dice cuanto trae el catalogo leido."""
     secciones = sum(len(s.secciones) for s in series)
     return (
         f"{cantidad(len(series), 'formato')}"
-        f" con {cantidad(secciones, 'seccion', 'secciones')}"
-        f" y {cantidad(len(indicadores), 'indicador', 'indicadores')}"
+        f" con {cantidad(secciones, 'seccion', 'secciones')},"
+        f" {cantidad(len(indicadores), 'indicador', 'indicadores')}"
+        f" y {cantidad(len(metas), 'meta')}"
     )
 
 
-def aplicar_catalogo(conexion, series, indicadores):
+def aplicar_catalogo(conexion, series, indicadores, metas=()):
     """Deja la base diciendo lo que dicen los archivos, y devuelve lo que cambio.
 
     Recibe la conexion abierta para que las pruebas pasen por aqui mismo y no por una
@@ -202,6 +264,7 @@ def aplicar_catalogo(conexion, series, indicadores):
     resultado = ResultadoDelCatalogo()
     secciones_por_anio = _guardar_series(conexion, series, resultado)
     _guardar_indicadores(conexion, indicadores, secciones_por_anio, resultado)
+    _guardar_metas(conexion, metas, resultado)
     return resultado
 
 
@@ -210,10 +273,10 @@ def cargar_catalogo(motor, carpeta):
 
     Todo va en una transaccion: si una receta esta mal escrita, no queda media cargada.
     """
-    series, indicadores = leer_catalogo(carpeta)
+    series, indicadores, metas = leer_catalogo(carpeta)
 
     with motor.begin() as conexion:
-        return aplicar_catalogo(conexion, series, indicadores)
+        return aplicar_catalogo(conexion, series, indicadores, metas)
 
 
 ACCIONES = {
@@ -242,3 +305,69 @@ def describir(resultado):
         lineas.append(f"  Aviso: {aviso}")
 
     return lineas
+
+
+def con_su_estado(fila):
+    """Una medicion vista como la responde el servicio: con su meta y su estado.
+
+    La fila trae la meta del establecimiento y hacia donde se cumple el indicador; el
+    veredicto lo da dominio. Aqui solo se arma el diccionario, para que las dos rutas
+    que devuelven mediciones respondan con la misma forma.
+    """
+    datos = dict(fila)
+    clase = datos.pop("meta_clase", None)
+    valor_meta = datos.pop("meta_valor", None)
+    fuente = datos.pop("meta_fuente", None)
+    sentido = datos.get("sentido")
+
+    meta = None
+    if clase is not None:
+        meta = MetaDeclarada(
+            codigo=datos.get("codigo", ""),
+            anio_normativo=0,
+            deis="",
+            clase=clase,
+            valor=valor_meta,
+            fuente=fuente,
+        )
+        datos["meta"] = {"clase": clase, "valor": valor_meta, "fuente": fuente}
+    else:
+        datos["meta"] = None
+
+    datos["estado"] = estado(datos.get("valor"), meta, sentido)
+    return datos
+
+
+def acumulado_del_corte(conexion, ficha):
+    """La cifra del corte al que pertenece una medicion.
+
+    El IAAPS no se evalua mes a mes: en cada corte se miran las acciones efectuadas
+    entre enero y el mes del corte. La medicion mensual sirve para seguir la marcha, y
+    esta es la que se informa.
+
+    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
+    poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
+    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma.
+    """
+    corte = ficha["corte"]
+    sumado = almacen_consultas.acumulado_del_corte(
+        conexion,
+        codigo=ficha["codigo"],
+        anio_normativo=ficha["anio_normativo"],
+        establecimiento_id=ficha["establecimiento_id"],
+        anio=ficha["anio"],
+        hasta_mes=ULTIMO_MES_DEL_CORTE[corte],
+    )
+    if not sumado["meses"]:
+        return None
+
+    del_rem = ficha.get("denominador_fuente") == DENOMINADOR_DEL_REM
+    denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
+
+    definicion = Definicion(
+        codigo=ficha["codigo"],
+        version=ficha.get("version_definicion", 1),
+        factor=ficha["factor"],
+        denominador="",
+    )
+    return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])

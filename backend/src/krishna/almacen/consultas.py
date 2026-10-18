@@ -17,11 +17,17 @@ def mediciones_vigentes(conexion):
             "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
             # El numerador y el denominador van en la lista porque la pantalla del
             # indicador dibuja la serie de las consultas, no solo la de la tasa.
-            "       m.numerador, m.denominador"
+            "       m.numerador, m.denominador,"
+            # La meta y hacia donde se cumple viajan con la medicion: sin las dos, la
+            # pantalla no puede decir si el numero alcanza, y mostrar un numero sin
+            # referencia invita a que cada uno le ponga la suya.
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
             "  FROM indicadores.medicion m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
             " WHERE NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
         )
@@ -41,12 +47,22 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'denominador' AS denominador_descripcion,"
             "       pob.fuente AS fuente_denominador,"
             "       pob.anio AS anio_poblacion,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       d.especificacion->>'meta_nacional' AS meta_nacional,"
+            "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            # Lo que hace falta para armar la cifra del corte: de donde sale el
+            # denominador decide si se suma o no, y el resto identifica la serie.
+            "       d.anio_normativo, d.factor,"
+            "       d.especificacion->>'denominador_fuente' AS denominador_fuente,"
+            "       m.establecimiento_id,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente,"
             "       m.reemplaza_a, m.motivo_reemplazo,"
             "       (SELECT r.id FROM indicadores.medicion r WHERE r.reemplaza_a = m.id) AS reemplazada_por"
             "  FROM indicadores.medicion m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
             "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
             "         ON m.denominador IS NOT NULL"
             "        AND pob.establecimiento_id = m.establecimiento_id"
@@ -135,3 +151,84 @@ def observaciones_de_carga(conexion, carga_id):
         ),
         {"carga": carga_id},
     ).mappings().all()
+
+
+def catalogo_con_su_ultima_medicion(conexion):
+    """Cada indicador del catalogo, con la ultima medicion que tenga, si tiene alguna.
+
+    Las otras consultas parten de las mediciones, y por eso un indicador que todavia no
+    se puede calcular no aparece en ninguna parte: no tiene ninguna. Esta parte del
+    catalogo y la medicion es lo opcional, que es lo que hace falta para mostrar una
+    familia entera diciendo que le falta a cada uno.
+
+    De cada indicador va la version mas nueva de su receta; de cada uno, su medicion
+    vigente mas reciente, que es la que nadie reemplazo todavia (RN3).
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
+            "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version,"
+            "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       d.especificacion->>'meta_nacional' AS meta_nacional,"
+            "       u.id AS medicion, u.anio, u.mes, u.corte, u.valor, u.no_calculable,"
+            "       u.numerador, u.denominador, u.meses,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
+            "  FROM indicadores.definicion_indicador d"
+            # La medicion mas reciente de ese indicador, y de paso cuantos meses tiene.
+            "  LEFT JOIN LATERAL ("
+            "      SELECT m.id, m.corte, m.valor, m.no_calculable, m.numerador, m.denominador,"
+            "             m.establecimiento_id, p.anio, p.mes,"
+            "             count(*) OVER () AS meses"
+            "        FROM indicadores.medicion m"
+            "        JOIN indicadores.definicion_indicador v ON v.id = m.definicion_id"
+            "        JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "       WHERE v.codigo = d.codigo AND v.anio_normativo = d.anio_normativo"
+            "         AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+            "       ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
+            "       LIMIT 1"
+            "  ) u ON true"
+            "  LEFT JOIN indicadores.meta_indicador mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = u.establecimiento_id"
+            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
+        )
+    ).mappings().all()
+
+
+def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, anio, hasta_mes):
+    """Lo que un indicador lleva sumado entre enero y el mes que se pida.
+
+    Suma los numeradores y los denominadores por separado y cuenta los meses; que el
+    denominador corresponda sumarlo o no lo decide quien llama, segun de donde salga.
+
+    Solo entran las mediciones vigentes y calculables: un mes no calculable no aporta
+    un cero al acumulado, porque eso seria inventar que ese mes no hubo actividad. Por
+    eso se devuelven tambien los meses que si entraron, para poder decir sobre cuantos
+    esta hecha la cifra.
+    """
+    return conexion.execute(
+        text(
+            "SELECT count(*) AS meses,"
+            "       coalesce(sum(m.numerador), 0) AS numerador,"
+            "       sum(m.denominador) AS suma_denominadores,"
+            "       max(m.denominador) AS mayor_denominador,"
+            "       max(p.mes) AS ultimo_mes"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
+            "   AND m.establecimiento_id = :establecimiento"
+            "   AND p.anio = :anio AND p.mes <= :hasta"
+            "   AND NOT m.no_calculable"
+            "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+        ),
+        {
+            "codigo": codigo,
+            "anio_normativo": anio_normativo,
+            "establecimiento": establecimiento_id,
+            "anio": anio,
+            "hasta": hasta_mes,
+        },
+    ).mappings().one()

@@ -13,7 +13,10 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import repositorios
-from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+)
 from krishna.dominio.motor import (
     Definicion,
     ParteDelNumerador,
@@ -245,7 +248,7 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 conexion, carga["establecimiento_id"], carga["anio"] - 1
             )
 
-        elif fuente_denominador == "rem":
+        elif fuente_denominador == DENOMINADOR_DEL_REM:
             denominador = Decimal(0)
 
 
@@ -319,7 +322,7 @@ def calcular_mediciones(conexion, carga, motivo=None):
 
         anotadas_denominador = 0
 
-        if fuente_denominador == "rem":
+        if fuente_denominador == DENOMINADOR_DEL_REM:
             anotadas_denominador = sum(
                 repositorios.anotar_linaje(
                     conexion,

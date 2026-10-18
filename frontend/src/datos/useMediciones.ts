@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import type { Carga, Linaje, Medicion, Resumen, Version } from './tipos'
+import type { Carga, IndicadorDelCatalogo, Linaje, Medicion, Resumen, Version } from './tipos'
 
 export function useLista() {
   const [lista, setLista] = useState<Resumen[]>([])
@@ -19,6 +19,20 @@ export function useLista() {
 
   return { lista, error, recargar }
 }
+
+// El catalogo entero, para poder mostrar una familia completa y no solo lo calculado.
+export function useCatalogo() {
+  const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
+
+  useEffect(() => {
+    // Si esta ruta falla, la pantalla sigue andando con las mediciones: es informacion
+    // de mas, no el dato principal.
+    api.indicadores().then(setCatalogo).catch(() => setCatalogo([]))
+  }, [])
+
+  return catalogo
+}
+
 
 export function useFicha(elegida: number | null) {
   const [medicion, setMedicion] = useState<Medicion | null>(null)

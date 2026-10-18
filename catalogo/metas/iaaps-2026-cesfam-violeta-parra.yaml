@@ -1,0 +1,100 @@
+# Las metas IAAPS 2026 del CESFAM Violeta Parra.
+#
+# Las fija el Ordinario N°255 del 8 de mayo de 2026, firmado por la Directora de
+# Atencion Primaria del Servicio de Salud Ñuble y dirigido a la Directora del CESFAM.
+# Van las veinticuatro filas del oficio, completas, aunque el sistema todavia no
+# calcule todos los indicadores: el documento se guarda entero o no se guarda.
+#
+# Estas no son las metas nacionales. La orientacion tecnica fija una meta para todo el
+# pais y el Servicio de Salud le fija a cada establecimiento la suya, y no siempre
+# coinciden: la 4 nacional es «< 10 %» y aqui es 11,2 %; la 6.1.A nacional es 27 % y
+# aqui 16,9 %. La que obliga al CESFAM es esta; la nacional queda escrita al lado de
+# cada indicador, como referencia.
+#
+# Tres metas no traen numero y no es un error. La 11 dice «no aplica»: este año no se
+# evalua. La 16 y la 19 dicen «linea base»: se miden para saber de donde se parte, y
+# todavia no hay exigencia. Guardarlas como cero diria que la exigencia es cero, que
+# es otra cosa.
+
+establecimiento:
+  deis: "117301"
+  nombre: CESFAM Violeta Parra
+
+familia: IAAPS
+anio_normativo: 2026
+fuente: >-
+  Ordinario N°255 del 8 de mayo de 2026, Dirección de Atención Primaria,
+  Servicio de Salud Ñuble
+
+metas:
+  - codigo: IAAPS-1
+    valor: 100          # Porcentaje de centros autoevaluados en el modelo MAIS
+
+  - codigo: IAAPS-2.1
+    valor: 100          # Establecimientos con funcionamiento de 8 a 20 horas
+
+  - codigo: IAAPS-2.2
+    valor: 100          # Fármacos trazadores disponibles
+
+  - codigo: IAAPS-3
+    valor: 1.00         # Tasa de consultas médicas de morbilidad por habitante año
+
+  - codigo: IAAPS-4
+    valor: 11.2         # Porcentaje de derivación al nivel secundario; se cumple hacia abajo
+
+  - codigo: IAAPS-5
+    valor: 0.20         # Tasa de visita domiciliaria integral
+
+  - codigo: IAAPS-6.1.A
+    valor: 16.9         # Cobertura de EMP en mujeres de 20 a 64 años
+
+  - codigo: IAAPS-6.1.B
+    valor: 16.0         # Cobertura de EMP en hombres de 20 a 64 años
+
+  - codigo: IAAPS-6.2
+    valor: 47.3         # Cobertura de EMP en personas de 65 años y más
+
+  - codigo: IAAPS-7
+    valor: 95.1         # Cobertura de evaluación del desarrollo psicomotor
+
+  - codigo: IAAPS-8
+    valor: 12.9         # Cobertura de control de salud integral a adolescentes
+
+  - codigo: IAAPS-9.1
+    valor: 23.8         # Cobertura de atención integral en salud mental
+
+  - codigo: IAAPS-9.2
+    valor: 5.91         # Tasa de controles de atención integral en salud mental
+
+  - codigo: IAAPS-9.3
+    valor: 10.9         # Personas egresadas por alta clínica
+
+  - codigo: IAAPS-10
+    valor: 100          # Cumplimiento GES de ejecución en APS
+
+  - codigo: IAAPS-11
+    clase: no_aplica    # Cobertura de vacunación anti-influenza: este año no se evalúa
+
+  - codigo: IAAPS-12
+    valor: 94.5         # Ingreso precoz de mujeres a control de embarazo
+
+  - codigo: IAAPS-13
+    valor: 18.3         # Cobertura de adolescentes bajo control por regulación de fertilidad
+
+  - codigo: IAAPS-14
+    valor: 81.2         # Cobertura de Diabetes Mellitus 2
+
+  - codigo: IAAPS-15
+    valor: 64.3         # Cobertura de Hipertensión Arterial
+
+  - codigo: IAAPS-16
+    clase: linea_base   # Utilización de servicios de salud: se mide para saber de dónde se parte
+
+  - codigo: IAAPS-17
+    valor: 60.0         # Niñas y niños menores de 3 años libres de caries
+
+  - codigo: IAAPS-18
+    valor: 59.1         # Prevalencia de normalidad en menores de 2 años
+
+  - codigo: IAAPS-19
+    clase: linea_base   # Tasa de hospitalizaciones evitables: se mide para saber de dónde se parte

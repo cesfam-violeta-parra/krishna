@@ -262,3 +262,69 @@ def test_ruta_fila_admite_cantidad_variable_de_dimensiones():
     }
 
     assert casillas[0]["valor"] == 15
+
+
+# ---------------------------------------------------------------------------
+# La lectura rapida tiene que leer exactamente lo mismo que la corriente.
+# ---------------------------------------------------------------------------
+#
+# El libro se abre en modo de solo lectura, que es ocho veces mas rapido pero no
+# entrega las celdas combinadas ni deja buscar celdas sueltas, y el lector necesita
+# las dos cosas. Por eso cada hoja se lee entera a memoria y las combinadas salen del
+# XML del propio archivo. Esta prueba compara, celda por celda, eso contra lo que
+# devuelve openpyxl abriendo el libro de la manera corriente.
+#
+# Es la que hay que mirar si una version nueva de openpyxl cambia algo por dentro: la
+# lectura rapida usa un atributo interno para encontrar el XML de cada hoja.
+
+HOJAS_QUE_SE_LEEN = ["NOMBRE", "A01", "A04", "A06", "A07", "A08", "A23", "A32"]
+
+
+def comparar_celda_por_celda(ruta):
+    corriente = openpyxl.load_workbook(ruta, data_only=True)
+    rapido = LibroREM(ruta).libro
+    diferencias = []
+
+    for nombre in HOJAS_QUE_SE_LEEN:
+        esperada, leida = corriente[nombre], rapido[nombre]
+
+        if (leida.max_row, leida.max_column) != (esperada.max_row, esperada.max_column):
+            diferencias.append(f"{nombre}: tamaño distinto")
+
+        combinadas = lambda hoja: sorted(str(r) for r in hoja.merged_cells.ranges)  # noqa: E731
+        if combinadas(leida) != combinadas(esperada):
+            diferencias.append(f"{nombre}: celdas combinadas distintas")
+
+        for fila in range(1, esperada.max_row + 1):
+            for columna in range(1, esperada.max_column + 1):
+                antes = esperada.cell(row=fila, column=columna)
+                ahora = leida.cell(row=fila, column=columna)
+                if (antes.value, antes.protection.locked) != (ahora.value, ahora.protection.locked):
+                    diferencias.append(f"{nombre}!{antes.coordinate}")
+
+    return diferencias
+
+
+def test_la_lectura_rapida_lee_igual_el_formato_en_blanco():
+    """Sin datos, lo que importa son los rotulos, los encabezados y que esta bloqueado."""
+    assert comparar_celda_por_celda(REM_SERIE_A) == []
+
+
+def test_la_lectura_rapida_lee_igual_un_libro_con_datos(libro_de_prueba):
+    assert comparar_celda_por_celda(libro_de_prueba("MARZO")) == []
+
+
+def test_una_celda_que_no_esta_en_el_archivo_viene_vacia_y_bloqueada():
+    """Es lo que responde openpyxl de una celda que nunca se escribio."""
+    hoja = LibroREM(REM_SERIE_A).libro["A04"]
+    lejos = hoja.cell(row=5000, column=500)
+
+    assert lejos.value is None
+    assert lejos.protection.locked
+
+
+def test_la_hoja_rapida_entiende_coordenadas_como_excel():
+    """La hoja NOMBRE se lee por coordenada: B6 es el mes, A9 la version del formato."""
+    nombre = LibroREM(REM_SERIE_A).libro["NOMBRE"]
+
+    assert nombre["A9"].value == "Versión 1.2: Febrero 2026"

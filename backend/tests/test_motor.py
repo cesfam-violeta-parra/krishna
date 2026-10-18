@@ -5,9 +5,11 @@ from decimal import Decimal
 import pytest
 
 from krishna.dominio.motor import (
+    ULTIMO_MES_DEL_CORTE,
     Definicion,
     ParteDelNumerador,
     ParteSinCasillas,
+    acumular,
     calcular,
     corte_iaaps,
 )
@@ -85,3 +87,37 @@ def test_una_parte_sin_casillas_detiene_el_calculo():
 )
 def test_cada_mes_cae_en_su_corte(mes, corte):
     assert corte_iaaps(mes) == corte
+
+
+# ---------------------------------------------------------------------------
+# El corte: lo que la norma evalua de verdad.
+# ---------------------------------------------------------------------------
+#
+# El IAAPS no se evalua mes a mes. El Decreto Afecto N°30 define cuatro periodos que
+# siempre empiezan en enero: a mayo, a julio, a septiembre y a diciembre.
+
+def test_los_cuatro_cortes_terminan_donde_dice_el_decreto():
+    assert ULTIMO_MES_DEL_CORTE == {1: 5, 2: 7, 3: 9, 4: 12}
+
+
+def test_un_corte_con_todos_sus_meses_esta_completo():
+    acumulado = acumular(IAAPS_3, 1, Decimal(3500), Decimal(7200), meses=5)
+
+    assert acumulado.completo
+    assert acumulado.valor == Decimal(3500) / Decimal(7200)
+
+
+def test_un_corte_al_que_le_faltan_meses_lo_dice():
+    """Importa decirlo: la cifra es cierta, pero esta hecha sobre menos meses."""
+    acumulado = acumular(IAAPS_3, 2, Decimal(2000), Decimal(7200), meses=4)
+
+    assert not acumulado.completo
+    assert acumulado.meses == 4
+    assert acumulado.meses_del_corte == 7
+
+
+def test_sin_denominador_el_corte_no_tiene_valor():
+    acumulado = acumular(IAAPS_3, 1, Decimal(3500), None, meses=5)
+
+    assert acumulado.valor is None
+    assert acumulado.numerador == Decimal(3500)

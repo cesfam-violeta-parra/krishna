@@ -4,7 +4,15 @@
 // En parra las rutas las sirve nginx bajo /api; mientras se programa, el proxy de Vite
 // hace lo mismo. Por eso las direcciones son las mismas en los dos lados.
 
-import type { Carga, Linaje, Medicion, Recalculo, Resumen, Version } from './tipos'
+import type {
+  Carga,
+  IndicadorDelCatalogo,
+  Linaje,
+  Medicion,
+  Recalculo,
+  Resumen,
+  Version,
+} from './tipos'
 
 async function pedir<T>(direccion: string): Promise<T> {
   const respuesta = await fetch(direccion)
@@ -14,6 +22,7 @@ async function pedir<T>(direccion: string): Promise<T> {
 
 export const api = {
   mediciones: () => pedir<Resumen[]>('/api/mediciones'),
+  indicadores: () => pedir<IndicadorDelCatalogo[]>('/api/indicadores'),
   ficha: (id: number) => pedir<Medicion>(`/api/mediciones/${id}`),
   historial: (id: number) => pedir<Version[]>(`/api/mediciones/${id}/historial`),
   linaje: (id: number) => pedir<Linaje>(`/api/mediciones/${id}/linaje`),
