@@ -363,6 +363,31 @@ def test_una_meta_cambiada_reemplaza_a_la_anterior_sin_borrarla(conexion):
     assert ("meta de IAAPS-3", "actualizada") in {(c.nombre, c.accion) for c in resultado.cambios}
 
 
+def test_el_catalogo_no_pisa_una_meta_puesta_a_mano(conexion):
+    """El despliegue carga el catalogo sin que nadie lo mire: no puede deshacer a nadie."""
+    cesfam_id = conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('117301', 'CESFAM Violeta Parra', 'Servicio de Salud Ñuble') RETURNING id"
+    )).scalar()
+    series, indicadores, metas = leer_catalogo(CATALOGO)
+    aplicar_catalogo(conexion, series, indicadores, metas)
+    [del_oficio] = [m for m in metas if m.codigo == "IAAPS-3"]
+    [vigente] = conexion.execute(text(
+        "SELECT id FROM indicadores.meta_vigente WHERE codigo = 'IAAPS-3'"
+    )).scalars()
+    a_mano = replace(del_oficio, valor=Decimal("1.50"), fuente="Ord. N°312")
+    almacen_catalogo.guardar_meta(conexion, a_mano, cesfam_id, "pantalla", vigente)
+
+    resultado = aplicar_catalogo(conexion, series, indicadores, metas)
+
+    assert conexion.execute(text(
+        "SELECT valor FROM indicadores.meta_vigente WHERE codigo = 'IAAPS-3'"
+    )).scalar() == Decimal("1.50")
+    assert [c for c in resultado.cambios if c.que == "meta"] == []
+    [aviso] = [a for a in resultado.avisos if "a mano" in a]
+    assert "IAAPS-3" in aviso and "(1.50, Ord. N°312)" in aviso and "dice 1.0." in aviso
+
+
 def test_nunca_hay_dos_metas_vigentes_para_lo_mismo(conexion, cesfam):
     """Dos que guardan a la vez, habiendo visto lo mismo: la base deja pasar a uno.
 
