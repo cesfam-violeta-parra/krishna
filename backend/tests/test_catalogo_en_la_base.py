@@ -556,3 +556,26 @@ def test_la_ficha_dice_de_donde_salio_cada_denominador(conexion, cesfam, libro_d
     assert cuatro["denominador"] is not None
     assert cuatro["anio_poblacion"] is None
     assert cuatro["fuente_denominador"] is None
+
+
+# ---------------------------------------------------------------------------
+# Los meses de un indicador, pedidos solos.
+# ---------------------------------------------------------------------------
+
+def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, libro_de_prueba):
+    """La pantalla pide los meses de un indicador cuando se abre, no todos al empezar."""
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    for mes in ("MARZO", "ABRIL"):
+        fuente = LibroREM(libro_de_prueba(mes))
+        carga = registrar_carga(conexion, fuente, "pytest")
+        guardar_casillas(conexion, fuente, carga)
+        calcular_mediciones(conexion, carga)
+
+    todas = consultas.mediciones_vigentes(conexion)
+    del_tres = consultas.mediciones_vigentes(conexion, codigo="IAAPS-3")
+
+    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4"}
+    assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
+    assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
+    assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []

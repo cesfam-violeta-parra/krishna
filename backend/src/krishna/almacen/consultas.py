@@ -8,10 +8,12 @@ from sqlalchemy import text
 from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
 
 
-def mediciones_vigentes(conexion):
+def mediciones_vigentes(conexion, codigo=None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
-    Vigente es la que nadie reemplazo todavia (RN3).
+    Vigente es la que nadie reemplazo todavia (RN3). Con codigo, solo las de ese
+    indicador: la pantalla pide los meses de un indicador cuando se abre, en vez de
+    traer todos los de todos al empezar.
     """
     return conexion.execute(
         text(
@@ -29,10 +31,15 @@ def mediciones_vigentes(conexion):
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
+            "  LEFT JOIN indicadores.meta_indicador mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = m.establecimiento_id"
             " WHERE NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
+            "   AND (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
-        )
+        ),
+        {"codigo": codigo},
     ).mappings().all()
 
 
@@ -64,7 +71,10 @@ def ficha_de_medicion(conexion, medicion_id):
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
+            "  LEFT JOIN indicadores.meta_indicador mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = m.establecimiento_id"
             # La poblacion se pega solo cuando el denominador sale de ella. IAAPS-4
             # divide por consultas del mismo libro, y pegarle la poblacion hacia que la
             # pantalla dijera que su denominador era la poblacion inscrita de FONASA.

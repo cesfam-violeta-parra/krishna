@@ -79,10 +79,13 @@ def estado():
 
 
 @app.get("/mediciones")
-def mediciones():
-    """Las mediciones vigentes, de la mas reciente a la mas antigua."""
+def mediciones(codigo: str | None = None):
+    """Las mediciones vigentes, de la mas reciente a la mas antigua.
+
+    Con ?codigo=IAAPS-3, solo las de ese indicador.
+    """
     with motor.connect() as conexion:
-        filas = consultas.mediciones_vigentes(conexion)
+        filas = consultas.mediciones_vigentes(conexion, codigo)
 
     return [con_su_estado(fila) for fila in filas]
 
