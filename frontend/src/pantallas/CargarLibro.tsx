@@ -1,82 +1,123 @@
-import { useRef, useState } from 'react'
+// Los libros REM: subir varios de una vez, y ver que paso con cada uno.
+//
+// Subir un libro solo lo guarda. El servicio lo procesa despues, de a uno, y esta
+// pantalla muestra en que va cada uno. Se puede cerrar o cambiar de pantalla: lo que ya
+// se guardo se procesa igual.
+//
+// Los estados de un libro no son cumplimiento, y por eso no llevan verde ni rojo: esos
+// dos colores el sistema los reserva para decir si una medicion alcanza su meta, y si
+// «rechazado» fuera rojo, el rojo dejaria de significar una sola cosa. Aqui se
+// distinguen por el glifo y la palabra, sobre azul o gris.
 
+import { useEffect, useRef, useState } from 'react'
+
+import { api } from '../datos/api'
+import type { DetalleDeLibro, EstadoDeLibro, LibroGuardado } from '../datos/tipos'
+import type { Subida } from '../datos/useLibros'
 import { MESES } from '../formatos'
 import '../estilos/carga.css'
 
-// Lo que responde el servicio en POST /cargas.
-type Resultado = {
-  carga: number
-  anio: number
-  mes: number
-  casillas: number
-  informe: string[]
-  mediciones: string[]
-}
-
 const entero = new Intl.NumberFormat('es-CL')
+const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fechaCorta = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
-// El mismo limite que ponen nginx y el servicio.
-const TAMANO_MAXIMO = 25 * 1024 * 1024
-
-// nginx corta los archivos demasiado grandes antes de que lleguen al servicio, y
-// responde una pagina HTML. Leerla como JSON da un error incomprensible, asi que
-// primero se mira el codigo y solo despues se intenta leer la explicacion.
-async function motivoDelRechazo(respuesta: Response) {
-  if (respuesta.status === 413) return 'El archivo pesa más de 25 MB.'
-  try {
-    const contenido = await respuesta.json()
-    if (typeof contenido?.detail === 'string') return contenido.detail
-  } catch {
-    // La respuesta no era JSON.
-  }
-  return `El servicio respondió ${respuesta.status}.`
+const COMO_SE_VE: Record<EstadoDeLibro, { clase: string; glifo: string; texto: string }> = {
+  recibida: { clase: 'neutro', glifo: '◷', texto: 'En espera' },
+  procesando: { clase: 'neutro procesando', glifo: '◌', texto: 'Procesando' },
+  validada: { clase: 'neutro', glifo: '✓', texto: 'Listo' },
+  en_cuarentena: { clase: 'sin-dato', glifo: '!', texto: 'En cuarentena' },
+  rechazada: { clase: 'sin-dato', glifo: '✕', texto: 'Rechazado' },
 }
 
-export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
-  const [estado, setEstado] = useState<'esperando' | 'cargando' | 'listo' | 'rechazado'>('esperando')
-  const [resultado, setResultado] = useState<Resultado | null>(null)
-  const [motivo, setMotivo] = useState<string | null>(null)
-  const [encima, setEncima] = useState(false)
-  const selector = useRef<HTMLInputElement>(null)
+function Chip({ estado }: { estado: EstadoDeLibro }) {
+  const aspecto = COMO_SE_VE[estado] ?? COMO_SE_VE.recibida
+  return (
+    <span className={`chip ${aspecto.clase}`}>
+      <span className="glifo" aria-hidden="true">{aspecto.glifo}</span>
+      {aspecto.texto}
+    </span>
+  )
+}
 
-  async function enviar(archivo: File) {
-    setResultado(null)
-    setMotivo(null)
+function cuantas(n: number, una: string, varias: string) {
+  return `${entero.format(n)} ${n === 1 ? una : varias}`
+}
 
-    // Un archivo demasiado grande se avisa aqui mismo, sin hacerlo viajar para nada.
-    if (archivo.size > TAMANO_MAXIMO) {
-      setMotivo('El archivo pesa más de 25 MB.')
-      setEstado('rechazado')
-      return
+// Lo que se dice de un libro debajo de su nombre, segun en que va.
+function resumen(libro: LibroGuardado) {
+  if (libro.estado === 'recibida') return 'Guardado, esperando su turno.'
+  if (libro.estado === 'procesando') return 'Leyendo sus casillas y calculando.'
+  if (libro.estado === 'rechazada') return libro.motivo_rechazo
+  const partes = [cuantas(libro.casillas, 'casilla', 'casillas')]
+  if (libro.bloqueantes) partes.push(cuantas(libro.bloqueantes, 'bloqueante', 'bloqueantes'))
+  if (libro.advertencias) partes.push(cuantas(libro.advertencias, 'advertencia', 'advertencias'))
+  return partes.join(' · ')
+}
+
+// El detalle se pide recien al abrirlo: el informe y las mediciones de un libro solo
+// interesan cuando alguien los quiere mirar.
+function Detalle({ id }: { id: number }) {
+  const [detalle, setDetalle] = useState<DetalleDeLibro | null>(null)
+  const [falla, setFalla] = useState<string | null>(null)
+
+  useEffect(() => {
+    let vigente = true
+    api
+      .libro(id)
+      .then((d) => vigente && setDetalle(d))
+      .catch((e: Error) => vigente && setFalla(e.message))
+    return () => {
+      vigente = false
     }
+  }, [id])
 
-    setEstado('cargando')
-
-    const sobre = new FormData()
-    sobre.append('archivo', archivo)
-
-    try {
-      const respuesta = await fetch('/api/cargas', { method: 'POST', body: sobre })
-      if (!respuesta.ok) {
-        setMotivo(await motivoDelRechazo(respuesta))
-        setEstado('rechazado')
-        return
-      }
-      setResultado(await respuesta.json())
-      setEstado('listo')
-      // La lista del panel tiene que mostrar la medicion recien calculada.
-      alCargar()
-    } catch (falla) {
-      setMotivo(falla instanceof Error ? falla.message : 'No se pudo enviar el archivo')
-      setEstado('rechazado')
-    }
-  }
+  if (falla) return <p className="libro-detalle">No se pudo ver el detalle: {falla}</p>
+  if (!detalle) return <p className="libro-detalle">Cargando el detalle…</p>
 
   return (
-    <section className="tarjeta" aria-labelledby="titulo-carga">
-      <h1 className="titulo" id="titulo-carga">Cargar un libro REM</h1>
+    <div className="libro-detalle">
+      <ul className="lineas-informe">
+        {detalle.informe.map((linea) => (
+          <li key={linea}>{linea}</li>
+        ))}
+      </ul>
+      {detalle.mediciones.length > 0 && (
+        <ul className="lineas-informe">
+          {detalle.mediciones.map((m) => (
+            <li key={m.id}>
+              {m.codigo}: {m.valor === null ? 'no calculable' : dosDecimales.format(m.valor)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export default function CargarLibro(props: {
+  libros: LibroGuardado[]
+  subidas: Subida[]
+  error: string | null
+  alSubir: (archivos: File[]) => void
+  alDescartar: (clave: string) => void
+  alReintentar: (id: number) => void
+}) {
+  const { libros, subidas, error, alSubir, alDescartar, alReintentar } = props
+  const [encima, setEncima] = useState(false)
+  const [abierto, setAbierto] = useState<number | null>(null)
+  const selector = useRef<HTMLInputElement>(null)
+
+  return (
+    <section className="tarjeta" aria-labelledby="titulo-libros">
+      <h1 className="titulo" id="titulo-libros">Libros REM</h1>
       <p className="subtitulo">
-        El libro se guarda tal como viene, se revisan sus casillas y se calculan los indicadores del mes.
+        Subir un libro lo guarda tal como viene. Después el sistema lo procesa solo —revisa sus casillas y
+        calcula los indicadores del mes—, de a uno, aunque cierres esta pantalla.
       </p>
 
       <div
@@ -89,53 +130,107 @@ export default function CargarLibro({ alCargar }: { alCargar: () => void }) {
         onDrop={(evento) => {
           evento.preventDefault()
           setEncima(false)
-          const archivo = evento.dataTransfer.files[0]
-          if (archivo) enviar(archivo)
+          const archivos = Array.from(evento.dataTransfer.files)
+          if (archivos.length > 0) alSubir(archivos)
         }}
       >
-        <p className="zona-texto">Arrastra aquí el libro, o</p>
-        <button className="boton" onClick={() => selector.current?.click()} disabled={estado === 'cargando'}>
-          {estado === 'cargando' ? 'Cargando...' : 'Elegir el archivo'}
+        <p className="zona-texto">Arrastra aquí uno o varios libros, o</p>
+        <button className="boton" onClick={() => selector.current?.click()}>
+          Elegir los archivos
         </button>
         <input
           ref={selector}
           className="solo-lector"
           type="file"
+          multiple
           accept=".xlsm,.xlsx"
-          aria-label="Libro REM"
+          aria-label="Libros REM"
           onChange={(evento) => {
-            const archivo = evento.target.files?.[0]
-            if (archivo) enviar(archivo)
+            const archivos = Array.from(evento.target.files ?? [])
+            if (archivos.length > 0) alSubir(archivos)
             // Asi se puede volver a elegir el mismo archivo si hizo falta corregirlo.
             evento.target.value = ''
           }}
         />
-        <p className="pie">Libros de la serie A, en formato .xlsm o .xlsx, de hasta 25 MB.</p>
+        <p className="pie">Libros de la serie A, en formato .xlsm o .xlsx, de hasta 25 MB cada uno.</p>
       </div>
 
-      {estado === 'cargando' && <p className="cargando" aria-live="polite">Leyendo el libro y calculando...</p>}
-
-      {estado === 'rechazado' && (
+      {error && (
         <div className="nota nota-rechazo" role="alert">
-          <strong>El libro no se cargo.</strong> {motivo} No quedo nada guardado.
+          {error}
         </div>
       )}
 
-      {estado === 'listo' && resultado && (
-        <div className="resultado-carga" aria-live="polite">
-          <p className="casillas-resumen">
-            <strong>Carga {resultado.carga}</strong> · {MESES[resultado.mes - 1]} {resultado.anio} ·{' '}
-            <span className="cifra">{entero.format(resultado.casillas)}</span> casillas guardadas
-          </p>
-          <ul className="lineas-informe">
-            {resultado.informe.map((linea) => (
-              <li key={linea}>{linea}</li>
-            ))}
-            {resultado.mediciones.map((linea) => (
-              <li key={linea}>{linea}</li>
-            ))}
-          </ul>
-        </div>
+      {/* Lo que todavia no llega al servicio, y lo que el servicio no quiso guardar.
+          Esos ultimos no dejaron nada, asi que no aparecen en la lista de abajo. */}
+      {subidas.length > 0 && (
+        <ul className="lista-libros subidas" aria-live="polite">
+          {subidas.map((s) => (
+            <li key={s.clave} className="libro">
+              <div className="libro-fila">
+                <span className="libro-nombre">{s.nombre}</span>
+                <span className="libro-resumen">
+                  {s.estado === 'rechazada'
+                    ? `No se guardó: ${s.motivo}`
+                    : s.estado === 'subiendo'
+                      ? 'Enviando…'
+                      : 'Esperando para enviarse.'}
+                </span>
+                {s.estado === 'rechazada' ? (
+                  <button className="boton-chico" onClick={() => alDescartar(s.clave)}>
+                    Quitar
+                  </button>
+                ) : (
+                  <span className="chip neutro">
+                    <span className="glifo" aria-hidden="true">↑</span>
+                    {s.estado === 'subiendo' ? 'Enviando' : 'Por enviar'}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 className="titulo-seccion libros-titulo">Guardados</h2>
+      {libros.length === 0 ? (
+        <p className="sin-nada">Todavía no se ha subido ningún libro.</p>
+      ) : (
+        <ul className="lista-libros" aria-live="polite">
+          {libros.map((libro) => {
+            const procesado = libro.estado === 'validada' || libro.estado === 'en_cuarentena'
+            return (
+              <li key={libro.id} className="libro">
+                <div className="libro-fila">
+                  <span className="libro-nombre">
+                    {MESES[libro.mes - 1]} {libro.anio}
+                    <span className="libro-archivo">{libro.nombre_archivo ?? `carga ${libro.id}`}</span>
+                  </span>
+                  <span className="libro-resumen">
+                    {resumen(libro)}
+                    <span className="libro-cuando">subido el {fechaCorta.format(new Date(libro.cargado_en))}</span>
+                  </span>
+                  <Chip estado={libro.estado} />
+                  {libro.estado === 'rechazada' && (
+                    <button className="boton-chico" onClick={() => alReintentar(libro.id)}>
+                      Reintentar
+                    </button>
+                  )}
+                  {procesado && (
+                    <button
+                      className="boton-chico"
+                      aria-expanded={abierto === libro.id}
+                      onClick={() => setAbierto(abierto === libro.id ? null : libro.id)}
+                    >
+                      {abierto === libro.id ? 'Ocultar' : 'Ver detalle'}
+                    </button>
+                  )}
+                </div>
+                {abierto === libro.id && <Detalle id={libro.id} />}
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )

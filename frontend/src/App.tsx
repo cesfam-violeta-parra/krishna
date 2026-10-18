@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import { MESES } from './formatos'
+import { useLibros } from './datos/useLibros'
 import { useCatalogo, useFicha, useLista } from './datos/useMediciones'
 import { useNavegacion } from './navegacion/useNavegacion'
 import AccionesDelMes from './partes/AccionesDelMes'
@@ -21,7 +22,12 @@ const ANCHO_DEL_PANEL_COLAPSADO = 60
 export default function App() {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   const { lista, error: errorDeLista, recargar } = useLista()
-  const catalogo = useCatalogo()
+  const { catalogo, recargar: recargarCatalogo } = useCatalogo()
+  // Cuando un libro termina de procesarse, lo que muestran las otras pantallas cambio.
+  const libros = useLibros(() => {
+    recargar()
+    recargarCatalogo()
+  })
   const nav = useNavegacion(lista)
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
@@ -61,12 +67,22 @@ export default function App() {
         alAbrirFamilia={nav.irAFamilia}
         codigoAbierto={nav.codigoAbierto}
         alAbrirIndicador={nav.irAIndicador}
+        librosPorProcesar={libros.porProcesar}
       />
 
       <main className="contenido">
         {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
 
-        {nav.vista === 'carga' && <CargarLibro alCargar={recargar} />}
+        {nav.vista === 'carga' && (
+          <CargarLibro
+            libros={libros.libros}
+            subidas={libros.subidas}
+            error={libros.error}
+            alSubir={libros.subir}
+            alDescartar={libros.descartar}
+            alReintentar={libros.reintentar}
+          />
+        )}
 
         {nav.vista === 'indicadores' && (
           <Portada entradas={lista} alAbrirFamilia={nav.irAFamilia} />

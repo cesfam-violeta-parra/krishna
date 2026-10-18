@@ -451,3 +451,25 @@ span.rama-glifo {
 .flotante .vacio.en-familias {
   padding-left: 10px;
 }
+
+/* Cuantos libros faltan por procesar, sobre el icono de Libros REM cuando el panel esta
+   colapsado. Es un numero que cambia solo mientras el servicio trabaja. */
+.boton-riel {
+  position: relative;
+}
+
+.riel-cuenta {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--azul);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}

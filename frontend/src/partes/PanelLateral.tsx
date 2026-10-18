@@ -152,6 +152,8 @@ export default function PanelLateral(props: {
   alAbrirFamilia: (familia: string) => void
   codigoAbierto: string | null
   alAbrirIndicador: (codigo: string) => void
+  // Cuantos libros faltan por procesar: los que viajan y los que esperan su turno.
+  librosPorProcesar: number
   // El panel manda su ancho hacia arriba: quien arma la columna de la grilla es el
   // armazon, y es ahi donde la transicion se puede animar.
   alCambiarAncho: (ancho: number) => void
@@ -220,6 +222,8 @@ export default function PanelLateral(props: {
   }, [flotante])
 
   const familias = familiasDe(entradas.map((e) => e.familia))
+  const porProcesarTexto =
+    props.librosPorProcesar > 0 ? `Libros REM: ${props.librosPorProcesar} por procesar` : 'Libros REM'
 
   const consulta = normalizar(busqueda.trim())
   const buscando = consulta.length > 0
@@ -429,10 +433,11 @@ export default function PanelLateral(props: {
           className="boton-riel"
           aria-current={vista === 'carga' ? 'page' : undefined}
           onClick={() => alCambiarVista('carga')}
-          title="Cargar libro"
-          aria-label="Cargar libro"
+          title={porProcesarTexto}
+          aria-label={porProcesarTexto}
         >
           <Icono nombre="subir" />
+          {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
         </button>
         <button
           className="boton-riel riel-seccion"
@@ -535,7 +540,12 @@ export default function PanelLateral(props: {
                 onClick={() => alCambiarVista('carga')}
               >
                 <Icono nombre="subir" />
-                <span className="rama-texto">Cargar libro</span>
+                <span className="rama-texto">Libros REM</span>
+                {props.librosPorProcesar > 0 && (
+                  <span className="contador" title={`${props.librosPorProcesar} por procesar`}>
+                    {props.librosPorProcesar}
+                  </span>
+                )}
               </button>
             </div>
           </li>

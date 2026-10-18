@@ -24,13 +24,15 @@ export function useLista() {
 export function useCatalogo() {
   const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
 
-  useEffect(() => {
-    // Si esta ruta falla, la pantalla sigue andando con las mediciones: es informacion
-    // de mas, no el dato principal.
+  // Si esta ruta falla, la pantalla sigue andando con las mediciones: es informacion
+  // de mas, no el dato principal.
+  const recargar = useCallback(() => {
     api.indicadores().then(setCatalogo).catch(() => setCatalogo([]))
   }, [])
 
-  return catalogo
+  useEffect(() => recargar(), [recargar])
+
+  return { catalogo, recargar }
 }
 
 
