@@ -59,12 +59,12 @@ def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     anio = identidad["anio"]
     nombre_mes = str(identidad["mes"] or "").strip().upper()
     if nombre_mes not in MESES:
-        raise LibroRechazado(f"La hoja NOMBRE no dice un mes valido: {identidad['mes']!r}")
+        raise LibroRechazado(f"La hoja NOMBRE no dice un mes válido: {identidad['mes']!r}")
     mes = MESES.index(nombre_mes) + 1
 
     establecimiento_id = repositorios.establecimiento_por_deis(conexion, identidad["codigo_deis"])
     if establecimiento_id is None:
-        raise LibroRechazado(f"No existe un establecimiento con codigo DEIS {identidad['codigo_deis']!r}")
+        raise LibroRechazado(f"No existe un establecimiento con código DEIS {identidad['codigo_deis']!r}")
 
     serie_id = repositorios.serie_del_anio(conexion, "A", anio)
     if serie_id is None:
@@ -73,7 +73,7 @@ def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     huella = fuente.huella()
     repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
     if repetida is not None:
-        raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
+        raise LibroRechazado(f"Este mismo archivo ya se cargó antes: es la carga {repetida}")
 
     periodo_id = repositorios.periodo(conexion, anio, mes)
     carga_id = repositorios.anotar_carga(
@@ -176,25 +176,25 @@ def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     """Las lineas del informe de observaciones de una carga, agrupadas por seccion."""
     filas = repositorios.observaciones_de_la_carga(conexion, carga_id)
     if not filas:
-        return ["Validacion: sin observaciones."]
+        return ["Validación: sin observaciones."]
 
     bloqueantes = sum(1 for f in filas if f.severidad == "bloqueante")
     if bloqueantes:
-        lineas = [f"Validacion: {cantidad(bloqueantes, 'bloqueante')} y"
+        lineas = [f"Validación: {cantidad(bloqueantes, 'bloqueante')} y"
                   f" {cantidad(len(filas) - bloqueantes, 'advertencia')}. La carga queda en cuarentena."]
     else:
-        lineas = [f"Validacion: {cantidad(len(filas), 'advertencia')}."]
+        lineas = [f"Validación: {cantidad(len(filas), 'advertencia')}."]
 
     for (hoja, codigo), grupo in itertools.groupby(filas, key=lambda f: (f.hoja, f.codigo)):
         grupo = list(grupo)
-        lineas.append(f"  {hoja} seccion {codigo}: {cantidad(len(grupo), 'observacion', 'observaciones')}")
+        lineas.append(f"  {hoja} sección {codigo}: {cantidad(len(grupo), 'observación', 'observaciones')}")
         for f in grupo[:maximo_por_seccion]:
             lineas.append(
                 f"    {nombre_de_celda(f.fila, f.columna)} ({f.etiqueta_fila}), {f.severidad}:"
                 f" {f.mensaje} Dice {f.valor_encontrado!r}."
             )
         if len(grupo) > maximo_por_seccion:
-            lineas.append(f"    y {len(grupo) - maximo_por_seccion} mas")
+            lineas.append(f"    y {len(grupo) - maximo_por_seccion} más")
     return lineas
 
 
@@ -262,8 +262,8 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 if not valores:
                     raise LibroRechazado(
                         f"La carga {carga['id']} no tiene casillas de "
-                        f"{parte.hoja} seccion {parte.codigo} para el "
-                        f"denominador de {receta.codigo} version {receta.version}."
+                        f"{parte.hoja} sección {parte.codigo} para el "
+                        f"denominador de {receta.codigo} versión {receta.version}."
                     )
                 denominador += sum(
                     (valor for valor in valores if valor is not None),
@@ -283,9 +283,9 @@ def calcular_mediciones(conexion, carga, motivo=None):
             # El dominio solo sabe que la parte llego vacia. Que eso pasa porque la
             # seccion se agrego al catalogo despues de guardar la carga es cosa de aca.
             raise LibroRechazado(
-                f"La carga {carga['id']} no tiene casillas de {falta.hoja} seccion {falta.seccion}"
-                f" que coincidan con {receta.codigo} version {receta.version}. Si la seccion se"
-                " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
+                f"La carga {carga['id']} no tiene casillas de {falta.hoja} sección {falta.seccion}"
+                f" que coincidan con {receta.codigo} versión {receta.version}. Si la sección se"
+                " agregó al catálogo después de guardar la carga, hay que cargar el libro de nuevo."
             ) from falta
 
         vigente = repositorios.medicion_vigente(
@@ -403,7 +403,7 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
         # La base tiene una huella unica por carga. Si dos cargas del mismo archivo
         # llegan a la vez, la consulta previa no alcanza a ver a la otra y es la base
         # la que frena a la segunda.
-        raise LibroRechazado("Este mismo archivo se esta cargando o ya se cargo.") from choque
+        raise LibroRechazado("Este mismo archivo se está cargando o ya se cargó.") from choque
 
 
 def _rechazar(motor, carga_id, motivo):
@@ -426,7 +426,7 @@ def procesar_carga(motor, carga_id, abrir_fuente):
     if carga is None:
         raise LibroRechazado(f"No existe la carga {carga_id}.")
     if carga["estado"] not in ("recibida", "procesando"):
-        raise LibroRechazado(f"La carga {carga_id} ya se proceso: esta {carga['estado']}.")
+        raise LibroRechazado(f"La carga {carga_id} ya se procesó: está {carga['estado']}.")
 
     carga = dict(carga)
     try:
@@ -522,14 +522,14 @@ def describir(resultado):
     r = resultado
     if r.get("omitida"):
         return (
-            f"  {r['codigo']}: no se calculo, hay observaciones bloqueantes en {', '.join(r['secciones'])}."
-            " La medicion vigente sigue publicada."
+            f"  {r['codigo']}: no se calculó, hay observaciones bloqueantes en {', '.join(r['secciones'])}."
+            " La medición vigente sigue publicada."
         )
     if r["valor"] is None:
         texto_valor = "no calculable"
     else:
         texto_valor = f"valor {r['valor']:.2f} ({r['numerador']} / {r['denominador']})"
-    texto = f"  {r['codigo']}: medicion {r['medicion']}, {texto_valor}, {r['linaje']} casillas de linaje"
+    texto = f"  {r['codigo']}: medición {r['medicion']}, {texto_valor}, {r['linaje']} casillas de linaje"
     if r["reemplaza_a"] is not None:
-        texto += f", reemplaza a la medicion {r['reemplaza_a']}"
+        texto += f", reemplaza a la medición {r['reemplaza_a']}"
     return texto + "."

@@ -108,7 +108,7 @@ def medicion(medicion_id: int):
     with motor.connect() as conexion:
         fila = consultas.ficha_de_medicion(conexion, medicion_id)
         if fila is None:
-            raise HTTPException(status_code=404, detail="No existe esa medicion")
+            raise HTTPException(status_code=404, detail="No existe esa medición")
         # La cifra del corte se arma con la misma conexion: son varias mediciones del
         # mismo año y no tiene sentido abrir otra.
         corte = acumulado_del_corte(conexion, fila)
@@ -133,7 +133,7 @@ def historial(medicion_id: int):
         filas = consultas.versiones_de_medicion(conexion, medicion_id)
 
     if not filas:
-        raise HTTPException(status_code=404, detail="No existe esa medicion")
+        raise HTTPException(status_code=404, detail="No existe esa medición")
 
     return [dict(fila) for fila in filas]
 
@@ -145,7 +145,7 @@ def linaje(medicion_id: int):
         filas = consultas.casillas_de_medicion(conexion, medicion_id)
 
     if not filas:
-        raise HTTPException(status_code=404, detail="No existe esa medicion o no tiene linaje")
+        raise HTTPException(status_code=404, detail="No existe esa medición o no tiene linaje")
 
     casillas = []
     for fila in filas:
@@ -162,7 +162,7 @@ def carga_de_la_medicion(medicion_id: int):
     with motor.connect() as conexion:
         carga = consultas.carga_de_medicion(conexion, medicion_id)
         if carga is None:
-            raise HTTPException(status_code=404, detail="No existe esa medicion o no tiene linaje")
+            raise HTTPException(status_code=404, detail="No existe esa medición o no tiene linaje")
         observaciones = consultas.observaciones_de_carga(conexion, carga["id"])
 
     respuesta = dict(carga)
@@ -195,7 +195,7 @@ async def subir_libro(archivo: UploadFile, en_segundo_plano: BackgroundTasks):
 
     contenido = await archivo.read(TAMANO_MAXIMO + 1)
     if len(contenido) > TAMANO_MAXIMO:
-        raise HTTPException(status_code=413, detail="El archivo pesa mas de 25 MB")
+        raise HTTPException(status_code=413, detail="El archivo pesa más de 25 MB")
 
     # El original se guarda tal cual y no se toca nunca mas (RN4). La fecha y la hora,
     # hasta el microsegundo, evitan que dos libros que se llaman igual se pisen; y se
@@ -271,7 +271,7 @@ def recalcular(carga_id: int, motivo: str = Body(embed=True)):
     dos quedan en el historial.
     """
     if not motivo.strip():
-        raise HTTPException(status_code=400, detail="Hay que decir por que se recalcula")
+        raise HTTPException(status_code=400, detail="Hay que decir por qué se recalcula")
 
     try:
         resultados = recalcular_carga(motor, carga_id, motivo.strip())

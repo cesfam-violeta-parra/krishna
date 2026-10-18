@@ -51,7 +51,7 @@ class ParteSinCasillas(ErrorDeDominio):
     def __init__(self, hoja: str, seccion: str):
         self.hoja = hoja
         self.seccion = seccion
-        super().__init__(f"La seccion {seccion} de {hoja} no trajo casillas")
+        super().__init__(f"La sección {seccion} de {hoja} no trajo casillas")
 
 
 def corte_iaaps(mes: int) -> int:

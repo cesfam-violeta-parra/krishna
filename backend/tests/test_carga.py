@@ -68,12 +68,12 @@ def test_el_mismo_libro_no_se_carga_dos_veces(conexion, catalogo, libro_de_prueb
     ruta = libro_de_prueba("MARZO")
     cargar(conexion, ruta)
 
-    with pytest.raises(LibroRechazado, match="ya se cargo"):
+    with pytest.raises(LibroRechazado, match="ya se cargó"):
         cargar(conexion, ruta)
 
 
 def test_un_libro_sin_mes_se_rechaza(conexion, catalogo):
-    with pytest.raises(LibroRechazado, match="mes valido"):
+    with pytest.raises(LibroRechazado, match="mes válido"):
         cargar(conexion, FORMATO_SERIE_A)
 
 

@@ -26,7 +26,7 @@ def esta_en_blanco(valor):
 # Cada regla con su severidad y lo que se le dice a quien cargo el libro.
 REGLAS = {
     "cifra": ("bloqueante", "Tiene texto u otro dato donde va una cifra."),
-    "no_negativa": ("bloqueante", "Tiene un numero negativo."),
+    "no_negativa": ("bloqueante", "Tiene un número negativo."),
     "entera": ("bloqueante", "Tiene decimales, y el REM cuenta atenciones enteras."),
 }
 

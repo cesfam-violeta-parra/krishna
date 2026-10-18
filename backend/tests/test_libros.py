@@ -117,7 +117,7 @@ def test_el_mismo_archivo_se_rechaza_al_guardar_y_no_queda_otra_carga(
     ruta = libro_de_prueba("MARZO")
     guardar_libro(motor, LibroREM(ruta), "pytest")
 
-    with pytest.raises(LibroRechazado, match="ya se cargo"):
+    with pytest.raises(LibroRechazado, match="ya se cargó"):
         guardar_libro(motor, LibroREM(ruta), "pytest")
 
     assert conexion.execute(text("SELECT count(*) FROM cruda.carga")).scalar() == 1
@@ -196,7 +196,7 @@ def test_una_carga_ya_procesada_no_se_procesa_otra_vez(conexion, motor, libro_de
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
     procesar_carga(motor, carga["id"], abrir)
 
-    with pytest.raises(LibroRechazado, match="ya se proceso"):
+    with pytest.raises(LibroRechazado, match="ya se procesó"):
         procesar_carga(motor, carga["id"], abrir)
 
     assert estado_de(conexion, carga["id"])["estado"] == "validada"
