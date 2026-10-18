@@ -20,6 +20,7 @@ from krishna.almacen import catalogo as almacen
 from krishna.almacen import consultas as almacen_consultas
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
+    META_DEL_CATALOGO,
     MetaDeclarada,
     cambio_de_receta,
     cambio_de_texto,
@@ -221,7 +222,10 @@ def _guardar_metas(conexion, metas, resultado):
                     resultado.sin_cambios.append(f"meta de {meta.codigo}")
                     continue
 
-                almacen.guardar_meta(conexion, meta, establecimiento_id)
+                almacen.guardar_meta(
+                    conexion, meta, establecimiento_id, META_DEL_CATALOGO,
+                    antes["id"] if antes is not None else None,
+                )
                 dice = meta.valor if meta.exige_un_numero else meta.clase.replace("_", " ")
                 resultado.cambios.append(
                     Cambio("meta", f"meta de {meta.codigo}",

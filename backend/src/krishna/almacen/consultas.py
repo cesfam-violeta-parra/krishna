@@ -31,7 +31,7 @@ def mediciones_vigentes(conexion, codigo=None):
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            "  LEFT JOIN indicadores.meta_indicador mt"
+            "  LEFT JOIN indicadores.meta_vigente mt"
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
@@ -71,7 +71,7 @@ def ficha_de_medicion(conexion, medicion_id):
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            "  LEFT JOIN indicadores.meta_indicador mt"
+            "  LEFT JOIN indicadores.meta_vigente mt"
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
@@ -204,7 +204,7 @@ def catalogo_con_su_ultima_medicion(conexion):
             "       ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
             "       LIMIT 1"
             "  ) u ON true"
-            "  LEFT JOIN indicadores.meta_indicador mt"
+            "  LEFT JOIN indicadores.meta_vigente mt"
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = u.establecimiento_id"
@@ -248,3 +248,4 @@ def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, an
             "hasta": hasta_mes,
         },
     ).mappings().one()
+

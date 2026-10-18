@@ -338,10 +338,10 @@ def indicadores_que_existen(conexion, anio_normativo):
 
 
 def metas_guardadas(conexion, establecimiento_id, anio_normativo):
-    """Las metas que la base tiene de un establecimiento y un año, por codigo."""
+    """Las metas vigentes de un establecimiento y un año, por codigo."""
     filas = conexion.execute(
         text(
-            "SELECT codigo, clase, valor, fuente FROM indicadores.meta_indicador"
+            "SELECT id, codigo, clase, valor, fuente, origen FROM indicadores.meta_vigente"
             " WHERE establecimiento_id = :establecimiento AND anio_normativo = :anio"
         ),
         {"establecimiento": establecimiento_id, "anio": anio_normativo},
@@ -349,18 +349,30 @@ def metas_guardadas(conexion, establecimiento_id, anio_normativo):
     return {f["codigo"]: f for f in filas}
 
 
-def guardar_meta(conexion, meta, establecimiento_id):
-    """Deja la meta de un indicador como la fija su documento."""
-    conexion.execute(
+def guardar_meta(conexion, meta, establecimiento_id, origen, anterior):
+    """Guarda una meta nueva y devuelve su id.
+
+    anterior es el id de la meta que la nueva reemplaza: la que quien guarda vio como
+    vigente, o None si vio que no habia ninguna. La anterior no se toca, queda en el
+    historial.
+
+    Si mientras tanto otro guardo una, la base rechaza esta: o las dos reemplazan a la
+    misma anterior y choca el UNIQUE de reemplaza_a, o las dos son la primera y choca
+    el indice parcial. Por eso la anterior se recibe y no se busca aqui: buscarla
+    encontraria la del otro y la reemplazaria sin que nadie la hubiera visto. Solo se
+    acepta una anterior del mismo indicador, año y establecimiento; cualquier otra
+    cuenta como ninguna, y si ya hay una primera choca con ella.
+    """
+    return conexion.execute(
         text(
             "INSERT INTO indicadores.meta_indicador"
-            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente)"
-            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente)"
-            " ON CONFLICT (codigo, anio_normativo, establecimiento_id) DO UPDATE"
-            "    SET clase = EXCLUDED.clase,"
-            "        valor = EXCLUDED.valor,"
-            "        fuente = EXCLUDED.fuente,"
-            "        registrado_en = now()"
+            "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente, origen,"
+            "   reemplaza_a)"
+            " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente, :origen,"
+            "   (SELECT id FROM indicadores.meta_indicador"
+            "     WHERE id = :anterior AND codigo = :codigo AND anio_normativo = :anio"
+            "       AND establecimiento_id = :establecimiento))"
+            " RETURNING id"
         ),
         {
             "codigo": meta.codigo,
@@ -369,5 +381,7 @@ def guardar_meta(conexion, meta, establecimiento_id):
             "clase": meta.clase,
             "valor": meta.valor,
             "fuente": meta.fuente,
+            "origen": origen,
+            "anterior": anterior,
         },
-    )
+    ).scalar()

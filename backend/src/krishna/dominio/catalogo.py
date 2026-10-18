@@ -237,6 +237,11 @@ META_LINEA_BASE = "linea_base"
 
 CLASES_DE_META = frozenset({META_NUMERO, META_NO_APLICA, META_LINEA_BASE})
 
+# Quien escribio una meta. La del catalogo la puede corregir el catalogo; la que se
+# puso a mano en la pantalla no la pisa nadie mas que otra puesta a mano.
+META_DEL_CATALOGO = "catalogo"
+META_PUESTA_A_MANO = "pantalla"
+
 # Lo que se puede decir de una medicion frente a su meta.
 EN_RANGO = "en_rango"
 BAJO_LO_ESPERADO = "bajo_lo_esperado"
@@ -279,3 +284,4 @@ def estado(valor: Decimal | None, meta: MetaDeclarada | None, sentido: str | Non
     if sentido == HACIA_ABAJO:
         return EN_RANGO if valor <= meta.valor else BAJO_LO_ESPERADO
     return EN_RANGO if valor >= meta.valor else BAJO_LO_ESPERADO
+
