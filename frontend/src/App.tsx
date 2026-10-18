@@ -39,9 +39,9 @@ export default function App() {
 
   const error = errorDelCatalogo ?? errorDeFicha
 
-  // El arbol y la portada muestran los indicadores que tienen alguna cifra. Los que
-  // todavia no se pueden calcular se ven en la pantalla de su familia, que dice que les
-  // falta; en el arbol no habria adonde entrar.
+  // El arbol muestra los indicadores que tienen alguna cifra. Los que todavia no se
+  // pueden calcular se ven en la pantalla de su familia, que dice que les falta; en el
+  // arbol no habria adonde entrar.
   const conCifra = catalogo.filter((i) => i.medicion !== null)
 
   // Los meses que hacen falta en pantalla: los del indicador abierto, o los del
@@ -109,7 +109,7 @@ export default function App() {
         )}
 
         {nav.vista === 'indicadores' && (
-          <Portada entradas={conCifra} alAbrirFamilia={nav.irAFamilia} />
+          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
         )}
 
         {nav.vista === 'familia' && nav.familiaAbierta && (
