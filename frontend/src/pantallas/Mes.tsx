@@ -18,9 +18,9 @@ import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
 // Lo que significa el estado de una carga, dicho para quien mira la ficha.
 const ESTADOS_DE_CARGA: Record<Carga['estado'], string> = {
-  validada: 'Validada: el libro paso la revision sin observaciones bloqueantes',
+  validada: 'Validada: el libro pasó la revisión sin observaciones bloqueantes',
   en_cuarentena: 'En cuarentena: el libro tiene observaciones bloqueantes',
-  recibida: 'Sin validar: se cargo antes de que existiera la revision',
+  sin_validar: 'Sin validar: se cargó antes de que existiera la revisión',
 }
 
 // El encabezado de la columna de una casilla, en el orden del formato. Se omite el
@@ -270,7 +270,7 @@ export default function Mes(props: {
                   cargada el {fechaYHora.format(new Date(carga.cargado_en))} por {carga.cargado_por}
                 </p>
                 <span className={carga.estado === 'validada' ? 'chip neutro' : 'chip sin-dato'}>
-                  {ESTADOS_DE_CARGA[carga.estado]}
+                  {ESTADOS_DE_CARGA[carga.estado] ?? carga.estado}
                 </span>
                 {carga.observaciones.length > 0 && (
                   <ul>
