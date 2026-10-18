@@ -526,3 +526,33 @@ def test_un_mes_no_calculable_no_entra_al_corte(conexion, cesfam, libro_de_prueb
 
     assert acumulado.meses == 1
     assert acumulado.numerador == 485
+
+
+# ---------------------------------------------------------------------------
+# De donde dice la ficha que salio el denominador.
+# ---------------------------------------------------------------------------
+
+def test_la_ficha_dice_de_donde_salio_cada_denominador(conexion, cesfam, libro_de_prueba):
+    """La poblacion se pega solo al indicador que divide por ella.
+
+    IAAPS-4 divide por consultas del mismo libro. Antes la ficha le pegaba la poblacion
+    inscrita igual, y la pantalla decia que su denominador era la poblacion de FONASA.
+    """
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 7200)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    calculadas = {r["codigo"]: r["medicion"] for r in calcular_mediciones(conexion, carga)}
+
+    tres = consultas.ficha_de_medicion(conexion, calculadas["IAAPS-3"])
+    cuatro = consultas.ficha_de_medicion(conexion, calculadas["IAAPS-4"])
+
+    assert tres["denominador_fuente"] == "poblacion_inscrita_validada_anio_anterior"
+    assert tres["anio_poblacion"] == 2025
+    assert tres["fuente_denominador"] == "una prueba"
+
+    assert cuatro["denominador_fuente"] == "rem"
+    assert cuatro["denominador"] is not None
+    assert cuatro["anio_poblacion"] is None
+    assert cuatro["fuente_denominador"] is None

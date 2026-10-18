@@ -5,6 +5,8 @@
 
 from sqlalchemy import text
 
+from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
+
 
 def mediciones_vigentes(conexion):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
@@ -63,13 +65,17 @@ def ficha_de_medicion(conexion, medicion_id):
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
             "  LEFT JOIN indicadores.meta_indicador mt         ON mt.codigo = d.codigo        AND mt.anio_normativo = d.anio_normativo        AND mt.establecimiento_id = m.establecimiento_id"
+            # La poblacion se pega solo cuando el denominador sale de ella. IAAPS-4
+            # divide por consultas del mismo libro, y pegarle la poblacion hacia que la
+            # pantalla dijera que su denominador era la poblacion inscrita de FONASA.
             "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
             "         ON m.denominador IS NOT NULL"
+            "        AND d.especificacion->>'denominador_fuente' = :de_la_poblacion"
             "        AND pob.establecimiento_id = m.establecimiento_id"
             "        AND pob.anio = p.anio - 1"
             " WHERE m.id = :id"
         ),
-        {"id": medicion_id},
+        {"id": medicion_id, "de_la_poblacion": POBLACION_INSCRITA_DEL_ANIO_ANTERIOR},
     ).mappings().one_or_none()
 
 
