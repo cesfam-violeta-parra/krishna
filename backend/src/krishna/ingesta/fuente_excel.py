@@ -4,7 +4,9 @@
 # hoja NOMBRE, y nadie mas necesita saberlo.
 
 import hashlib
+from pathlib import Path
 
+from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
 from krishna.ingesta.excel import (
     abrir_libro,
@@ -20,7 +22,15 @@ class LibroREM:
 
     def __init__(self, ruta):
         self.ruta = ruta
-        self.libro = abrir_libro(ruta)
+        # Que falte el archivo es algo que puede pasar —un volumen que se perdio, una
+        # carga anotada desde otro computador— y se dice con una frase, no con el error
+        # de Python, que es lo que llegaba a la pantalla.
+        try:
+            self.libro = abrir_libro(ruta)
+        except FileNotFoundError as falla:
+            raise FuenteNoDisponible(
+                f"No se encuentra el archivo del libro ({Path(ruta).name})."
+            ) from falla
 
     def identidad(self) -> dict:
         datos = identidad_del_libro(self.libro)

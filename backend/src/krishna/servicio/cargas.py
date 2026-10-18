@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import repositorios
+from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
@@ -435,7 +436,7 @@ def procesar_carga(motor, carga_id, abrir_fuente):
             casillas = guardar_casillas(conexion, fuente, carga)
             informe = informe_de_validacion(conexion, carga_id)
             mediciones = calcular_mediciones(conexion, carga)
-    except LibroRechazado as motivo:
+    except (LibroRechazado, FuenteNoDisponible) as motivo:
         _rechazar(motor, carga_id, str(motivo))
         raise ProcesadoRechazado(carga_id, str(motivo)) from motivo
     except Exception as falla:

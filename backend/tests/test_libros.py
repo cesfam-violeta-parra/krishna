@@ -4,6 +4,7 @@
 # que falla queda guardado con su motivo y sin nada a medias, y que la cola no se
 # atasca ni se procesa dos veces.
 
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -177,18 +178,34 @@ def test_un_libro_que_falla_queda_guardado_con_su_motivo_y_sin_nada_a_medias(
 
 
 def test_un_error_que_nadie_previo_tambien_termina_rechazado(conexion, motor, libro_de_prueba):
-    """Un archivo que desaparecio del disco no puede dejar la carga en la cola para siempre."""
+    """Un disco que no responde no puede dejar la carga en la cola para siempre."""
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
 
-    def archivo_perdido(_ruta):
-        raise FileNotFoundError("no esta el archivo")
+    def disco_que_no_responde(_ruta):
+        raise OSError("el disco no responde")
 
     with pytest.raises(ProcesadoRechazado):
-        procesar_carga(motor, carga["id"], archivo_perdido)
+        procesar_carga(motor, carga["id"], disco_que_no_responde)
 
     rechazada = estado_de(conexion, carga["id"])
     assert rechazada["estado"] == "rechazada"
-    assert "FileNotFoundError" in rechazada["motivo_rechazo"]
+    assert "OSError" in rechazada["motivo_rechazo"]
+
+
+def test_si_falta_el_archivo_el_motivo_lo_dice_con_una_frase(
+    conexion, motor, libro_de_prueba, tmp_path
+):
+    """Antes llegaba a la pantalla el error de Python, con la ruta entera adentro."""
+    # Se borra una copia: el libro de prueba lo comparten las demas pruebas.
+    ruta = Path(shutil.copy(libro_de_prueba("MARZO"), tmp_path))
+    carga = guardar_libro(motor, LibroREM(ruta), "pytest")
+    ruta.unlink()
+
+    with pytest.raises(ProcesadoRechazado):
+        procesar_carga(motor, carga["id"], abrir)
+
+    motivo = estado_de(conexion, carga["id"])["motivo_rechazo"]
+    assert motivo == f"No se encuentra el archivo del libro ({ruta.name})."
 
 
 def test_una_carga_ya_procesada_no_se_procesa_otra_vez(conexion, motor, libro_de_prueba):
