@@ -173,6 +173,31 @@ def cantidad(numero, singular, plural=None):
     return f"{numero} {singular if numero == 1 else plural or singular + 's'}"
 
 
+# Las cargas de antes del 14 de septiembre de 2026 se procesaron sin validar: el codigo
+# de entonces guardaba las casillas y calculaba, pero no las revisaba. La migracion
+# 7e3a9c1d4b52 cuenta como se reconocen.
+SIN_VALIDAR = "sin_validar"
+
+# Las que ya tienen casillas y mediciones, revisadas o no.
+PROCESADAS = ("validada", "en_cuarentena", SIN_VALIDAR)
+
+
+def informe_del_libro(conexion, carga_id, estado):
+    """Lo que se puede decir de la revision de un libro, segun en que quedo.
+
+    Antes de procesarlo no hay nada que decir: «sin observaciones» seria afirmar algo
+    que nadie reviso. Por lo mismo, de uno sin validar se dice eso y no que salio limpio.
+    """
+    if estado == SIN_VALIDAR:
+        return [
+            "Sin validar: se cargó antes de que existiera la validación, así que nadie"
+            " revisó sus casillas."
+        ]
+    if estado not in PROCESADAS:
+        return []
+    return informe_de_validacion(conexion, carga_id)
+
+
 def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     """Las lineas del informe de observaciones de una carga, agrupadas por seccion."""
     filas = repositorios.observaciones_de_la_carga(conexion, carga_id)

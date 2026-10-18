@@ -18,6 +18,7 @@ from krishna.servicio.cargas import (
     LibroRechazado,
     ProcesadoRechazado,
     guardar_libro,
+    informe_del_libro,
     procesar_carga,
     procesar_pendientes,
     reintentar_carga,
@@ -277,6 +278,41 @@ def test_reintentar_vuelve_a_poner_en_la_cola_un_libro_rechazado(conexion, motor
 
     procesar_pendientes(motor, abrir)
     assert estado_de(conexion, carga["id"])["estado"] == "validada"
+
+
+def sin_validar(conexion, motor, libro_de_prueba):
+    """Una carga como las de antes del 14 de septiembre: procesada, y nadie la reviso."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+    for orden in (
+        "DELETE FROM cruda.observacion_validacion WHERE carga_id = :id",
+        "UPDATE cruda.carga SET estado = 'sin_validar' WHERE id = :id",
+    ):
+        conexion.execute(text(orden), {"id": carga["id"]})
+    return carga["id"]
+
+
+def test_una_carga_sin_validar_no_dice_que_salio_limpia(conexion, motor, libro_de_prueba):
+    """«Sin observaciones» de un libro que nadie reviso seria afirmar algo que no se sabe."""
+    carga_id = sin_validar(conexion, motor, libro_de_prueba)
+
+    [linea] = informe_del_libro(conexion, carga_id, "sin_validar")
+
+    assert linea.startswith("Sin validar")
+    assert "sin observaciones" not in linea
+
+
+def test_una_carga_sin_validar_no_se_procesa_ni_se_reintenta(conexion, motor, libro_de_prueba):
+    """Ya tiene sus casillas: procesarla de nuevo chocaria con ellas."""
+    carga_id = sin_validar(conexion, motor, libro_de_prueba)
+
+    with pytest.raises(LibroRechazado, match="ya se procesó"):
+        procesar_carga(motor, carga_id, abrir)
+    with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
+        reintentar_carga(motor, carga_id)
+
+    assert estado_de(conexion, carga_id)["estado"] == "sin_validar"
+    assert casillas_de(conexion, carga_id) > 0
 
 
 def test_solo_se_puede_reintentar_un_libro_rechazado(motor, libro_de_prueba):
