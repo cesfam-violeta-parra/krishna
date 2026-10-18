@@ -4,6 +4,40 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.15 — 18 de octubre de 2026
+
+**Las metas se pueden poner desde la pantalla, con su documento y sin borrar la
+anterior.**
+
+El Servicio de Salud fija las metas de cada establecimiento por oficio, y llegan cuando
+llegan. Hasta ahora solo se podían escribir en `catalogo/metas/`, así que cada oficio
+esperaba a que alguien del equipo editara un archivo y desplegara. Ahora la pantalla
+«Metas» muestra cada indicador con la meta que le rige, el documento que la fija y si
+vino del catálogo o se puso a mano, y desde ahí se pone o se cambia el mismo día que
+llega el documento (RNF04).
+
+Tres reglas, que la pantalla no deja pasar y el servicio vuelve a revisar:
+
+- **Ninguna meta sin el documento que la fija.**
+- **Cambiar una meta no borra la anterior.** Se guarda otra que la reemplaza, igual que
+  las mediciones, y la pantalla muestra el historial. Cada medición se compara con la
+  que rige hoy.
+- **No se pisa una meta que no se vio.** Si dos personas la cambian a la vez, la base
+  deja pasar a una sola; a la otra la pantalla le muestra la que quedó y le pide
+  revisarla antes de volver a guardar.
+
+El catálogo sigue cargando sus metas en cada despliegue, pero ahora **no pisa una puesta
+a mano**: llena lo que está vacío y corrige lo que él mismo puso. Si el archivo dice
+otra cosa, el despliegue lo avisa.
+
+Esto resuelve también lo que avisó el último despliegue: en parra las 24 metas del Ord.
+N°255 no se guardaron porque son del código DEIS 117301, y el establecimiento
+registrado allá es el sintético, 123456. Se pueden poner a mano para ese.
+
+Trae una migración —el historial de metas— que el CD aplica sola. Todavía no queda
+**quién** cambió una meta, porque no hay inicio de sesión: queda cuándo y con qué
+documento.
+
 ## v0.1.14 — 18 de octubre de 2026
 
 **Subir un libro deja de esperar a que se procese, y la pantalla deja de descargarlo
