@@ -4,6 +4,7 @@
 # que falla queda guardado con su motivo y sin nada a medias, y que la cola no se
 # atasca ni se procesa dos veces.
 
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from krishna.servicio.cargas import (
     LibroRechazado,
     ProcesadoRechazado,
     guardar_libro,
+    informe_del_libro,
     procesar_carga,
     procesar_pendientes,
     reintentar_carga,
@@ -177,18 +179,34 @@ def test_un_libro_que_falla_queda_guardado_con_su_motivo_y_sin_nada_a_medias(
 
 
 def test_un_error_que_nadie_previo_tambien_termina_rechazado(conexion, motor, libro_de_prueba):
-    """Un archivo que desaparecio del disco no puede dejar la carga en la cola para siempre."""
+    """Un disco que no responde no puede dejar la carga en la cola para siempre."""
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
 
-    def archivo_perdido(_ruta):
-        raise FileNotFoundError("no esta el archivo")
+    def disco_que_no_responde(_ruta):
+        raise OSError("el disco no responde")
 
     with pytest.raises(ProcesadoRechazado):
-        procesar_carga(motor, carga["id"], archivo_perdido)
+        procesar_carga(motor, carga["id"], disco_que_no_responde)
 
     rechazada = estado_de(conexion, carga["id"])
     assert rechazada["estado"] == "rechazada"
-    assert "FileNotFoundError" in rechazada["motivo_rechazo"]
+    assert "OSError" in rechazada["motivo_rechazo"]
+
+
+def test_si_falta_el_archivo_el_motivo_lo_dice_con_una_frase(
+    conexion, motor, libro_de_prueba, tmp_path
+):
+    """Antes llegaba a la pantalla el error de Python, con la ruta entera adentro."""
+    # Se borra una copia: el libro de prueba lo comparten las demas pruebas.
+    ruta = Path(shutil.copy(libro_de_prueba("MARZO"), tmp_path))
+    carga = guardar_libro(motor, LibroREM(ruta), "pytest")
+    ruta.unlink()
+
+    with pytest.raises(ProcesadoRechazado):
+        procesar_carga(motor, carga["id"], abrir)
+
+    motivo = estado_de(conexion, carga["id"])["motivo_rechazo"]
+    assert motivo == f"No se encuentra el archivo del libro ({ruta.name})."
 
 
 def test_una_carga_ya_procesada_no_se_procesa_otra_vez(conexion, motor, libro_de_prueba):
@@ -260,6 +278,41 @@ def test_reintentar_vuelve_a_poner_en_la_cola_un_libro_rechazado(conexion, motor
 
     procesar_pendientes(motor, abrir)
     assert estado_de(conexion, carga["id"])["estado"] == "validada"
+
+
+def sin_validar(conexion, motor, libro_de_prueba):
+    """Una carga como las de antes del 14 de septiembre: procesada, y nadie la reviso."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+    for orden in (
+        "DELETE FROM cruda.observacion_validacion WHERE carga_id = :id",
+        "UPDATE cruda.carga SET estado = 'sin_validar' WHERE id = :id",
+    ):
+        conexion.execute(text(orden), {"id": carga["id"]})
+    return carga["id"]
+
+
+def test_una_carga_sin_validar_no_dice_que_salio_limpia(conexion, motor, libro_de_prueba):
+    """«Sin observaciones» de un libro que nadie reviso seria afirmar algo que no se sabe."""
+    carga_id = sin_validar(conexion, motor, libro_de_prueba)
+
+    [linea] = informe_del_libro(conexion, carga_id, "sin_validar")
+
+    assert linea.startswith("Sin validar")
+    assert "sin observaciones" not in linea
+
+
+def test_una_carga_sin_validar_no_se_procesa_ni_se_reintenta(conexion, motor, libro_de_prueba):
+    """Ya tiene sus casillas: procesarla de nuevo chocaria con ellas."""
+    carga_id = sin_validar(conexion, motor, libro_de_prueba)
+
+    with pytest.raises(LibroRechazado, match="ya se procesó"):
+        procesar_carga(motor, carga_id, abrir)
+    with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
+        reintentar_carga(motor, carga_id)
+
+    assert estado_de(conexion, carga_id)["estado"] == "sin_validar"
+    assert casillas_de(conexion, carga_id) > 0
 
 
 def test_solo_se_puede_reintentar_un_libro_rechazado(motor, libro_de_prueba):

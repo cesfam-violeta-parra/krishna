@@ -4,6 +4,27 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.16 — 18 de octubre de 2026
+
+**Seis cargas viejas de parra dejan de verse rechazadas.**
+
+Después de desplegar la v0.1.14, «Libros REM» mostró rechazadas seis cargas del 12 y
+el 14 de septiembre, con el error de Python y una ruta del computador desde donde se
+cargaron. Se habían procesado bien: tienen sus casillas y sus mediciones. Lo que pasó
+es que en esos días el sistema guardaba y calculaba, pero todavía no validaba ni
+anotaba en qué quedaba la carga, así que quedaron en «recibida». La v0.1.14 le cambió el
+significado a «recibida» —ahora es «esperando su turno»— sin hacerse cargo de las que
+ya estaban, y el procesador las tomó como pendientes. Buscó sus libros, que nunca
+estuvieron en parra, y las rechazó. No se borró nada.
+
+Ahora tienen su propio estado, **«sin validar»**: se procesaron y nadie revisó sus
+casillas. No se reintentan ni se vuelven a procesar, y su detalle dice eso en vez de
+«sin observaciones». Una migración las reconoce sola, sin mirar fechas, y el CD la
+aplica.
+
+Y si algún día falta el archivo de un libro, el rechazo lo dice con una frase —«No se
+encuentra el archivo del libro»— en vez del error de Python.
+
 ## v0.1.15 — 18 de octubre de 2026
 
 **Las metas se pueden poner desde la pantalla, con su documento y sin borrar la

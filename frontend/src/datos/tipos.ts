@@ -131,7 +131,9 @@ export type Carga = {
   id: number
   cargado_en: string
   cargado_por: string
-  estado: 'recibida' | 'validada' | 'en_cuarentena'
+  // Una carga con mediciones ya se proceso: o paso la validacion, o quedo en
+  // cuarentena, o es de antes de que existiera la validacion.
+  estado: 'validada' | 'en_cuarentena' | 'sin_validar'
   anio: number
   mes: number
   observaciones: Observacion[]
@@ -147,7 +149,15 @@ export type Recalculo = {
 
 // GET /libros. Un libro REM subido: se guarda al subirlo y el servicio lo procesa
 // despues, de a uno. recibida es guardado y esperando turno; rechazada trae su motivo.
-export type EstadoDeLibro = 'recibida' | 'procesando' | 'validada' | 'en_cuarentena' | 'rechazada'
+// sin_validar es de antes del 14 de septiembre de 2026: se proceso, pero el sistema
+// todavia no revisaba las casillas.
+export type EstadoDeLibro =
+  | 'recibida'
+  | 'procesando'
+  | 'validada'
+  | 'en_cuarentena'
+  | 'rechazada'
+  | 'sin_validar'
 
 export type LibroGuardado = {
   id: number

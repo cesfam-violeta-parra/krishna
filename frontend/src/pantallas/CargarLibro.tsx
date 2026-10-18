@@ -32,6 +32,7 @@ const COMO_SE_VE: Record<EstadoDeLibro, { clase: string; glifo: string; texto: s
   validada: { clase: 'neutro', glifo: '✓', texto: 'Listo' },
   en_cuarentena: { clase: 'sin-dato', glifo: '!', texto: 'En cuarentena' },
   rechazada: { clase: 'sin-dato', glifo: '✕', texto: 'Rechazado' },
+  sin_validar: { clase: 'sin-dato', glifo: '–', texto: 'Sin validar' },
 }
 
 function Chip({ estado }: { estado: EstadoDeLibro }) {
@@ -53,6 +54,9 @@ function resumen(libro: LibroGuardado) {
   if (libro.estado === 'recibida') return 'Guardado, esperando su turno.'
   if (libro.estado === 'procesando') return 'Leyendo sus casillas y calculando.'
   if (libro.estado === 'rechazada') return libro.motivo_rechazo
+  if (libro.estado === 'sin_validar') {
+    return `${cuantas(libro.casillas, 'casilla', 'casillas')} · se cargó antes de que existiera la validación`
+  }
   const partes = [cuantas(libro.casillas, 'casilla', 'casillas')]
   if (libro.bloqueantes) partes.push(cuantas(libro.bloqueantes, 'bloqueante', 'bloqueantes'))
   if (libro.advertencias) partes.push(cuantas(libro.advertencias, 'advertencia', 'advertencias'))
@@ -198,7 +202,8 @@ export default function CargarLibro(props: {
       ) : (
         <ul className="lista-libros" aria-live="polite">
           {libros.map((libro) => {
-            const procesado = libro.estado === 'validada' || libro.estado === 'en_cuarentena'
+            const procesado =
+              libro.estado === 'validada' || libro.estado === 'en_cuarentena' || libro.estado === 'sin_validar'
             return (
               <li key={libro.id} className="libro">
                 <div className="libro-fila">

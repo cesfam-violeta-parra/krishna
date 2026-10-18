@@ -24,10 +24,11 @@ from krishna.almacen import consultas, repositorios
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
+    PROCESADAS,
     LibroRechazado,
     describir,
     guardar_libro,
-    informe_de_validacion,
+    informe_del_libro,
     procesar_pendientes,
     recalcular_carga,
     reintentar_carga,
@@ -246,16 +247,16 @@ def libros():
 def libro(carga_id: int):
     """Un libro con el detalle de lo que paso al procesarlo.
 
-    El informe de validacion y las mediciones solo existen una vez procesado: antes de
-    eso, decir «sin observaciones» seria afirmar algo que nadie reviso.
+    Las mediciones solo existen una vez procesado, y el informe dice lo que se reviso:
+    nada antes de procesarlo, y que nadie lo reviso si es de antes de la validacion.
     """
     with motor.connect() as conexion:
         filas = repositorios.libros_guardados(conexion, carga_id)
         if not filas:
             raise HTTPException(status_code=404, detail="No existe ese libro")
         respuesta = dict(filas[0])
-        procesado = respuesta["estado"] in ("validada", "en_cuarentena")
-        respuesta["informe"] = informe_de_validacion(conexion, carga_id) if procesado else []
+        procesado = respuesta["estado"] in PROCESADAS
+        respuesta["informe"] = informe_del_libro(conexion, carga_id, respuesta["estado"])
         respuesta["mediciones"] = (
             [dict(m) for m in repositorios.mediciones_de_la_carga(conexion, carga_id)]
             if procesado

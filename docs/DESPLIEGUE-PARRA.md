@@ -126,6 +126,10 @@ el servicio después, **de a uno y en orden de llegada**, aunque quien lo subió
 cerrado la pestaña. La pantalla «Libros REM» muestra en qué va cada uno: en espera,
 procesando, listo, en cuarentena o rechazado.
 
+Hay un sexto estado que ya no se produce: **sin validar**. Lo tienen las cargas del 12
+y el 14 de septiembre de 2026, que se procesaron con un código que todavía no validaba.
+Sus casillas y mediciones están; nadie revisó esas casillas.
+
 De a uno a propósito: la búsqueda de la medición vigente y el reemplazo no están
 protegidos contra dos cargas simultáneas del mismo mes. Un candado de la base asegura
 que haya un solo procesador.
