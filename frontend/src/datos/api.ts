@@ -7,11 +7,15 @@
 import type {
   Carga,
   DetalleDeLibro,
+  Establecimiento,
+  IndicadorConSuMeta,
   IndicadorDelCatalogo,
   LibroGuardado,
   LibroRecibido,
   Linaje,
   Medicion,
+  MetaDelHistorial,
+  MetaPedida,
   Recalculo,
   Resumen,
   Version,
@@ -35,6 +39,18 @@ async function motivoDelRechazo(respuesta: Response) {
     // La respuesta no era JSON.
   }
   return `El servicio respondió ${respuesta.status}.`
+}
+
+// Un rechazo del servicio con su codigo, para las pantallas que hacen algo distinto
+// segun cual sea: guardar una meta que otro cambio entre medio no es lo mismo que
+// guardarla mal escrita.
+export class RechazoDelServicio extends Error {
+  codigo: number
+
+  constructor(mensaje: string, codigo: number) {
+    super(mensaje)
+    this.codigo = codigo
+  }
 }
 
 export const api = {
@@ -64,6 +80,28 @@ export const api = {
   async reintentarLibro(id: number): Promise<void> {
     const respuesta = await fetch(`/api/libros/${id}/reintentar`, { method: 'POST' })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+  },
+
+  establecimientos: () => pedir<Establecimiento[]>('/api/establecimientos'),
+  metas: (establecimiento: number) =>
+    pedir<IndicadorConSuMeta[]>(`/api/establecimientos/${establecimiento}/metas`),
+  historialDeMeta: (establecimiento: number, codigo: string, anio: number) =>
+    pedir<MetaDelHistorial[]>(
+      `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}?anio=${anio}`,
+    ),
+
+  async ponerMeta(establecimiento: number, codigo: string, pedido: MetaPedida): Promise<void> {
+    const respuesta = await fetch(
+      `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pedido),
+      },
+    )
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
   },
 
   // El recalculo es el unico que escribe, y el unico que puede volver con un motivo

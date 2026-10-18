@@ -173,3 +173,55 @@ export type DetalleDeLibro = LibroGuardado & {
 
 // POST /libros: responde apenas el libro queda guardado.
 export type LibroRecibido = { carga: number; anio: number; mes: number; estado: 'recibida' }
+
+// GET /establecimientos
+export type Establecimiento = {
+  id: number
+  codigo_deis: string
+  nombre: string
+}
+
+// Quien escribio una meta: el catalogo, al desplegar, o alguien en la pantalla de metas.
+export type OrigenDeMeta = 'catalogo' | 'pantalla'
+
+// La meta que rige hoy, con de donde salio y desde cuando.
+export type MetaVigente = Meta & {
+  id: number
+  origen: OrigenDeMeta
+  registrada_en: string
+}
+
+// GET /establecimientos/{id}/metas. Parte del catalogo, asi que trae tambien los
+// indicadores que todavia no tienen meta: son justo a los que hay que ponersela.
+export type IndicadorConSuMeta = {
+  codigo: string
+  familia: string
+  anio_normativo: number
+  enunciado: string
+  sentido: 'hacia_arriba' | 'hacia_abajo' | null
+  meta_nacional: string | null
+  // Cuantas metas reemplazo la que rige.
+  anteriores: number
+  meta: MetaVigente | null
+}
+
+// GET /establecimientos/{id}/metas/{codigo}?anio=, de la que rige a la primera.
+export type MetaDelHistorial = Meta & {
+  id: number
+  origen: OrigenDeMeta
+  registrado_en: string
+  reemplaza_a: number | null
+  vigente: boolean
+}
+
+// POST /establecimientos/{id}/metas/{codigo}. El valor viaja como texto para que llegue
+// tal cual se escribio, sin pasar por un numero de coma flotante. en_lugar_de es la meta
+// que se veia como vigente al editar: si otro guardo una mientras tanto, el servicio
+// responde 409 en vez de pisarla.
+export type MetaPedida = {
+  anio_normativo: number
+  clase: Meta['clase']
+  valor: string | null
+  fuente: string
+  en_lugar_de: number | null
+}

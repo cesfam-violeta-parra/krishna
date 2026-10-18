@@ -1,24 +1,9 @@
 // Piso 2 del recorrido: los indicadores de una familia.
 
 import type { IndicadorDelCatalogo } from '../datos/tipos'
-import { MESES, dosDecimales, familiasDe } from '../formatos'
+import { MESES, dosDecimales, familiasDe, porCodigo } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
-
-// Los codigos se ordenan por lo que son y no por como se escriben: IAAPS-2.1 va antes
-// que IAAPS-10, aunque alfabeticamente sea al reves.
-function porNumero(codigo: string): number[] {
-  return (codigo.match(/\d+/g) ?? []).map(Number)
-}
-
-function comparar(a: IndicadorDelCatalogo, b: IndicadorDelCatalogo): number {
-  const [na, nb] = [porNumero(a.codigo), porNumero(b.codigo)]
-  for (let i = 0; i < Math.max(na.length, nb.length); i += 1) {
-    const diferencia = (na[i] ?? -1) - (nb[i] ?? -1)
-    if (diferencia !== 0) return diferencia
-  }
-  return a.codigo.localeCompare(b.codigo)
-}
 
 export default function Familia(props: {
   entradas: { familia: string }[]
@@ -33,7 +18,7 @@ export default function Familia(props: {
   // La lista sale del catalogo y no de las mediciones. Partir de lo calculado dejaba
   // fuera a los indicadores que todavia no se pueden calcular, y un cuadro que muestra
   // uno de catorce deja creyendo que la familia tiene uno.
-  const indicadores = catalogo.filter((i) => i.familia === familia).sort(comparar)
+  const indicadores = catalogo.filter((i) => i.familia === familia).sort(porCodigo)
 
   return (
     <>

@@ -119,5 +119,8 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
     irACargar() {
       setVista('carga')
     },
+    irAMetas() {
+      setVista('metas')
+    },
   }
 }

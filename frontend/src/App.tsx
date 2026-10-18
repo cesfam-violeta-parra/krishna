@@ -13,6 +13,7 @@ import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
 import Indicador from './pantallas/Indicador'
 import Mes from './pantallas/Mes'
+import Metas from './pantallas/Metas'
 import Portada from './pantallas/Portada'
 
 // El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
@@ -86,7 +87,9 @@ export default function App() {
         elegida={nav.elegida}
         alElegir={nav.irAMes}
         vista={nav.vista}
-        alCambiarVista={(cual) => (cual === 'carga' ? nav.irACargar() : nav.irAIndicadores())}
+        alCambiarVista={(cual) =>
+          cual === 'carga' ? nav.irACargar() : cual === 'metas' ? nav.irAMetas() : nav.irAIndicadores()
+        }
         familiaAbierta={nav.familiaAbierta}
         alAbrirFamilia={nav.irAFamilia}
         codigoAbierto={nav.codigoAbierto}
@@ -107,6 +110,10 @@ export default function App() {
             alReintentar={libros.reintentar}
           />
         )}
+
+        {/* Una meta nueva cambia el estado de las mediciones de su indicador, y esas
+            vienen en el catalogo y en los meses guardados. */}
+        {nav.vista === 'metas' && <Metas alCambiarUnaMeta={recargar} />}
 
         {nav.vista === 'indicadores' && (
           <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
