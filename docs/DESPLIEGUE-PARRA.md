@@ -112,12 +112,41 @@ mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.
 ## 4 · Los libros cargados
 
 Un libro que llega por la pantalla se guarda **tal cual** en el volumen
-`krishna-libros`, con la fecha y la hora en el nombre. No se modifica nunca (RN4): si
-hay que corregir algo, se carga un libro nuevo y el anterior queda como estaba.
+`krishna-libros`, con la fecha y la hora —hasta el microsegundo— en el nombre. No se
+modifica nunca (RN4): si hay que corregir algo, se carga un libro nuevo y el anterior
+queda como estaba.
 
-Si el libro se rechaza —porque está repetido, porque no dice el mes o porque no es de
-un establecimiento conocido— no queda nada: ni la carga en la base, ni el archivo en el
-disco.
+**Subir un libro y procesarlo son dos pasos.** Subirlo solo lo guarda y responde en
+menos de un segundo. Leer sus casillas, validarlas y calcular los indicadores lo hace
+el servicio después, **de a uno y en orden de llegada**, aunque quien lo subió ya haya
+cerrado la pestaña. La pantalla «Libros REM» muestra en qué va cada uno: en espera,
+procesando, listo, en cuarentena o rechazado.
+
+De a uno a propósito: la búsqueda de la medición vigente y el reemplazo no están
+protegidos contra dos cargas simultáneas del mismo mes. Un candado de la base asegura
+que haya un solo procesador.
+
+**Si el servicio se reinicia a la mitad**, lo que estaba procesándose vuelve a la cola
+y la cola se retoma sola al arrancar. Su transacción se había deshecho con la caída,
+así que no queda nada a medias.
+
+**Hay dos clases de rechazo, y dejan cosas distintas:**
+
+- **Al guardar** —el mismo archivo otra vez, un libro que no dice el mes, o de un
+  establecimiento que no existe—: no queda nada, ni la carga en la base ni el archivo
+  en el disco.
+- **Al procesar** —por ejemplo, una sección que no está donde dice el catálogo—: el
+  libro ya estaba guardado y **se queda, rechazado y con su motivo**, porque es
+  evidencia de lo que llegó. Sus casillas y mediciones no quedan: el procesado entero
+  se deshace. Se puede **reintentar** desde la pantalla sin subirlo de nuevo, que sirve
+  cuando la falla era del catálogo y ya se corrigió.
+
+Los errores que nadie previó también terminan como rechazo con motivo, y el detalle
+completo queda en el registro del servicio:
+
+```bash
+podman logs krishna_servicio_1 | grep -A20 "No se pudo procesar la carga"
+```
 
 ---
 
