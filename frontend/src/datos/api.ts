@@ -38,7 +38,9 @@ async function motivoDelRechazo(respuesta: Response) {
 }
 
 export const api = {
-  mediciones: () => pedir<Resumen[]>('/api/mediciones'),
+  // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
+  medicionesDe: (codigo: string) =>
+    pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}`),
   indicadores: () => pedir<IndicadorDelCatalogo[]>('/api/indicadores'),
   ficha: (id: number) => pedir<Medicion>(`/api/mediciones/${id}`),
   historial: (id: number) => pedir<Version[]>(`/api/mediciones/${id}/historial`),

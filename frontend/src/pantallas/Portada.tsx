@@ -3,12 +3,13 @@
 // se ve de una mirada lo que hay y lo que falta.
 
 import type { CSSProperties } from 'react'
-import type { Resumen } from '../datos/tipos'
 import { familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import { conLuz } from '../partes/luz'
 
-function cuantosIndicadores(entradas: Resumen[], familia: string) {
+type IndicadorDeLaPortada = { codigo: string; familia: string }
+
+function cuantosIndicadores(entradas: IndicadorDeLaPortada[], familia: string) {
   return new Set(entradas.filter((e) => e.familia === familia).map((e) => e.codigo)).size
 }
 
@@ -18,7 +19,7 @@ function contar(cuantos: number) {
 }
 
 export default function Portada(props: {
-  entradas: Resumen[]
+  entradas: IndicadorDeLaPortada[]
   alAbrirFamilia: (familia: string) => void
 }) {
   const { entradas, alAbrirFamilia } = props

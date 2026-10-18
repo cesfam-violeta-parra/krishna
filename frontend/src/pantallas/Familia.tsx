@@ -1,6 +1,6 @@
 // Piso 2 del recorrido: los indicadores de una familia.
 
-import type { IndicadorDelCatalogo, Resumen } from '../datos/tipos'
+import type { IndicadorDelCatalogo } from '../datos/tipos'
 import { MESES, dosDecimales, familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
@@ -21,7 +21,7 @@ function comparar(a: IndicadorDelCatalogo, b: IndicadorDelCatalogo): number {
 }
 
 export default function Familia(props: {
-  entradas: Resumen[]
+  entradas: { familia: string }[]
   catalogo: IndicadorDelCatalogo[]
   familia: string
   alAbrirIndicador: (codigo: string) => void

@@ -1,40 +1,74 @@
-// Lo que la pantalla necesita del servicio, en dos ganchos: la lista de mediciones
-// vigentes, y la ficha de la que se este mirando.
+// Lo que la pantalla necesita del servicio: el catalogo, los meses de cada indicador
+// cuando se abre, y la ficha de la medicion que se este mirando.
 //
 // Aqui no hay reglas ni decisiones de pantalla: solo pedir, guardar y avisar si fallo.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { Carga, IndicadorDelCatalogo, Linaje, Medicion, Resumen, Version } from './tipos'
 
-export function useLista() {
-  const [lista, setLista] = useState<Resumen[]>([])
+// Los meses de cada indicador, pedidos cuando se abre y guardados en memoria.
+//
+// Al abrir el sistema se pide solo el catalogo: una fila por indicador, con su ultima
+// medicion. Los meses de un indicador recien hacen falta cuando alguien lo abre —en el
+// panel, en su pantalla o en la de uno de sus meses—, y se piden ahi, una vez. Con
+// cuatro familias y varios años, traerlos todos al empezar seria descargar miles de
+// filas para no mirar casi ninguna.
+//
+// vaciar() los olvida todos, para cuando termina de procesarse un libro: lo nuevo tiene
+// que aparecer. Lo que estaba en camino al vaciar se descarta al llegar, porque viene
+// de antes del cambio.
+export function useMeses() {
+  const [guardados, setGuardados] = useState<ReadonlyMap<string, Resumen[]>>(new Map())
+  // Lo ya pedido, haya llegado o no. Solo se mira dentro de las funciones, nunca al
+  // dibujar.
+  const pedidos = useRef(new Set<string>())
+  const generacion = useRef(0)
+
+  const pedir = useCallback((codigo: string) => {
+    if (pedidos.current.has(codigo)) return
+    pedidos.current.add(codigo)
+    const desde = generacion.current
+    api
+      .medicionesDe(codigo)
+      .then((meses) => {
+        if (generacion.current !== desde) return
+        setGuardados((antes) => new Map(antes).set(codigo, meses))
+      })
+      // Si fallo, se puede volver a pedir la proxima vez que alguien lo abra.
+      .catch(() => pedidos.current.delete(codigo))
+  }, [])
+
+  const vaciar = useCallback(() => {
+    generacion.current += 1
+    pedidos.current = new Set()
+    setGuardados(new Map())
+  }, [])
+
+  return { guardados, pedir, vaciar }
+}
+
+// El catalogo entero: una fila por indicador, con su ultima medicion. Es lo unico que se
+// pide al abrir el sistema, y de ahi salen la portada, la familia, el arbol y la
+// navegacion. Por eso si falla se avisa: sin el no hay nada que mostrar.
+export function useCatalogo() {
+  const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
   const [error, setError] = useState<string | null>(null)
 
   const recargar = useCallback(() => {
-    api.mediciones().then(setLista).catch((e: Error) => setError(e.message))
+    api
+      .indicadores()
+      .then((filas) => {
+        setCatalogo(filas)
+        setError(null)
+      })
+      .catch((e: Error) => setError(e.message))
   }, [])
 
   useEffect(() => recargar(), [recargar])
 
-  return { lista, error, recargar }
+  return { catalogo, error, recargar }
 }
-
-// El catalogo entero, para poder mostrar una familia completa y no solo lo calculado.
-export function useCatalogo() {
-  const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
-
-  // Si esta ruta falla, la pantalla sigue andando con las mediciones: es informacion
-  // de mas, no el dato principal.
-  const recargar = useCallback(() => {
-    api.indicadores().then(setCatalogo).catch(() => setCatalogo([]))
-  }, [])
-
-  useEffect(() => recargar(), [recargar])
-
-  return { catalogo, recargar }
-}
-
 
 export function useFicha(elegida: number | null) {
   const [medicion, setMedicion] = useState<Medicion | null>(null)

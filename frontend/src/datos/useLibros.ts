@@ -36,7 +36,8 @@ const PENDIENTES: EstadoDeLibro[] = ['recibida', 'procesando']
 const TERMINADOS: EstadoDeLibro[] = ['validada', 'en_cuarentena']
 
 export function useLibros(alTerminarAlguno: () => void) {
-  const [libros, setLibros] = useState<LibroGuardado[]>([])
+  // null mientras la primera respuesta no llega: no es lo mismo que una lista vacia.
+  const [libros, setLibros] = useState<LibroGuardado[] | null>(null)
   const [subidas, setSubidas] = useState<Subida[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -57,7 +58,7 @@ export function useLibros(alTerminarAlguno: () => void) {
   useEffect(() => pedirLista(), [pedirLista])
 
   // Mientras algo espere o viaje, la lista se vuelve a pedir sola.
-  const pendientes = libros.filter((l) => PENDIENTES.includes(l.estado)).length
+  const pendientes = (libros ?? []).filter((l) => PENDIENTES.includes(l.estado)).length
   const subiendo = subidas.some((s) => s.estado !== 'rechazada')
   useEffect(() => {
     if (pendientes === 0 && !subiendo) return
@@ -66,14 +67,16 @@ export function useLibros(alTerminarAlguno: () => void) {
   }, [pendientes, subiendo, pedirLista])
 
   // Cuando un libro termina de procesarse, lo que muestran las otras pantallas cambio.
-  // Se avisa una vez por tanda, no por libro. La primera lista no cuenta: lo que ya
-  // estaba procesado al abrir no es novedad.
+  // Se avisa una vez por tanda, no por libro. La primera lista que llega no cuenta: lo
+  // que ya estaba procesado al abrir no es novedad. Y la primera es la que llega, no la
+  // vacia de antes de pedirla, que haria parecer nuevos a todos.
   const avisar = useRef(alTerminarAlguno)
   useEffect(() => {
     avisar.current = alTerminarAlguno
   })
   const terminadosAntes = useRef<Set<number> | null>(null)
   useEffect(() => {
+    if (libros === null) return
     const ahora = new Set(libros.filter((l) => TERMINADOS.includes(l.estado)).map((l) => l.id))
     const antes = terminadosAntes.current
     terminadosAntes.current = ahora
@@ -155,7 +158,7 @@ export function useLibros(alTerminarAlguno: () => void) {
   }
 
   return {
-    libros,
+    libros: libros ?? [],
     subidas,
     error,
     // Lo que el servicio todavia no termina, mas lo que todavia no llega al servicio.
