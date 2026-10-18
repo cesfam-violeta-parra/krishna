@@ -5,6 +5,7 @@ import type { Vista } from '../navegacion/rutas'
 import '../estilos/panel.css'
 
 // Lo minimo que el panel necesita saber de cada medicion para armar el arbol.
+// Un mes de un indicador, como hoja del arbol.
 export type EntradaDelArbol = {
   id: number
   codigo: string
@@ -12,6 +13,13 @@ export type EntradaDelArbol = {
   enunciado: string
   anio: number
   mes: number
+}
+
+// Un indicador, como rama del arbol. Sus meses no vienen aqui: se piden al abrirlo.
+export type IndicadorDelArbol = {
+  codigo: string
+  familia: string
+  enunciado: string
 }
 
 const ANCHO_COLAPSADO = 60
@@ -143,7 +151,11 @@ function Rama(props: {
 }
 
 export default function PanelLateral(props: {
-  entradas: EntradaDelArbol[]
+  indicadores: IndicadorDelArbol[]
+  // Los meses de un indicador, si ya llegaron; undefined mientras no se han pedido o
+  // vienen en camino.
+  mesesDe: (codigo: string) => EntradaDelArbol[] | undefined
+  alPedirMeses: (codigo: string) => void
   elegida: number | null
   alElegir: (id: number) => void
   vista: Vista
@@ -152,12 +164,14 @@ export default function PanelLateral(props: {
   alAbrirFamilia: (familia: string) => void
   codigoAbierto: string | null
   alAbrirIndicador: (codigo: string) => void
+  // Cuantos libros faltan por procesar: los que viajan y los que esperan su turno.
+  librosPorProcesar: number
   // El panel manda su ancho hacia arriba: quien arma la columna de la grilla es el
   // armazon, y es ahi donde la transicion se puede animar.
   alCambiarAncho: (ancho: number) => void
 }) {
   const {
-    entradas, elegida, alElegir, vista, alCambiarVista,
+    indicadores, mesesDe, alPedirMeses, elegida, alElegir, vista, alCambiarVista,
     familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador, alCambiarAncho,
   } = props
 
@@ -219,13 +233,27 @@ export default function PanelLateral(props: {
     }
   }, [flotante])
 
-  const familias = familiasDe(entradas.map((e) => e.familia))
+  const familias = familiasDe(indicadores.map((i) => i.familia))
+  const porProcesarTexto =
+    props.librosPorProcesar > 0 ? `Libros REM: ${props.librosPorProcesar} por procesar` : 'Libros REM'
 
   const consulta = normalizar(busqueda.trim())
   const buscando = consulta.length > 0
 
   // Mientras se busca, todo lo que coincide queda abierto.
   const estaAbierta = (clave: string) => buscando || abiertas.has(clave)
+
+  // Los meses de un indicador se piden cuando su rama se abre. Va en un efecto y no en
+  // el clic porque una rama tambien se abre sola: mientras se busca, todas las que
+  // coinciden quedan abiertas.
+  const codigosAbiertos = indicadores
+    .filter((i) => estaAbierta(`indicador:${i.codigo}`))
+    .map((i) => i.codigo)
+    .join('|')
+  useEffect(() => {
+    if (codigosAbiertos === '') return
+    for (const codigo of codigosAbiertos.split('|')) alPedirMeses(codigo)
+  }, [codigosAbiertos, alPedirMeses])
 
   function alternar(clave: string) {
     setAbiertas((antes) => {
@@ -276,7 +304,9 @@ export default function PanelLateral(props: {
   }
 
   function indicadoresDe(familia: string): [string, string][] {
-    const unicos = Array.from(new Map(entradas.filter((e) => e.familia === familia).map((e) => [e.codigo, e.enunciado])))
+    const unicos: [string, string][] = indicadores
+      .filter((i) => i.familia === familia)
+      .map((i) => [i.codigo, i.enunciado])
     if (!buscando || normalizar(familia).includes(consulta)) return unicos
     return unicos.filter(([codigo, enunciado]) => normalizar(`${codigo} ${enunciado}`).includes(consulta))
   }
@@ -289,7 +319,7 @@ export default function PanelLateral(props: {
   // El orden lo trae la lista: viene por anio y mes descendentes.
   function aniosDe(codigo: string): [number, EntradaDelArbol[]][] {
     const anios = new Map<number, EntradaDelArbol[]>()
-    for (const entrada of entradas.filter((e) => e.codigo === codigo)) {
+    for (const entrada of mesesDe(codigo) ?? []) {
       const meses = anios.get(entrada.anio)
       if (meses) meses.push(entrada)
       else anios.set(entrada.anio, [entrada])
@@ -316,6 +346,7 @@ export default function PanelLateral(props: {
           setFlotante(null)
         }}
       >
+        {mesesDe(codigo) === undefined && <li className="vacio">Cargando…</li>}
         {aniosDe(codigo).map(([anio, meses]) => (
           <Rama
             key={anio}
@@ -366,7 +397,7 @@ export default function PanelLateral(props: {
               setFlotante(null)
             }}
             cantidad={contar(
-              new Set(entradas.filter((e) => e.familia === f.nombre).map((e) => e.codigo)).size,
+              indicadores.filter((i) => i.familia === f.nombre).length,
               'indicador', 'indicadores',
             )}
           >
@@ -429,10 +460,11 @@ export default function PanelLateral(props: {
           className="boton-riel"
           aria-current={vista === 'carga' ? 'page' : undefined}
           onClick={() => alCambiarVista('carga')}
-          title="Cargar libro"
-          aria-label="Cargar libro"
+          title={porProcesarTexto}
+          aria-label={porProcesarTexto}
         >
           <Icono nombre="subir" />
+          {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
         </button>
         <button
           className="boton-riel riel-seccion"
@@ -520,7 +552,7 @@ export default function PanelLateral(props: {
             activa={vista === 'indicadores'}
             alAlternar={() => alternar('seccion:indicadores')}
             alAbrir={() => alCambiarVista('indicadores')}
-            cantidad={contar(new Set(entradas.map((e) => e.codigo)).size, 'indicador', 'indicadores')}
+            cantidad={contar(indicadores.length, 'indicador', 'indicadores')}
           >
             {ramasDeFamilias()}
           </Rama>
@@ -535,7 +567,12 @@ export default function PanelLateral(props: {
                 onClick={() => alCambiarVista('carga')}
               >
                 <Icono nombre="subir" />
-                <span className="rama-texto">Cargar libro</span>
+                <span className="rama-texto">Libros REM</span>
+                {props.librosPorProcesar > 0 && (
+                  <span className="contador" title={`${props.librosPorProcesar} por procesar`}>
+                    {props.librosPorProcesar}
+                  </span>
+                )}
               </button>
             </div>
           </li>

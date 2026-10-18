@@ -6,7 +6,10 @@
 
 import type {
   Carga,
+  DetalleDeLibro,
   IndicadorDelCatalogo,
+  LibroGuardado,
+  LibroRecibido,
   Linaje,
   Medicion,
   Recalculo,
@@ -20,13 +23,48 @@ async function pedir<T>(direccion: string): Promise<T> {
   return respuesta.json()
 }
 
+// nginx corta los archivos demasiado grandes antes de que lleguen al servicio, y
+// responde una pagina HTML. Leerla como JSON da un error incomprensible, asi que
+// primero se mira el codigo y solo despues se intenta leer la explicacion.
+async function motivoDelRechazo(respuesta: Response) {
+  if (respuesta.status === 413) return 'El archivo pesa más de 25 MB.'
+  try {
+    const contenido = await respuesta.json()
+    if (typeof contenido?.detail === 'string') return contenido.detail
+  } catch {
+    // La respuesta no era JSON.
+  }
+  return `El servicio respondió ${respuesta.status}.`
+}
+
 export const api = {
-  mediciones: () => pedir<Resumen[]>('/api/mediciones'),
+  // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
+  medicionesDe: (codigo: string) =>
+    pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}`),
   indicadores: () => pedir<IndicadorDelCatalogo[]>('/api/indicadores'),
   ficha: (id: number) => pedir<Medicion>(`/api/mediciones/${id}`),
   historial: (id: number) => pedir<Version[]>(`/api/mediciones/${id}/historial`),
   linaje: (id: number) => pedir<Linaje>(`/api/mediciones/${id}/linaje`),
   carga: (id: number) => pedir<Carga>(`/api/mediciones/${id}/carga`),
+
+  libros: () => pedir<LibroGuardado[]>('/api/libros'),
+  libro: (id: number) => pedir<DetalleDeLibro>(`/api/libros/${id}`),
+
+  // Subir un libro responde apenas queda guardado; procesarlo es despues, en el
+  // servicio. Un rechazo aqui es de los que no dejan nada: repetido, sin mes, de un
+  // establecimiento desconocido.
+  async subirLibro(archivo: File): Promise<LibroRecibido> {
+    const sobre = new FormData()
+    sobre.append('archivo', archivo)
+    const respuesta = await fetch('/api/libros', { method: 'POST', body: sobre })
+    if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+    return respuesta.json()
+  },
+
+  async reintentarLibro(id: number): Promise<void> {
+    const respuesta = await fetch(`/api/libros/${id}/reintentar`, { method: 'POST' })
+    if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+  },
 
   // El recalculo es el unico que escribe, y el unico que puede volver con un motivo
   // de rechazo que hay que mostrar tal cual lo dijo el servicio.

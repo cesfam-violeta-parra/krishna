@@ -3,22 +3,26 @@
 // se ve de una mirada lo que hay y lo que falta.
 
 import type { CSSProperties } from 'react'
-import type { Resumen } from '../datos/tipos'
 import { familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import { conLuz } from '../partes/luz'
 
-function cuantosIndicadores(entradas: Resumen[], familia: string) {
-  return new Set(entradas.filter((e) => e.familia === familia).map((e) => e.codigo)).size
-}
+// Un indicador del catalogo: medicion es null mientras no tenga ninguna cifra.
+type IndicadorDeLaPortada = { codigo: string; familia: string; medicion: number | null }
 
-function contar(cuantos: number) {
-  if (cuantos === 0) return 'Sin indicadores todavía'
-  return cuantos === 1 ? '1 indicador' : `${cuantos} indicadores`
+// Cuenta los indicadores de una familia, y si no todos tienen cifra dice cuantos si.
+// La tarjeta lleva a la pantalla de la familia, que los lista todos —tambien los que
+// todavia no se pueden calcular—, y prometer dos para despues mostrar quince confunde.
+function contar(indicadores: IndicadorDeLaPortada[]) {
+  const total = indicadores.length
+  if (total === 0) return 'Sin indicadores todavía'
+  const conCifra = indicadores.filter((i) => i.medicion !== null).length
+  const cuantos = total === 1 ? '1 indicador' : `${total} indicadores`
+  return conCifra === total ? cuantos : `${cuantos} · ${conCifra} con cifra`
 }
 
 export default function Portada(props: {
-  entradas: Resumen[]
+  entradas: IndicadorDeLaPortada[]
   alAbrirFamilia: (familia: string) => void
 }) {
   const { entradas, alAbrirFamilia } = props
@@ -44,7 +48,7 @@ export default function Portada(props: {
             <span className="familia-nombre">{familia.nombre}</span>
             <span className="familia-descripcion">{familia.descripcion}</span>
             <span className="familia-cuenta">
-              {contar(cuantosIndicadores(entradas, familia.nombre))}
+              {contar(entradas.filter((e) => e.familia === familia.nombre))}
               <span className="familia-flecha" aria-hidden="true">→</span>
             </span>
           </button>

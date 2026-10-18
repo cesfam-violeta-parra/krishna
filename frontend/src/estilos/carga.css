@@ -55,3 +55,129 @@
 .error {
   color: var(--texto-medio);
 }
+
+/* La lista de libros: lo que se esta enviando y lo que ya esta guardado. */
+.libros-titulo {
+  margin-top: 26px;
+}
+
+.lista-libros {
+  display: grid;
+  margin-top: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  list-style: none;
+  overflow: hidden;
+}
+
+.lista-libros.subidas {
+  margin-top: 18px;
+}
+
+.libro + .libro {
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* Las dos ultimas columnas tienen ancho fijo: cada fila es su propia grilla y lleva
+   botones distintos, y con ancho automatico cada una se acomodaba a lo suyo y las filas
+   quedaban desalineadas entre si. */
+.libro-fila {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.6fr) 128px 92px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.libro-fila > .chip {
+  justify-self: start;
+}
+
+.libro-fila > .boton-chico {
+  justify-self: end;
+}
+
+.libro-nombre {
+  display: grid;
+  gap: 2px;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.libro-archivo,
+.libro-cuando {
+  overflow: hidden;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libro-resumen {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.libro-detalle {
+  padding: 0 16px 14px;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.boton-chico {
+  padding: 5px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-chip);
+  background: var(--superficie);
+  color: var(--azul-oscuro);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.boton-chico:hover {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+/* El glifo de procesando gira, para que se note que algo pasa sin tener que leer. */
+.chip.procesando .glifo {
+  display: inline-block;
+  animation: girar 1.2s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip.procesando .glifo {
+    animation: none;
+  }
+}
+
+/* En un telefono la fila se apila: nombre y estado arriba, el resumen debajo y el
+   boton al final. Con los tres en una linea el boton se salia de la tarjeta. */
+@media (max-width: 640px) {
+  .libro-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+
+  .libro-resumen {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .libro-fila > .boton-chico {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+  }
+}

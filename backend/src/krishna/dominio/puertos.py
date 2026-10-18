@@ -39,7 +39,7 @@ class SeccionNoEncontrada(ErrorDeDominio):
     def __init__(self, hoja: str, fila_marcador: int):
         self.hoja = hoja
         self.fila_marcador = fila_marcador
-        super().__init__(f"En la hoja {hoja} no hay una seccion en la fila {fila_marcador}")
+        super().__init__(f"En la hoja {hoja} no hay una sección en la fila {fila_marcador}")
 
 
 class FuenteDeCasillas(Protocol):

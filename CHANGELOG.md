@@ -4,6 +4,92 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.14 — 18 de octubre de 2026
+
+**Subir un libro deja de esperar a que se procese, y la pantalla deja de descargarlo
+todo al abrir.**
+
+### Guardar ahora, procesar después
+
+Subir un libro esperaba a que se leyera, validara y calculara entero antes de soltar la
+pantalla, y se subía de a uno. Ahora subirlo **solo lo guarda**, en menos de un segundo,
+y el servicio lo procesa después, **de a uno y en orden de llegada**, aunque quien lo
+subió ya haya cerrado la pestaña. La pantalla «Libros REM» acepta varios archivos de
+una vez y muestra la lista de libros guardados con el estado de cada uno: en espera,
+procesando, listo, en cuarentena o rechazado.
+
+De a uno a propósito: la búsqueda de la medición vigente y el reemplazo no están
+protegidos contra dos cargas simultáneas del mismo mes, que podrían dejar dos vigentes
+del mismo período. Un candado de la base asegura un solo procesador.
+
+Hay dos clases de rechazo. **Al guardar** —repetido, sin mes, de un establecimiento
+desconocido— no queda nada, igual que antes. **Al procesar**, el libro ya estaba en
+disco y se queda, rechazado y con su motivo, porque es evidencia de lo que llegó; sus
+casillas no quedan a medias. Un rechazado se puede **reintentar** sin subirlo de nuevo.
+Si el servicio se reinicia a la mitad, la cola se retoma sola al arrancar.
+
+Con subidas en lote apareció un riesgo que antes no se notaba: el archivo se nombraba
+con la hora al segundo y se escribía antes de revisar si estaba repetido, así que dos
+libros con el mismo nombre subidos en el mismo segundo se habrían pisado en disco.
+Ahora va al microsegundo y se crea en modo exclusivo.
+
+### Los datos se piden cuando se abren
+
+Al abrir el sistema se pedían todas las mediciones de todos los indicadores. Ahora se
+pide solo el catálogo —una fila por indicador, con su última medición—, y los meses de
+un indicador se piden cuando se abre, en el panel o en su pantalla, y quedan guardados.
+Medido en pantalla: al abrir no se pide ninguna medición, y abrir un indicador pide sus
+meses una sola vez.
+
+### Arreglos
+
+- **El denominador de IAAPS-4 se mostraba como la población inscrita de FONASA**,
+  cuando sale del mismo libro. La ficha le pegaba la población a cualquier medición
+  con denominador.
+- **Los mensajes del servicio llegaban a la pantalla sin tildes**: «no hay una
+  seccion», «ya se cargo», «Validacion».
+- **La portada decía «2 indicadores»** mientras la familia listaba quince. Ahora dice
+  «15 indicadores · 2 con cifra».
+
+---
+
+## v0.1.13 — 18 de octubre de 2026
+
+**El sistema empieza a decir si un número alcanza.** Hasta aquí KRISHNA medía y no
+juzgaba, porque sin meta no se puede decir si un número está bien.
+
+### Las metas del Ord. N°255
+
+El Ordinario N°255 del 8 de mayo de 2026 fija las veinticuatro metas IAAPS del CESFAM
+Violeta Parra, y entra entero al catálogo. Van en su propia tabla y no dentro de la
+definición: la meta es del establecimiento y la receta no, y cambian por documentos
+distintos. Tres no traen número —la 11 «no aplica», la 16 y la 19 «línea base»— y se
+guardan como lo que dicen, no como cero.
+
+### Cuándo un número cumple
+
+La regla vive en el dominio y es corta a propósito. **La meta 4 se cumple hacia
+abajo**: derivar menos al nivel secundario es cumplir. Y sin meta que exija un número
+no se emite veredicto. En pantalla, verde y rojo aparecen por primera vez, porque son
+los dos colores reservados para esto; cada uno lleva además un glifo, y su contraste
+supera el 4,5 que pide RNF06.
+
+### La familia completa y la cifra del corte
+
+La familia se lista desde el catálogo: los quince indicadores IAAPS declarados, los que
+tienen cifra con su cifra y los demás diciendo qué les falta. Y cada mes muestra la
+**cifra del corte** —lo acumulado desde enero, que es lo que se informa al Servicio de
+Salud—; el corte muestra la cifra pero no emite estado, porque la orientación técnica
+no dice si la meta anual se prorratea en los cortes intermedios.
+
+### IAAPS-4 al catálogo, y libros más rápidos
+
+IAAPS-4 había entrado como migración y en una instalación limpia no existía; ahora vive
+en el catálogo. Y abrir un libro REM pasó de 3,8 a 0,85 segundos, leyendo en modo de
+solo lectura: 158.433 celdas comparadas contra la lectura de antes, sin una diferencia.
+
+---
+
 ## v0.1.12 — 17 de octubre de 2026
 
 **La familia IAAPS deja de verse más chica de lo que es, y entra el primer indicador

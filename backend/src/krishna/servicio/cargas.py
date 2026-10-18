@@ -7,6 +7,7 @@
 
 import itertools
 import json
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -48,7 +49,7 @@ class ResultadoDeCarga:
     mediciones: list[dict]
 
 
-def registrar_carga(conexion, fuente, usuario):
+def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     """Busca de quien es y de que mes lo que trae la fuente, y anota la carga.
 
     usuario queda anotado como responsable de la carga: "pantalla" cuando el libro
@@ -58,12 +59,12 @@ def registrar_carga(conexion, fuente, usuario):
     anio = identidad["anio"]
     nombre_mes = str(identidad["mes"] or "").strip().upper()
     if nombre_mes not in MESES:
-        raise LibroRechazado(f"La hoja NOMBRE no dice un mes valido: {identidad['mes']!r}")
+        raise LibroRechazado(f"La hoja NOMBRE no dice un mes válido: {identidad['mes']!r}")
     mes = MESES.index(nombre_mes) + 1
 
     establecimiento_id = repositorios.establecimiento_por_deis(conexion, identidad["codigo_deis"])
     if establecimiento_id is None:
-        raise LibroRechazado(f"No existe un establecimiento con codigo DEIS {identidad['codigo_deis']!r}")
+        raise LibroRechazado(f"No existe un establecimiento con código DEIS {identidad['codigo_deis']!r}")
 
     serie_id = repositorios.serie_del_anio(conexion, "A", anio)
     if serie_id is None:
@@ -72,7 +73,7 @@ def registrar_carga(conexion, fuente, usuario):
     huella = fuente.huella()
     repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
     if repetida is not None:
-        raise LibroRechazado(f"Este mismo archivo ya se cargo antes: es la carga {repetida}")
+        raise LibroRechazado(f"Este mismo archivo ya se cargó antes: es la carga {repetida}")
 
     periodo_id = repositorios.periodo(conexion, anio, mes)
     carga_id = repositorios.anotar_carga(
@@ -84,6 +85,7 @@ def registrar_carga(conexion, fuente, usuario):
         huella=huella,
         usuario=usuario,
         version=str(identidad.get("version")),
+        nombre_archivo=nombre_archivo,
     )
 
     return {
@@ -174,25 +176,25 @@ def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     """Las lineas del informe de observaciones de una carga, agrupadas por seccion."""
     filas = repositorios.observaciones_de_la_carga(conexion, carga_id)
     if not filas:
-        return ["Validacion: sin observaciones."]
+        return ["Validación: sin observaciones."]
 
     bloqueantes = sum(1 for f in filas if f.severidad == "bloqueante")
     if bloqueantes:
-        lineas = [f"Validacion: {cantidad(bloqueantes, 'bloqueante')} y"
+        lineas = [f"Validación: {cantidad(bloqueantes, 'bloqueante')} y"
                   f" {cantidad(len(filas) - bloqueantes, 'advertencia')}. La carga queda en cuarentena."]
     else:
-        lineas = [f"Validacion: {cantidad(len(filas), 'advertencia')}."]
+        lineas = [f"Validación: {cantidad(len(filas), 'advertencia')}."]
 
     for (hoja, codigo), grupo in itertools.groupby(filas, key=lambda f: (f.hoja, f.codigo)):
         grupo = list(grupo)
-        lineas.append(f"  {hoja} seccion {codigo}: {cantidad(len(grupo), 'observacion', 'observaciones')}")
+        lineas.append(f"  {hoja} sección {codigo}: {cantidad(len(grupo), 'observación', 'observaciones')}")
         for f in grupo[:maximo_por_seccion]:
             lineas.append(
                 f"    {nombre_de_celda(f.fila, f.columna)} ({f.etiqueta_fila}), {f.severidad}:"
                 f" {f.mensaje} Dice {f.valor_encontrado!r}."
             )
         if len(grupo) > maximo_por_seccion:
-            lineas.append(f"    y {len(grupo) - maximo_por_seccion} mas")
+            lineas.append(f"    y {len(grupo) - maximo_por_seccion} más")
     return lineas
 
 
@@ -260,8 +262,8 @@ def calcular_mediciones(conexion, carga, motivo=None):
                 if not valores:
                     raise LibroRechazado(
                         f"La carga {carga['id']} no tiene casillas de "
-                        f"{parte.hoja} seccion {parte.codigo} para el "
-                        f"denominador de {receta.codigo} version {receta.version}."
+                        f"{parte.hoja} sección {parte.codigo} para el "
+                        f"denominador de {receta.codigo} versión {receta.version}."
                     )
                 denominador += sum(
                     (valor for valor in valores if valor is not None),
@@ -281,9 +283,9 @@ def calcular_mediciones(conexion, carga, motivo=None):
             # El dominio solo sabe que la parte llego vacia. Que eso pasa porque la
             # seccion se agrego al catalogo despues de guardar la carga es cosa de aca.
             raise LibroRechazado(
-                f"La carga {carga['id']} no tiene casillas de {falta.hoja} seccion {falta.seccion}"
-                f" que coincidan con {receta.codigo} version {receta.version}. Si la seccion se"
-                " agrego al catalogo despues de guardar la carga, hay que cargar el libro de nuevo."
+                f"La carga {carga['id']} no tiene casillas de {falta.hoja} sección {falta.seccion}"
+                f" que coincidan con {receta.codigo} versión {receta.version}. Si la sección se"
+                " agregó al catálogo después de guardar la carga, hay que cargar el libro de nuevo."
             ) from falta
 
         vigente = repositorios.medicion_vigente(
@@ -349,25 +351,156 @@ def calcular_mediciones(conexion, carga, motivo=None):
     return resultados
 
 
-def cargar_libro(motor, fuente, usuario):
-    """Carga entera lo que trae una fuente, y devuelve lo que paso.
+# ---------------------------------------------------------------------------
+# Guardar ahora, procesar despues.
+# ---------------------------------------------------------------------------
+#
+# Subir un libro y procesarlo son dos pasos. Guardar abre solo la hoja NOMBRE —de
+# quien es y de que mes—, revisa lo que se puede revisar sin leer casillas, y anota la
+# carga como recibida: tarda menos de un segundo. Procesar lee las casillas, las
+# valida y calcula los indicadores, y lo hace el servicio despues, de a uno y en orden
+# de llegada, aunque quien subio el libro ya haya cerrado la pestaña.
+#
+# De a uno a proposito. La busqueda de la medicion vigente y el INSERT que la
+# reemplaza no estan protegidos contra dos cargas simultaneas del mismo mes, que
+# podrian dejar dos mediciones vigentes del mismo periodo. Un candado de la base
+# asegura que haya un solo procesador.
+#
+# Este modulo sigue sin saber de que esta hecha la fuente (RNF08). Para volver a abrir
+# un libro guardado, quien llama le pasa abrir_fuente: recibe donde quedo guardado y
+# devuelve algo que cumpla el puerto FuenteDeCasillas.
 
-    begin() confirma todo junto al final. Si algo falla a la mitad, deshace lo que
-    alcanzo a guardar: nunca queda una carga sin sus casillas o sin su medicion.
+log = logging.getLogger(__name__)
+
+# El numero con que el procesador se reconoce en la base. Es arbitrario; lo que importa
+# es que sea siempre el mismo.
+CANDADO_DEL_PROCESADOR = 20261017
+
+
+class ProcesadoRechazado(LibroRechazado):
+    """El libro se guardo, pero no se pudo procesar.
+
+    A diferencia de un rechazo al guardar, aqui el libro ya esta en disco y su carga
+    queda anotada como rechazada, con el motivo. carga_id dice cual.
+    """
+
+    def __init__(self, carga_id, motivo):
+        self.carga_id = carga_id
+        super().__init__(motivo)
+
+
+def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
+    """Anota la carga como recibida, sin leer ni una casilla. Devuelve la carga.
+
+    Los rechazos que no necesitan leer casillas —mes invalido, establecimiento
+    desconocido, formato de la serie que no existe, el mismo archivo otra vez— pasan
+    aqui y no dejan nada, igual que antes.
     """
     try:
         with motor.begin() as conexion:
-            carga = registrar_carga(conexion, fuente, usuario)
-            casillas = guardar_casillas(conexion, fuente, carga)
-            informe = informe_de_validacion(conexion, carga["id"])
-            mediciones = calcular_mediciones(conexion, carga)
+            return registrar_carga(conexion, fuente, usuario, nombre_archivo)
     except IntegrityError as choque:
         # La base tiene una huella unica por carga. Si dos cargas del mismo archivo
         # llegan a la vez, la consulta previa no alcanza a ver a la otra y es la base
         # la que frena a la segunda.
-        raise LibroRechazado("Este mismo archivo se esta cargando o ya se cargo.") from choque
+        raise LibroRechazado("Este mismo archivo se está cargando o ya se cargó.") from choque
+
+
+def _rechazar(motor, carga_id, motivo):
+    with motor.begin() as conexion:
+        repositorios.marcar_rechazada(conexion, carga_id, motivo)
+
+
+def procesar_carga(motor, carga_id, abrir_fuente):
+    """Lee, valida y calcula una carga guardada. Devuelve lo que paso.
+
+    Todo va en una transaccion: si algo falla a la mitad no queda ninguna casilla ni
+    medicion, y la carga queda rechazada con su motivo. El libro sigue en disco.
+
+    Solo procesa una carga recibida o que se esta procesando. Procesar dos veces la
+    misma intentaria guardar sus casillas de nuevo, y el choque la dejaria rechazada
+    aunque estuviera bien.
+    """
+    with motor.connect() as conexion:
+        carga = repositorios.carga(conexion, carga_id)
+    if carga is None:
+        raise LibroRechazado(f"No existe la carga {carga_id}.")
+    if carga["estado"] not in ("recibida", "procesando"):
+        raise LibroRechazado(f"La carga {carga_id} ya se procesó: está {carga['estado']}.")
+
+    carga = dict(carga)
+    try:
+        fuente = abrir_fuente(carga["archivo_ruta"])
+        with motor.begin() as conexion:
+            casillas = guardar_casillas(conexion, fuente, carga)
+            informe = informe_de_validacion(conexion, carga_id)
+            mediciones = calcular_mediciones(conexion, carga)
+    except LibroRechazado as motivo:
+        _rechazar(motor, carga_id, str(motivo))
+        raise ProcesadoRechazado(carga_id, str(motivo)) from motivo
+    except Exception as falla:
+        # Un error que nadie previo tambien termina en un rechazo con motivo, y no en
+        # una carga que se reintenta para siempre. El detalle completo va al registro
+        # del servicio, que es donde se busca.
+        log.exception("No se pudo procesar la carga %s", carga_id)
+        motivo = f"No se pudo leer el libro ({type(falla).__name__}: {falla})."
+        _rechazar(motor, carga_id, motivo)
+        raise ProcesadoRechazado(carga_id, motivo) from falla
 
     return ResultadoDeCarga(carga=carga, casillas=casillas, informe=informe, mediciones=mediciones)
+
+
+def procesar_pendientes(motor, abrir_fuente):
+    """Procesa las cargas recibidas, de la mas antigua a la mas nueva. Devuelve cuantas.
+
+    Si otro procesador ya esta trabajando, sale sin hacer nada: ese va a recoger lo que
+    se haya guardado mientras tanto, porque vuelve a buscar despues de cada una. Un
+    libro rechazado no detiene la cola.
+    """
+    with motor.connect() as candado:
+        if not repositorios.tomar_candado(candado, CANDADO_DEL_PROCESADOR):
+            return 0
+        try:
+            hechas = 0
+            while True:
+                with motor.begin() as conexion:
+                    carga_id = repositorios.tomar_la_siguiente(conexion)
+                if carga_id is None:
+                    return hechas
+                try:
+                    procesar_carga(motor, carga_id, abrir_fuente)
+                except LibroRechazado:
+                    pass  # quedo rechazada con su motivo; se sigue con la siguiente
+                hechas += 1
+        finally:
+            repositorios.soltar_candado(candado, CANDADO_DEL_PROCESADOR)
+
+
+def reintentar_carga(motor, carga_id):
+    """Devuelve una carga rechazada a la cola, para volver a procesarla.
+
+    Sirve cuando la falla era del catalogo —una seccion que faltaba declarar— y ya se
+    corrigio: el libro ya esta guardado y no hace falta volver a subirlo.
+    """
+    with motor.begin() as conexion:
+        if not repositorios.volver_a_recibida(conexion, carga_id):
+            raise LibroRechazado("Solo se puede reintentar un libro rechazado.")
+
+
+def soltar_al_arrancar(motor):
+    """Devuelve a la cola las cargas que quedaron procesando si el servicio se cayo."""
+    with motor.begin() as conexion:
+        return repositorios.soltar_las_que_quedaron_procesando(conexion)
+
+
+def cargar_libro(motor, fuente, usuario):
+    """Guarda y procesa un libro de una vez, como lo hace el comando de terminal.
+
+    Es lo mismo que hace el servicio, pero sin esperar turno: quien lo corre quiere ver
+    el resultado ahi mismo. La fuente ya esta abierta, asi que se reusa.
+    """
+    carga = guardar_libro(motor, fuente, usuario)
+    return procesar_carga(motor, carga["id"], lambda _ruta: fuente)
 
 
 def recalcular_carga(motor, carga_id, motivo):
@@ -389,14 +522,14 @@ def describir(resultado):
     r = resultado
     if r.get("omitida"):
         return (
-            f"  {r['codigo']}: no se calculo, hay observaciones bloqueantes en {', '.join(r['secciones'])}."
-            " La medicion vigente sigue publicada."
+            f"  {r['codigo']}: no se calculó, hay observaciones bloqueantes en {', '.join(r['secciones'])}."
+            " La medición vigente sigue publicada."
         )
     if r["valor"] is None:
         texto_valor = "no calculable"
     else:
         texto_valor = f"valor {r['valor']:.2f} ({r['numerador']} / {r['denominador']})"
-    texto = f"  {r['codigo']}: medicion {r['medicion']}, {texto_valor}, {r['linaje']} casillas de linaje"
+    texto = f"  {r['codigo']}: medición {r['medicion']}, {texto_valor}, {r['linaje']} casillas de linaje"
     if r["reemplaza_a"] is not None:
-        texto += f", reemplaza a la medicion {r['reemplaza_a']}"
+        texto += f", reemplaza a la medición {r['reemplaza_a']}"
     return texto + "."

@@ -104,9 +104,15 @@ export default function Mes(props: {
           {!medicion.no_calculable && (
             <div>
               <dt>Denominador</dt>
+              {/* Dice de donde salio el numero, porque no siempre es la poblacion: en
+                  IAAPS-4 el denominador son consultas del mismo libro. */}
               <dd>
-                {medicion.denominador_descripcion} {medicion.anio_poblacion} ·{' '}
-                <span className="cifra">{entero.format(medicion.denominador ?? 0)}</span> · {medicion.fuente_denominador}
+                {medicion.denominador_descripcion}
+                {medicion.anio_poblacion !== null && ` ${medicion.anio_poblacion}`} ·{' '}
+                <span className="cifra">{entero.format(medicion.denominador ?? 0)}</span>
+                {medicion.denominador_fuente === 'rem'
+                  ? ' · del mismo libro REM'
+                  : medicion.fuente_denominador && ` · ${medicion.fuente_denominador}`}
               </dd>
             </div>
           )}
@@ -117,7 +123,9 @@ export default function Mes(props: {
           {medicion.establecimiento} · corte {medicion.corte} · definición versión{' '}
           {medicion.version_definicion}
           <br />
-          Calculada el {fechaYHora.format(new Date(medicion.calculado_en))}.
+          {/* Sin punto final: la hora en español ya termina en «p. m.», y con el de la
+              frase quedaban dos. */}
+          Calculada el {fechaYHora.format(new Date(medicion.calculado_en))}
         </p>
       </section>
 

@@ -80,6 +80,8 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
+  // De donde sale el denominador: la poblacion inscrita, o el mismo libro REM.
+  denominador_fuente: 'poblacion_inscrita_validada_anio_anterior' | 'rem' | null
   acumulado: AcumuladoDelCorte | null
   reemplaza_a: number | null
   motivo_reemplazo: string | null
@@ -142,3 +144,32 @@ export type Recalculo = {
   motivo: string
   mediciones: { codigo: string; medicion: number | null; resumen: string }[]
 }
+
+// GET /libros. Un libro REM subido: se guarda al subirlo y el servicio lo procesa
+// despues, de a uno. recibida es guardado y esperando turno; rechazada trae su motivo.
+export type EstadoDeLibro = 'recibida' | 'procesando' | 'validada' | 'en_cuarentena' | 'rechazada'
+
+export type LibroGuardado = {
+  id: number
+  nombre_archivo: string | null
+  estado: EstadoDeLibro
+  motivo_rechazo: string | null
+  cargado_en: string
+  procesada_en: string | null
+  cargado_por: string
+  establecimiento: string
+  anio: number
+  mes: number
+  casillas: number
+  bloqueantes: number
+  advertencias: number
+}
+
+// GET /libros/{id}. El informe y las mediciones existen solo una vez procesado.
+export type DetalleDeLibro = LibroGuardado & {
+  informe: string[]
+  mediciones: { id: number; codigo: string; valor: number | null; no_calculable: boolean }[]
+}
+
+// POST /libros: responde apenas el libro queda guardado.
+export type LibroRecibido = { carga: number; anio: number; mes: number; estado: 'recibida' }

@@ -105,8 +105,16 @@ cd backend
 .venv/bin/python herramientas/datos_sinteticos.py junio
 ```
 
-El archivo queda en `backend/datos/` y se carga arrastrándolo en la pantalla
-«Cargar libro».
+El archivo queda en `backend/datos/` y se sube arrastrándolo en la pantalla
+«Libros REM», que acepta varios de una vez. Subirlo lo guarda; el servicio lo procesa
+después, de a uno, y la misma pantalla muestra en qué va cada uno.
+
+Por terminal, el libro se guarda y se procesa en el momento:
+
+```bash
+cd backend
+.venv/bin/python -m krishna.comandos.cargar datos/SA_2026_06_sintetico.xlsm
+```
 
 ## El catálogo
 

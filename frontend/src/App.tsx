@@ -2,9 +2,10 @@
 // ruta. Aqui no hay contenido propio ni cromo: cada piso del recorrido vive en
 // pantallas/ y trae su propio encabezado.
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { MESES } from './formatos'
-import { useCatalogo, useFicha, useLista } from './datos/useMediciones'
+import { useLibros } from './datos/useLibros'
+import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
 import { useNavegacion } from './navegacion/useNavegacion'
 import AccionesDelMes from './partes/AccionesDelMes'
 import PanelLateral from './partes/PanelLateral'
@@ -20,23 +21,50 @@ const ANCHO_DEL_PANEL_COLAPSADO = 60
 
 export default function App() {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
-  const { lista, error: errorDeLista, recargar } = useLista()
-  const catalogo = useCatalogo()
-  const nav = useNavegacion(lista)
+  // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
+  // ese indicador, en el panel o en su pantalla, y quedan guardados.
+  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
+  const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
+
+  // Cuando algo cambia en el servicio —un libro termino de procesarse, una medicion se
+  // recalculo— el catalogo y los meses guardados quedan viejos.
+  const recargar = useCallback(() => {
+    recargarCatalogo()
+    vaciarMeses()
+  }, [recargarCatalogo, vaciarMeses])
+
+  const libros = useLibros(recargar)
+  const nav = useNavegacion(catalogo)
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
-  const error = errorDeLista ?? errorDeFicha
+  const error = errorDelCatalogo ?? errorDeFicha
+
+  // El arbol muestra los indicadores que tienen alguna cifra. Los que todavia no se
+  // pueden calcular se ven en la pantalla de su familia, que dice que les falta; en el
+  // arbol no habria adonde entrar.
+  const conCifra = catalogo.filter((i) => i.medicion !== null)
+
+  // Los meses que hacen falta en pantalla: los del indicador abierto, o los del
+  // indicador del mes abierto, para las flechas de mes anterior y siguiente. Depende de
+  // los guardados para volver a pedirlos cuando se vacian.
+  const codigoEnPantalla =
+    nav.vista === 'indicador' ? nav.codigoAbierto : nav.vista === 'mes' ? (medicion?.codigo ?? null) : null
+  useEffect(() => {
+    if (codigoEnPantalla !== null) pedirMeses(codigoEnPantalla)
+  }, [codigoEnPantalla, pedirMeses, meses])
+  const mesesDelIndicador = nav.codigoAbierto ? meses.get(nav.codigoAbierto) : undefined
 
   // Las casillas, el historial y la carga se muestran solo si son de la medicion que
   // esta en pantalla: la ficha nueva puede llegar antes que ellos.
   const linajeEnPantalla = linaje !== null && linaje.medicion === medicion?.id ? linaje : null
   const historialEnPantalla = historial.some((v) => v.id === medicion?.id) ? historial : []
   const cargaEnPantalla = carga !== null && carga.medicion === medicion?.id ? carga : null
-  const familia = medicion ? lista.find((m) => m.codigo === medicion.codigo)?.familia : undefined
+  const familia = medicion ? catalogo.find((i) => i.codigo === medicion.codigo)?.familia : undefined
 
-  // Los meses de al lado, para saltar sin volver al indicador. La lista viene del mas
-  // nuevo al mas viejo, asi que el mes anterior es el que sigue.
-  const delIndicador = medicion ? lista.filter((m) => m.codigo === medicion.codigo) : []
+  // Los meses de al lado, para saltar sin volver al indicador. Vienen del mas nuevo al
+  // mas viejo, asi que el mes anterior es el que sigue. Mientras llegan, las flechas
+  // quedan apagadas.
+  const delIndicador = medicion ? (meses.get(medicion.codigo) ?? []) : []
   const posicion = delIndicador.findIndex((m) => m.id === nav.elegida)
   const mesAnterior = posicion !== -1 && posicion < delIndicador.length - 1 ? delIndicador[posicion + 1] : null
   const mesSiguiente = posicion > 0 ? delIndicador[posicion - 1] : null
@@ -52,7 +80,9 @@ export default function App() {
     <div className="app" style={{ gridTemplateColumns: `${anchoDelPanel}px minmax(0, 1fr)` }}>
       <PanelLateral
         alCambiarAncho={setAnchoDelPanel}
-        entradas={lista}
+        indicadores={conCifra}
+        mesesDe={(codigo) => meses.get(codigo)}
+        alPedirMeses={pedirMeses}
         elegida={nav.elegida}
         alElegir={nav.irAMes}
         vista={nav.vista}
@@ -61,20 +91,30 @@ export default function App() {
         alAbrirFamilia={nav.irAFamilia}
         codigoAbierto={nav.codigoAbierto}
         alAbrirIndicador={nav.irAIndicador}
+        librosPorProcesar={libros.porProcesar}
       />
 
       <main className="contenido">
         {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
 
-        {nav.vista === 'carga' && <CargarLibro alCargar={recargar} />}
+        {nav.vista === 'carga' && (
+          <CargarLibro
+            libros={libros.libros}
+            subidas={libros.subidas}
+            error={libros.error}
+            alSubir={libros.subir}
+            alDescartar={libros.descartar}
+            alReintentar={libros.reintentar}
+          />
+        )}
 
         {nav.vista === 'indicadores' && (
-          <Portada entradas={lista} alAbrirFamilia={nav.irAFamilia} />
+          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
         )}
 
         {nav.vista === 'familia' && nav.familiaAbierta && (
           <Familia
-            entradas={lista}
+            entradas={catalogo}
             catalogo={catalogo}
             familia={nav.familiaAbierta}
             alAbrirIndicador={nav.irAIndicador}
@@ -82,9 +122,13 @@ export default function App() {
           />
         )}
 
-        {nav.vista === 'indicador' && nav.codigoAbierto && (
+        {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador === undefined && !error && (
+          <p className="cargando">Cargando...</p>
+        )}
+
+        {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador !== undefined && (
           <Indicador
-            entradas={lista}
+            entradas={mesesDelIndicador}
             codigo={nav.codigoAbierto}
             familia={nav.familiaAbierta}
             medicion={medicion}

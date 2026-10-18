@@ -1,0 +1,280 @@
+# Subir un libro lo guarda; procesarlo es otro paso, que el servicio hace despues, de a
+# uno y en orden de llegada. Lo que se prueba aqui es esa separacion: que guardar no
+# lee casillas, que procesar deja lo mismo que dejaba cargar de una vez, que un libro
+# que falla queda guardado con su motivo y sin nada a medias, y que la cola no se
+# atasca ni se procesa dos veces.
+
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+
+from krishna.ingesta.catalogo_yaml import leer_catalogo
+from krishna.ingesta.fuente_excel import LibroREM
+from krishna.servicio.cargas import (
+    CANDADO_DEL_PROCESADOR,
+    LibroRechazado,
+    ProcesadoRechazado,
+    guardar_libro,
+    procesar_carga,
+    procesar_pendientes,
+    reintentar_carga,
+    soltar_al_arrancar,
+)
+from krishna.servicio.catalogo import aplicar_catalogo
+
+CATALOGO = Path(__file__).parents[2] / "catalogo"
+
+
+class MotorPrestado:
+    """Hace pasar la conexion de la prueba por donde el servicio espera un motor.
+
+    Cada begin() abre un punto de guardado dentro de la transaccion de la prueba: si lo
+    de adentro falla, se deshace solo eso, igual que una transaccion de verdad. Sin eso
+    no se podria probar que un libro rechazado no deja casillas. Al final la prueba
+    deshace todo y la base queda limpia.
+    """
+
+    def __init__(self, conexion):
+        self.conexion = conexion
+
+    def connect(self):
+        @contextmanager
+        def prestar():
+            yield self.conexion
+
+        return prestar()
+
+    def begin(self):
+        @contextmanager
+        def con_punto_de_guardado():
+            with self.conexion.begin_nested():
+                yield self.conexion
+
+        return con_punto_de_guardado()
+
+
+def abrir(ruta):
+    return LibroREM(Path(ruta))
+
+
+@pytest.fixture
+def motor(conexion):
+    """El catalogo del proyecto cargado, el CESFAM del libro de prueba y su poblacion."""
+    aplicar_catalogo(conexion, *leer_catalogo(CATALOGO))
+    cesfam = conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('123456', 'CESFAM DE PRUEBA', 'Servicio de Salud de prueba') RETURNING id"
+    )).scalar()
+    conexion.execute(text(
+        "INSERT INTO nucleo.poblacion_inscrita_validada"
+        "  (establecimiento_id, anio, cantidad, fuente, registrado_por)"
+        " VALUES (:cesfam, 2025, 7200, 'una prueba', 'pytest')"
+    ), {"cesfam": cesfam})
+    return MotorPrestado(conexion)
+
+
+def estado_de(conexion, carga_id):
+    return conexion.execute(
+        text("SELECT estado, motivo_rechazo, procesada_en FROM cruda.carga WHERE id = :id"),
+        {"id": carga_id},
+    ).mappings().one()
+
+
+def casillas_de(conexion, carga_id):
+    return conexion.execute(
+        text("SELECT count(*) FROM curada.celda_origen WHERE carga_id = :id"), {"id": carga_id}
+    ).scalar()
+
+
+# ---------------------------------------------------------------------------
+# Guardar
+# ---------------------------------------------------------------------------
+
+def test_guardar_no_lee_ninguna_casilla(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest", "marzo.xlsm")
+
+    guardada = estado_de(conexion, carga["id"])
+    assert guardada["estado"] == "recibida"
+    assert guardada["procesada_en"] is None
+    assert casillas_de(conexion, carga["id"]) == 0
+    assert conexion.execute(text("SELECT count(*) FROM indicadores.medicion")).scalar() == 0
+
+
+def test_guardar_anota_el_nombre_con_que_se_subio(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest", "REM marzo.xlsm")
+
+    nombre = conexion.execute(
+        text("SELECT nombre_archivo FROM cruda.carga WHERE id = :id"), {"id": carga["id"]}
+    ).scalar()
+    assert nombre == "REM marzo.xlsm"
+
+
+def test_el_mismo_archivo_se_rechaza_al_guardar_y_no_queda_otra_carga(
+    conexion, motor, libro_de_prueba
+):
+    ruta = libro_de_prueba("MARZO")
+    guardar_libro(motor, LibroREM(ruta), "pytest")
+
+    with pytest.raises(LibroRechazado, match="ya se cargó"):
+        guardar_libro(motor, LibroREM(ruta), "pytest")
+
+    assert conexion.execute(text("SELECT count(*) FROM cruda.carga")).scalar() == 1
+
+
+def test_un_establecimiento_desconocido_se_rechaza_al_guardar(conexion, libro_de_prueba):
+    """Sin el CESFAM en la base no hay a quien atribuirle el libro: no se guarda."""
+    aplicar_catalogo(conexion, *leer_catalogo(CATALOGO))
+
+    with pytest.raises(LibroRechazado, match="No existe un establecimiento"):
+        guardar_libro(MotorPrestado(conexion), LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    assert conexion.execute(text("SELECT count(*) FROM cruda.carga")).scalar() == 0
+
+
+# ---------------------------------------------------------------------------
+# Procesar
+# ---------------------------------------------------------------------------
+
+def test_procesar_deja_lo_mismo_que_cargar_de_una_vez(conexion, motor, libro_de_prueba):
+    """El libro de prueba vale 1 en cada casilla: IAAPS-3 tiene que dar 485."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    resultado = procesar_carga(motor, carga["id"], abrir)
+
+    procesada = estado_de(conexion, carga["id"])
+    assert procesada["estado"] == "validada"
+    assert procesada["procesada_en"] is not None
+    assert casillas_de(conexion, carga["id"]) == resultado.casillas > 0
+    [iaaps_3] = [m for m in resultado.mediciones if m["codigo"] == "IAAPS-3"]
+    assert iaaps_3["numerador"] == 485
+
+
+def test_un_libro_que_falla_queda_guardado_con_su_motivo_y_sin_nada_a_medias(
+    conexion, motor, libro_de_prueba
+):
+    """Sin el marcador de la seccion A.4 de A08 el libro no se puede leer.
+
+    Antes un libro asi se borraba. Ahora ya estaba guardado cuando fallo, y se queda:
+    es evidencia de lo que llego. Lo que no queda son casillas a medias, porque el
+    procesado entero se deshace.
+    """
+    sin_marcador = libro_de_prueba("AGOSTO", cambios={"A08!A37": ""})
+    carga = guardar_libro(motor, LibroREM(sin_marcador), "pytest")
+
+    with pytest.raises(ProcesadoRechazado) as rechazo:
+        procesar_carga(motor, carga["id"], abrir)
+
+    assert rechazo.value.carga_id == carga["id"]
+    rechazada = estado_de(conexion, carga["id"])
+    assert rechazada["estado"] == "rechazada"
+    assert "A08" in rechazada["motivo_rechazo"]
+    assert casillas_de(conexion, carga["id"]) == 0
+    assert Path(conexion.execute(
+        text("SELECT archivo_ruta FROM cruda.carga WHERE id = :id"), {"id": carga["id"]}
+    ).scalar()).exists()
+
+
+def test_un_error_que_nadie_previo_tambien_termina_rechazado(conexion, motor, libro_de_prueba):
+    """Un archivo que desaparecio del disco no puede dejar la carga en la cola para siempre."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    def archivo_perdido(_ruta):
+        raise FileNotFoundError("no esta el archivo")
+
+    with pytest.raises(ProcesadoRechazado):
+        procesar_carga(motor, carga["id"], archivo_perdido)
+
+    rechazada = estado_de(conexion, carga["id"])
+    assert rechazada["estado"] == "rechazada"
+    assert "FileNotFoundError" in rechazada["motivo_rechazo"]
+
+
+def test_una_carga_ya_procesada_no_se_procesa_otra_vez(conexion, motor, libro_de_prueba):
+    """Procesarla de nuevo chocaria con sus propias casillas y la dejaria rechazada."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+
+    with pytest.raises(LibroRechazado, match="ya se procesó"):
+        procesar_carga(motor, carga["id"], abrir)
+
+    assert estado_de(conexion, carga["id"])["estado"] == "validada"
+
+
+# ---------------------------------------------------------------------------
+# La cola
+# ---------------------------------------------------------------------------
+
+def test_la_cola_procesa_todo_en_orden_de_llegada(conexion, motor, libro_de_prueba):
+    primera = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    segunda = guardar_libro(motor, LibroREM(libro_de_prueba("ABRIL")), "pytest")
+
+    hechas = procesar_pendientes(motor, abrir)
+
+    assert hechas == 2
+    assert estado_de(conexion, primera["id"])["estado"] == "validada"
+    assert estado_de(conexion, segunda["id"])["estado"] == "validada"
+    procesadas = conexion.execute(text(
+        "SELECT id FROM cruda.carga ORDER BY procesada_en, id"
+    )).scalars().all()
+    assert procesadas == [primera["id"], segunda["id"]]
+
+
+def test_un_libro_rechazado_no_detiene_la_cola(conexion, motor, libro_de_prueba):
+    malo = guardar_libro(motor, LibroREM(libro_de_prueba("AGOSTO", cambios={"A08!A37": ""})), "pytest")
+    bueno = guardar_libro(motor, LibroREM(libro_de_prueba("SEPTIEMBRE")), "pytest")
+
+    procesar_pendientes(motor, abrir)
+
+    assert estado_de(conexion, malo["id"])["estado"] == "rechazada"
+    assert estado_de(conexion, bueno["id"])["estado"] == "validada"
+
+
+def test_si_otro_procesador_trabaja_la_cola_no_se_toca(
+    conexion, motor, motor_de_prueba, libro_de_prueba
+):
+    """Con el candado tomado por otra conexion, este procesador sale sin hacer nada."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    with motor_de_prueba.connect() as otro:
+        otro.execute(text("SELECT pg_advisory_lock(:clave)"), {"clave": CANDADO_DEL_PROCESADOR})
+        try:
+            hechas = procesar_pendientes(motor, abrir)
+        finally:
+            otro.execute(text("SELECT pg_advisory_unlock(:clave)"), {"clave": CANDADO_DEL_PROCESADOR})
+
+    assert hechas == 0
+    assert estado_de(conexion, carga["id"])["estado"] == "recibida"
+
+
+def test_reintentar_vuelve_a_poner_en_la_cola_un_libro_rechazado(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    with pytest.raises(ProcesadoRechazado):
+        procesar_carga(motor, carga["id"], lambda _ruta: (_ for _ in ()).throw(OSError("disco")))
+
+    reintentar_carga(motor, carga["id"])
+    devuelta = estado_de(conexion, carga["id"])
+    assert devuelta["estado"] == "recibida"
+    assert devuelta["motivo_rechazo"] is None
+
+    procesar_pendientes(motor, abrir)
+    assert estado_de(conexion, carga["id"])["estado"] == "validada"
+
+
+def test_solo_se_puede_reintentar_un_libro_rechazado(motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
+        reintentar_carga(motor, carga["id"])
+
+
+def test_lo_que_quedo_procesando_vuelve_a_la_cola_al_arrancar(conexion, motor, libro_de_prueba):
+    """Si el servicio se cae a la mitad, la transaccion se deshace y basta con reencolar."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    conexion.execute(
+        text("UPDATE cruda.carga SET estado = 'procesando' WHERE id = :id"), {"id": carga["id"]}
+    )
+
+    assert soltar_al_arrancar(motor) == 1
+    assert estado_de(conexion, carga["id"])["estado"] == "recibida"

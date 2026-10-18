@@ -89,5 +89,5 @@ def test_si_la_fuente_no_tiene_la_seccion_la_carga_se_rechaza(conexion, catalogo
     fuente = FuenteEnMemoria({}, huella="fuente-sin-secciones")
     carga = registrar_carga(conexion, fuente, "pytest")
 
-    with pytest.raises(LibroRechazado, match="no hay una seccion"):
+    with pytest.raises(LibroRechazado, match="no hay una sección"):
         guardar_casillas(conexion, fuente, carga)
