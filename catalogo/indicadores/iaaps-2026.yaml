@@ -627,6 +627,59 @@ indicadores:
         filas:
           - Gestantes Ingresadas
 
+  # Meta 17. Los niños menores de 3 años sin caries —con indice CEOD igual a cero—, por
+  # los niños inscritos de esa edad, de los dos sexos. El numerador es la fila del
+  # indice CEOD con valor «0» de la seccion C de A09, en los tramos de menos de 1, 1 y
+  # 2 años. El denominador necesita la poblacion de 0, 1 y 2 años sueltos: si la
+  # poblacion viene en un tramo de 0 a 4, el indicador no se puede calcular y lo dice.
+  - codigo: IAAPS-17
+    enunciado: Proporción de niñas y niños menores de 3 años libres de caries en población inscrita
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "60 %"
+    importancia_relativa: "5 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de niños y niñas menores de 3 años con registro CEOD = 0
+    denominador: N° de niñas y niños menores de 3 años inscritos validados
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 0
+      hasta: 2
+    medio_de_verificacion: >-
+      REM A09 sección C para el numerador; población inscrita validada FONASA menor de 3
+      años para el denominador (orientación técnica IAAPS 2026 v1.0, meta 17)
+    partes_del_numerador:
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: Menos de 1 año
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: 1 año
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: 2 años
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
   # ---------------------------------------------------------------------------
   # De aqui para abajo van los indicadores que todavia no se pueden calcular.
   #

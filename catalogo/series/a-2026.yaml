@@ -230,3 +230,19 @@ secciones:
     niveles_encabezado: [rango_etario, sexo]
     columna_etiquetas: 1
     primera_fila_dato: 70
+
+  # La que agrega IAAPS-17: los ingresos y egresos de odontologia, con el indice CEOD.
+  # Una fila de esa tabla se nombra con dos celdas: que se mide —el indice CEOD, el
+  # numero de dientes— y el valor —«0», «1 a 2»—. Hay mas de una fila cuyo valor es
+  # «0», asi que la seccion declara las dos dimensiones y la receta nombra ambas.
+  - hoja: A09
+    codigo: C
+    nombre: INGRESOS Y EGRESOS DE ODONTOLOGÍA GENERAL EN NIVEL PRIMARIO Y SECUNDARIO DE SALUD
+    fila_marcador: 40
+    filas_encabezado: [41, 42, 43]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+    dimensiones_de_fila:
+      medida: 1
+      valor: 3

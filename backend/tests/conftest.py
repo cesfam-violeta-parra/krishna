@@ -133,6 +133,7 @@ def libro_de_prueba(tmp_path_factory):
                 "A06",
                 "A07",
                 "A08",
+                "A09",
                 "A23",
                 "A26",
                 "A32",
