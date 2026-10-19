@@ -556,6 +556,25 @@ def test_sin_extrasistema_el_ingreso_precoz_es_solo_la_fila_de_las_14_semanas(
     assert resultados["IAAPS-12"]["numerador"] == 11
 
 
+def test_un_mes_sin_gestantes_ingresadas_no_tumba_el_libro(conexion, cesfam, libro_de_prueba):
+    """Con cero ingresadas, IAAPS-12 no tiene valor; los demas indicadores si."""
+    sin_ingresos = {
+        f"A05!{columna}{fila}": 0 for columna in "DEFGHIJKLMN" for fila in (11, 13)
+    }
+    sin_ingresos["A05!Q13"] = 0
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO", cambios=sin_ingresos))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    guardada = consultas.ficha_de_medicion(conexion, resultados["IAAPS-12"]["medicion"])
+    assert guardada["valor"] is None
+    assert guardada["causa_no_calculable"].startswith("El denominador es cero")
+    assert resultados["IAAPS-4"]["valor"] is not None
+
+
 def test_iaaps_5_cuenta_las_visitas_de_tres_tablas_y_las_divide_por_las_familias(
     conexion, cesfam, libro_de_prueba
 ):

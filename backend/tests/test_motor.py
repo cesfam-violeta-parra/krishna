@@ -51,6 +51,25 @@ def test_el_factor_multiplica_el_resultado():
 
 # RN5: sin denominador no se inventa un cero.
 
+def test_un_denominador_cero_no_tumba_el_calculo_ni_inventa_un_cero():
+    """Antes dividia por cero y el error tumbaba el procesado del libro entero."""
+    ingreso_precoz = Definicion(
+        codigo="IAAPS-12",
+        version=1,
+        factor=Decimal(100),
+        denominador="Total de mujeres embarazadas ingresadas a control",
+    )
+
+    medicion = calcular(ingreso_precoz, [parte(0)], Decimal(0), 2025)
+
+    assert medicion.no_calculable is True
+    assert medicion.valor is None
+    assert medicion.denominador == 0
+    assert medicion.causa_no_calculable == (
+        "El denominador es cero: Total de mujeres embarazadas ingresadas a control."
+    )
+
+
 def test_sin_denominador_la_medicion_queda_no_calculable_con_su_causa():
     con_advertencia = Definicion(
         codigo="IAAPS-3",

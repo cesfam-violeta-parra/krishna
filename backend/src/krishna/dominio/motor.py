@@ -91,6 +91,13 @@ def calcular(
             causa += " " + definicion.advertencia
         return Medicion(numerador, None, None, True, causa)
 
+    # Un mes sin ninguna gestante ingresada no tiene ingreso precoz: dividir por cero no
+    # da un numero, y un cero diria que ninguna ingreso a tiempo. El denominador si se
+    # guarda, porque es un dato y no una falta.
+    if denominador == 0:
+        causa = f"El denominador es cero: {definicion.denominador}."
+        return Medicion(numerador, denominador, None, True, causa)
+
     return Medicion(
         numerador=numerador,
         denominador=denominador,
