@@ -8,11 +8,12 @@ import { MESES } from './formatos'
 import { SesionActual } from './datos/sesion'
 import type { Permiso, Sesion } from './datos/tipos'
 import { useLibros } from './datos/useLibros'
-import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
+import { useAniosDelCatalogo, useCatalogo, useFicha, useMeses } from './datos/useMediciones'
 import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
 import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
+import ElegirAnio from './partes/ElegirAnio'
 import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
@@ -60,10 +61,16 @@ export default function App() {
 
 function Sistema({ sesion }: { sesion: Sesion }) {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
+  // Los indicadores se miran un año a la vez, porque la orientacion tecnica renumera de
+  // un año al otro. Parte en el mas nuevo del catalogo.
+  const { anios, error: errorDeLosAnios } = useAniosDelCatalogo()
+  const [anioElegido, setAnioElegido] = useState<number | null>(null)
+  const anio = anioElegido ?? anios?.[0] ?? null
+
   // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
   // ese indicador, en el panel o en su pantalla, y quedan guardados.
-  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
-  const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
+  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo(anio)
+  const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses(anio)
 
   // Cuando algo cambia en el servicio —un libro termino de procesarse, una medicion se
   // recalculo— el catalogo y los meses guardados quedan viejos.
@@ -75,9 +82,18 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   // Los libros los pide solo quien puede manejarlos: para los demas el servicio diria 403.
   const libros = useLibros(recargar, sesion.permisos.includes('manejar_libros'))
   const nav = useNavegacion(catalogo, VISTA_DE_ENTRADA[sesion.entra_en])
-  const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
+  // Si se abre una medicion de otro año —con un enlace, por ejemplo—, se pasa a ese año,
+  // para que el arbol y las flechas de mes sean los suyos.
+  const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida, (m) => {
+    if (m.anio_normativo !== anio && anios?.includes(m.anio_normativo)) setAnioElegido(m.anio_normativo)
+  })
 
-  const error = errorDelCatalogo ?? errorDeFicha
+  const error = errorDeLosAnios ?? errorDelCatalogo ?? errorDeFicha
+
+  const elegirAnio =
+    anios !== null && anio !== null ? (
+      <ElegirAnio anios={anios} anio={anio} alElegir={setAnioElegido} />
+    ) : undefined
 
   // El arbol muestra los indicadores que tienen alguna cifra. Los que todavia no se
   // pueden calcular se ven en la pantalla de su familia, que dice que les falta; en el
@@ -193,7 +209,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
         {nav.vista === 'indice' && !vedada && <Indice />}
 
         {nav.vista === 'indicadores' && (
-          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
+          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} acciones={elegirAnio} />
         )}
 
         {nav.vista === 'familia' && nav.familiaAbierta && (
@@ -203,6 +219,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             familia={nav.familiaAbierta}
             alAbrirIndicador={nav.irAIndicador}
             alVolverAIndicadores={nav.irAIndicadores}
+            acciones={elegirAnio}
           />
         )}
 
@@ -219,6 +236,8 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             alAbrirMes={nav.irAMes}
             alVolverAIndicadores={nav.irAIndicadores}
             alVolverALaFamilia={nav.irAFamilia}
+            anio={anio ?? 0}
+            acciones={elegirAnio}
           />
         )}
 

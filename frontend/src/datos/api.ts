@@ -95,10 +95,13 @@ export const api = {
 
   salir: () => escribir('DELETE', '/api/sesion'),
 
-  // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
-  medicionesDe: (codigo: string) =>
-    pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}`),
-  indicadores: () => pedir<IndicadorDelCatalogo[]>('/api/indicadores'),
+  // Los meses de un indicador en un año. Se piden cuando se abre ese indicador, no todos
+  // al empezar.
+  medicionesDe: (codigo: string, anio: number) =>
+    pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}&anio=${anio}`),
+  // El catalogo de un año, y los años que tienen catalogo.
+  indicadores: (anio: number) => pedir<IndicadorDelCatalogo[]>(`/api/indicadores?anio=${anio}`),
+  aniosDelCatalogo: () => pedir<number[]>('/api/indicadores/anios'),
   ficha: (id: number) => pedir<Medicion>(`/api/mediciones/${id}`),
   historial: (id: number) => pedir<Version[]>(`/api/mediciones/${id}/historial`),
   linaje: (id: number) => pedir<Linaje>(`/api/mediciones/${id}/linaje`),

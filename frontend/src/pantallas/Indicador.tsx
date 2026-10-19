@@ -13,7 +13,7 @@
 // acumulacion por corte, que si es un calculo, no esta: llega en el incremento 2.
 
 import { useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Medicion, Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, entero, familiasDe } from '../formatos'
 import LineasEncimadas from '../partes/LineasEncimadas'
@@ -53,8 +53,12 @@ export default function Indicador(props: {
   alAbrirMes: (id: number) => void
   alVolverAIndicadores: () => void
   alVolverALaFamilia: (familia: string) => void
+  // El año del catalogo que se esta mirando, y lo que va a la derecha del titulo para
+  // elegir otro.
+  anio: number
+  acciones?: ReactNode
 }) {
-  const { entradas, codigo, familia, medicion, alAbrirMes } = props
+  const { entradas, codigo, familia, medicion, alAbrirMes, anio, acciones } = props
   const { alVolverAIndicadores, alVolverALaFamilia } = props
 
   const todas = entradas.filter((e) => e.codigo === codigo)
@@ -139,7 +143,16 @@ export default function Indicador(props: {
         ]}
         titulo={codigo}
         bajada={enunciado}
+        acciones={acciones}
       />
+
+      {/* Se puede llegar con otro año elegido: el indicador puede no existir en ese año,
+          o existir y no tener ningun mes cargado. */}
+      {todas.length === 0 && (
+        <p className="sin-nada">
+          {codigo} no tiene meses cargados en {anio}. Elige otro año, o carga los libros de ese año.
+        </p>
+      )}
 
       {medicion?.codigo === codigo && medicion.advertencia && (
         <div className="nota">{medicion.advertencia}</div>

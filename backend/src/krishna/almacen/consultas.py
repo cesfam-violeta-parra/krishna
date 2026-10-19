@@ -11,17 +11,22 @@ from krishna.dominio.catalogo import (
 )
 
 
-def mediciones_vigentes(conexion, codigo=None):
+def mediciones_vigentes(conexion, codigo=None, anio_normativo=None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
     Vigente es la que nadie reemplazo todavia (RN3), y de una carga que no esta
     archivada: eso es medicion_a_la_vista. Con codigo, solo las de ese indicador: la
     pantalla pide los meses de un indicador cuando se abre, en vez de traer todos los de
     todos al empezar.
+
+    Con anio_normativo, solo las de las recetas de ese año. Un codigo no siempre es el
+    mismo indicador de un año al otro: la orientacion tecnica renumera, y IAAPS-16 es la
+    caries en 2025 y la utilizacion de servicios en 2026. Juntarlos por codigo mostraria
+    las caries de 2025 con el nombre de otro indicador.
     """
     return conexion.execute(
         text(
-            "SELECT m.id, d.codigo, d.familia, d.enunciado, e.nombre AS establecimiento,"
+            "SELECT m.id, d.codigo, d.familia, d.anio_normativo, d.enunciado, e.nombre AS establecimiento,"
             "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
             # El numerador y el denominador van en la lista porque la pantalla del
             # indicador dibuja la serie de las consultas, no solo la de la tasa.
@@ -39,10 +44,11 @@ def mediciones_vigentes(conexion, codigo=None):
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
-            " WHERE CAST(:codigo AS text) IS NULL OR d.codigo = :codigo"
+            " WHERE (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
+            "   AND (CAST(:anio AS int) IS NULL OR d.anio_normativo = :anio)"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
         ),
-        {"codigo": codigo},
+        {"codigo": codigo, "anio": anio_normativo},
     ).mappings().all()
 
 
@@ -191,8 +197,21 @@ def observaciones_de_carga(conexion, carga_id):
     ).mappings().all()
 
 
-def catalogo_con_su_ultima_medicion(conexion):
-    """Cada indicador del catalogo, con la ultima medicion que tenga, si tiene alguna.
+def anios_del_catalogo(conexion):
+    """Los años que tienen recetas en el catalogo, del mas nuevo al mas viejo."""
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT anio_normativo FROM indicadores.definicion_indicador"
+            " ORDER BY anio_normativo DESC"
+        )
+    ).scalars().all()
+
+
+def catalogo_con_su_ultima_medicion(conexion, anio_normativo=None):
+    """Cada indicador del catalogo de un año, con la ultima medicion que tenga, si tiene.
+
+    Sin año, el mas nuevo del catalogo. Es un año a la vez porque cada año tiene su
+    numeracion: el codigo de un indicador solo dice que indicador es dentro de su año.
 
     Las otras consultas parten de las mediciones, y por eso un indicador que todavia no
     se puede calcular no aparece en ninguna parte: no tiene ninguna. Esta parte del
@@ -230,8 +249,11 @@ def catalogo_con_su_ultima_medicion(conexion):
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = u.establecimiento_id"
+            " WHERE d.anio_normativo = COALESCE(CAST(:anio AS int),"
+            "       (SELECT max(anio_normativo) FROM indicadores.definicion_indicador))"
             " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
-        )
+        ),
+        {"anio": anio_normativo},
     ).mappings().all()
 
 

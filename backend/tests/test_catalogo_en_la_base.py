@@ -256,8 +256,9 @@ def test_un_indicador_sin_receta_no_produce_medicion(conexion, cesfam, libro_de_
 
     resultados = calcular_mediciones(conexion, carga)
 
+    # Las del año del libro: un codigo puede ser otro indicador en otro año.
     _, declarados, _ = leer_catalogo(CATALOGO)
-    sin_receta = {i.codigo for i in declarados if not i.partes_del_numerador}
+    sin_receta = {i.codigo for i in declarados if not i.partes_del_numerador and i.anio_normativo == 2026}
     calculados = {r["codigo"] for r in resultados}
 
     assert calculados.isdisjoint(sin_receta)
@@ -774,16 +775,31 @@ def test_iaaps_17_cuenta_solo_la_fila_del_ceod_cero_de_los_menores_de_3(
 
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
-    _, declarados, _ = leer_catalogo(CATALOGO)
+    _, todos, _ = leer_catalogo(CATALOGO)
+    declarados = [i for i in todos if i.anio_normativo == 2026]
     cargar(conexion, CATALOGO)
 
+    # Sin año, el mas nuevo del catalogo; y un año a la vez, sin codigos repetidos.
     filas = consultas.catalogo_con_su_ultima_medicion(conexion)
 
-    assert {f["codigo"] for f in filas} == {i.codigo for i in declarados}
+    assert sorted(f["codigo"] for f in filas) == sorted(i.codigo for i in declarados)
     assert all(f["medicion"] is None for f in filas)
     assert {f["codigo"] for f in filas if f["no_calculable_porque"]} == {
         i.codigo for i in declarados if not i.partes_del_numerador and i.plantilla is None
     }
+
+
+def test_el_catalogo_de_otro_año_se_pide_por_su_año(conexion):
+    """En 2025 la caries es IAAPS-16; en 2026, IAAPS-16 es la utilizacion de servicios."""
+    cargar(conexion, CATALOGO)
+
+    del_2025 = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion, 2025)}
+    del_2026 = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion, 2026)}
+
+    assert consultas.anios_del_catalogo(conexion)[:2] == [2026, 2025]
+    assert "caries" in del_2025["IAAPS-16"]["enunciado"]
+    assert "Utilización" in del_2026["IAAPS-16"]["enunciado"]
+    assert "IAAPS-19" not in del_2025
 
 
 def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
@@ -916,3 +932,6 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []
+    # Y de un año: los libros de prueba son de 2026, asi que en 2025 no hay nada.
+    assert len(consultas.mediciones_vigentes(conexion, "IAAPS-3", 2026)) == 2
+    assert consultas.mediciones_vigentes(conexion, "IAAPS-3", 2025) == []

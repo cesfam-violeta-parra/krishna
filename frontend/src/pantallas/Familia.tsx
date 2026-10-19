@@ -1,5 +1,6 @@
 // Piso 2 del recorrido: los indicadores de una familia.
 
+import type { ReactNode } from 'react'
 import type { IndicadorDelCatalogo } from '../datos/tipos'
 import { MESES, dosDecimales, familiasDe, porCodigo } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
@@ -11,8 +12,10 @@ export default function Familia(props: {
   familia: string
   alAbrirIndicador: (codigo: string) => void
   alVolverAIndicadores: () => void
+  // El año del catalogo, para elegir otro.
+  acciones?: ReactNode
 }) {
-  const { entradas, catalogo, familia, alAbrirIndicador, alVolverAIndicadores } = props
+  const { entradas, catalogo, familia, alAbrirIndicador, alVolverAIndicadores, acciones } = props
   const deLaFamilia = familiasDe(entradas.map((e) => e.familia)).find((f) => f.nombre === familia)
 
   // La lista sale del catalogo y no de las mediciones. Partir de lo calculado dejaba
@@ -26,6 +29,7 @@ export default function Familia(props: {
         migas={[{ texto: 'Indicadores', alIr: alVolverAIndicadores }, { texto: familia }]}
         titulo={familia}
         bajada={deLaFamilia?.descripcion}
+        acciones={acciones}
       />
 
       {indicadores.length === 0 ? (

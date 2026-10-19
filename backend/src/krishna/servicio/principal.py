@@ -204,28 +204,36 @@ def estado():
 
 
 @app.get("/mediciones", dependencies=PARA_VER)
-def mediciones(codigo: str | None = None):
+def mediciones(codigo: str | None = None, anio: int | None = None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
-    Con ?codigo=IAAPS-3, solo las de ese indicador.
+    Con ?codigo=IAAPS-3, solo las de ese indicador; con ?anio=2025, solo las de las
+    recetas de ese año.
     """
     with motor.connect() as conexion:
-        filas = consultas.mediciones_vigentes(conexion, codigo)
+        filas = consultas.mediciones_vigentes(conexion, codigo, anio)
 
     return [con_su_estado(fila) for fila in filas]
 
 
+@app.get("/indicadores/anios", dependencies=PARA_VER)
+def anios_de_los_indicadores():
+    """Los años que tienen recetas, del mas nuevo al mas viejo."""
+    with motor.connect() as conexion:
+        return consultas.anios_del_catalogo(conexion)
+
+
 @app.get("/indicadores", dependencies=PARA_VER)
-def indicadores():
-    """El catalogo entero, con la ultima medicion de cada indicador si la tiene.
+def indicadores(anio: int | None = None):
+    """El catalogo de un año, con la ultima medicion de cada indicador si la tiene.
 
     /mediciones parte de lo calculado, asi que un indicador que todavia no se puede
     calcular no sale ahi. Esta ruta parte del catalogo, y por eso una familia se puede
     mostrar completa: los que tienen cifra con su cifra, y los que no, con la razon
-    por la que todavia no la tienen.
+    por la que todavia no la tienen. Sin ?anio, el año mas nuevo del catalogo.
     """
     with motor.connect() as conexion:
-        filas = consultas.catalogo_con_su_ultima_medicion(conexion)
+        filas = consultas.catalogo_con_su_ultima_medicion(conexion, anio)
 
     return [con_su_estado(fila) for fila in filas]
 

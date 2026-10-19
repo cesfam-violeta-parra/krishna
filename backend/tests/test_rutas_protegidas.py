@@ -46,6 +46,7 @@ CLAVE = "una clave de prueba"
 PERMISO_DE_LA_RUTA = {
     ("GET", "/mediciones"): VER_INDICADORES,
     ("GET", "/indicadores"): VER_INDICADORES,
+    ("GET", "/indicadores/anios"): VER_INDICADORES,
     ("GET", "/mediciones/{medicion_id}"): VER_INDICADORES,
     ("GET", "/mediciones/{medicion_id}/historial"): VER_INDICADORES,
     ("GET", "/mediciones/{medicion_id}/linaje"): VER_INDICADORES,
