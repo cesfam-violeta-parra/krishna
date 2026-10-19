@@ -11,15 +11,27 @@ import openpyxl
 from krishna.servicio.cargas import MESES
 from krishna.ingesta.excel import es_casilla_de_dato
 
-if len(sys.argv) != 2 or sys.argv[1].upper() not in MESES:
-    sys.exit("Uso: python herramientas/datos_sinteticos.py MES   (por ejemplo: ABRIL)")
+# El formato en blanco de cada año. Cada libro se arma sobre el de su año: el año que
+# dice la hoja NOMBRE viene ya escrito en el formato, y es lo que el sistema lee.
+BACKEND = Path(__file__).parents[1]
+FORMATOS = {
+    2024: BACKEND.parent / "formatos-rem" / "2024" / "SA_24_V1.1.xlsm",
+    2025: BACKEND.parent / "formatos-rem" / "2025" / "SA_25_V1.5.xlsm",
+    2026: BACKEND.parent / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm",
+}
+
+USO = "Uso: python herramientas/datos_sinteticos.py MES [AÑO]   (por ejemplo: ABRIL 2025; sin año, 2026)"
+if len(sys.argv) not in (2, 3) or sys.argv[1].upper() not in MESES:
+    sys.exit(USO)
+if len(sys.argv) == 3 and (not sys.argv[2].isdigit() or int(sys.argv[2]) not in FORMATOS):
+    sys.exit(f"{USO}. Los años con formato son: {', '.join(map(str, FORMATOS))}.")
 
 MES = sys.argv[1].upper()
 NUMERO_MES = MESES.index(MES) + 1
+ANIO = int(sys.argv[2]) if len(sys.argv) == 3 else 2026
 
-BACKEND = Path(__file__).parents[1]
-FORMATO = BACKEND.parent / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
-SALIDA = BACKEND / "datos" / f"SA_2026_{NUMERO_MES:02d}_sintetico.xlsm"
+FORMATO = FORMATOS[ANIO]
+SALIDA = BACKEND / "datos" / f"SA_{ANIO}_{NUMERO_MES:02d}_sintetico.xlsm"
 
 libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 
@@ -30,7 +42,7 @@ HOJAS = ["A04", "A07", "A08", "A23", "A32", "A05", "A26", "A33", "A02", "A09", "
 
 # Semilla fija: los numeros salen iguales en cada ejecucion. El archivo no, porque
 # guarda la hora en que se grabo.
-random.seed(2026 * 100 + NUMERO_MES)
+random.seed(ANIO * 100 + NUMERO_MES)
 
 llenadas = 0
 for nombre_hoja in HOJAS:
