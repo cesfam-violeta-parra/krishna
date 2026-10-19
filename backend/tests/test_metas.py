@@ -36,10 +36,11 @@ def cesfam(conexion):
     return cesfam_id
 
 
-def la_de(conexion, cesfam, codigo):
-    """El indicador como lo lista el servicio, con su meta vigente."""
+def la_de(conexion, cesfam, codigo, anio=2026):
+    """El indicador de un año como lo lista el servicio, con su meta vigente."""
     [fila] = [
-        f for f in consultas.metas_del_establecimiento(conexion, cesfam) if f["codigo"] == codigo
+        f for f in consultas.metas_del_establecimiento(conexion, cesfam)
+        if f["codigo"] == codigo and f["anio_normativo"] == anio
     ]
     return como_se_responde(fila)
 

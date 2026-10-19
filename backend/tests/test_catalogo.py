@@ -32,6 +32,13 @@ from krishna.ingesta.catalogo_yaml import CatalogoInvalido, leer_catalogo
 
 CATALOGO = Path(__file__).parents[2] / "catalogo"
 
+
+def recetas_del(anio):
+    """Las recetas del catalogo del proyecto de un año. Un codigo no basta para buscar
+    una: IAAPS-3 esta en 2025 y en 2026, y IAAPS-16 es otro indicador en cada año."""
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    return [i for i in indicadores if i.anio_normativo == anio]
+
 SERIE = {
     "serie": {"codigo": "A", "nombre": "Serie A", "anio_normativo": 2026},
     "secciones": [
@@ -109,9 +116,9 @@ def con_cambios(cambios):
 # siempre. Esta es la prueba que avisa si una receta nueva quedo mal escrita.
 
 def test_el_catalogo_del_proyecto_se_lee():
-    series, indicadores, _ = leer_catalogo(CATALOGO)
+    series, _, _ = leer_catalogo(CATALOGO)
     [serie_a] = [s for s in series if s.codigo == "A" and s.anio_normativo == 2026]
-    [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
+    [iaaps_3] = [i for i in recetas_del(2026) if i.codigo == "IAAPS-3"]
 
     # Las cinco de IAAPS-3 tienen que estar; el formato crece con cada indicador nuevo,
     # asi que se pide que esten y no que sean las unicas.
@@ -126,7 +133,7 @@ def test_el_catalogo_del_proyecto_se_lee():
 
 def test_el_catalogo_del_proyecto_dice_las_cinco_partes_de_la_meta_3():
     """Las cinco hojas de la orientacion tecnica, con las filas que nombra cada una."""
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     [iaaps_3] = [i for i in indicadores if i.codigo == "IAAPS-3"]
 
     partes = {(p.hoja, p.seccion): p for p in iaaps_3.partes_del_numerador}
@@ -207,7 +214,7 @@ def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
 # once de veinticuatro deja creyendo que la familia es mas chica de lo que es.
 
 def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular():
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     sin_receta = [i for i in indicadores if not i.partes_del_numerador and i.plantilla is None]
 
     assert len(sin_receta) == 13
@@ -221,7 +228,7 @@ def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular()
 
 def test_los_indicadores_sin_receta_igual_dicen_que_miden():
     """Sin numerador ni denominador escritos, la pantalla no podria explicar que falta."""
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
 
     for indicador in (i for i in indicadores if not i.partes_del_numerador):
         assert indicador.enunciado
@@ -352,7 +359,7 @@ def test_las_metas_sin_numero_se_guardan_como_lo_que_dicen():
 def test_la_meta_4_se_cumple_hacia_abajo():
     """Derivar menos al nivel secundario es cumplir; suponer lo contrario la daria
     por cumplida justo cuando esta peor."""
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     sentido = {i.codigo: i.sentido for i in indicadores}
 
     assert sentido["IAAPS-3"] == "hacia_arriba"
@@ -360,7 +367,7 @@ def test_la_meta_4_se_cumple_hacia_abajo():
 
 
 def test_no_todos_los_indicadores_se_evaluan_en_los_cuatro_cortes():
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     cortes = {i.codigo: i.cortes for i in indicadores}
 
     assert cortes["IAAPS-3"] == (1, 2, 3, 4)
@@ -448,7 +455,7 @@ def test_una_meta_con_numero_sobre_un_indicador_sin_sentido_se_rechaza(escribir,
 def test_una_seccion_cuyas_filas_tienen_varias_dimensiones_las_declara():
     """En A01 una fila no es «Preconcepcional» ni «Médico/a», es las dos juntas."""
     series, _, _ = leer_catalogo(CATALOGO)
-    [serie_a] = [s for s in series if s.codigo == "A"]
+    [serie_a] = [s for s in series if s.codigo == "A" and s.anio_normativo == 2026]
     secciones = {(s.hoja, s.codigo): s for s in serie_a.secciones}
 
     assert secciones[("A01", "A")].dimensiones_de_fila == {"tipo_control": 1, "profesional": 2}
@@ -456,7 +463,7 @@ def test_una_seccion_cuyas_filas_tienen_varias_dimensiones_las_declara():
 
 
 def test_un_denominador_que_sale_del_rem_declara_sus_partes():
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     [cuatro] = [i for i in indicadores if i.codigo == "IAAPS-4"]
 
     assert cuatro.denominador_fuente == "rem"
@@ -514,7 +521,7 @@ def test_cambiar_el_tramo_es_otra_receta():
 
 def test_los_farmacos_trazadores_son_doce_de_veintidos():
     """El anexo 2 pide verificar veintidos; el indice cuenta los del asterisco."""
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     [farmacos] = [i for i in indicadores if i.codigo == "IAAPS-2.2"]
 
     assert farmacos.plantilla.tipo == "lista"
@@ -525,7 +532,7 @@ def test_los_farmacos_trazadores_son_doce_de_veintidos():
 
 def test_los_pesos_del_indice_suman_cien_y_dicen_lo_mismo_que_su_texto():
     """El peso como numero y la importancia relativa como texto no pueden separarse."""
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
     con_peso = [i for i in indicadores if i.peso_en_el_indice is not None]
 
     assert sum(i.peso_en_el_indice for i in con_peso) == 100
@@ -536,7 +543,7 @@ def test_los_pesos_del_indice_suman_cien_y_dicen_lo_mismo_que_su_texto():
 
 
 def test_los_que_se_cumplen_enteros_son_los_de_la_orientacion_tecnica():
-    _, indicadores, _ = leer_catalogo(CATALOGO)
+    indicadores = recetas_del(2026)
 
     enteros = {i.codigo for i in indicadores if i.cumplimiento == "total"}
 
@@ -596,3 +603,40 @@ def test_elegir_filas_por_significado_exige_que_la_seccion_lo_declare(escribir):
 
     with pytest.raises(CatalogoInvalido, match="no declara sus dimensiones de fila"):
         leer_catalogo(escribir(indicadores=por_significado))
+
+
+# 2025 tiene sus propias recetas, con su numeracion: es la orientacion tecnica de ese año.
+
+def test_en_2025_los_pesos_tambien_suman_cien():
+    indicadores = recetas_del(2025)
+    con_peso = [i for i in indicadores if i.peso_en_el_indice is not None]
+
+    assert len(indicadores) == 22
+    assert sum(i.peso_en_el_indice for i in con_peso) == 100
+    assert {i.codigo for i in indicadores if i.peso_en_el_indice is None} == {"IAAPS-10"}
+
+
+def test_en_2025_la_caries_es_la_16_y_se_calcula_igual_que_la_17_de_2026():
+    """La orientacion renumera: el mismo indicador, con otro codigo y la misma receta."""
+    [caries_2025] = [i for i in recetas_del(2025) if i.codigo == "IAAPS-16"]
+    [caries_2026] = [i for i in recetas_del(2026) if i.codigo == "IAAPS-17"]
+
+    assert "caries" in caries_2025.enunciado
+    assert caries_2025.partes_del_numerador == caries_2026.partes_del_numerador
+    assert caries_2025.tramo_de_poblacion == caries_2026.tramo_de_poblacion
+
+
+def test_en_2025_los_que_se_cumplen_enteros_son_los_de_su_orientacion_tecnica():
+    enteros = {i.codigo for i in recetas_del(2025) if i.cumplimiento == "total"}
+
+    assert enteros == {
+        "IAAPS-2.1", "IAAPS-2.2", "IAAPS-4", "IAAPS-12", "IAAPS-13", "IAAPS-14", "IAAPS-15", "IAAPS-17",
+    }
+
+
+def test_en_2025_la_visita_revisa_veintiun_farmacos_y_cuentan_doce():
+    """La lista de 2025 no trae vildagliptina; los trazadores son los mismos doce."""
+    [farmacos] = [i for i in recetas_del(2025) if i.codigo == "IAAPS-2.2"]
+
+    assert len(farmacos.plantilla.puntos) == 21
+    assert sum(1 for p in farmacos.plantilla.puntos if p.cuenta) == 12
