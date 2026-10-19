@@ -20,7 +20,9 @@
 # Lo que el sistema no sabe no se rellena (RN5). Un indicador que se evalua y no tiene
 # cifra, o no tiene meta, deja sus puntos sin saber: la nota no es un numero sino un
 # rango, entre lo que daria si todos esos sacaran cero y lo que daria si sacaran cien.
-# El tramo de la rebaja solo se dice cuando el rango entero cae en uno.
+# Lo mismo un corte a medio cargar: con tres de los cinco meses la cifra es la de marzo,
+# no la de mayo, y medirla contra lo esperado a mayo diria que se cumple menos de lo que
+# se va a cumplir. El tramo de la rebaja solo se dice cuando el rango entero cae en uno.
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -43,6 +45,7 @@ ULTIMO_TRAMO = (4, Decimal(12))
 CON_DATO = "con_dato"
 CERO_DE_CERO = "cero_de_cero"
 SIN_DATO = "sin_dato"
+INCOMPLETO = "incompleto"
 SIN_META = "sin_meta"
 
 
@@ -59,6 +62,7 @@ class EnElCorte:
     valor: Decimal | None          # la cifra del corte, o None si no se sabe
     numerador: Decimal | None = None
     denominador: Decimal | None = None
+    completo: bool = True          # si estan todos los meses del corte
 
 
 @dataclass(frozen=True)
@@ -80,7 +84,7 @@ class Nota:
     corte: int
     aportes: tuple[Aporte, ...]
     logrados: Decimal              # los puntos que se saben
-    sin_saber: Decimal             # los que dependen de indicadores sin cifra o sin meta
+    sin_saber: Decimal             # los de indicadores sin cifra, sin meta o a medio cargar
 
     @property
     def minima(self) -> Decimal:
@@ -92,7 +96,12 @@ class Nota:
 
     @property
     def tramo(self) -> tuple[int, Decimal] | None:
-        """El tramo y su rebaja, si todo el rango cae en uno; si no, None."""
+        """El tramo y su rebaja, si todo el rango cae en uno; si no, None.
+
+        Sin ningun indicador que evaluar no hay nota, y una nota cero diria el peor tramo.
+        """
+        if not self.aportes:
+            return None
         de_la_minima, de_la_maxima = tramo_de(self.minima), tramo_de(self.maxima)
         return de_la_minima if de_la_minima == de_la_maxima else None
 
@@ -137,7 +146,8 @@ def nota_del_corte(corte: int, indicadores: list[EnElCorte]) -> Nota:
     logrados = sin_saber = Decimal(0)
     for indicador in evaluados:
         peso = indicador.peso * CIEN / suma
-        if indicador.numerador == 0 and indicador.denominador == 0:
+        cero_de_cero = indicador.numerador == 0 and indicador.denominador == 0
+        if cero_de_cero and indicador.completo:
             aportes.append(Aporte(indicador.codigo, peso, None, Decimal(1), peso, CERO_DE_CERO))
             logrados += peso
             continue
@@ -146,8 +156,10 @@ def nota_del_corte(corte: int, indicadores: list[EnElCorte]) -> Nota:
             sin_saber += peso
             continue
         lo_esperado = esperado(indicador.meta, indicador.cumplimiento, corte)
-        if indicador.valor is None:
-            aportes.append(Aporte(indicador.codigo, peso, lo_esperado, None, None, SIN_DATO))
+        if indicador.valor is None or not indicador.completo:
+            hay_algo = indicador.valor is not None or indicador.numerador is not None
+            falta = INCOMPLETO if hay_algo and not indicador.completo else SIN_DATO
+            aportes.append(Aporte(indicador.codigo, peso, lo_esperado, None, None, falta))
             sin_saber += peso
             continue
         parte = cumplido(indicador.valor, lo_esperado, indicador.sentido)

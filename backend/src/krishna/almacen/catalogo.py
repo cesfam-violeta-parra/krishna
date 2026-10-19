@@ -147,6 +147,18 @@ def indicador_vigente(conexion, codigo, anio_normativo):
     return None if fila is None else _armar_indicador(conexion, fila)
 
 
+def indicadores_vigentes(conexion, anio_normativo):
+    """La version mas nueva de cada indicador de un año, armada como en indicador_vigente."""
+    filas = conexion.execute(
+        text(
+            "SELECT DISTINCT ON (codigo) * FROM (" + _COLUMNAS_DE_LA_DEFINICION + ") d"
+            " WHERE anio_normativo = :anio ORDER BY codigo, version DESC"
+        ),
+        {"anio": anio_normativo},
+    ).mappings().all()
+    return [_armar_indicador(conexion, fila) for fila in filas]
+
+
 def indicador_de_la_version(conexion, definicion_id):
     """Una version cualquiera de un indicador, la vigente o una anterior, o None.
 

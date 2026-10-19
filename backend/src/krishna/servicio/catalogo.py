@@ -369,10 +369,6 @@ def acumulado_del_corte(conexion, ficha):
     El IAAPS no se evalua mes a mes: en cada corte se miran las acciones efectuadas
     entre enero y el mes del corte. La medicion mensual sirve para seguir la marcha, y
     esta es la que se informa.
-
-    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
-    poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
-    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma.
     """
     corte = ficha["corte"]
     sumado = almacen_consultas.acumulado_del_corte(
@@ -383,16 +379,28 @@ def acumulado_del_corte(conexion, ficha):
         anio=ficha["anio"],
         hasta_mes=ULTIMO_MES_DEL_CORTE[corte],
     )
-    if not sumado["meses"]:
+    if not sumado:
         return None
-
-    del_rem = ficha.get("denominador_fuente") == DENOMINADOR_DEL_REM
-    denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
-
-    definicion = Definicion(
-        codigo=ficha["codigo"],
-        version=ficha.get("version_definicion", 1),
-        factor=ficha["factor"],
-        denominador="",
+    return cifra_del_corte(
+        sumado[0],
+        corte,
+        Definicion(
+            codigo=ficha["codigo"],
+            version=ficha.get("version_definicion", 1),
+            factor=ficha["factor"],
+            denominador="",
+        ),
+        ficha.get("denominador_fuente"),
     )
+
+
+def cifra_del_corte(sumado, corte, definicion, denominador_fuente):
+    """La cifra de un corte a partir de lo que suma acumulado_del_corte.
+
+    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
+    poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
+    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma.
+    """
+    del_rem = denominador_fuente == DENOMINADOR_DEL_REM
+    denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
     return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])

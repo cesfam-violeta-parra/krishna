@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from krishna.dominio.indice import (
     CERO_DE_CERO,
+    INCOMPLETO,
     SIN_DATO,
     SIN_META,
     EnElCorte,
@@ -17,8 +18,9 @@ D = Decimal
 
 
 def indicador(codigo, peso, valor, meta=D(100), cumplimiento="total", sentido="hacia_arriba",
-              se_evalua=True, numerador=None, denominador=None):
-    return EnElCorte(codigo, D(peso), cumplimiento, sentido, meta, se_evalua, valor, numerador, denominador)
+              se_evalua=True, numerador=None, denominador=None, completo=True):
+    return EnElCorte(codigo, D(peso), cumplimiento, sentido, meta, se_evalua, valor,
+                     numerador, denominador, completo)
 
 
 def test_un_progresivo_espera_una_parte_de_la_meta_en_cada_corte():
@@ -90,6 +92,31 @@ def test_lo_que_no_se_sabe_deja_un_rango_y_no_un_numero():
     assert {a.codigo: a.estado for a in nota.aportes}["C"] == SIN_META
 
 
+def test_un_corte_a_medio_cargar_no_se_mide_contra_lo_esperado():
+    """Con enero a marzo, IAAPS-3 lleva la cifra de marzo: no se sabe la de mayo."""
+    nota = nota_del_corte(1, [
+        indicador("IAAPS-3", 6, D("0.18"), meta=D("1.0"), cumplimiento="progresivo",
+                  completo=False),
+        indicador("B", 4, D(100)),
+    ])
+
+    [tres] = [a for a in nota.aportes if a.codigo == "IAAPS-3"]
+    assert tres.estado == INCOMPLETO
+    assert tres.esperado == D("0.30")
+    assert tres.puntos is None
+    assert (nota.minima, nota.maxima) == (D(40), D(100))
+
+
+def test_cero_de_cero_a_medio_corte_todavia_no_es_cumplido():
+    """Sin ingresos prenatales de enero a marzo: abril y mayo pueden traerlos."""
+    nota = nota_del_corte(1, [
+        indicador("IAAPS-12", 6, None, numerador=D(0), denominador=D(0), completo=False),
+    ])
+
+    assert nota.aportes[0].estado == INCOMPLETO
+    assert nota.logrados == 0
+
+
 def test_el_tramo_se_dice_cuando_todo_el_rango_cae_en_uno():
     nota = nota_del_corte(1, [indicador("A", 95, D(100)), indicador("B", 2, None)])
 
@@ -101,3 +128,11 @@ def test_un_borde_exacto_cae_en_el_tramo_de_abajo():
     assert tramo_de(D(90)) == (2, D(4))
     assert tramo_de(D("90.01")) == (1, D(0))
     assert tramo_de(D(70)) == (4, D(12))
+
+
+def test_sin_nada_que_evaluar_no_hay_tramo():
+    """Un catalogo sin pesos no es una nota cero: no es una nota."""
+    nota = nota_del_corte(1, [indicador("A", 5, D(100), se_evalua=False)])
+
+    assert nota.aportes == ()
+    assert nota.tramo is None
