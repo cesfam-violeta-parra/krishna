@@ -140,3 +140,64 @@ secciones:
     dimensiones_de_fila:
       actividad: 1
       profesional: 2
+
+  # ---------------------------------------------------------------------------
+  # La que agrega IAAPS-12. Las gestantes ingresadas a control y, en la misma
+  # tabla, las que ingresaron antes de las 14 semanas.
+  #
+  # Las filas se llaman de una sola cosa, asi que no hacen falta dimensiones. Al
+  # lado de los rangos de edad hay columnas sueltas —traslados, extrasistema,
+  # pueblos originarios—, cada una con su encabezado de una celda que ocupa los dos
+  # pisos.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A05
+    codigo: A
+    nombre: INGRESOS DE GESTANTES A PROGRAMA PRENATAL
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
+
+  # ---------------------------------------------------------------------------
+  # Las que agrega IAAPS-5: las visitas domiciliarias integrales, que el REM anota
+  # en dos hojas.
+  #
+  # A26 A.1 cuenta las mismas visitas dos veces, una por la condicion de la persona
+  # y otra por su edad. Por eso declara sus dimensiones de fila: la receta elige el
+  # reparto por condicion y no suma el otro.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A26
+    codigo: A
+    nombre: VISITAS DOMICILIARIAS INTEGRALES A FAMILIAS (ESTABLECIMIENTOS APS)
+    fila_marcador: 8
+    filas_encabezado: [9]
+    niveles_encabezado: [atributo]
+    columna_etiquetas: 1
+    primera_fila_dato: 10
+
+  - hoja: A26
+    codigo: A.1
+    nombre: VISITAS DOMICILIARIAS INTEGRALES A PERSONAS CON DEPENDENCIA SEVERA Y SUS CUIDADORES
+    fila_marcador: 36
+    filas_encabezado: [37]
+    niveles_encabezado: [atributo]
+    columna_etiquetas: 1
+    primera_fila_dato: 38
+    dimensiones_de_fila:
+      reparto: 1
+      detalle: 2
+
+  - hoja: A33
+    codigo: B
+    nombre: TIPO DE ATENCIÓN Y ACTIVIDADES
+    fila_marcador: 35
+    filas_encabezado: [36, 37, 38]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 39
+    dimensiones_de_fila:
+      tipo_atencion: 1
+      actividad: 2

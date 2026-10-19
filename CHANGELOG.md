@@ -4,6 +4,32 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.17 — 18 de octubre de 2026
+
+**Dos indicadores IAAPS más se calculan: el 5 y el 12.** Con ellos son cuatro de
+veinticuatro.
+
+- **IAAPS-5, tasa de visita domiciliaria integral.** Las visitas a familias de A26
+  secciones A y A.1 y de A33 sección B, por familia. La orientación técnica estima las
+  familias como la población inscrita dividida por 3,3, así que la receta divide por la
+  población y multiplica por 3,3; la ficha lo explica en una advertencia. En A26 A.1 las
+  mismas visitas vienen contadas por condición y por edad, y se toma solo un reparto.
+- **IAAPS-12, ingreso precoz a control de embarazo.** De las gestantes ingresadas en A05
+  sección A, las que llegaron antes de las 14 semanas, más la columna de control precoz
+  extrasistema, como pide la orientación técnica. Lleva una advertencia: el formato no
+  deja que esa columna supere a las precoces, lo que sugiere que podrían ser las mismas
+  gestantes, y falta confirmarlo con el referente IAAPS.
+
+Los dos se miden en los cuatro cortes. El generador de libros sintéticos llena ahora
+A05, A26 y A33, y en A05 deja las ingresadas precoces por debajo de las ingresadas.
+
+Los libros que ya estaban cargados no tienen esas tablas leídas, porque el catálogo no
+las conocía cuando se procesaron; un libro ya cargado tampoco se puede volver a subir.
+Para ver estos indicadores en parra hay que subir libros nuevos.
+
+Los otros cuatro de la serie A —6.1.B, 6.2, 8 y 17— dividen por la población de un sexo
+o un tramo de edad, y esa todavía no se registra.
+
 ## v0.1.16 — 18 de octubre de 2026
 
 **Seis cargas viejas de parra dejan de verse rechazadas.**

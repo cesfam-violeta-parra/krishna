@@ -320,6 +320,160 @@ indicadores:
           actividad: Controles de salud mental por videollamadas
           profesional: Médico/a
 
+  # Meta 5. El denominador es el N° de familias, y la orientacion tecnica lo estima
+  # como la poblacion inscrita validada dividida por 3,3. Dividir por (poblacion / 3,3)
+  # es multiplicar por 3,3 y dividir por la poblacion: por eso el factor es 3,3 y el
+  # denominador es la poblacion, la misma de IAAPS-3.
+  #
+  # El numerador son nueve partes de tres tablas, las que nombra la orientacion tecnica:
+  #
+  #   A26 seccion A     las visitas a familias: primera, segunda y tercera o mas.
+  #   A26 seccion A.1   las de familias con un integrante con dependencia severa: de
+  #                     ingreso al PADDS, primera, segunda y tercera o mas anual. Solo
+  #                     el reparto por condicion; el reparto por edad son las mismas
+  #                     visitas contadas otra vez.
+  #   A33 seccion B     las visitas domiciliarias integrales de ingreso y de
+  #                     seguimiento, por edad y sexo.
+  - codigo: IAAPS-5
+    enunciado: Tasa de visita domiciliaria integral
+    factor: 3.3
+    sentido: hacia_arriba
+    meta_nacional: "0,22"
+    importancia_relativa: "5 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de visitas domiciliarias integrales realizadas
+    denominador: >-
+      Población inscrita validada FONASA, que dividida por 3,3 estima el N° de familias
+    denominador_fuente: poblacion_inscrita_validada_anio_anterior
+    medio_de_verificacion: >-
+      REM A26 secciones A y A.1, y REM A33 sección B, para el numerador; población
+      inscrita validada FONASA para el denominador (orientación técnica IAAPS 2026 v1.0,
+      meta 5)
+    advertencia: >-
+      El denominador es el N° de familias, que la orientación técnica estima como la
+      población inscrita validada dividida por 3,3: por eso la cifra es el numerador por
+      3,3 dividido por la población. Si la comuna informa el N° de familias que tiene
+      identificadas, la evaluación usa ese, y este cálculo todavía no lo recibe.
+    partes_del_numerador:
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Primera Visita
+
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Segunda Visita
+
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Tercera o Más Visitas De Seguimiento
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Visita de Ingreso al PADDS
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Primera visita anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Segunda visita anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Tercera o más visitas de seguimiento anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A33
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_atencion: Visita domiciliaria APS
+          actividad: Visita Domiciliaria Integral ingreso
+
+      - hoja: A33
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_atencion: Visita domiciliaria APS
+          actividad: Visita Domiciliaria Integral seguimiento
+
+  # Meta 12. Numerador y denominador salen de la misma tabla, la seccion A de A05,
+  # y los dos se acumulan de enero al corte: al juntar los meses de un corte se suman,
+  # igual que en IAAPS-4.
+  #
+  # El numerador son dos partes, porque asi lo dice la orientacion tecnica: «el total
+  # de ingreso menor de 14 semanas mas la columna Ingresos con control precoz
+  # extrasistema». Esa columna cuenta a la gestante que llega despues de las 14
+  # semanas con el carne de un ingreso precoz hecho en el sector privado. En el
+  # formato se digita en la fila de las ingresadas antes de las 14 semanas.
+  - codigo: IAAPS-12
+    enunciado: Ingreso precoz de mujeres a control de embarazo
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "90 %"
+    importancia_relativa: "6 %"
+    cortes: [1, 2, 3, 4]
+    numerador: >-
+      N° de mujeres embarazadas ingresadas antes de las 14 semanas a control, más las
+      ingresadas con control precoz extrasistema
+    denominador: Total de mujeres embarazadas ingresadas a control
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM A05 sección A, para el numerador y el denominador (orientación técnica IAAPS
+      2026 v1.0, meta 12)
+    advertencia: >-
+      El formato no deja que la columna extrasistema supere a las ingresadas antes de
+      las 14 semanas, lo que sugiere que podrían ser las mismas gestantes. La
+      orientación técnica dice sumarlas, y así se calcula; falta confirmarlo con el
+      referente IAAPS.
+    partes_del_numerador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: Ingresos con Control Precoz Extrasistema
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+    partes_del_denominador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas
+
   # ---------------------------------------------------------------------------
   # De aqui para abajo van los indicadores que todavia no se pueden calcular.
   #

@@ -128,11 +128,14 @@ def libro_de_prueba(tmp_path_factory):
             for nombre_hoja in [
                 "A01",
                 "A04",
+                "A05",
                 "A06",
                 "A07",
                 "A08",
                 "A23",
+                "A26",
                 "A32",
+                "A33",
             ]:
                 hoja = libro[nombre_hoja]
 
