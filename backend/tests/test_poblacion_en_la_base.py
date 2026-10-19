@@ -80,7 +80,7 @@ def test_un_documento_sin_fuente_no_entra(conexion, cesfam):
 # ---------------------------------------------------------------------------
 
 def poner(conexion, cesfam, tramos=TRAMOS, fuente="FONASA, corte 2025", en_lugar_de=None):
-    return poner_poblacion(conexion, cesfam, 2025, tramos, fuente, en_lugar_de)
+    return poner_poblacion(conexion, cesfam, 2025, tramos, fuente, en_lugar_de, registrado_por="gestora")
 
 
 def test_la_pantalla_guarda_un_documento_y_lo_reemplaza_despues(conexion, cesfam):
@@ -91,7 +91,8 @@ def test_la_pantalla_guarda_un_documento_y_lo_reemplaza_despues(conexion, cesfam
 
     vigente = almacen.vigente(conexion, cesfam, 2025)
     assert vigente["id"] == segundo
-    assert vigente["registrado_por"] == "pantalla"
+    # Queda a nombre de quien lo puso.
+    assert vigente["registrado_por"] == "gestora"
 
 
 def test_sin_documento_no_se_guarda(conexion, cesfam):
@@ -126,4 +127,4 @@ def test_lo_que_ya_rige_no_se_guarda_otra_vez(conexion, cesfam):
 
 def test_no_hay_poblacion_para_un_establecimiento_que_no_existe(conexion, cesfam):
     with pytest.raises(NoExiste):
-        poner_poblacion(conexion, cesfam + 1000, 2025, TRAMOS, "FONASA", None)
+        poner_poblacion(conexion, cesfam + 1000, 2025, TRAMOS, "FONASA", None, registrado_por="prueba")

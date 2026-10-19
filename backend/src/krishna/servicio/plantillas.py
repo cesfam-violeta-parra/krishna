@@ -22,10 +22,6 @@ from krishna.almacen import repositorios
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
 from krishna.dominio.plantilla import ajenas, contar, sin_responder
 
-# Quien la anoto, mientras no haya inicio de sesion.
-DESDE_LA_PANTALLA = "pantalla"
-
-
 class PlantillaRechazada(Exception):
     """La anotacion no se puede guardar como viene."""
 
@@ -63,11 +59,12 @@ def _igual(vigente, respuestas, fuente, fecha):
 
 
 def anotar(conexion, establecimiento_id, codigo, anio, corte, respuestas, fuente,
-           fecha_del_documento, en_lugar_de, hoy=None):
+           fecha_del_documento, en_lugar_de, *, registrado_por, hoy=None):
     """Guarda una anotacion, calcula la medicion de su corte y devuelve los dos ids.
 
     en_lugar_de es la anotacion que quien anota veia como vigente, o None si veia que no
-    habia ninguna. Recibe la conexion abierta para que las pruebas pasen por aqui.
+    habia ninguna; registrado_por, el usuario que anota. Recibe la conexion abierta para
+    que las pruebas pasen por aqui.
     """
     fuente = (fuente or "").strip()
     hoy = hoy or date.today()
@@ -102,7 +99,7 @@ def anotar(conexion, establecimiento_id, codigo, anio, corte, respuestas, fuente
         with conexion.begin_nested():
             registro_id = almacen.guardar(
                 conexion, establecimiento_id, codigo, definicion_id, anio, corte, fuente,
-                fecha_del_documento, DESDE_LA_PANTALLA, respuestas, en_lugar_de,
+                fecha_del_documento, registrado_por, respuestas, en_lugar_de,
             )
     except IntegrityError as choque:
         raise PlantillaQueCambio() from choque

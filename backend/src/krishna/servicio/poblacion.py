@@ -17,10 +17,6 @@ from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import poblacion as almacen
 from krishna.dominio.poblacion import problemas_de_los_tramos
 
-# Quien la registro, mientras no haya inicio de sesion.
-DESDE_LA_PANTALLA = "pantalla"
-
-
 class PoblacionRechazada(Exception):
     """El pedido no se puede guardar como viene."""
 
@@ -45,11 +41,12 @@ def _igual(vigente, tramos, fuente):
     )
 
 
-def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar_de):
+def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar_de, *, registrado_por):
     """Guarda un documento de poblacion por sexo y edad y devuelve su id.
 
     en_lugar_de es el documento que quien lo puso veia como vigente, o None si veia que
-    no habia ninguno. Recibe la conexion abierta para que las pruebas pasen por aqui.
+    no habia ninguno; registrado_por, el usuario que lo pone. Recibe la conexion abierta
+    para que las pruebas pasen por aqui.
     """
     fuente = (fuente or "").strip()
     if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
@@ -75,7 +72,7 @@ def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar
     try:
         with conexion.begin_nested():
             return almacen.guardar(
-                conexion, establecimiento_id, anio, tramos, fuente, DESDE_LA_PANTALLA, en_lugar_de
+                conexion, establecimiento_id, anio, tramos, fuente, registrado_por, en_lugar_de
             )
     except IntegrityError as choque:
         raise PoblacionQueCambio() from choque
