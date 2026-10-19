@@ -157,7 +157,7 @@ backend/
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
-    comandos/   los comandos de terminal: cargar, recalcular y catálogo
+    comandos/   los comandos de terminal: cargar, recalcular, catálogo y usuarios
   migraciones/  Alembic
   tests/
 catalogo/

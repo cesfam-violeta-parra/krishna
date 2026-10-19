@@ -4,6 +4,37 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.23 — 19 de octubre de 2026
+
+**Inicio de sesión y acceso por rol.** Para entrar a KRISHNA ahora hay que iniciar
+sesión, y cada usuario tiene uno de cinco roles: Dirección, referente de programa, U.
+Información para la Gestión, U. Gestión Estratégica y administrador.
+
+- El rol decide qué se puede hacer. Ver los indicadores es de todos. El índice IAAPS es
+  de Dirección, Gestión Estratégica y el administrador (RN7). Los libros REM son de la
+  U. Información para la Gestión; las metas, de Gestión Estratégica; las plantillas, de
+  los referentes y Gestión Estratégica. El administrador puede todo.
+- El servidor revisa el permiso en cada pedido: sin sesión responde 401, y sin permiso,
+  403. La pantalla además esconde lo que el rol no puede usar.
+- Cada uno entra donde trabaja: Dirección al índice, la U. Información a los libros y el
+  resto a los indicadores. En el pie del panel van su nombre, su rol y el botón para
+  cerrar sesión.
+- Lo que se registra queda a nombre de quien lo hizo: los libros subidos, la población y
+  las plantillas, que hasta ahora decían «pantalla».
+- La contraseña se guarda procesada con argon2id. La sesión dura diez horas. Cinco
+  intentos fallidos seguidos bloquean quince minutos, y a un usuario inexistente y a una
+  contraseña mala se les responde lo mismo.
+- Los usuarios se crean con `python -m krishna.comandos.usuarios` (ver
+  `docs/DESPLIEGUE-PARRA.md`). **Después de desplegar nadie puede entrar hasta crear el
+  primer administrador.**
+
+Las pruebas recorren todas las rutas del servicio: sin sesión, todas responden 401, y
+con cada rol, cada ruta que no le toca responde 403 (RNF02). Si mañana se agrega una
+ruta sin proteger, fallan solas. Trae una migración que el CD aplica sola.
+
+Todavía falta el alcance por unidad: un referente ve los indicadores de todos los
+programas, porque el catálogo aún no dice de qué unidad es cada uno.
+
 ## v0.1.22 — 19 de octubre de 2026
 
 **El índice IAAPS de cada corte.** La pantalla nueva **«Índice IAAPS»** muestra, para
