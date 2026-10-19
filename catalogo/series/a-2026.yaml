@@ -201,3 +201,48 @@ secciones:
     dimensiones_de_fila:
       tipo_atencion: 1
       actividad: 2
+
+  # ---------------------------------------------------------------------------
+  # La que agregan IAAPS-6.1.B y 6.2: los examenes de medicina preventiva, por
+  # estado nutricional. Cada examen cae en una sola de las cuatro filas —normal,
+  # bajo peso, sobrepeso u obeso—, asi que entre las cuatro estan todos. El
+  # encabezado no tiene un piso de grupo: arriba van los tramos de edad, abajo el
+  # sexo.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A02
+    codigo: B
+    nombre: EMP SEGÚN RESULTADO DEL ESTADO NUTRICIONAL
+    fila_marcador: 18
+    filas_encabezado: [19, 20]
+    niveles_encabezado: [rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 21
+
+  # La que agrega IAAPS-8: los controles de salud integral de adolescentes, por el
+  # lugar donde se hicieron. Arriba los tramos de 10-14 y 15-19, abajo el sexo; el
+  # total de cada tramo y la fila del total son formulas.
+  - hoja: A01
+    codigo: D
+    nombre: CONTROL DE SALUD INTEGRAL DE ADOLESCENTES (incluidos en sección B)
+    fila_marcador: 67
+    filas_encabezado: [68, 69]
+    niveles_encabezado: [rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 70
+
+  # La que agrega IAAPS-17: los ingresos y egresos de odontologia, con el indice CEOD.
+  # Una fila de esa tabla se nombra con dos celdas: que se mide —el indice CEOD, el
+  # numero de dientes— y el valor —«0», «1 a 2»—. Hay mas de una fila cuyo valor es
+  # «0», asi que la seccion declara las dos dimensiones y la receta nombra ambas.
+  - hoja: A09
+    codigo: C
+    nombre: INGRESOS Y EGRESOS DE ODONTOLOGÍA GENERAL EN NIVEL PRIMARIO Y SECUNDARIO DE SALUD
+    fila_marcador: 40
+    filas_encabezado: [41, 42, 43]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+    dimensiones_de_fila:
+      medida: 1
+      valor: 3

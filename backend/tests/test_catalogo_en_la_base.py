@@ -681,6 +681,94 @@ def test_la_ficha_nombra_la_poblacion_con_que_se_calculo_y_no_la_de_hoy(
     assert despues["fuente_denominador"] == "corte de junio"
 
 
+def test_iaaps_6_2_cuenta_los_emp_de_65_y_mas_y_divide_por_esa_poblacion(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1: cuatro filas de estado nutricional, cuatro tramos de edad, dos sexos.
+
+    Son 32 examenes. La poblacion de 65 y mas es la suma de los tramos abiertos de los
+    dos sexos, 800; los de menos edad no entran.
+    """
+    cargar(conexion, CATALOGO)
+    con_padron(conexion, cesfam, [
+        Tramo("hombres", 0, 64, 3000), Tramo("hombres", 65, None, 300),
+        Tramo("mujeres", 0, 64, 3100), Tramo("mujeres", 65, None, 500),
+    ])
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-6.2"]["numerador"] == 32
+    assert resultados["IAAPS-6.2"]["denominador"] == 800
+    assert resultados["IAAPS-6.2"]["valor"] == Decimal("4")
+
+
+def test_iaaps_6_1_b_cuenta_solo_a_los_hombres_de_20_a_64(conexion, cesfam, libro_de_prueba):
+    """Con todo en 1: cuatro filas por nueve tramos de edad, solo hombres. Son 36."""
+    cargar(conexion, CATALOGO)
+    con_padron(conexion, cesfam, [
+        Tramo("hombres", 0, 19, 1000), Tramo("hombres", 20, 64, 2400),
+        Tramo("hombres", 65, None, 300), Tramo("mujeres", 20, 64, 9999),
+    ])
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-6.1.B"]["numerador"] == 36
+    assert resultados["IAAPS-6.1.B"]["denominador"] == 2400
+    assert resultados["IAAPS-6.1.B"]["valor"] == Decimal("1.5")
+
+
+def test_iaaps_8_cuenta_los_controles_de_adolescentes_de_los_dos_sexos(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1: cuatro filas de lugar por dos tramos y dos sexos. Son 16.
+
+    Los adolescentes de 10 a 19 caben en dos tramos de cada sexo, que suman 1.600.
+    """
+    cargar(conexion, CATALOGO)
+    con_padron(conexion, cesfam, [
+        Tramo("hombres", 10, 14, 400), Tramo("hombres", 15, 19, 380),
+        Tramo("mujeres", 10, 14, 420), Tramo("mujeres", 15, 19, 400),
+    ])
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-8"]["numerador"] == 16
+    assert resultados["IAAPS-8"]["denominador"] == 1600
+    assert resultados["IAAPS-8"]["valor"] == Decimal("1")
+
+
+def test_iaaps_17_cuenta_solo_la_fila_del_ceod_cero_de_los_menores_de_3(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1: una sola fila, tres tramos de edad y dos sexos. Son 6.
+
+    La tabla tiene otra fila cuyo valor tambien es «0», la del numero de dientes; si la
+    receta nombrara solo el valor, contaria las dos y daria 12.
+    """
+    cargar(conexion, CATALOGO)
+    con_padron(conexion, cesfam, [
+        Tramo(sexo, edad, edad, 100) for sexo in ("hombres", "mujeres") for edad in (0, 1, 2)
+    ])
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-17"]["numerador"] == 6
+    assert resultados["IAAPS-17"]["denominador"] == 600
+    assert resultados["IAAPS-17"]["valor"] == Decimal("1")
+
+
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
     _, declarados, _ = leer_catalogo(CATALOGO)
@@ -821,7 +909,7 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     todas = consultas.mediciones_vigentes(conexion)
     del_tres = consultas.mediciones_vigentes(conexion, codigo="IAAPS-3")
 
-    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-5", "IAAPS-12"}
+    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-5", "IAAPS-6.1.B", "IAAPS-6.2", "IAAPS-8", "IAAPS-12", "IAAPS-17"}
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []
