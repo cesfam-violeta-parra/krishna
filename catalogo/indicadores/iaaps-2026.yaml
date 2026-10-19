@@ -422,6 +422,128 @@ indicadores:
           tipo_atencion: Visita domiciliaria APS
           actividad: Visita Domiciliaria Integral seguimiento
 
+  # Meta 6, indicador 6.1.B. Los examenes de medicina preventiva de los hombres de 20
+  # a 64 años, por los hombres inscritos de esa edad. La misma tabla que 6.2: los nueve
+  # tramos de edad de 20-24 a 60-64, solo la columna de hombres.
+  #
+  # Su par, 6.1.A, sigue sin calcularse: el denominador de las mujeres descuenta a las
+  # embarazadas bajo control, que vienen de la serie P.
+  - codigo: IAAPS-6.1.B
+    enunciado: Cobertura de Examen de Medicina Preventiva realizado a hombres de 20 a 64 años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "30 %"
+    importancia_relativa: "4 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de EMP realizados en población de hombres de 20 a 64 años
+    denominador: Población de hombres de 20 a 64 años inscrita validada
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: hombres
+      desde: 20
+      hasta: 64
+    medio_de_verificacion: >-
+      REM A02 sección B para el numerador; población inscrita validada FONASA de hombres
+      de 20 a 64 años para el denominador (orientación técnica IAAPS 2026 v1.0, meta 6.1.B)
+    partes_del_numerador:
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 20 - 24 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 25 - 29 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 30 - 34 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 35 - 39 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 40 - 44 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 45 - 49 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 50 - 54 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 55 - 59 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 60 - 64 años
+          sexo: Hombres
+
+  # Meta 6, indicador 6.2. Los examenes de medicina preventiva del adulto mayor
+  # (EMPAM) de 65 años y mas, por las personas inscritas de esa edad. Es el primero que
+  # divide por un tramo de la poblacion y no por toda.
+  #
+  # El numerador son los cuatro tramos de edad desde 65 de la seccion B de A02, de los
+  # dos sexos. Cada parte toma las cuatro filas de estado nutricional; la del total es
+  # una formula y no entra.
+  - codigo: IAAPS-6.2
+    enunciado: Cobertura de Examen de Medicina Preventiva a personas de 65 años y más
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "55 %"
+    importancia_relativa: "5 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de adultos de 65 y más años con examen de medicina preventiva
+    denominador: Población inscrita validada de 65 años y más
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 65
+    medio_de_verificacion: >-
+      REM A02 sección B para el numerador; población inscrita validada FONASA de 65 años
+      y más para el denominador (orientación técnica IAAPS 2026 v1.0, meta 6.2)
+    partes_del_numerador:
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 65 - 69 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 70 - 74 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 75 - 79 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 80 y más años
+
   # Meta 12. Numerador y denominador salen de la misma tabla, la seccion A de A05,
   # y los dos se acumulan de enero al corte: al juntar los meses de un corte se suman,
   # igual que en IAAPS-4.
