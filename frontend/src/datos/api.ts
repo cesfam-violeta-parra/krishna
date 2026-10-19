@@ -8,7 +8,9 @@ import type {
   Carga,
   DetalleDeLibro,
   Establecimiento,
+  AnotacionPedida,
   IndicadorConSuMeta,
+  IndicadorDePlantilla,
   IndicadorDelCatalogo,
   LibroGuardado,
   LibroRecibido,
@@ -16,6 +18,7 @@ import type {
   Medicion,
   MetaDelHistorial,
   MetaPedida,
+  OrigenDePlantilla,
   PoblacionDelAnio,
   PoblacionPedida,
   Recalculo,
@@ -108,6 +111,24 @@ export const api = {
   async ponerMeta(establecimiento: number, codigo: string, pedido: MetaPedida): Promise<void> {
     const respuesta = await fetch(
       `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pedido),
+      },
+    )
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
+
+  plantillas: (establecimiento: number, anio: number) =>
+    pedir<IndicadorDePlantilla[]>(`/api/establecimientos/${establecimiento}/plantillas?anio=${anio}`),
+  plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
+
+  async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {
+    const respuesta = await fetch(
+      `/api/establecimientos/${establecimiento}/plantillas/${encodeURIComponent(codigo)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

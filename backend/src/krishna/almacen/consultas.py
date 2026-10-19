@@ -62,6 +62,9 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            # Una medicion de plantilla dice de que anotacion salio, y su cifra ya es la
+            # del corte: no se acumula desde enero.
+            "       (d.especificacion ? 'plantilla') AS de_plantilla, m.registro_de_plantilla_id,"
             # Lo que hace falta para armar la cifra del corte: de donde sale el
             # denominador decide si se suma o no, y el resto identifica la serie.
             "       d.anio_normativo, d.factor,"
@@ -204,6 +207,7 @@ def catalogo_con_su_ultima_medicion(conexion):
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
+            "       (d.especificacion ? 'plantilla') AS de_plantilla,"
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       u.id AS medicion, u.anio, u.mes, u.corte, u.valor, u.no_calculable,"
@@ -323,4 +327,17 @@ def historial_de_meta(conexion, establecimiento_id, codigo, anio_normativo):
             " ORDER BY mt.id DESC"
         ),
         {"establecimiento": establecimiento_id, "codigo": codigo, "anio": anio_normativo},
+    ).mappings().all()
+
+
+def indicadores_con_plantilla(conexion, anio_normativo):
+    """Los indicadores de ese año que se anotan en una plantilla, en su version mas nueva."""
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT ON (d.codigo) d.id, d.codigo, d.enunciado, d.especificacion"
+            "  FROM indicadores.definicion_indicador d"
+            " WHERE d.anio_normativo = :anio AND d.especificacion ? 'plantilla'"
+            " ORDER BY d.codigo, d.version DESC"
+        ),
+        {"anio": anio_normativo},
     ).mappings().all()

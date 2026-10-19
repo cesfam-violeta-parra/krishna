@@ -24,6 +24,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
+from krishna.dominio.plantilla import PlantillaDeclarada
 from krishna.dominio.poblacion import TramoPedido
 
 # De donde puede salir un denominador que no viene en el REM. Un indicador que no
@@ -137,6 +138,9 @@ class IndicadorDeclarado:
     # La parte de la poblacion por la que divide, si el denominador sale de la
     # poblacion por sexo y edad.
     tramo_de_poblacion: TramoPedido | None = None
+    # Lo que se anota de un documento, si el indicador no sale del REM sino de una
+    # plantilla de estructura y proceso. Lleva su propio numerador y denominador.
+    plantilla: PlantillaDeclarada | None = None
     numerador_dicho: str | None = None
     denominador_dicho: str | None = None
     medio_de_verificacion: str | None = None
@@ -165,6 +169,7 @@ CAMPOS_DE_LA_RECETA = (
     "partes_del_numerador",
     "partes_del_denominador",
     "tramo_de_poblacion",
+    "plantilla",
 )
 
 # Lo que cambia como se lee y no lo que vale. Se corrige en la version que rige.

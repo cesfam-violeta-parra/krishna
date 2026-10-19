@@ -87,9 +87,18 @@ export function useFicha(elegida: number | null) {
       if (vigente) setError(e.message)
     }
 
-    api.ficha(elegida).then((m) => vigente && setMedicion(m)).catch(fallar)
+    // Una medicion de plantilla no sale de un libro: su origen es una anotacion, y la
+    // pide su propia parte de la pantalla.
+    api
+      .ficha(elegida)
+      .then((m) => {
+        if (!vigente) return
+        setMedicion(m)
+        if (m.de_plantilla) setCarga(null)
+        else api.carga(elegida).then((c) => vigente && setCarga(c)).catch(fallar)
+      })
+      .catch(fallar)
     api.historial(elegida).then((h) => vigente && setHistorial(h)).catch(fallar)
-    api.carga(elegida).then((c) => vigente && setCarga(c)).catch(fallar)
 
     return () => {
       vigente = false

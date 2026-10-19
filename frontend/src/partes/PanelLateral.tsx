@@ -34,7 +34,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -98,6 +98,14 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <path d="M1.6 13.2c0-2.4 1.8-4.1 4-4.1s4 1.7 4 4.1z" fill="currentColor" />
         <circle cx="11.2" cy="5.8" r="1.9" fill="currentColor" opacity="0.7" />
         <path d="M9.4 9.5c.5-.3 1.1-.5 1.8-.5 1.9 0 3.2 1.5 3.2 3.6h-3.6" fill="currentColor" opacity="0.7" />
+      </>
+    ),
+    plantilla: (
+      <>
+        <rect x="3" y="2.5" width="10" height="12" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M6 2.5h4v2H6z" fill="currentColor" />
+        <path d="M5.6 8.2l1.4 1.4 2.8-2.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5.8 12h4.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </>
     ),
     chevron: (
@@ -512,6 +520,15 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="poblacion" />
         </button>
+        <button
+          className="boton-riel"
+          aria-current={vista === 'plantillas' ? 'page' : undefined}
+          onClick={() => alCambiarVista('plantillas')}
+          title="Plantillas"
+          aria-label="Plantillas"
+        >
+          <Icono nombre="plantilla" />
+        </button>
 
         {/* Desplegar no es una seccion mas del arbol: es lo que manda sobre el panel.
             Arriba, metido entre el logotipo y el buscador, se leia como un icono de
@@ -631,6 +648,19 @@ export default function PanelLateral(props: {
               >
                 <Icono nombre="poblacion" />
                 <span className="rama-texto">Población</span>
+              </button>
+            </div>
+          </li>
+          <li>
+            <div className={vista === 'plantillas' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+              <span className="rama-glifo" aria-hidden="true" />
+              <button
+                className="rama"
+                aria-current={vista === 'plantillas' ? 'page' : undefined}
+                onClick={() => alCambiarVista('plantillas')}
+              >
+                <Icono nombre="plantilla" />
+                <span className="rama-texto">Plantillas</span>
               </button>
             </div>
           </li>

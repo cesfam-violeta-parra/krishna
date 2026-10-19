@@ -163,9 +163,10 @@ def test_una_medicion_ya_calculada_deja_aviso_al_cambiar_la_receta(
     guardar_casillas(conexion, fuente, carga)
     calcular_mediciones(conexion, carga)
 
-    iaaps_3 = yaml.safe_load((CATALOGO / "indicadores" / "iaaps-2026.yaml").read_text("utf-8"))
-    iaaps_3["indicadores"][0]["factor"] = 1000
-    resultado = cargar(conexion, escribir(serie=serie_del_proyecto(), indicadores=iaaps_3))
+    catalogo = yaml.safe_load((CATALOGO / "indicadores" / "iaaps-2026.yaml").read_text("utf-8"))
+    [iaaps_3] = [i for i in catalogo["indicadores"] if i["codigo"] == "IAAPS-3"]
+    iaaps_3["factor"] = 1000
+    resultado = cargar(conexion, escribir(serie=serie_del_proyecto(), indicadores=catalogo))
 
     [aviso] = resultado.avisos
     assert "IAAPS-3 tiene 1 mediciones calculadas con la version 1" in aviso
@@ -316,7 +317,9 @@ def test_las_metas_se_guardan_para_el_cesfam(conexion):
     assert por_codigo["IAAPS-11"]["clase"] == "no_aplica"
     assert por_codigo["IAAPS-11"]["valor"] is None
     assert por_codigo["IAAPS-16"]["clase"] == "linea_base"
-    assert any("esperan a que su indicador exista" in a for a in resultado.avisos)
+    # Con IAAPS-1, 2.1 y 2.2 declarados como plantillas, el oficio entero tiene donde caer.
+    assert por_codigo["IAAPS-1"]["valor"] == Decimal("100")
+    assert not any("esperan a que su indicador exista" in a for a in resultado.avisos)
 
 
 def test_sin_el_establecimiento_las_metas_no_se_guardan_y_se_avisa(conexion):
@@ -779,7 +782,7 @@ def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     assert {f["codigo"] for f in filas} == {i.codigo for i in declarados}
     assert all(f["medicion"] is None for f in filas)
     assert {f["codigo"] for f in filas if f["no_calculable_porque"]} == {
-        i.codigo for i in declarados if not i.partes_del_numerador
+        i.codigo for i in declarados if not i.partes_del_numerador and i.plantilla is None
     }
 
 

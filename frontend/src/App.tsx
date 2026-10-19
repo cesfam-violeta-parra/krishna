@@ -14,6 +14,7 @@ import Familia from './pantallas/Familia'
 import Indicador from './pantallas/Indicador'
 import Mes from './pantallas/Mes'
 import Metas from './pantallas/Metas'
+import Plantillas from './pantallas/Plantillas'
 import Poblacion from './pantallas/Poblacion'
 import Portada from './pantallas/Portada'
 
@@ -92,6 +93,7 @@ export default function App() {
           if (cual === 'carga') nav.irACargar()
           else if (cual === 'metas') nav.irAMetas()
           else if (cual === 'poblacion') nav.irAPoblacion()
+          else if (cual === 'plantillas') nav.irAPlantillas()
           else nav.irAIndicadores()
         }}
         familiaAbierta={nav.familiaAbierta}
@@ -126,6 +128,9 @@ export default function App() {
         {nav.vista === 'metas' && <Metas alCambiarUnaMeta={recargar} />}
 
         {nav.vista === 'poblacion' && <Poblacion />}
+
+        {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
+        {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
 
         {nav.vista === 'indicadores' && (
           <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
