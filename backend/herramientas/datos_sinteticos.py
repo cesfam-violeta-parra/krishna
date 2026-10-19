@@ -26,7 +26,7 @@ libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 # Las hojas de donde IAAPS-3 saca su numerador, y despues las que se fueron sumando.
 # Cada una nueva va al final, para que los numeros de las anteriores sigan siendo los
 # mismos.
-HOJAS = ["A04", "A07", "A08", "A23", "A32", "A05"]
+HOJAS = ["A04", "A07", "A08", "A23", "A32", "A05", "A26", "A33"]
 
 # Semilla fija: los numeros salen iguales en cada ejecucion. El archivo no, porque
 # guarda la hora en que se grabo.
