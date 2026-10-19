@@ -4,6 +4,29 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.21 — 19 de octubre de 2026
+
+**IAAPS-1, 2.1 y 2.2 se anotan en plantillas.** Con ellos, de los veinticuatro IAAPS se
+calculan once, y los veinticuatro están declarados.
+
+Estos tres no salen del REM sino de un documento: la plataforma de autoevaluación MAIS y
+el formulario de la visita de supervisión del Servicio de Salud. La pantalla nueva
+**«Plantillas»** deja anotar, por año y corte, lo que dice el documento, con su fecha:
+
+- **IAAPS-1**, autoevaluación MAIS: sí o no, en los cortes 3 y 4.
+- **IAAPS-2.1**, horario de 8 a 20: sí o no, en cada corte.
+- **IAAPS-2.2**, fármacos trazadores: los 22 del anexo 2, uno por uno, de los que cuentan
+  para el índice los 12 trazadores.
+
+La plantilla es parte de la receta del catálogo, y cambiarla da otra versión. Al anotar
+se calcula la medición del corte, en su último mes; cada corte vale por sí mismo y no se
+acumula desde enero. Un punto que cuenta sin responder no es un no: no se puede guardar.
+Una anotación nueva reemplaza a la anterior, que queda, y la ficha de la medición
+muestra el documento, la fecha y cada respuesta, con las que faltaron primero.
+
+La orientación técnica mide 1 y 2.1 por comuna; aquí se miden para un centro, así que
+valen 100 % o 0 %, y lo dicen. Trae una migración que el CD aplica sola.
+
 ## v0.1.20 — 19 de octubre de 2026
 
 **Los libros se pueden archivar y, archivados, eliminar.**
