@@ -73,11 +73,13 @@ def calcular(
     partes: list[ParteDelNumerador],
     denominador: Decimal | None,
     anio_del_denominador: int,
+    por_que_falta: str | None = None,
 ) -> Medicion:
     """Suma las partes del numerador y divide por el denominador.
 
     Si el denominador no esta, por RN5 la medicion queda como no calculable con su
-    causa a la vista: nunca se presenta como cero ni se imputa un valor.
+    causa a la vista: nunca se presenta como cero ni se imputa un valor. por_que_falta
+    agrega lo que sabe quien lo busco, cuando hay mas de una manera de que falte.
     """
     numerador = Decimal(0)
     for parte in partes:
@@ -87,6 +89,8 @@ def calcular(
 
     if denominador is None:
         causa = f"Falta el denominador: {definicion.denominador} {anio_del_denominador}."
+        if por_que_falta:
+            causa += " " + por_que_falta
         if definicion.advertencia:
             causa += " " + definicion.advertencia
         return Medicion(numerador, None, None, True, causa)

@@ -13,11 +13,13 @@ from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import poblacion as almacen_poblacion
 from krishna.almacen import repositorios
 from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
 )
 from krishna.dominio.motor import (
     Definicion,
@@ -26,6 +28,7 @@ from krishna.dominio.motor import (
     calcular,
     corte_iaaps,
 )
+from krishna.dominio.poblacion import TramoPedido, poblacion_del_tramo
 from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.validar import es_numero, validar_casillas
@@ -224,6 +227,25 @@ def informe_de_validacion(conexion, carga_id, maximo_por_seccion=10):
     return lineas
 
 
+def _poblacion_del_tramo(conexion, carga, pedido):
+    """La poblacion del tramo que pide una receta, y si no se puede, por que.
+
+    Es la del año anterior, igual que la poblacion total: la validada en el corte de
+    FONASA de un año es la que rige al siguiente.
+    """
+    anio = carga["anio"] - 1
+    documento = almacen_poblacion.vigente(conexion, carga["establecimiento_id"], anio)
+    if documento is None:
+        return None, f"No hay población por sexo y edad de {anio}."
+    cantidad = poblacion_del_tramo(documento["tramos"], pedido)
+    if cantidad is None:
+        return None, (
+            f"La población por sexo y edad de {anio} no permite separar el tramo de"
+            f" {pedido.como_se_lee()}."
+        )
+    return Decimal(cantidad), None
+
+
 def calcular_mediciones(conexion, carga, motivo=None):
     """Calcula cada indicador que usa secciones de esta serie, con su linaje.
 
@@ -269,11 +291,17 @@ def calcular_mediciones(conexion, carga, motivo=None):
 
         especificacion = receta.especificacion
         denominador = None
+        por_que_falta = None
         fuente_denominador = especificacion.get("denominador_fuente")
 
         if fuente_denominador == POBLACION_INSCRITA_DEL_ANIO_ANTERIOR:
             denominador = repositorios.poblacion_inscrita_validada(
                 conexion, carga["establecimiento_id"], carga["anio"] - 1
+            )
+
+        elif fuente_denominador == POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR:
+            denominador, por_que_falta = _poblacion_del_tramo(
+                conexion, carga, TramoPedido(**especificacion["tramo_de_poblacion"])
             )
 
         elif fuente_denominador == DENOMINADOR_DEL_REM:
@@ -304,7 +332,9 @@ def calcular_mediciones(conexion, carga, motivo=None):
             advertencia=especificacion.get("advertencia"),
         )
         try:
-            calculada = calcular(definicion, casillas_por_parte, denominador, carga["anio"] - 1)
+            calculada = calcular(
+                definicion, casillas_por_parte, denominador, carga["anio"] - 1, por_que_falta
+            )
         except ParteSinCasillas as falta:
             # El dominio solo sabe que la parte llego vacia. Que eso pasa porque la
             # seccion se agrego al catalogo despues de guardar la carga es cosa de aca.

@@ -27,6 +27,7 @@ from krishna.dominio.catalogo import (
     estado,
     problema_de_la_meta,
 )
+from krishna.dominio.poblacion import TramoPedido
 from krishna.ingesta.catalogo_yaml import CatalogoInvalido, leer_catalogo
 
 CATALOGO = Path(__file__).parents[2] / "catalogo"
@@ -469,6 +470,46 @@ def test_declarar_la_fuente_rem_sin_partes_del_denominador_se_rechaza(escribir):
 
     with pytest.raises(CatalogoInvalido, match="de que partes se suma"):
         leer_catalogo(escribir(indicadores=sin_partes))
+
+
+POR_TRAMO = "poblacion_por_tramo_anio_anterior"
+
+
+def test_un_denominador_por_tramo_se_lee_con_su_tramo(escribir):
+    hombres = con_cambios({
+        "denominador_fuente": POR_TRAMO,
+        "tramo_de_poblacion": {"sexo": "hombres", "desde": 20, "hasta": 64},
+    })
+    mayores = con_cambios({
+        "denominador_fuente": POR_TRAMO,
+        "tramo_de_poblacion": {"sexo": "ambos", "desde": 65},
+    })
+
+    [de_hombres] = leer_catalogo(escribir(indicadores=hombres))[1]
+    [de_mayores] = leer_catalogo(escribir(indicadores=mayores))[1]
+
+    assert de_hombres.tramo_de_poblacion == TramoPedido("hombres", 20, 64)
+    assert de_mayores.tramo_de_poblacion == TramoPedido("ambos", 65, None)
+
+
+@pytest.mark.parametrize("cambios", [
+    {"denominador_fuente": POR_TRAMO},
+    {"tramo_de_poblacion": {"sexo": "hombres", "desde": 20, "hasta": 64}},
+    {"denominador_fuente": POR_TRAMO, "tramo_de_poblacion": {"sexo": "todos", "desde": 20}},
+    {"denominador_fuente": POR_TRAMO, "tramo_de_poblacion": {"sexo": "hombres", "desde": 64, "hasta": 20}},
+    {"denominador_fuente": POR_TRAMO, "tramo_de_poblacion": {"sexo": "hombres", "desde": "veinte"}},
+], ids=["fuente sin tramo", "tramo sin fuente", "sexo que no existe", "al reves", "edad en palabras"])
+def test_un_tramo_mal_declarado_se_rechaza(escribir, cambios):
+    with pytest.raises(CatalogoInvalido, match="de que tramo"):
+        leer_catalogo(escribir(indicadores=con_cambios(cambios)))
+
+
+def test_cambiar_el_tramo_es_otra_receta():
+    """Dividir por los hombres o por todos da otro numero: version nueva (RN2)."""
+    de_hombres = receta(denominador_fuente=POR_TRAMO, tramo_de_poblacion=TramoPedido("hombres", 20, 64))
+    de_todos = receta(denominador_fuente=POR_TRAMO, tramo_de_poblacion=TramoPedido("ambos", 20, 64))
+
+    assert set(cambio_de_receta(de_todos, de_hombres)) == {"tramo_de_poblacion"}
 
 
 def test_elegir_filas_por_significado_exige_que_la_seccion_lo_declare(escribir):

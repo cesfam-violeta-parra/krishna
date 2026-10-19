@@ -15,6 +15,7 @@ from decimal import Decimal
 from sqlalchemy import text
 
 from krishna.dominio.catalogo import IndicadorDeclarado, ParteDeclarada, SeccionDeclarada
+from krishna.dominio.poblacion import TramoPedido
 
 
 def guardar_serie(conexion, codigo, nombre, anio_normativo):
@@ -176,6 +177,11 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         denominador_fuente=especificacion.get("denominador_fuente"),
         partes_del_numerador=armar("numerador"),
         partes_del_denominador=armar("denominador"),
+        tramo_de_poblacion=(
+            TramoPedido(**especificacion["tramo_de_poblacion"])
+            if especificacion.get("tramo_de_poblacion")
+            else None
+        ),
         numerador_dicho=especificacion.get("numerador"),
         denominador_dicho=especificacion.get("denominador"),
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
@@ -202,6 +208,16 @@ def _especificacion(indicador):
         "numerador": indicador.numerador_dicho,
         "denominador": indicador.denominador_dicho,
         "denominador_fuente": indicador.denominador_fuente,
+        # El tramo va como objeto y no como texto: el calculo lo vuelve a armar.
+        "tramo_de_poblacion": (
+            {
+                "sexo": indicador.tramo_de_poblacion.sexo,
+                "desde": indicador.tramo_de_poblacion.desde,
+                "hasta": indicador.tramo_de_poblacion.hasta,
+            }
+            if indicador.tramo_de_poblacion is not None
+            else None
+        ),
         "medio_de_verificacion": indicador.medio_de_verificacion,
         "advertencia": indicador.advertencia,
         "no_calculable_porque": indicador.no_calculable_porque,

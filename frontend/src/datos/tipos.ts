@@ -80,8 +80,13 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
-  // De donde sale el denominador: la poblacion inscrita, o el mismo libro REM.
-  denominador_fuente: 'poblacion_inscrita_validada_anio_anterior' | 'rem' | null
+  // De donde sale el denominador: la poblacion inscrita, un tramo de ella por sexo y
+  // edad, o el mismo libro REM.
+  denominador_fuente:
+    | 'poblacion_inscrita_validada_anio_anterior'
+    | 'poblacion_por_tramo_anio_anterior'
+    | 'rem'
+    | null
   acumulado: AcumuladoDelCorte | null
   reemplaza_a: number | null
   motivo_reemplazo: string | null

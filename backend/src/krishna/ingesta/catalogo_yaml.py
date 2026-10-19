@@ -35,6 +35,7 @@ from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     FUENTES_DE_DENOMINADOR,
     META_NUMERO,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
     MetaDeclarada,
     SENTIDOS,
     IndicadorDeclarado,
@@ -42,6 +43,7 @@ from krishna.dominio.catalogo import (
     SeccionDeclarada,
     SerieDeclarada,
 )
+from krishna.dominio.poblacion import SEXOS_PEDIBLES, TramoPedido
 
 
 class CatalogoInvalido(ErrorDeDominio):
@@ -138,6 +140,38 @@ def _denominador_completo(fila):
     return del_rem == (len(fila["partes_del_denominador"]) > 0)
 
 
+def _es_entero(valor):
+    return isinstance(valor, int) and not isinstance(valor, bool)
+
+
+def _tramo_completo(fila):
+    """Un denominador que sale de la poblacion por tramo dice que tramo, y solo ese lo dice.
+
+    El tramo es un sexo —hombres, mujeres o ambos— y un rango de edad en años; sin hasta,
+    es «y mas». Igual que con las partes del denominador: la fuente sin tramo no se
+    podria calcular, y un tramo sin la fuente quedaria escrito sin que nadie lo use.
+    """
+    escrito = fila["tramo_de_poblacion"]
+    if fila["denominador_fuente"] != POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR:
+        return escrito is None
+    if not isinstance(escrito, dict):
+        return False
+    desde, hasta = escrito.get("desde"), escrito.get("hasta")
+    return (
+        escrito.get("sexo") in SEXOS_PEDIBLES
+        and _es_entero(desde)
+        and desde >= 0
+        and (hasta is None or (_es_entero(hasta) and hasta >= desde))
+    )
+
+
+def _tramo(escrito):
+    """El tramo pedido de una receta, ya revisado por _tramo_completo, o None."""
+    if not isinstance(escrito, dict):
+        return None
+    return TramoPedido(str(escrito["sexo"]), int(escrito["desde"]), escrito.get("hasta"))
+
+
 def _vigencia_en_orden(fila):
     """Una vigencia que termina antes de empezar no dice nada."""
     hasta = fila["vigente_hasta"]
@@ -212,6 +246,7 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         pa.Check(lambda t: t.apply(_vigencia_en_orden, axis=1), name="vigencia_en_orden"),
         pa.Check(lambda t: t.apply(_receta_o_razon, axis=1), name="receta_o_razon"),
         pa.Check(lambda t: t.apply(_denominador_completo, axis=1), name="denominador_completo"),
+        pa.Check(lambda t: t.apply(_tramo_completo, axis=1), name="tramo_completo"),
     ],
     strict=False,
 )
@@ -237,6 +272,11 @@ MENSAJES = {
     "denominador_completo": (
         "un denominador que sale del REM dice de que partes se suma, y solo ese las"
         " tiene: o falta la fuente, o faltan las partes"
+    ),
+    "tramo_completo": (
+        "un denominador que sale de la poblacion por tramo dice de que tramo —sexo"
+        " (hombres, mujeres o ambos), desde y hasta, en años, sin hasta si es «y mas»—,"
+        " y solo ese lo dice"
     ),
     "receta_o_razon": (
         "un indicador dice de donde sale su numerador, o dice por que todavia no se puede"
@@ -377,6 +417,9 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "denominador_fuente": _columna_de_objetos(
             _texto(i.get("denominador_fuente")) for i in indicadores
         ),
+        "tramo_de_poblacion": _columna_de_objetos(
+            i.get("tramo_de_poblacion") for i in indicadores
+        ),
         "vigente_desde": _columna_de_objetos(
             _fecha(i.get("vigente_desde", vigente_desde)) for i in indicadores
         ),
@@ -399,6 +442,7 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             denominador_fuente=_texto(i.get("denominador_fuente")),
             partes_del_numerador=_partes(i.get("partes_del_numerador")),
             partes_del_denominador=_partes(i.get("partes_del_denominador")),
+            tramo_de_poblacion=_tramo(i.get("tramo_de_poblacion")),
             no_calculable_porque=_texto(i.get("no_calculable_porque")),
             sentido=_texto(i.get("sentido")),
             meta_nacional=_texto(i.get("meta_nacional")),

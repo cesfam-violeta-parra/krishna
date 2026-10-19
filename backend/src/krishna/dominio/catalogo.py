@@ -24,6 +24,8 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
+from krishna.dominio.poblacion import TramoPedido
+
 # De donde puede salir un denominador que no viene en el REM. Un indicador que no
 # nombra ninguna queda sin denominador, y entonces no se calcula y dice por que: nunca
 # se presenta como cero ni se imputa un valor (RN5).
@@ -39,7 +41,16 @@ POBLACION_INSCRITA_DEL_ANIO_ANTERIOR = "poblacion_inscrita_validada_anio_anterio
 # poblacion no se suma —es el mismo numero todos los meses— y esto si.
 DENOMINADOR_DEL_REM = "rem"
 
-FUENTES_DE_DENOMINADOR = frozenset({POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, DENOMINADOR_DEL_REM})
+# Y hay indicadores que no dividen por toda la poblacion sino por una parte: IAAPS-6.2
+# divide por las personas de 65 años y mas. La receta dice que tramo en
+# tramo_de_poblacion, y sale de la poblacion por sexo y edad del año anterior.
+POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR = "poblacion_por_tramo_anio_anterior"
+
+FUENTES_DE_DENOMINADOR = frozenset({
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    DENOMINADOR_DEL_REM,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+})
 
 
 @dataclass(frozen=True)
@@ -123,6 +134,9 @@ class IndicadorDeclarado:
     denominador_fuente: str | None
     partes_del_numerador: tuple[ParteDeclarada, ...]
     partes_del_denominador: tuple[ParteDeclarada, ...] = ()
+    # La parte de la poblacion por la que divide, si el denominador sale de la
+    # poblacion por sexo y edad.
+    tramo_de_poblacion: TramoPedido | None = None
     numerador_dicho: str | None = None
     denominador_dicho: str | None = None
     medio_de_verificacion: str | None = None
@@ -150,6 +164,7 @@ CAMPOS_DE_LA_RECETA = (
     "denominador_fuente",
     "partes_del_numerador",
     "partes_del_denominador",
+    "tramo_de_poblacion",
 )
 
 # Lo que cambia como se lee y no lo que vale. Se corrige en la version que rige.
