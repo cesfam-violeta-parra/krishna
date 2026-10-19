@@ -34,7 +34,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -106,6 +106,13 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <path d="M6 2.5h4v2H6z" fill="currentColor" />
         <path d="M5.6 8.2l1.4 1.4 2.8-2.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M5.8 12h4.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </>
+    ),
+    indice: (
+      <>
+        <path d="M2.2 11.8a5.8 5.8 0 0111.6 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M8 11.8l2.9-3.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="8" cy="11.8" r="1.4" fill="currentColor" />
       </>
     ),
     chevron: (
@@ -504,6 +511,15 @@ export default function PanelLateral(props: {
         </button>
         <button
           className="boton-riel"
+          aria-current={vista === 'indice' ? 'page' : undefined}
+          onClick={() => alCambiarVista('indice')}
+          title="Índice IAAPS"
+          aria-label="Índice IAAPS"
+        >
+          <Icono nombre="indice" />
+        </button>
+        <button
+          className="boton-riel"
           aria-current={vista === 'metas' ? 'page' : undefined}
           onClick={() => alCambiarVista('metas')}
           title="Metas"
@@ -605,6 +621,19 @@ export default function PanelLateral(props: {
           >
             {ramasDeFamilias()}
           </Rama>
+          <li>
+            <div className={vista === 'indice' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+              <span className="rama-glifo" aria-hidden="true" />
+              <button
+                className="rama"
+                aria-current={vista === 'indice' ? 'page' : undefined}
+                onClick={() => alCambiarVista('indice')}
+              >
+                <Icono nombre="indice" />
+                <span className="rama-texto">Índice IAAPS</span>
+              </button>
+            </div>
+          </li>
           <li>
             {/* Cargar libro no despliega nada: deja el lugar de la flecha vacio para
                 que su icono quede alineado con el de las ramas. */}

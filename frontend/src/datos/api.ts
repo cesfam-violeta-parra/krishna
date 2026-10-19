@@ -12,6 +12,7 @@ import type {
   IndicadorConSuMeta,
   IndicadorDePlantilla,
   IndicadorDelCatalogo,
+  IndiceDelAnio,
   LibroGuardado,
   LibroRecibido,
   Linaje,
@@ -124,6 +125,8 @@ export const api = {
 
   plantillas: (establecimiento: number, anio: number) =>
     pedir<IndicadorDePlantilla[]>(`/api/establecimientos/${establecimiento}/plantillas?anio=${anio}`),
+  indice: (establecimiento: number, anio: number) =>
+    pedir<IndiceDelAnio>(`/api/establecimientos/${establecimiento}/indice?anio=${anio}`),
   plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {

@@ -128,5 +128,8 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
     irAPlantillas() {
       setVista('plantillas')
     },
+    irAIndice() {
+      setVista('indice')
+    },
   }
 }

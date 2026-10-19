@@ -17,11 +17,8 @@ import { RechazoDelServicio, api } from '../datos/api'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
-import { dosDecimales, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, corteDeHoy, dosDecimales, porCodigo } from '../formatos'
 import '../estilos/plantillas.css'
-
-const CORTES = [1, 2, 3, 4]
-const HASTA_QUE_MES: Record<number, string> = { 1: 'mayo', 2: 'julio', 3: 'septiembre', 4: 'diciembre' }
 
 const fechaCorta = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -29,12 +26,6 @@ const fechaCorta = new Intl.DateTimeFormat('es-CL', {
   year: 'numeric',
   timeZone: 'America/Santiago',
 })
-
-// El corte del mes en curso: hasta mayo el 1, hasta julio el 2, hasta septiembre el 3.
-function corteDeHoy() {
-  const mes = new Date().getMonth() + 1
-  return mes <= 5 ? 1 : mes <= 7 ? 2 : mes <= 9 ? 3 : 4
-}
 
 // Una fecha de documento, que viene como 2026-05-20, sin correrse un dia por la zona.
 function fechaDelDocumento(iso: string) {

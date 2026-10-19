@@ -43,6 +43,16 @@ export function familiasDe(familiasEnUso: string[]) {
   ]
 }
 
+// Los cuatro cortes del IAAPS y el ultimo mes que entra en cada uno.
+export const CORTES = [1, 2, 3, 4]
+export const HASTA_QUE_MES: Record<number, string> = { 1: 'mayo', 2: 'julio', 3: 'septiembre', 4: 'diciembre' }
+
+// El corte del mes en curso: hasta mayo el 1, hasta julio el 2, hasta septiembre el 3.
+export function corteDeHoy() {
+  const mes = new Date().getMonth() + 1
+  return mes <= 5 ? 1 : mes <= 7 ? 2 : mes <= 9 ? 3 : 4
+}
+
 // La orientacion tecnica IAAPS pide los resultados con dos decimales.
 export const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
