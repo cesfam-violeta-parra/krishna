@@ -1,18 +1,24 @@
-// El armazon: el panel lateral a la izquierda, y a la derecha la pantalla que diga la
-// ruta. Aqui no hay contenido propio ni cromo: cada piso del recorrido vive en
-// pantallas/ y trae su propio encabezado.
+// El armazon. Primero la puerta: sin sesion se muestra el inicio de sesion, y nada mas
+// se pide al servicio. Adentro, el panel lateral a la izquierda y a la derecha la
+// pantalla que diga la ruta. Aqui no hay contenido propio ni cromo: cada piso del
+// recorrido vive en pantallas/ y trae su propio encabezado.
 
 import { useCallback, useEffect, useState } from 'react'
 import { MESES } from './formatos'
+import { SesionActual } from './datos/sesion'
+import type { Permiso, Sesion } from './datos/tipos'
 import { useLibros } from './datos/useLibros'
 import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
+import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
+import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
 import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
 import Indicador from './pantallas/Indicador'
 import Indice from './pantallas/Indice'
+import IniciarSesion, { SinServicio } from './pantallas/IniciarSesion'
 import Mes from './pantallas/Mes'
 import Metas from './pantallas/Metas'
 import Plantillas from './pantallas/Plantillas'
@@ -23,7 +29,36 @@ import Portada from './pantallas/Portada'
 // la columna de la grilla.
 const ANCHO_DEL_PANEL_COLAPSADO = 60
 
+// Donde entra cada rol, en las vistas de la pantalla.
+const VISTA_DE_ENTRADA: Record<Sesion['entra_en'], Vista> = {
+  indice: 'indice',
+  libros: 'carga',
+  indicadores: 'indicadores',
+}
+
+// Las vistas que no son de todos. Las demas las ve cualquiera que este adentro; lo que
+// en ellas se puede cambiar lo decide cada pantalla.
+const PERMISO_DE_LA_VISTA: Partial<Record<Vista, Permiso>> = {
+  indice: 'ver_indice',
+  carga: 'manejar_libros',
+}
+
 export default function App() {
+  const { estado, entrar, salir, revisar } = useSesion()
+
+  if (estado.cual === 'revisando') return <p className="cargando">Cargando…</p>
+  if (estado.cual === 'sin_servicio') return <SinServicio motivo={estado.motivo} alReintentar={revisar} />
+  if (estado.cual === 'afuera') return <IniciarSesion alEntrar={entrar} />
+
+  // Con otro usuario todo parte de cero: nada de lo que se pidio para el anterior sirve.
+  return (
+    <SesionActual.Provider value={{ sesion: estado.sesion, salir }}>
+      <Sistema key={estado.sesion.usuario} sesion={estado.sesion} />
+    </SesionActual.Provider>
+  )
+}
+
+function Sistema({ sesion }: { sesion: Sesion }) {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
   // ese indicador, en el panel o en su pantalla, y quedan guardados.
@@ -37,8 +72,9 @@ export default function App() {
     vaciarMeses()
   }, [recargarCatalogo, vaciarMeses])
 
-  const libros = useLibros(recargar)
-  const nav = useNavegacion(catalogo)
+  // Los libros los pide solo quien puede manejarlos: para los demas el servicio diria 403.
+  const libros = useLibros(recargar, sesion.permisos.includes('manejar_libros'))
+  const nav = useNavegacion(catalogo, VISTA_DE_ENTRADA[sesion.entra_en])
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
   const error = errorDelCatalogo ?? errorDeFicha
@@ -77,6 +113,20 @@ export default function App() {
     return `${MESES[m.mes - 1]} ${m.anio}`
   }
 
+  function cambiarVista(cual: Vista) {
+    if (cual === 'carga') nav.irACargar()
+    else if (cual === 'metas') nav.irAMetas()
+    else if (cual === 'poblacion') nav.irAPoblacion()
+    else if (cual === 'plantillas') nav.irAPlantillas()
+    else if (cual === 'indice') nav.irAIndice()
+    else nav.irAIndicadores()
+  }
+
+  // Se puede llegar a una vista que el rol no incluye con un enlace de otra persona. En
+  // vez de una pantalla que falla pedido tras pedido, se dice eso y se ofrece volver.
+  const permisoDeLaVista = PERMISO_DE_LA_VISTA[nav.vista]
+  const vedada = permisoDeLaVista !== undefined && !sesion.permisos.includes(permisoDeLaVista)
+
   return (
     // La columna del panel se escribe aqui, en la propia hoja de estilos del elemento,
     // y no a traves de una variable: el navegador no dispara la transicion de una
@@ -90,14 +140,7 @@ export default function App() {
         elegida={nav.elegida}
         alElegir={nav.irAMes}
         vista={nav.vista}
-        alCambiarVista={(cual) => {
-          if (cual === 'carga') nav.irACargar()
-          else if (cual === 'metas') nav.irAMetas()
-          else if (cual === 'poblacion') nav.irAPoblacion()
-          else if (cual === 'plantillas') nav.irAPlantillas()
-          else if (cual === 'indice') nav.irAIndice()
-          else nav.irAIndicadores()
-        }}
+        alCambiarVista={cambiarVista}
         familiaAbierta={nav.familiaAbierta}
         alAbrirFamilia={nav.irAFamilia}
         codigoAbierto={nav.codigoAbierto}
@@ -108,7 +151,20 @@ export default function App() {
       <main className="contenido">
         {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
 
-        {nav.vista === 'carga' && (
+        {vedada && (
+          <section className="tarjeta sin-acceso">
+            <h1 className="titulo">Esta sección no es de tu rol</h1>
+            <p className="subtitulo">
+              Entraste como {sesion.nombre_del_rol}, y ese rol no incluye esta sección. Si la necesitas, pídeselo al
+              administrador del sistema.
+            </p>
+            <button className="boton" onClick={() => cambiarVista(VISTA_DE_ENTRADA[sesion.entra_en])}>
+              Ir a mi inicio
+            </button>
+          </section>
+        )}
+
+        {nav.vista === 'carga' && !vedada && (
           <CargarLibro
             libros={libros.libros}
             yaLlegaron={libros.yaLlegaron}
@@ -134,7 +190,7 @@ export default function App() {
         {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
         {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
 
-        {nav.vista === 'indice' && <Indice />}
+        {nav.vista === 'indice' && !vedada && <Indice />}
 
         {nav.vista === 'indicadores' && (
           <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />

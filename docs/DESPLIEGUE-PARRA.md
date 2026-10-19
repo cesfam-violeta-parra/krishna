@@ -3,8 +3,8 @@
 Dónde vive el sistema, cómo llega el código hasta allá y qué mirar cuando algo falla.
 Escrito el 18 de septiembre de 2026.
 
-> **Esto no es producción todavía.** La pantalla no tiene inicio de sesión y todos los
-> datos son sintéticos. Lo que falta está al final.
+> **Esto no es producción todavía.** Todos los datos son sintéticos, y la pantalla viaja
+> sin cifrar: la contraseña también. Lo que falta está al final.
 
 ---
 
@@ -153,8 +153,8 @@ así que no queda nada a medias.
 no se procesa y sus cifras dejan de contar, pero no se borra nada y se puede devolver.
 Solo un libro archivado se puede eliminar, y eso sí borra sus casillas, sus mediciones y
 su archivo del volumen `krishna-libros`; queda anotado en `cruda.carga_eliminada` qué
-libro era y cuándo se eliminó. Mientras no haya inicio de sesión, cualquiera que entre
-puede hacerlo: con datos reales, eliminar tiene que esperar al acceso por rol.
+libro era y cuándo se eliminó. Archivar y eliminar solo lo pueden hacer la U. Información
+para la Gestión y el administrador.
 
 Los errores que nadie previó también terminan como rechazo con motivo, y el detalle
 completo queda en el registro del servicio:
@@ -165,7 +165,54 @@ podman logs krishna_servicio_1 | grep -A20 "No se pudo procesar la carga"
 
 ---
 
-## 5 · Qué mirar cuando algo falla
+## 5 · Usuarios
+
+Para entrar a KRISHNA hay que iniciar sesión. Cada usuario tiene un rol, y el rol decide
+qué ve y qué puede hacer:
+
+| Rol | Al entrar llega a | Además de ver los indicadores, puede |
+|---|---|---|
+| `direccion` | Índice IAAPS | ver el índice |
+| `referente` | Indicadores | anotar plantillas |
+| `informacion_para_la_gestion` | Libros REM | subir, archivar, eliminar y recalcular libros; poner la población |
+| `gestion_estrategica` | Indicadores | ver el índice; poner metas y población; anotar plantillas |
+| `administrador` | Indicadores | todo lo anterior |
+
+Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
+
+```bash
+cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usuarios crear aortiz --rol administrador --nombre "Alejandro Ortiz"
+```
+
+La contraseña la pide después, dos veces y sin mostrarla. Tiene que tener al menos 10
+caracteres y no puede contener el nombre de usuario. Nunca se escribe en la línea del
+comando, donde quedaría en el historial de la terminal.
+
+Los otros usos del mismo comando:
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios listar
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios clave aortiz
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios desactivar aortiz
+```
+
+`clave` cambia la contraseña y desbloquea al usuario: tras cinco intentos fallidos
+seguidos queda bloqueado quince minutos. `desactivar` no deja entrar más y cierra las
+sesiones que tenga abiertas. Un usuario no se borra: su nombre queda en lo que registró.
+
+La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
+el día que parra tenga HTTPS hay que agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para
+que además viaje solo cifrada.
+
+---
+
+## 6 · Qué mirar cuando algo falla
 
 Todo esto se corre **en parra**.
 
@@ -192,7 +239,7 @@ entrar y correr `cd ~/krishna && podman compose up -d`.
 
 ---
 
-## 6 · Respaldos
+## 7 · Respaldos
 
 ```bash
 podman exec krishna_base_1 pg_dump -U krishna krishna > ~/krishna-respaldo-$(date +%F).sql
@@ -203,15 +250,15 @@ existen son `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2
 
 ---
 
-## 7 · Qué falta para que esto sea producción
+## 8 · Qué falta para que esto sea producción
 
-- **Inicio de sesión y acceso por rol.** Hoy cualquiera que llegue a la dirección ve los
-  indicadores, puede cargar un libro y puede recalcular una medición. Nada de eso se
-  pierde —cada carga y cada reemplazo quedan en el historial con su motivo (RN3)— pero
-  el reemplazo no queda a nombre de nadie mientras no haya inicio de sesión. Llega en el
-  incremento 2 (RF14, RN7).
-- **HTTPS.** La pantalla viaja sin cifrar. Con datos sintéticos es tolerable; con datos
+- **HTTPS.** La pantalla viaja sin cifrar, y con ella la contraseña al iniciar sesión.
+  Con datos sintéticos y contraseñas que no se usan en otra parte es tolerable; con datos
   del establecimiento no.
+- **Alcance por unidad.** Hoy el rol decide qué se puede hacer, pero un referente ve los
+  indicadores de todos los programas. Para que vea solo los suyos, el catálogo tiene que
+  decir de qué unidad es cada indicador (RN7).
+- **La pantalla de usuarios** para el administrador, en vez del comando.
 - **Respaldos automáticos**, en vez de un `pg_dump` a mano.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la

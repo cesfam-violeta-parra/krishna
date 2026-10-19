@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
+import { usePuede } from '../datos/sesion'
 import type { IndicadorConSuMeta, Meta, MetaDelHistorial, OrigenDeMeta } from '../datos/tipos'
 import { useMetas } from '../datos/useMetas'
 import { porCodigo } from '../formatos'
@@ -264,6 +265,8 @@ function Historial({ establecimiento, indicador }: { establecimiento: number; in
 
 export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => void }) {
   const { establecimientos, elegido, elegir, metas, error, recargar } = useMetas()
+  // Ver las metas es de todos; ponerlas, de quien tiene el permiso.
+  const puedePoner = usePuede('poner_metas')
   const [abierta, setAbierta] = useState<Abierta | null>(null)
   const [guardada, setGuardada] = useState<string | null>(null)
   // La fila donde otro guardo una meta mientras se editaba.
@@ -364,13 +367,15 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
                           {mirando ? 'Ocultar' : `Historial (${indicador.anteriores + 1})`}
                         </button>
                       )}
-                      <button
-                        className="boton-chico"
-                        aria-expanded={editando}
-                        onClick={() => alternar(indicador, 'editar')}
-                      >
-                        {meta ? 'Cambiar' : 'Poner'}
-                      </button>
+                      {puedePoner && (
+                        <button
+                          className="boton-chico"
+                          aria-expanded={editando}
+                          onClick={() => alternar(indicador, 'editar')}
+                        >
+                          {meta ? 'Cambiar' : 'Poner'}
+                        </button>
+                      )}
                     </span>
                   </div>
 

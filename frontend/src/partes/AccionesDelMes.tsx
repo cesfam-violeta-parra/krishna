@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../datos/api'
+import { usePuede } from '../datos/sesion'
 import type { Carga } from '../datos/tipos'
 import { copiarAlPortapapeles } from '../navegacion/portapapeles'
 
@@ -17,6 +18,8 @@ export default function AccionesDelMes(props: {
   alRecalcular: (nueva: number | null) => void
 }) {
   const { carga, codigo, alRecalcular } = props
+  // El libro de origen y recalcular son de quien maneja los libros.
+  const manejaLibros = usePuede('manejar_libros')
 
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [copiado, setCopiado] = useState<'si' | 'no' | null>(null)
@@ -103,26 +106,30 @@ export default function AccionesDelMes(props: {
             >
               Copiar enlace
             </button>
-            <button
-              role="menuitem"
-              disabled={carga === null}
-              onClick={() => {
-                irAlLibro()
-                setMenuAbierto(false)
-              }}
-            >
-              Libro de origen
-            </button>
-            <button
-              role="menuitem"
-              disabled={carga === null}
-              onClick={() => {
-                setMenuAbierto(false)
-                setPidiendoMotivo(true)
-              }}
-            >
-              Recalcular...
-            </button>
+            {manejaLibros && (
+              <>
+                <button
+                  role="menuitem"
+                  disabled={carga === null}
+                  onClick={() => {
+                    irAlLibro()
+                    setMenuAbierto(false)
+                  }}
+                >
+                  Libro de origen
+                </button>
+                <button
+                  role="menuitem"
+                  disabled={carga === null}
+                  onClick={() => {
+                    setMenuAbierto(false)
+                    setPidiendoMotivo(true)
+                  }}
+                >
+                  Recalcular...
+                </button>
+              </>
+            )}
           </div>
         )}
 

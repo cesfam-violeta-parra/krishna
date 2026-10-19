@@ -49,7 +49,7 @@ def todos_disponibles_menos(*faltantes):
 
 def anotar_22(conexion, cesfam, respuestas, corte=1, fuente="Visita de supervisión", en_lugar_de=None):
     return anotar(conexion, cesfam, "IAAPS-2.2", 2026, corte, respuestas, fuente, VISITA,
-                  en_lugar_de, hoy=HOY)
+                  en_lugar_de, registrado_por="prueba", hoy=HOY)
 
 
 def medicion(conexion, medicion_id):
@@ -81,8 +81,8 @@ def test_la_medicion_de_una_plantilla_se_ve_como_las_demas(conexion, cesfam):
 
 
 def test_una_pregunta_de_si_o_no_vale_cien_o_cero(conexion, cesfam):
-    si = anotar(conexion, cesfam, "IAAPS-2.1", 2026, 1, {LA_RESPUESTA: True}, "Visita", VISITA, None, hoy=HOY)
-    no = anotar(conexion, cesfam, "IAAPS-2.1", 2026, 2, {LA_RESPUESTA: False}, "Visita", VISITA, None, hoy=HOY)
+    si = anotar(conexion, cesfam, "IAAPS-2.1", 2026, 1, {LA_RESPUESTA: True}, "Visita", VISITA, None, registrado_por="prueba", hoy=HOY)
+    no = anotar(conexion, cesfam, "IAAPS-2.1", 2026, 2, {LA_RESPUESTA: False}, "Visita", VISITA, None, registrado_por="prueba", hoy=HOY)
 
     assert medicion(conexion, si["medicion"])["valor"] == 100
     assert medicion(conexion, no["medicion"])["valor"] == 0
@@ -113,7 +113,7 @@ def test_un_trazador_sin_responder_no_se_toma_como_un_no(conexion, cesfam):
 
 def test_iaaps_1_no_se_anota_en_los_cortes_que_no_evalua(conexion, cesfam):
     with pytest.raises(PlantillaRechazada, match="no se evalúa en el corte 1"):
-        anotar(conexion, cesfam, "IAAPS-1", 2026, 1, {LA_RESPUESTA: True}, "MAIS", VISITA, None, hoy=HOY)
+        anotar(conexion, cesfam, "IAAPS-1", 2026, 1, {LA_RESPUESTA: True}, "MAIS", VISITA, None, registrado_por="prueba", hoy=HOY)
 
 
 def test_sin_documento_o_con_una_fecha_futura_no_se_anota(conexion, cesfam):
@@ -121,7 +121,7 @@ def test_sin_documento_o_con_una_fecha_futura_no_se_anota(conexion, cesfam):
         anotar_22(conexion, cesfam, todos_disponibles_menos(), fuente="  ")
     with pytest.raises(PlantillaRechazada, match="posterior a hoy"):
         anotar(conexion, cesfam, "IAAPS-2.1", 2026, 1, {LA_RESPUESTA: True}, "Visita",
-               date(2026, 12, 1), None, hoy=HOY)
+               date(2026, 12, 1), None, registrado_por="prueba", hoy=HOY)
 
 
 def test_no_se_reemplaza_una_anotacion_que_no_se_vio(conexion, cesfam):
@@ -134,9 +134,9 @@ def test_no_se_reemplaza_una_anotacion_que_no_se_vio(conexion, cesfam):
 
 def test_un_indicador_del_rem_no_se_anota_en_una_plantilla(conexion, cesfam):
     with pytest.raises(PlantillaRechazada, match="sale del REM"):
-        anotar(conexion, cesfam, "IAAPS-3", 2026, 1, {}, "x", VISITA, None, hoy=HOY)
+        anotar(conexion, cesfam, "IAAPS-3", 2026, 1, {}, "x", VISITA, None, registrado_por="prueba", hoy=HOY)
     with pytest.raises(NoExiste):
-        anotar(conexion, cesfam, "IAAPS-99", 2026, 1, {}, "x", VISITA, None, hoy=HOY)
+        anotar(conexion, cesfam, "IAAPS-99", 2026, 1, {}, "x", VISITA, None, registrado_por="prueba", hoy=HOY)
 
 
 def test_la_ficha_dice_que_sale_de_una_plantilla_y_de_cual(conexion, cesfam):

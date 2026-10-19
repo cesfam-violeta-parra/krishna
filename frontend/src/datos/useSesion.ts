@@ -1,0 +1,57 @@
+// Si hay alguien adentro: se pregunta al abrir, y cambia al entrar, al salir o cuando el
+// servicio dice que la sesion se acabo.
+
+import { useCallback, useEffect, useState } from 'react'
+import { RechazoDelServicio, SIN_SESION, api } from './api'
+import type { Sesion } from './tipos'
+
+type Estado =
+  | { cual: 'revisando' }
+  | { cual: 'afuera' }
+  | { cual: 'adentro'; sesion: Sesion }
+  // El servicio no respondio: no se sabe si hay sesion, y mostrar el inicio de sesion
+  // haria creer que la contraseña es el problema.
+  | { cual: 'sin_servicio'; motivo: string }
+
+export function useSesion() {
+  const [estado, setEstado] = useState<Estado>({ cual: 'revisando' })
+
+  const preguntar = useCallback(() => {
+    api
+      .sesion()
+      .then((sesion) => setEstado({ cual: 'adentro', sesion }))
+      .catch((e: Error) =>
+        setEstado(
+          e instanceof RechazoDelServicio && e.codigo === 401
+            ? { cual: 'afuera' }
+            : { cual: 'sin_servicio', motivo: e.message },
+        ),
+      )
+  }, [])
+
+  // Al abrir el estado ya parte en «revisando»; volver a intentar lo pone de nuevo.
+  useEffect(() => preguntar(), [preguntar])
+
+  function revisar() {
+    setEstado({ cual: 'revisando' })
+    preguntar()
+  }
+
+  useEffect(() => {
+    const echar = () => setEstado({ cual: 'afuera' })
+    window.addEventListener(SIN_SESION, echar)
+    return () => window.removeEventListener(SIN_SESION, echar)
+  }, [])
+
+  async function entrar(usuario: string, clave: string) {
+    const sesion = await api.entrar(usuario, clave)
+    setEstado({ cual: 'adentro', sesion })
+  }
+
+  // Aunque el servicio no conteste, quien pidio salir sale de la pantalla.
+  function salir() {
+    api.salir().finally(() => setEstado({ cual: 'afuera' }))
+  }
+
+  return { estado, entrar, salir, revisar }
+}

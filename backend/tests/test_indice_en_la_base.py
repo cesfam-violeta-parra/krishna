@@ -110,7 +110,7 @@ def test_una_plantilla_cuenta_solo_en_su_corte(conexion, cesfam):
     [receta] = [i for i in indicadores if i.codigo == "IAAPS-2.1"]
     respuestas = {p.clave: True for p in receta.plantilla.los_puntos()}
     anotar(conexion, cesfam, "IAAPS-2.1", 2026, 1, respuestas, "Visita", date(2026, 5, 20),
-           None, hoy=date(2026, 10, 19))
+           None, registrado_por="prueba", hoy=date(2026, 10, 19))
 
     indice = indice_del_anio(conexion, cesfam, 2026)
 

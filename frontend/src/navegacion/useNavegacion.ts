@@ -22,9 +22,10 @@ function laMasReciente(catalogo: IndicadorDelCatalogo[]) {
   return mejor?.medicion ?? null
 }
 
-export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
+// Sin direccion se entra donde trabaja cada rol: vistaDeEntrada.
+export function useNavegacion(catalogo: IndicadorDelCatalogo[], vistaDeEntrada: Vista = 'mes') {
   // La direccion manda al abrir: asi un enlace compartido llega a donde apunta.
-  const [vista, setVista] = useState<Vista>(() => rutaDeLaDireccion()?.vista ?? 'mes')
+  const [vista, setVista] = useState<Vista>(() => rutaDeLaDireccion()?.vista ?? vistaDeEntrada)
   const [familiaAbierta, setFamiliaAbierta] = useState<string | null>(() => rutaDeLaDireccion()?.familia ?? null)
   const [codigoAbierto, setCodigoAbierto] = useState<string | null>(() => rutaDeLaDireccion()?.codigo ?? null)
   const [elegida, setElegida] = useState<number | null>(() => rutaDeLaDireccion()?.medicion ?? null)
@@ -50,9 +51,9 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
 
     const pedida = rutaDeLaDireccion()
     if (pedida?.vista === 'indicador' && pedida.codigo) completarIndicador(pedida.codigo, catalogo)
-    // Sin direccion se abre la medicion mas reciente.
-    else if (pedida === null) setElegida(laMasReciente(catalogo))
-  }, [catalogo])
+    // Si se entra al detalle de un mes sin direccion, se abre la medicion mas reciente.
+    else if (pedida === null && vistaDeEntrada === 'mes') setElegida(laMasReciente(catalogo))
+  }, [catalogo, vistaDeEntrada])
 
   // Cada piso deja su huella en la direccion. Asi el enlace se puede compartir y el
   // boton de atras devuelve al piso anterior, sea cual sea.

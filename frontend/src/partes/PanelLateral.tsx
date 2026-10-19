@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
+import { usePuede, useSesionActual } from '../datos/sesion'
 import { MESES, familiasDe } from '../formatos'
 import type { Vista } from '../navegacion/rutas'
 import '../estilos/panel.css'
@@ -34,7 +35,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'salir'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -115,6 +116,12 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <circle cx="8" cy="11.8" r="1.4" fill="currentColor" />
       </>
     ),
+    salir: (
+      <>
+        <path d="M6.5 2.75H3.75a1 1 0 00-1 1v8.5a1 1 0 001 1H6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M7 8h6.5M10.75 5.25L13.5 8l-2.75 2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
     chevron: (
       <path d="M6.25 4L10.25 8l-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     ),
@@ -179,6 +186,47 @@ function Rama(props: {
   )
 }
 
+// Las iniciales del nombre, para cuando el panel esta colapsado y no cabe entero.
+function iniciales(nombre: string) {
+  return nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join('')
+}
+
+// El pie del panel: quien esta adentro y como salir. Colapsado no cabe el nombre: van
+// sus iniciales, y al tocarlas el panel se despliega y muestra el resto.
+function PieDeUsuario({ colapsado, alDesplegar }: { colapsado: boolean; alDesplegar: () => void }) {
+  const { sesion, salir } = useSesionActual()
+  const quien = `${sesion.nombre} · ${sesion.nombre_del_rol}`
+
+  if (colapsado) {
+    return (
+      <div className="pie-usuario">
+        <button className="avatar" onClick={alDesplegar} title={quien} aria-label={`${quien}. Desplegar el panel`}>
+          {iniciales(sesion.nombre)}
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="pie-usuario">
+      <span className="avatar" aria-hidden="true">
+        {iniciales(sesion.nombre)}
+      </span>
+      <span className="pie-quien">
+        <span className="pie-nombre">{sesion.nombre}</span>
+        <span className="pie-rol">{sesion.nombre_del_rol}</span>
+      </span>
+      <button className="boton-riel" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+        <Icono nombre="salir" />
+      </button>
+    </div>
+  )
+}
+
 export default function PanelLateral(props: {
   indicadores: IndicadorDelArbol[]
   // Los meses de un indicador, si ya llegaron; undefined mientras no se han pedido o
@@ -203,6 +251,11 @@ export default function PanelLateral(props: {
     indicadores, mesesDe, alPedirMeses, elegida, alElegir, vista, alCambiarVista,
     familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador, alCambiarAncho,
   } = props
+
+  // Libros REM y el indice no son de todos los roles: a quien no le tocan no se le
+  // ofrecen. Metas, poblacion y plantillas las ve cualquiera; cambiarlas, no.
+  const veLibros = usePuede('manejar_libros')
+  const veIndice = usePuede('ver_indice')
 
   // Parte colapsado a iconos, y al desplegarse el arbol parte con todo cerrado.
   const [colapsado, setColapsado] = useState(true)
@@ -485,16 +538,18 @@ export default function PanelLateral(props: {
           <Icono nombre="buscar" />
         </button>
         <div className="riel-separador" />
-        <button
-          className="boton-riel"
-          aria-current={vista === 'carga' ? 'page' : undefined}
-          onClick={() => alCambiarVista('carga')}
-          title={porProcesarTexto}
-          aria-label={porProcesarTexto}
-        >
-          <Icono nombre="subir" />
-          {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
-        </button>
+        {veLibros && (
+          <button
+            className="boton-riel"
+            aria-current={vista === 'carga' ? 'page' : undefined}
+            onClick={() => alCambiarVista('carga')}
+            title={porProcesarTexto}
+            aria-label={porProcesarTexto}
+          >
+            <Icono nombre="subir" />
+            {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
+          </button>
+        )}
         <button
           className="boton-riel riel-seccion"
           aria-expanded={flotante !== null}
@@ -509,15 +564,17 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="indicadores" />
         </button>
-        <button
-          className="boton-riel"
-          aria-current={vista === 'indice' ? 'page' : undefined}
-          onClick={() => alCambiarVista('indice')}
-          title="Índice IAAPS"
-          aria-label="Índice IAAPS"
-        >
-          <Icono nombre="indice" />
-        </button>
+        {veIndice && (
+          <button
+            className="boton-riel"
+            aria-current={vista === 'indice' ? 'page' : undefined}
+            onClick={() => alCambiarVista('indice')}
+            title="Índice IAAPS"
+            aria-label="Índice IAAPS"
+          >
+            <Icono nombre="indice" />
+          </button>
+        )}
         <button
           className="boton-riel"
           aria-current={vista === 'metas' ? 'page' : undefined}
@@ -557,7 +614,7 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="desplegar" />
         </button>
-        <div className="pie-usuario" />
+        <PieDeUsuario colapsado alDesplegar={() => desplegar(false)} />
 
         {flotante && (
           <div
@@ -621,39 +678,43 @@ export default function PanelLateral(props: {
           >
             {ramasDeFamilias()}
           </Rama>
-          <li>
-            <div className={vista === 'indice' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
-              <span className="rama-glifo" aria-hidden="true" />
-              <button
-                className="rama"
-                aria-current={vista === 'indice' ? 'page' : undefined}
-                onClick={() => alCambiarVista('indice')}
-              >
-                <Icono nombre="indice" />
-                <span className="rama-texto">Índice IAAPS</span>
-              </button>
-            </div>
-          </li>
-          <li>
-            {/* Cargar libro no despliega nada: deja el lugar de la flecha vacio para
-                que su icono quede alineado con el de las ramas. */}
-            <div className={vista === 'carga' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
-              <span className="rama-glifo" aria-hidden="true" />
-              <button
-                className="rama"
-                aria-current={vista === 'carga' ? 'page' : undefined}
-                onClick={() => alCambiarVista('carga')}
-              >
-                <Icono nombre="subir" />
-                <span className="rama-texto">Libros REM</span>
-                {props.librosPorProcesar > 0 && (
-                  <span className="contador" title={`${props.librosPorProcesar} por procesar`}>
-                    {props.librosPorProcesar}
-                  </span>
-                )}
-              </button>
-            </div>
-          </li>
+          {veIndice && (
+            <li>
+              <div className={vista === 'indice' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+                <span className="rama-glifo" aria-hidden="true" />
+                <button
+                  className="rama"
+                  aria-current={vista === 'indice' ? 'page' : undefined}
+                  onClick={() => alCambiarVista('indice')}
+                >
+                  <Icono nombre="indice" />
+                  <span className="rama-texto">Índice IAAPS</span>
+                </button>
+              </div>
+            </li>
+          )}
+          {veLibros && (
+            <li>
+              {/* Cargar libro no despliega nada: deja el lugar de la flecha vacio para
+                  que su icono quede alineado con el de las ramas. */}
+              <div className={vista === 'carga' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+                <span className="rama-glifo" aria-hidden="true" />
+                <button
+                  className="rama"
+                  aria-current={vista === 'carga' ? 'page' : undefined}
+                  onClick={() => alCambiarVista('carga')}
+                >
+                  <Icono nombre="subir" />
+                  <span className="rama-texto">Libros REM</span>
+                  {props.librosPorProcesar > 0 && (
+                    <span className="contador" title={`${props.librosPorProcesar} por procesar`}>
+                      {props.librosPorProcesar}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </li>
+          )}
           <li>
             <div className={vista === 'metas' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
               <span className="rama-glifo" aria-hidden="true" />
@@ -712,7 +773,7 @@ export default function PanelLateral(props: {
         <span>Colapsar</span>
       </button>
 
-      <div className="pie-usuario" />
+      <PieDeUsuario colapsado={false} alDesplegar={() => desplegar(false)} />
 
       <div
         className="tirador"

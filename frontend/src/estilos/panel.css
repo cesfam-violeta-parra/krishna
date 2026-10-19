@@ -375,11 +375,73 @@ span.rama-glifo {
 }
 
 /* Espacio reservado para el usuario y cerrar sesion, que llegan con el acceso por rol. */
+/* Quien esta adentro. Colapsado, sus iniciales al centro; desplegado, ademas su nombre,
+   su rol y el boton para salir. */
 .pie-usuario {
+  display: flex;
   flex: none;
   align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   height: 56px;
+  padding: 0 10px 0 14px;
   border-top: 1px solid #ffffff26;
+}
+
+.lateral:not(.colapsado) .pie-usuario {
+  justify-content: flex-start;
+}
+
+.lateral.colapsado .pie-usuario {
+  padding: 0;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffffff26;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+button.avatar:hover {
+  background: #ffffff40;
+}
+
+button.avatar:focus-visible {
+  outline-color: #fff;
+}
+
+.pie-quien {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.pie-nombre,
+.pie-rol {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pie-nombre {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pie-rol {
+  color: #a9cbe6;
+  font-size: 11.5px;
 }
 
 /* Desplegado, el pie ya no tiene quien lo empuje al fondo: lo hace el mismo. */

@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Body, Cookie, Depends, FastAPI, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
 
@@ -24,9 +24,20 @@ from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
 from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
+from krishna.dominio.acceso import (
+    ANOTAR_PLANTILLAS,
+    DURACION_DE_LA_SESION,
+    MANEJAR_LIBROS,
+    PONER_METAS,
+    PONER_POBLACION,
+    VER_INDICADORES,
+    VER_INDICE,
+    puede,
+)
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
+from krishna.servicio.acceso import Usuario, cerrar_sesion, iniciar_sesion, usuario_de_la_sesion
 from krishna.servicio.cargas import (
     PROCESADAS,
     LibroRechazado,
@@ -107,12 +118,92 @@ TAMANO_MAXIMO = 25 * 1024 * 1024
 app = FastAPI(title="KRISHNA", lifespan=al_arrancar)
 
 
+# ---------------------------------------------------------------------------
+# Quien esta adentro y que puede hacer (RF14, RNF02).
+# ---------------------------------------------------------------------------
+
+# La cookie de la sesion. La pagina no la puede leer (HttpOnly) y el navegador no la manda
+# en pedidos que nacen en otro sitio (SameSite=Strict). Secure —que viaje solo por
+# HTTPS— se activa cuando parra lo tenga: hoy la pantalla va por HTTP, y con Secure el
+# navegador no la devolveria nunca.
+COOKIE_DE_SESION = "krishna_sesion"
+COOKIE_SEGURA = os.environ.get("KRISHNA_COOKIE_SEGURA") == "1"
+
+
+def usuario_conectado(sesion: str | None = Cookie(default=None, alias=COOKIE_DE_SESION)) -> Usuario:
+    """Quien hace el pedido. Sin una sesion abierta, 401."""
+    with motor.connect() as conexion:
+        usuario = usuario_de_la_sesion(conexion, sesion)
+    if usuario is None:
+        raise HTTPException(status_code=401, detail="Hay que iniciar sesión.")
+    return usuario
+
+
+def exigir(permiso):
+    """Lo que una ruta pide antes de atender: una sesion (401) con ese permiso (403)."""
+
+    def revisar(usuario: Usuario = Depends(usuario_conectado)) -> Usuario:
+        if not puede(usuario.rol, permiso):
+            raise HTTPException(status_code=403, detail="Tu rol no permite hacer esto.")
+        return usuario
+
+    # Las pruebas leen de aqui que permiso pide cada ruta, para revisar que ninguna quede
+    # sin el suyo.
+    revisar.permiso = permiso
+    return revisar
+
+
+PARA_VER = [Depends(exigir(VER_INDICADORES))]
+PARA_EL_INDICE = [Depends(exigir(VER_INDICE))]
+PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
+PARA_LAS_METAS = [Depends(exigir(PONER_METAS))]
+
+
+class EntradaPedida(BaseModel):
+    usuario: str = Field(max_length=100)
+    clave: str = Field(max_length=200)
+
+
+@app.post("/sesion")
+def entrar(pedido: EntradaPedida, respuesta: Response):
+    """Abre una sesion. El intento fallido queda anotado aunque se rechace."""
+    with motor.begin() as conexion:
+        entrada = iniciar_sesion(conexion, pedido.usuario, pedido.clave)
+    if entrada.rechazo:
+        raise HTTPException(status_code=401, detail=entrada.rechazo)
+    respuesta.set_cookie(
+        COOKIE_DE_SESION,
+        entrada.token,
+        max_age=int(DURACION_DE_LA_SESION.total_seconds()),
+        path="/",
+        httponly=True,
+        samesite="strict",
+        secure=COOKIE_SEGURA,
+    )
+    return entrada.usuario.como_se_responde()
+
+
+@app.get("/sesion")
+def quien_soy(usuario: Usuario = Depends(usuario_conectado)):
+    """Quien esta adentro, con su rol, sus permisos y donde entra."""
+    return usuario.como_se_responde()
+
+
+@app.delete("/sesion")
+def salir(respuesta: Response, sesion: str | None = Cookie(default=None, alias=COOKIE_DE_SESION)):
+    """Cierra la sesion. Sin sesion no hay nada que cerrar, y tampoco es un error."""
+    with motor.begin() as conexion:
+        cerrar_sesion(conexion, sesion)
+    respuesta.delete_cookie(COOKIE_DE_SESION, path="/", httponly=True, samesite="strict", secure=COOKIE_SEGURA)
+    return {"sesion": "cerrada"}
+
+
 @app.get("/")
 def estado():
     return {"sistema": "KRISHNA", "estado": "funcionando"}
 
 
-@app.get("/mediciones")
+@app.get("/mediciones", dependencies=PARA_VER)
 def mediciones(codigo: str | None = None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
@@ -124,7 +215,7 @@ def mediciones(codigo: str | None = None):
     return [con_su_estado(fila) for fila in filas]
 
 
-@app.get("/indicadores")
+@app.get("/indicadores", dependencies=PARA_VER)
 def indicadores():
     """El catalogo entero, con la ultima medicion de cada indicador si la tiene.
 
@@ -139,7 +230,7 @@ def indicadores():
     return [con_su_estado(fila) for fila in filas]
 
 
-@app.get("/mediciones/{medicion_id}")
+@app.get("/mediciones/{medicion_id}", dependencies=PARA_VER)
 def medicion(medicion_id: int):
     """Una medicion con su indicador, su establecimiento y su periodo."""
     with motor.connect() as conexion:
@@ -164,7 +255,7 @@ def medicion(medicion_id: int):
     return respuesta
 
 
-@app.get("/mediciones/{medicion_id}/historial")
+@app.get("/mediciones/{medicion_id}/historial", dependencies=PARA_VER)
 def historial(medicion_id: int):
     """Todas las versiones de una medicion, de la mas nueva a la mas antigua."""
     with motor.connect() as conexion:
@@ -176,7 +267,7 @@ def historial(medicion_id: int):
     return [dict(fila) for fila in filas]
 
 
-@app.get("/mediciones/{medicion_id}/linaje")
+@app.get("/mediciones/{medicion_id}/linaje", dependencies=PARA_VER)
 def linaje(medicion_id: int):
     """Las casillas de origen de una medicion: de donde salio cada numero."""
     with motor.connect() as conexion:
@@ -194,7 +285,7 @@ def linaje(medicion_id: int):
     return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}
 
 
-@app.get("/mediciones/{medicion_id}/carga")
+@app.get("/mediciones/{medicion_id}/carga", dependencies=PARA_VER)
 def carga_de_la_medicion(medicion_id: int):
     """La carga de donde salieron las casillas de una medicion, con sus observaciones."""
     with motor.connect() as conexion:
@@ -219,7 +310,11 @@ def carga_de_la_medicion(medicion_id: int):
 # ---------------------------------------------------------------------------
 
 @app.post("/libros", status_code=201)
-async def subir_libro(archivo: UploadFile, en_segundo_plano: BackgroundTasks):
+async def subir_libro(
+    archivo: UploadFile,
+    en_segundo_plano: BackgroundTasks,
+    quien: Usuario = Depends(exigir(MANEJAR_LIBROS)),
+):
     """Guarda un libro REM tal cual y lo deja en la cola para procesarlo.
 
     Responde apenas lo guarda, en menos de un segundo. Leer sus casillas, validarlas y
@@ -246,9 +341,7 @@ async def subir_libro(archivo: UploadFile, en_segundo_plano: BackgroundTasks):
         destino.write(contenido)
 
     try:
-        # Mientras no haya inicio de sesion, un libro subido desde la web queda a nombre
-        # de la pantalla y no del usuario del contenedor, que seria root.
-        carga = guardar_libro(motor, LibroREM(ruta), "pantalla", nombre_archivo=nombre)
+        carga = guardar_libro(motor, LibroREM(ruta), quien.usuario, nombre_archivo=nombre)
     except LibroRechazado as motivo:
         ruta.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
@@ -260,7 +353,7 @@ async def subir_libro(archivo: UploadFile, en_segundo_plano: BackgroundTasks):
     return {"carga": carga["id"], "anio": carga["anio"], "mes": carga["mes"], "estado": "recibida"}
 
 
-@app.get("/libros")
+@app.get("/libros", dependencies=PARA_LOS_LIBROS)
 def libros():
     """Los libros subidos, del mas nuevo al mas viejo, con su estado."""
     with motor.connect() as conexion:
@@ -270,19 +363,19 @@ def libros():
 # Las rutas de todos van antes que las de uno: si no, «archivados» se leeria como el
 # numero de un libro.
 
-@app.post("/libros/archivar-todos")
+@app.post("/libros/archivar-todos", dependencies=PARA_LOS_LIBROS)
 def archivar_todos_los_libros():
     """Archiva todos los libros de la lista, salvo los que se estan procesando."""
     return {"archivados": archivar_todos(motor)}
 
 
-@app.delete("/libros/archivados")
+@app.delete("/libros/archivados", dependencies=PARA_LOS_LIBROS)
 def eliminar_los_archivados():
     """Elimina definitivamente todos los libros archivados, con sus cifras y sus archivos."""
     return {"eliminados": eliminar_archivados(motor, CARPETA_DE_LIBROS)}
 
 
-@app.get("/libros/{carga_id}")
+@app.get("/libros/{carga_id}", dependencies=PARA_LOS_LIBROS)
 def libro(carga_id: int):
     """Un libro con el detalle de lo que paso al procesarlo.
 
@@ -304,7 +397,7 @@ def libro(carga_id: int):
     return respuesta
 
 
-@app.post("/libros/{carga_id}/reintentar")
+@app.post("/libros/{carga_id}/reintentar", dependencies=PARA_LOS_LIBROS)
 def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks):
     """Vuelve a poner en la cola un libro rechazado, sin tener que subirlo de nuevo."""
     try:
@@ -315,7 +408,7 @@ def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks):
     return {"carga": carga_id, "estado": "recibida"}
 
 
-@app.post("/libros/{carga_id}/archivar")
+@app.post("/libros/{carga_id}/archivar", dependencies=PARA_LOS_LIBROS)
 def archivar(carga_id: int):
     """Saca un libro de la lista sin borrar nada: no se procesa y sus cifras no cuentan."""
     try:
@@ -325,7 +418,7 @@ def archivar(carga_id: int):
     return {"carga": carga_id, "archivada": True}
 
 
-@app.post("/libros/{carga_id}/sacar-del-archivo")
+@app.post("/libros/{carga_id}/sacar-del-archivo", dependencies=PARA_LOS_LIBROS)
 def sacar_del_archivo(carga_id: int, en_segundo_plano: BackgroundTasks):
     """Devuelve un libro archivado a la lista. Si no se habia procesado, se procesa."""
     try:
@@ -336,7 +429,7 @@ def sacar_del_archivo(carga_id: int, en_segundo_plano: BackgroundTasks):
     return {"carga": carga_id, "archivada": False}
 
 
-@app.delete("/libros/{carga_id}")
+@app.delete("/libros/{carga_id}", dependencies=PARA_LOS_LIBROS)
 def eliminar(carga_id: int):
     """Elimina definitivamente un libro archivado: sus cifras, sus casillas y su archivo."""
     try:
@@ -346,7 +439,7 @@ def eliminar(carga_id: int):
     return {"eliminada": carga_id}
 
 
-@app.post("/cargas/{carga_id}/recalcular")
+@app.post("/cargas/{carga_id}/recalcular", dependencies=PARA_LOS_LIBROS)
 def recalcular(carga_id: int, motivo: str = Body(embed=True)):
     """Vuelve a calcular los indicadores de una carga, sin leer de nuevo el libro.
 
@@ -391,13 +484,13 @@ class MetaPedida(BaseModel):
     en_lugar_de: int | None = None
 
 
-@app.get("/establecimientos")
+@app.get("/establecimientos", dependencies=PARA_VER)
 def establecimientos():
     with motor.connect() as conexion:
         return [dict(fila) for fila in consultas.establecimientos(conexion)]
 
 
-@app.get("/establecimientos/{establecimiento_id}/metas")
+@app.get("/establecimientos/{establecimiento_id}/metas", dependencies=PARA_VER)
 def metas(establecimiento_id: int):
     """Cada indicador del catalogo con la meta que hoy le rige a ese establecimiento."""
     with motor.connect() as conexion:
@@ -408,7 +501,7 @@ def metas(establecimiento_id: int):
     return [como_se_responde(fila) for fila in filas]
 
 
-@app.get("/establecimientos/{establecimiento_id}/metas/{codigo}")
+@app.get("/establecimientos/{establecimiento_id}/metas/{codigo}", dependencies=PARA_VER)
 def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int):
     """Todas las metas que tuvo un indicador, de la que rige a la primera."""
     with motor.connect() as conexion:
@@ -417,7 +510,7 @@ def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int):
     return [dict(fila) for fila in filas]
 
 
-@app.post("/establecimientos/{establecimiento_id}/metas/{codigo}", status_code=201)
+@app.post("/establecimientos/{establecimiento_id}/metas/{codigo}", status_code=201, dependencies=PARA_LAS_METAS)
 def poner_una_meta(establecimiento_id: int, codigo: str, pedido: MetaPedida):
     """Pone una meta a mano. No pisa la anterior: la reemplaza, y la anterior queda."""
     try:
@@ -456,7 +549,7 @@ class PoblacionPedida(BaseModel):
     en_lugar_de: int | None = None
 
 
-@app.get("/establecimientos/{establecimiento_id}/poblacion")
+@app.get("/establecimientos/{establecimiento_id}/poblacion", dependencies=PARA_VER)
 def poblacion(establecimiento_id: int, anio: int):
     """La poblacion por sexo y edad que rige ese año, sus anteriores y la total.
 
@@ -485,14 +578,18 @@ def poblacion(establecimiento_id: int, anio: int):
 
 
 @app.post("/establecimientos/{establecimiento_id}/poblacion", status_code=201)
-def poner_una_poblacion(establecimiento_id: int, pedido: PoblacionPedida):
+def poner_una_poblacion(
+    establecimiento_id: int,
+    pedido: PoblacionPedida,
+    quien: Usuario = Depends(exigir(PONER_POBLACION)),
+):
     """Guarda la poblacion por sexo y edad de un año. No pisa la anterior: la reemplaza."""
     tramos = [Tramo(t.sexo, t.desde, t.hasta, t.cantidad) for t in pedido.tramos]
     try:
         with motor.begin() as conexion:
             nuevo = poner_poblacion(
                 conexion, establecimiento_id, pedido.anio, tramos, pedido.fuente,
-                pedido.en_lugar_de,
+                pedido.en_lugar_de, registrado_por=quien.usuario,
             )
     except NoExisteElEstablecimiento as motivo:
         raise HTTPException(status_code=404, detail=str(motivo)) from motivo
@@ -518,7 +615,7 @@ class AnotacionPedida(BaseModel):
     en_lugar_de: int | None = None
 
 
-@app.get("/establecimientos/{establecimiento_id}/plantillas")
+@app.get("/establecimientos/{establecimiento_id}/plantillas", dependencies=PARA_VER)
 def plantillas(establecimiento_id: int, anio: int):
     """Cada indicador de plantilla del año, con su plantilla y lo anotado en cada corte."""
     with motor.connect() as conexion:
@@ -527,7 +624,7 @@ def plantillas(establecimiento_id: int, anio: int):
         return plantillas_del_anio(conexion, establecimiento_id, anio)
 
 
-@app.get("/establecimientos/{establecimiento_id}/indice")
+@app.get("/establecimientos/{establecimiento_id}/indice", dependencies=PARA_EL_INDICE)
 def indice(establecimiento_id: int, anio: int):
     """La nota IAAPS de cada corte del año, con lo que aporto cada indicador."""
     with motor.connect() as conexion:
@@ -536,7 +633,7 @@ def indice(establecimiento_id: int, anio: int):
         return indice_del_anio(conexion, establecimiento_id, anio)
 
 
-@app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}")
+@app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}", dependencies=PARA_VER)
 def historial_de_la_plantilla(establecimiento_id: int, codigo: str, corte: int, anio: int):
     """Todas las anotaciones de un indicador en un corte, de la que rige a la primera."""
     with motor.connect() as conexion:
@@ -544,13 +641,19 @@ def historial_de_la_plantilla(establecimiento_id: int, codigo: str, corte: int, 
 
 
 @app.post("/establecimientos/{establecimiento_id}/plantillas/{codigo}", status_code=201)
-def anotar_una_plantilla(establecimiento_id: int, codigo: str, pedido: AnotacionPedida):
+def anotar_una_plantilla(
+    establecimiento_id: int,
+    codigo: str,
+    pedido: AnotacionPedida,
+    quien: Usuario = Depends(exigir(ANOTAR_PLANTILLAS)),
+):
     """Anota lo que dice un documento para un corte. No pisa la anotacion anterior."""
     try:
         with motor.begin() as conexion:
             return anotar(
                 conexion, establecimiento_id, codigo, pedido.anio, pedido.corte,
                 pedido.respuestas, pedido.fuente, pedido.fecha_del_documento, pedido.en_lugar_de,
+                registrado_por=quien.usuario,
             )
     except NoExisteParaLaPlantilla as motivo:
         raise HTTPException(status_code=404, detail=str(motivo)) from motivo
@@ -560,7 +663,7 @@ def anotar_una_plantilla(establecimiento_id: int, codigo: str, pedido: Anotacion
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
 
 
-@app.get("/mediciones/{medicion_id}/plantilla")
+@app.get("/mediciones/{medicion_id}/plantilla", dependencies=PARA_VER)
 def plantilla_de_la_medicion(medicion_id: int):
     """La anotacion de la que salio una medicion de plantilla, con lo que se respondio."""
     with motor.connect() as conexion:
