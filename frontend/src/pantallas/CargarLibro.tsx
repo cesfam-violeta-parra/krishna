@@ -6,9 +6,9 @@
 // se guardo se procesa igual.
 //
 // Archivar saca un libro de la lista sin borrar nada: no se procesa y sus cifras dejan
-// de contar, y se puede devolver. Eliminar si borra, y solo desde los archivados y
-// despues de confirmar: son dos pasos a proposito, para que nadie borre un mes de un
-// clic.
+// de contar, y se puede devolver, asi que no pregunta, ni uno ni todos. Eliminar si
+// borra, y solo desde los archivados y despues de confirmar: son dos pasos a proposito,
+// para que nadie borre un mes de un clic.
 //
 // Los estados de un libro no son cumplimiento, y por eso no llevan verde ni rojo: esos
 // dos colores el sistema los reserva para decir si una medicion alcanza su meta, y si
@@ -187,28 +187,21 @@ export default function CargarLibro(props: {
     setPregunta(null)
   }
 
-  function preguntarPorTodos() {
-    setPregunta(
-      pestana === 'guardados'
-        ? {
-            clave: 'todos',
-            texto:
-              `Se archivan ${cuantas(archivables, 'libro', 'libros')}. No se borra nada, pero sus cifras dejan de ` +
-              'contar hasta que los devuelvas a la lista.',
-            si: 'Archivar todos',
-            definitivo: false,
-            alConfirmar: props.alArchivarTodos,
-          }
-        : {
-            clave: 'todos',
-            texto:
-              `Se eliminan definitivamente ${cuantas(archivados.length, 'libro archivado', 'libros archivados')}: ` +
-              'sus casillas, sus cifras y sus archivos. No se puede deshacer.',
-            si: 'Eliminar todos definitivamente',
-            definitivo: true,
-            alConfirmar: props.alEliminarArchivados,
-          },
-    )
+  // Archivar todos se hace de inmediato: se puede deshacer. Eliminar todos pregunta.
+  function alApretarTodos() {
+    if (pestana === 'guardados') {
+      props.alArchivarTodos()
+      return
+    }
+    setPregunta({
+      clave: 'todos',
+      texto:
+        `Se eliminan definitivamente ${cuantas(archivados.length, 'libro archivado', 'libros archivados')}: ` +
+        'sus casillas, sus cifras y sus archivos. No se puede deshacer.',
+      si: 'Eliminar todos definitivamente',
+      definitivo: true,
+      alConfirmar: props.alEliminarArchivados,
+    })
   }
 
   return (
@@ -325,7 +318,7 @@ export default function CargarLibro(props: {
               : 'No se procesan y sus cifras no cuentan. Se pueden devolver a la lista o eliminar definitivamente.'}
           </p>
           {(pestana === 'guardados' ? archivables > 0 : archivados.length > 0) && (
-            <button className="boton-chico" onClick={preguntarPorTodos}>
+            <button className="boton-chico" onClick={alApretarTodos}>
               {pestana === 'guardados' ? 'Archivar todos' : 'Eliminar todos'}
             </button>
           )}
