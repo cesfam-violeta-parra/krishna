@@ -211,6 +211,12 @@ def _armar_indicador(conexion, fila):
         sentido=especificacion.get("sentido"),
         meta_nacional=especificacion.get("meta_nacional"),
         importancia_relativa=especificacion.get("importancia_relativa"),
+        peso_en_el_indice=(
+            Decimal(especificacion["peso_en_el_indice"])
+            if especificacion.get("peso_en_el_indice") is not None
+            else None
+        ),
+        cumplimiento=especificacion.get("cumplimiento"),
         cortes=tuple(especificacion.get("cortes") or ()),
         unidad_responsable=fila["unidad_responsable"],
         vigente_desde=fila["vigente_desde"],
@@ -270,6 +276,12 @@ def _especificacion(indicador):
         "sentido": indicador.sentido,
         "meta_nacional": indicador.meta_nacional,
         "importancia_relativa": indicador.importancia_relativa,
+        # El peso va como texto: el jsonb no guarda un Decimal, y como numero de coma
+        # flotante 5,5 podria volver distinto y parecer un cambio en cada carga.
+        "peso_en_el_indice": (
+            str(indicador.peso_en_el_indice) if indicador.peso_en_el_indice is not None else None
+        ),
+        "cumplimiento": indicador.cumplimiento,
         # Los cortes van como lista y no como texto, porque la proyeccion los recorre.
         "cortes": list(indicador.cortes) or None,
     }

@@ -20,6 +20,19 @@ anio_normativo: 2026
 vigente_desde: 2026-01-01
 
 indicadores:
+  # Cada indicador que entra al indice dice cuanto pesa —peso_en_el_indice, en puntos de
+  # cien— y como se cumple. Los pesos son los de la orientacion tecnica y suman cien;
+  # IAAPS-10, el GES, no entra: se evalua por separado. Total quiere decir que la meta se
+  # exige entera en cada corte que se evalua: 2.1, 2.2, 4, 12, 13, 14, 15 y 18.
+  # Progresivo, que en cada corte se espera una parte: el 30 % a mayo, el 50 % a julio,
+  # el 70 % a septiembre y el 100 % a diciembre. Las dos listas son de la seccion
+  # «Procedimiento para valorar cumplimiento de metas por corte».
+  #
+  # Esa misma seccion dice que IAAPS-17 se evalua solo en los cortes 2 y 4, porque
+  # saldria de los censos de la serie P; pero su ficha y la tabla de cortes dicen que se
+  # evalua en los cuatro, y su numerador sale de A09. Aqui va en los cuatro; falta
+  # confirmarlo con el referente IAAPS.
+
   # Las metas 1 y 2 no salen del REM sino de una plantilla: alguien mira un documento
   # —la plataforma de autoevaluacion MAIS, el formulario de la visita de supervision del
   # Servicio de Salud— y anota lo que dice, una vez por corte. La plantilla es su
@@ -39,6 +52,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "100 %"
     importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: progresivo
     cortes: [3, 4]
     numerador: N° de centros de salud autoevaluados con el instrumento MAIS vigente
     denominador: N° de establecimientos de salud
@@ -65,6 +80,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "100 %"
     importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
     cortes: [1, 2, 3, 4]
     numerador: N° de establecimientos funcionando de 8:00 a 20:00 de lunes a viernes y sábados de 9:00 a 13:00
     denominador: N° total de establecimientos visitados
@@ -92,6 +109,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "100 %"
     importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
     cortes: [1, 2, 3, 4]
     numerador: N° de fármacos trazadores disponibles
     denominador: N° total de fármacos trazadores
@@ -214,6 +233,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "1,0"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de consultas de morbilidad realizadas por profesional médico
     denominador: Población inscrita validada FONASA
@@ -271,6 +292,8 @@ indicadores:
     sentido: hacia_abajo
     meta_nacional: "< 10 %"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: total
     cortes: [1, 2, 3, 4]
     numerador: N° SIC de controles y consultas médicas generadas en APS
     denominador: N° total de controles y consultas médicas realizadas en APS
@@ -513,6 +536,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "0,22"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de visitas domiciliarias integrales realizadas
     denominador: >-
@@ -607,6 +632,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "30 %"
     importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de EMP realizados en población de hombres de 20 a 64 años
     denominador: Población de hombres de 20 a 64 años inscrita validada
@@ -686,6 +713,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "55 %"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de adultos de 65 y más años con examen de medicina preventiva
     denominador: Población inscrita validada de 65 años y más
@@ -726,6 +755,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "25 %"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de controles de salud integral realizados a adolescentes de 10 a 19 años
     denominador: Población total de adolescentes de 10 a 19 años inscrita validada
@@ -763,6 +794,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "90 %"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
     cortes: [1, 2, 3, 4]
     numerador: >-
       N° de mujeres embarazadas ingresadas antes de las 14 semanas a control, más las
@@ -811,6 +844,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "60 %"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de niños y niñas menores de 3 años con registro CEOD = 0
     denominador: N° de niñas y niños menores de 3 años inscritos validados
@@ -872,6 +907,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "27 %"
     importancia_relativa: "3 %"
+    peso_en_el_indice: 3
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de Examen de Medicina Preventiva realizados a mujeres de 20 a 64 años
     denominador: >-
@@ -888,6 +925,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "95 %"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: Niños y niñas de 12 a 23 meses con evaluación del desarrollo psicomotor
     denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
@@ -904,6 +943,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "20 %"
     importancia_relativa: "5,5 %"
+    peso_en_el_indice: 5.5
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: >-
       N° de personas con trastornos mentales y condicionantes de la salud mental bajo
@@ -924,6 +965,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "6,5"
     importancia_relativa: "3,3 %"
+    peso_en_el_indice: 3.3
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° de controles de Salud Mental realizados en personas de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
@@ -938,6 +981,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "14 %"
     importancia_relativa: "2,2 %"
+    peso_en_el_indice: 2.2
+    cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
     numerador: N° personas egresadas por alta clínica de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
@@ -966,6 +1011,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "85 %"
     importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
     cortes: [2, 3]
     numerador: >-
       N° de personas pertenecientes a grupos objetivos de población definidos, vacunados
@@ -987,6 +1034,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "25 %"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
     cortes: [2, 4]
     numerador: >-
       N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
@@ -1003,6 +1052,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "63 %"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
     cortes: [2, 4]
     numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
     denominador: >-
@@ -1018,6 +1069,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "62 %"
     importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
     cortes: [2, 4]
     numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
     denominador: >-
@@ -1032,6 +1085,8 @@ indicadores:
     factor: 100
     meta_nacional: Línea Base
     importancia_relativa: "0 %"
+    peso_en_el_indice: 0
+    cumplimiento: progresivo
     cortes: [3, 4]
     numerador: >-
       N° de personas individualizadas que al menos han recibido 1 prestación de salud en el
@@ -1050,6 +1105,8 @@ indicadores:
     sentido: hacia_arriba
     meta_nacional: "65 %"
     importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
     cortes: [2, 4]
     numerador: N° de niñas y niños menores de dos años con estado nutricional normal
     denominador: N° de niñas y niños menores de dos años bajo control
@@ -1062,6 +1119,8 @@ indicadores:
     factor: 10000
     meta_nacional: Línea Base
     importancia_relativa: "0 %"
+    peso_en_el_indice: 0
+    cumplimiento: progresivo
     cortes: [3, 4]
     numerador: >-
       N° comunal de hospitalizaciones evitables por condiciones sensibles a la Atención
