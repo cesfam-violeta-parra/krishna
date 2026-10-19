@@ -544,6 +544,37 @@ indicadores:
         columnas:
           rango_etario: 80 y más años
 
+  # Meta 8. Los controles de salud integral de adolescentes de 10 a 19 años, por los
+  # adolescentes inscritos de esa edad, de los dos sexos. El numerador es la seccion D
+  # de A01, los dos tramos de edad y las cuatro filas de lugar.
+  - codigo: IAAPS-8
+    enunciado: Cobertura de control de salud integral a adolescentes de 10 a 19 años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "6 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de controles de salud integral realizados a adolescentes de 10 a 19 años
+    denominador: Población total de adolescentes de 10 a 19 años inscrita validada
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 10
+      hasta: 19
+    medio_de_verificacion: >-
+      REM A01 sección D para el numerador; población inscrita validada FONASA de 10 a 19
+      años para el denominador (orientación técnica IAAPS 2026 v1.0, meta 8)
+    partes_del_numerador:
+      - hoja: A01
+        seccion: D
+        columnas:
+          rango_etario: 10 - 14 años
+
+      - hoja: A01
+        seccion: D
+        columnas:
+          rango_etario: 15 - 19 años
+
   # Meta 12. Numerador y denominador salen de la misma tabla, la seccion A de A05,
   # y los dos se acumulan de enero al corte: al juntar los meses de un corte se suman,
   # igual que en IAAPS-4.

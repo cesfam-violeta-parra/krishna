@@ -218,3 +218,15 @@ secciones:
     niveles_encabezado: [rango_etario, sexo]
     columna_etiquetas: 1
     primera_fila_dato: 21
+
+  # La que agrega IAAPS-8: los controles de salud integral de adolescentes, por el
+  # lugar donde se hicieron. Arriba los tramos de 10-14 y 15-19, abajo el sexo; el
+  # total de cada tramo y la fila del total son formulas.
+  - hoja: A01
+    codigo: D
+    nombre: CONTROL DE SALUD INTEGRAL DE ADOLESCENTES (incluidos en sección B)
+    fila_marcador: 67
+    filas_encabezado: [68, 69]
+    niveles_encabezado: [rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 70

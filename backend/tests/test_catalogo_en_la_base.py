@@ -723,6 +723,29 @@ def test_iaaps_6_1_b_cuenta_solo_a_los_hombres_de_20_a_64(conexion, cesfam, libr
     assert resultados["IAAPS-6.1.B"]["valor"] == Decimal("1.5")
 
 
+def test_iaaps_8_cuenta_los_controles_de_adolescentes_de_los_dos_sexos(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1: cuatro filas de lugar por dos tramos y dos sexos. Son 16.
+
+    Los adolescentes de 10 a 19 caben en dos tramos de cada sexo, que suman 1.600.
+    """
+    cargar(conexion, CATALOGO)
+    con_padron(conexion, cesfam, [
+        Tramo("hombres", 10, 14, 400), Tramo("hombres", 15, 19, 380),
+        Tramo("mujeres", 10, 14, 420), Tramo("mujeres", 15, 19, 400),
+    ])
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-8"]["numerador"] == 16
+    assert resultados["IAAPS-8"]["denominador"] == 1600
+    assert resultados["IAAPS-8"]["valor"] == Decimal("1")
+
+
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
     _, declarados, _ = leer_catalogo(CATALOGO)
@@ -863,7 +886,7 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     todas = consultas.mediciones_vigentes(conexion)
     del_tres = consultas.mediciones_vigentes(conexion, codigo="IAAPS-3")
 
-    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-5", "IAAPS-6.1.B", "IAAPS-6.2", "IAAPS-12"}
+    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-5", "IAAPS-6.1.B", "IAAPS-6.2", "IAAPS-8", "IAAPS-12"}
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []
