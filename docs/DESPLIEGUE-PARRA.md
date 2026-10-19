@@ -149,6 +149,13 @@ así que no queda nada a medias.
   se deshace. Se puede **reintentar** desde la pantalla sin subirlo de nuevo, que sirve
   cuando la falla era del catálogo y ya se corrigió.
 
+**Archivar y eliminar.** Un libro se puede archivar desde la pantalla: sale de la lista,
+no se procesa y sus cifras dejan de contar, pero no se borra nada y se puede devolver.
+Solo un libro archivado se puede eliminar, y eso sí borra sus casillas, sus mediciones y
+su archivo del volumen `krishna-libros`; queda anotado en `cruda.carga_eliminada` qué
+libro era y cuándo se eliminó. Mientras no haya inicio de sesión, cualquiera que entre
+puede hacerlo: con datos reales, eliminar tiene que esperar al acceso por rol.
+
 Los errores que nadie previó también terminan como rechazo con motivo, y el detalle
 completo queda en el registro del servicio:
 
