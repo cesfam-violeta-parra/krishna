@@ -57,8 +57,117 @@
 }
 
 /* La lista de libros: lo que se esta enviando y lo que ya esta guardado. */
-.libros-titulo {
+
+/* El dibujo de Excel junto a cada libro. Es la imagen del tipo de archivo y no un color
+   de estado: el verde de cumplimiento sigue siendo solo de las mediciones. */
+.icono-libro {
+  display: block;
+  flex: none;
+  border-radius: 6px;
+}
+
+.libro.archivado .icono-libro {
+  opacity: 0.55;
+}
+
+.libro.archivado .libro-nombre {
+  color: var(--texto-medio);
+}
+
+/* Guardados y archivados, como pestañas sobre la lista. */
+.pestanas {
+  display: flex;
+  gap: 4px;
   margin-top: 26px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 9px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--texto-medio);
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 0.16s, border-color 0.16s;
+}
+
+.pestana:hover {
+  color: var(--azul-oscuro);
+}
+
+.pestana[aria-selected='true'] {
+  border-bottom-color: var(--azul);
+  color: var(--azul-oscuro);
+}
+
+.pestana-cuenta {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pestana[aria-selected='true'] .pestana-cuenta {
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.libros-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.libros-explica {
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.libros-barra .boton-chico {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Lo que pide confirmacion antes de hacerse, debajo de lo que se va a hacer. */
+.confirmar {
+  display: grid;
+  gap: 10px;
+  margin: 10px 16px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--texto);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-size: 13px;
+}
+
+.libros-barra + .confirmar {
+  margin-right: 0;
+  margin-left: 0;
+}
+
+.confirmar .panel-botones {
+  flex-wrap: wrap;
+}
+
+/* Eliminar no es rojo: el rojo es de «bajo lo esperado». Es oscuro, y lo serio es que
+   pide confirmacion. */
+.boton-definitivo {
+  background: var(--texto);
+}
+
+.boton-definitivo:hover {
+  background: #000;
 }
 
 .lista-libros {
@@ -78,35 +187,99 @@
   border-top: 1px solid var(--borde-suave);
 }
 
-/* Las dos ultimas columnas tienen ancho fijo: cada fila es su propia grilla y lleva
-   botones distintos, y con ancho automatico cada una se acomodaba a lo suyo y las filas
-   quedaban desalineadas entre si. */
+/* Las columnas del estado y de las acciones tienen ancho fijo: cada fila es su propia
+   grilla y lleva botones distintos, y con ancho automatico cada una se acomodaba a lo
+   suyo y las filas quedaban desalineadas entre si.
+
+   La fila se acomoda al ancho de la lista y no al de la ventana, porque el panel
+   lateral se abre y se cierra: ancha, todo en una linea; mediana, el resumen baja a una
+   segunda linea; angosta, bajan tambien los botones. */
+.lista-libros {
+  container-type: inline-size;
+}
+
 .libro-fila {
   display: grid;
-  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.6fr) 128px 92px;
+  grid-template-areas: 'icono nombre resumen estado acciones';
+  grid-template-columns: 28px minmax(140px, 0.8fr) minmax(0, 1.6fr) 118px 180px;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   padding: 12px 16px;
 }
 
-.libro-fila > .chip {
+.libro-fila > .icono-libro {
+  grid-area: icono;
+}
+
+.libro-fila > .libro-nombre {
+  grid-area: nombre;
+}
+
+.libro-fila > .libro-resumen {
+  grid-area: resumen;
+}
+
+.libro-estado {
+  grid-area: estado;
   justify-self: start;
 }
 
-.libro-fila > .boton-chico {
-  justify-self: end;
+.libro-acciones {
+  grid-area: acciones;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.libro-acciones .boton-chico {
+  white-space: nowrap;
+}
+
+@container (max-width: 820px) {
+  .libro-fila {
+    grid-template-areas:
+      'icono nombre estado acciones'
+      '.     resumen resumen resumen';
+    grid-template-columns: 28px minmax(0, 1fr) 118px 180px;
+  }
+}
+
+@container (max-width: 520px) {
+  .libro-fila {
+    grid-template-areas:
+      'icono nombre  estado'
+      '.     resumen resumen'
+      '.     acciones acciones';
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+
+  .libro-fila > .icono-libro {
+    width: 24px;
+    height: 24px;
+  }
+
+  .libro-acciones {
+    justify-content: flex-start;
+  }
 }
 
 .libro-nombre {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   color: var(--texto);
   font-size: 14px;
   font-weight: 600;
 }
 
+/* Dentro de una grilla un texto que no se parte empuja su columna hasta salirse; con
+   min-width 0 se corta con puntos suspensivos. */
 .libro-archivo,
 .libro-cuando {
+  min-width: 0;
   overflow: hidden;
   color: var(--texto-tenue);
   font-size: 12px;
@@ -117,6 +290,7 @@
 
 .libro-resumen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   min-width: 0;
   color: var(--texto-medio);
@@ -162,22 +336,28 @@
   }
 }
 
-/* En un telefono la fila se apila: nombre y estado arriba, el resumen debajo y el
-   boton al final. Con los tres en una linea el boton se salia de la tarjeta. */
+/* En un telefono la barra de la lista se apila: la explicacion arriba y el boton
+   debajo. */
 @media (max-width: 640px) {
-  .libro-fila {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 8px;
+  .libros-barra {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .libro-resumen {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  /* Las dos pestañas no caben en una tarjeta de telefono: la fila se desliza de lado,
+     que es lo que se espera de unas pestañas ahi. */
+  .pestanas {
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .libro-fila > .boton-chico {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-self: start;
+  .pestana {
+    flex: none;
+  }
+
+  .pestana {
+    padding: 8px 8px;
+    font-size: 13px;
   }
 }

@@ -57,8 +57,11 @@ export function useLibros(alTerminarAlguno: () => void) {
 
   useEffect(() => pedirLista(), [pedirLista])
 
-  // Mientras algo espere o viaje, la lista se vuelve a pedir sola.
-  const pendientes = (libros ?? []).filter((l) => PENDIENTES.includes(l.estado)).length
+  // Mientras algo espere o viaje, la lista se vuelve a pedir sola. Lo archivado no
+  // espera nada: no se procesa.
+  const pendientes = (libros ?? []).filter(
+    (l) => PENDIENTES.includes(l.estado) && l.archivada_en === null,
+  ).length
   const subiendo = subidas.some((s) => s.estado !== 'rechazada')
   useEffect(() => {
     if (pendientes === 0 && !subiendo) return
@@ -157,8 +160,23 @@ export function useLibros(alTerminarAlguno: () => void) {
     pedirLista()
   }
 
+  // Archivar, sacar del archivo o eliminar cambia que cifras cuentan: las otras
+  // pantallas tienen que volver a pedirlas.
+  async function cambiarArchivo(accion: () => Promise<void>, siFalla: string) {
+    try {
+      await accion()
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : siFalla)
+    }
+    pedirLista()
+    avisar.current()
+  }
+
   return {
     libros: libros ?? [],
+    // Si ya llego la primera lista: antes de eso, cero libros no quiere decir nada.
+    yaLlegaron: libros !== null,
     subidas,
     error,
     // Lo que el servicio todavia no termina, mas lo que todavia no llega al servicio.
@@ -166,5 +184,11 @@ export function useLibros(alTerminarAlguno: () => void) {
     subir,
     descartar,
     reintentar,
+    archivar: (id: number) => cambiarArchivo(() => api.archivarLibro(id), 'No se pudo archivar.'),
+    archivarTodos: () => cambiarArchivo(api.archivarTodos, 'No se pudieron archivar.'),
+    sacarDelArchivo: (id: number) =>
+      cambiarArchivo(() => api.sacarDelArchivo(id), 'No se pudo sacar del archivo.'),
+    eliminar: (id: number) => cambiarArchivo(() => api.eliminarLibro(id), 'No se pudo eliminar.'),
+    eliminarArchivados: () => cambiarArchivo(api.eliminarArchivados, 'No se pudieron eliminar.'),
   }
 }

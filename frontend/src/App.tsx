@@ -107,11 +107,17 @@ export default function App() {
         {nav.vista === 'carga' && (
           <CargarLibro
             libros={libros.libros}
+            yaLlegaron={libros.yaLlegaron}
             subidas={libros.subidas}
             error={libros.error}
             alSubir={libros.subir}
             alDescartar={libros.descartar}
             alReintentar={libros.reintentar}
+            alArchivar={libros.archivar}
+            alArchivarTodos={libros.archivarTodos}
+            alSacarDelArchivo={libros.sacarDelArchivo}
+            alEliminar={libros.eliminar}
+            alEliminarArchivados={libros.eliminarArchivados}
           />
         )}
 
