@@ -1,6 +1,6 @@
 # Genera un libro de la serie A con datos inventados, para probar el lector sin datos
-# reales: numeros al azar en las casillas de las hojas que usa IAAPS-3 y una identidad ficticia en
-# la hoja NOMBRE. Un REM de verdad del CESFAM nunca entra al repo.
+# reales: numeros al azar en las casillas de las hojas que usan los indicadores y una
+# identidad ficticia en la hoja NOMBRE. Un REM de verdad del CESFAM nunca entra al repo.
 
 import random
 import sys
@@ -23,9 +23,10 @@ SALIDA = BACKEND / "datos" / f"SA_2026_{NUMERO_MES:02d}_sintetico.xlsm"
 
 libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 
-# Las hojas de donde IAAPS-3 saca su numerador. A04 va primero para que sus numeros
-# sigan siendo los mismos que cuando era la unica hoja.
-HOJAS = ["A04", "A07", "A08", "A23", "A32"]
+# Las hojas de donde IAAPS-3 saca su numerador, y despues las que se fueron sumando.
+# Cada una nueva va al final, para que los numeros de las anteriores sigan siendo los
+# mismos.
+HOJAS = ["A04", "A07", "A08", "A23", "A32", "A05"]
 
 # Semilla fija: los numeros salen iguales en cada ejecucion. El archivo no, porque
 # guarda la hora en que se grabo.
@@ -39,6 +40,16 @@ for nombre_hoja in HOJAS:
             if es_casilla_de_dato(hoja, celda.row, celda.column):
                 celda.value = random.randint(0, 30)
                 llenadas += 1
+
+# En la seccion A de A05, las gestantes ingresadas antes de las 14 semanas (fila 13) son
+# parte de las ingresadas (fila 11), y el extrasistema (Q13) no puede superarlas: con
+# numeros sueltos el ingreso precoz de IAAPS-12 salia sobre 100 %. Columnas D a N, los
+# rangos de edad.
+a05 = libro["A05"]
+for columna in range(4, 15):
+    a05.cell(13, columna).value = random.randint(0, a05.cell(11, columna).value)
+precoces = sum(a05.cell(13, columna).value for columna in range(4, 15))
+a05["Q13"] = random.randint(0, min(3, precoces))
 
 # La hoja NOMBRE dice de quien es el libro y de que mes.
 nombre = libro["NOMBRE"]
