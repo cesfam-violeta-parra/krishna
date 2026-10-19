@@ -353,6 +353,7 @@ def calcular_mediciones(conexion, carga, motivo=None):
             motivo_reemplazo = motivo or f"Nueva carga del periodo (carga {carga['id']})"
 
         medicion_id = repositorios.anotar_medicion(conexion, {
+            "carga": carga["id"],
             "definicion": receta.id,
             "version": receta.version,
             "establecimiento": carga["establecimiento_id"],
@@ -483,6 +484,8 @@ def procesar_carga(motor, carga_id, abrir_fuente):
         raise LibroRechazado(f"No existe la carga {carga_id}.")
     if carga["estado"] not in ("recibida", "procesando"):
         raise LibroRechazado(f"La carga {carga_id} ya se procesó: está {carga['estado']}.")
+    if carga["archivada_en"] is not None:
+        raise LibroRechazado(f"La carga {carga_id} está archivada: no se procesa.")
 
     carga = dict(carga)
     try:

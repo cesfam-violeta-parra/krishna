@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
+from krishna.almacen import consultas
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
@@ -331,3 +332,70 @@ def test_lo_que_quedo_procesando_vuelve_a_la_cola_al_arrancar(conexion, motor, l
 
     assert soltar_al_arrancar(motor) == 1
     assert estado_de(conexion, carga["id"])["estado"] == "recibida"
+
+
+# ---------------------------------------------------------------------------
+# Archivados: no se procesan y sus cifras no cuentan.
+# ---------------------------------------------------------------------------
+
+def archivar_a_mano(conexion, carga_id):
+    conexion.execute(
+        text("UPDATE cruda.carga SET archivada_en = now() WHERE id = :id"), {"id": carga_id}
+    )
+
+
+def test_cada_medicion_dice_de_que_carga_salio(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    resultado = procesar_carga(motor, carga["id"], abrir)
+
+    cargas = {
+        conexion.execute(
+            text("SELECT carga_id FROM indicadores.medicion WHERE id = :id"), {"id": m["medicion"]}
+        ).scalar()
+        for m in resultado.mediciones
+    }
+    assert cargas == {carga["id"]}
+
+
+def test_las_cifras_de_un_libro_archivado_no_se_muestran(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+    assert consultas.mediciones_vigentes(conexion, "IAAPS-3") != []
+
+    archivar_a_mano(conexion, carga["id"])
+
+    assert consultas.mediciones_vigentes(conexion, "IAAPS-3") == []
+    [tres] = [f for f in consultas.catalogo_con_su_ultima_medicion(conexion) if f["codigo"] == "IAAPS-3"]
+    assert tres["medicion"] is None
+
+
+def test_un_libro_archivado_no_se_procesa_ni_se_reintenta(conexion, motor, libro_de_prueba):
+    esperando = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    archivar_a_mano(conexion, esperando["id"])
+
+    assert procesar_pendientes(motor, abrir) == 0
+    assert estado_de(conexion, esperando["id"])["estado"] == "recibida"
+    with pytest.raises(LibroRechazado, match="archivada"):
+        procesar_carga(motor, esperando["id"], abrir)
+
+    conexion.execute(text(
+        "UPDATE cruda.carga SET estado = 'rechazada', motivo_rechazo = 'una prueba' WHERE id = :id"
+    ), {"id": esperando["id"]})
+    with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
+        reintentar_carga(motor, esperando["id"])
+
+
+def test_un_libro_nuevo_del_mes_reemplaza_al_archivado_y_se_muestra(conexion, motor, libro_de_prueba):
+    """El archivado sigue siendo el ultimo de la cadena: el nuevo lo reemplaza a el."""
+    viejo = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, viejo["id"], abrir)
+    archivar_a_mano(conexion, viejo["id"])
+    nuevo = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO", variante="B")), "pytest")
+
+    procesar_carga(motor, nuevo["id"], abrir)
+
+    [vigente] = consultas.mediciones_vigentes(conexion, "IAAPS-3")
+    assert conexion.execute(
+        text("SELECT carga_id FROM indicadores.medicion WHERE id = :id"), {"id": vigente["id"]}
+    ).scalar() == nuevo["id"]
