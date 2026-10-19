@@ -545,16 +545,21 @@ def medicion_vigente(conexion, codigo, anio_normativo, establecimiento_id, perio
 
 
 def anotar_medicion(conexion, medicion):
-    """Guarda una medicion y devuelve su id. Las mediciones no se modifican (RN3)."""
+    """Guarda una medicion y devuelve su id. Las mediciones no se modifican (RN3).
+
+    Sale de una carga —un libro— o de una anotacion de plantilla; la que no viene, va
+    vacia.
+    """
+    medicion = {"carga": None, "registro_de_plantilla": None, **medicion}
     return conexion.execute(
         text(
             "INSERT INTO indicadores.medicion"
             "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
             "   numerador, denominador, valor, no_calculable, causa_no_calculable,"
-            "   reemplaza_a, motivo_reemplazo, carga_id)"
+            "   reemplaza_a, motivo_reemplazo, carga_id, registro_de_plantilla_id)"
             " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
             "         :numerador, :denominador, :valor, :no_calculable, :causa,"
-            "         :reemplaza_a, :motivo_reemplazo, :carga)"
+            "         :reemplaza_a, :motivo_reemplazo, :carga, :registro_de_plantilla)"
             " RETURNING id"
         ),
         medicion,
