@@ -16,6 +16,8 @@ import type {
   Medicion,
   MetaDelHistorial,
   MetaPedida,
+  PoblacionDelAnio,
+  PoblacionPedida,
   Recalculo,
   Resumen,
   Version,
@@ -99,6 +101,20 @@ export const api = {
         body: JSON.stringify(pedido),
       },
     )
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
+
+  poblacion: (establecimiento: number, anio: number) =>
+    pedir<PoblacionDelAnio>(`/api/establecimientos/${establecimiento}/poblacion?anio=${anio}`),
+
+  async ponerPoblacion(establecimiento: number, pedido: PoblacionPedida): Promise<void> {
+    const respuesta = await fetch(`/api/establecimientos/${establecimiento}/poblacion`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido),
+    })
     if (!respuesta.ok) {
       throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
     }

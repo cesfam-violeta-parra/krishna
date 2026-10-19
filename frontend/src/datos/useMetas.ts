@@ -6,26 +6,17 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import type { Establecimiento, IndicadorConSuMeta } from './tipos'
+import type { IndicadorConSuMeta } from './tipos'
+import { useEstablecimientos } from './useEstablecimientos'
 
 export function useMetas() {
-  const [establecimientos, setEstablecimientos] = useState<Establecimiento[] | null>(null)
-  const [elegido, setElegido] = useState<number | null>(null)
+  const { establecimientos, elegido, elegir: elegirEstablecimiento, error: errorDeEstablecimientos } =
+    useEstablecimientos()
   const [metas, setMetas] = useState<IndicadorConSuMeta[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Cambia cada vez que hay que volver a pedir las metas, aunque sea el mismo
   // establecimiento: despues de guardar una, o cuando otro la cambio entre medio.
   const [vuelta, setVuelta] = useState(0)
-
-  useEffect(() => {
-    api
-      .establecimientos()
-      .then((lista) => {
-        setEstablecimientos(lista)
-        setElegido((antes) => antes ?? lista[0]?.id ?? null)
-      })
-      .catch((e: Error) => setError(e.message))
-  }, [])
 
   useEffect(() => {
     if (elegido === null) return
@@ -45,12 +36,15 @@ export function useMetas() {
     }
   }, [elegido, vuelta])
 
-  const elegir = useCallback((id: number) => {
-    setMetas(null)
-    setElegido(id)
-  }, [])
+  const elegir = useCallback(
+    (id: number) => {
+      setMetas(null)
+      elegirEstablecimiento(id)
+    },
+    [elegirEstablecimiento],
+  )
 
   const recargar = useCallback(() => setVuelta((n) => n + 1), [])
 
-  return { establecimientos, elegido, elegir, metas, error, recargar }
+  return { establecimientos, elegido, elegir, metas, error: error ?? errorDeEstablecimientos, recargar }
 }

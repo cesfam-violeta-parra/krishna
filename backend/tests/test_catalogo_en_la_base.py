@@ -17,8 +17,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import catalogo as almacen_catalogo
+from krishna.almacen import poblacion as almacen_poblacion
 from krishna.almacen import consultas
 from krishna.dominio.catalogo import MetaDeclarada
+from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, registrar_carga
@@ -556,6 +558,25 @@ def test_sin_extrasistema_el_ingreso_precoz_es_solo_la_fila_de_las_14_semanas(
     assert resultados["IAAPS-12"]["numerador"] == 11
 
 
+def test_un_mes_sin_gestantes_ingresadas_no_tumba_el_libro(conexion, cesfam, libro_de_prueba):
+    """Con cero ingresadas, IAAPS-12 no tiene valor; los demas indicadores si."""
+    sin_ingresos = {
+        f"A05!{columna}{fila}": 0 for columna in "DEFGHIJKLMN" for fila in (11, 13)
+    }
+    sin_ingresos["A05!Q13"] = 0
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO", cambios=sin_ingresos))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    guardada = consultas.ficha_de_medicion(conexion, resultados["IAAPS-12"]["medicion"])
+    assert guardada["valor"] is None
+    assert guardada["causa_no_calculable"].startswith("El denominador es cero")
+    assert resultados["IAAPS-4"]["valor"] is not None
+
+
 def test_iaaps_5_cuenta_las_visitas_de_tres_tablas_y_las_divide_por_las_familias(
     conexion, cesfam, libro_de_prueba
 ):
@@ -576,6 +597,88 @@ def test_iaaps_5_cuenta_las_visitas_de_tres_tablas_y_las_divide_por_las_familias
     assert resultados["IAAPS-5"]["numerador"] == 150
     assert resultados["IAAPS-5"]["denominador"] == 3300
     assert resultados["IAAPS-5"]["valor"] == Decimal("0.15")
+
+
+# ---------------------------------------------------------------------------
+# Un denominador que es una parte de la poblacion: los hombres de 20 a 64 años.
+# ---------------------------------------------------------------------------
+
+DE_HOMBRES_20_A_64 = {
+    "denominador": "Población de hombres de 20 a 64 años inscrita validada",
+    "denominador_fuente": "poblacion_por_tramo_anio_anterior",
+    "tramo_de_poblacion": {"sexo": "hombres", "desde": 20, "hasta": 64},
+}
+
+
+def con_padron(conexion, cesfam, tramos, fuente="FONASA, corte de prueba", anterior=None):
+    return almacen_poblacion.guardar(conexion, cesfam, 2025, tramos, fuente, "pytest", anterior)
+
+
+def medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba, mes="MARZO"):
+    cargar(conexion, escribir(indicadores=con_cambios(DE_HOMBRES_20_A_64)))
+    fuente = LibroREM(libro_de_prueba(mes))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+    [resultado] = calcular_mediciones(conexion, carga)
+    return consultas.ficha_de_medicion(conexion, resultado["medicion"])
+
+
+def test_la_receta_divide_por_los_tramos_que_pide(conexion, cesfam, escribir, libro_de_prueba):
+    con_padron(conexion, cesfam, [
+        Tramo("hombres", 0, 19, 900),
+        Tramo("hombres", 20, 39, 1000),
+        Tramo("hombres", 40, 64, 1500),
+        Tramo("hombres", 65, None, 400),
+        Tramo("mujeres", 20, 64, 9999),
+    ])
+
+    ficha = medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba)
+
+    assert ficha["denominador"] == 2500
+    assert ficha["fuente_denominador"] == "FONASA, corte de prueba"
+    assert ficha["anio_poblacion"] == 2025
+
+
+def test_sin_poblacion_por_sexo_y_edad_no_se_calcula_y_dice_por_que(
+    conexion, cesfam, escribir, libro_de_prueba
+):
+    ficha = medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba)
+
+    assert ficha["valor"] is None
+    assert "No hay población por sexo y edad de 2025." in ficha["causa_no_calculable"]
+
+
+def test_unos_tramos_que_no_se_pueden_cortar_no_dan_denominador(
+    conexion, cesfam, escribir, libro_de_prueba
+):
+    """De 0 a 29 y de 30 a 69: los hombres de 20 a 64 quedan partidos en los dos."""
+    con_padron(conexion, cesfam, [Tramo("hombres", 0, 29, 2000), Tramo("hombres", 30, 69, 2000)])
+
+    ficha = medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba)
+
+    assert ficha["valor"] is None
+    assert "no permite separar el tramo de hombres de 20 a 64 años" in ficha["causa_no_calculable"]
+
+
+def test_la_ficha_nombra_la_poblacion_con_que_se_calculo_y_no_la_de_hoy(
+    conexion, cesfam, escribir, libro_de_prueba
+):
+    """Si despues llega otro documento, la medicion vieja sigue diciendo de cual salio."""
+    primero = con_padron(conexion, cesfam, [Tramo("hombres", 20, 64, 2500)], fuente="corte de junio")
+    ficha = medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba)
+    segundo = con_padron(conexion, cesfam, [Tramo("hombres", 20, 64, 2600)],
+                         fuente="corte de agosto", anterior=primero)
+    # Dentro de la transaccion de la prueba now() es el mismo instante para todo; el
+    # segundo documento se corre al dia siguiente, que es cuando habria llegado.
+    conexion.execute(text(
+        "UPDATE nucleo.poblacion_por_tramos SET registrado_en = registrado_en + interval '1 day'"
+        " WHERE id = :id"
+    ), {"id": segundo})
+
+    despues = consultas.ficha_de_medicion(conexion, ficha["id"])
+
+    assert despues["denominador"] == 2500
+    assert despues["fuente_denominador"] == "corte de junio"
 
 
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):

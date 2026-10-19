@@ -5,7 +5,10 @@
 
 from sqlalchemy import text
 
-from krishna.dominio.catalogo import POBLACION_INSCRITA_DEL_ANIO_ANTERIOR
+from krishna.dominio.catalogo import (
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+)
 
 
 def mediciones_vigentes(conexion, codigo=None):
@@ -54,8 +57,8 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'advertencia' AS advertencia,"
             "       d.especificacion->>'numerador' AS numerador_descripcion,"
             "       d.especificacion->>'denominador' AS denominador_descripcion,"
-            "       pob.fuente AS fuente_denominador,"
-            "       pob.anio AS anio_poblacion,"
+            "       COALESCE(pob.fuente, ptr.fuente) AS fuente_denominador,"
+            "       COALESCE(pob.anio, ptr.anio) AS anio_poblacion,"
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
@@ -83,9 +86,24 @@ def ficha_de_medicion(conexion, medicion_id):
             "        AND d.especificacion->>'denominador_fuente' = :de_la_poblacion"
             "        AND pob.establecimiento_id = m.establecimiento_id"
             "        AND pob.anio = p.anio - 1"
+            # La poblacion por sexo y edad tiene historial: se nombra el documento que
+            # regia cuando se calculo la medicion, no el de hoy, que pudo llegar despues
+            # y dar otro numero.
+            "  LEFT JOIN LATERAL ("
+            "      SELECT t.fuente, t.anio FROM nucleo.poblacion_por_tramos t"
+            "       WHERE t.establecimiento_id = m.establecimiento_id"
+            "         AND t.anio = p.anio - 1"
+            "         AND t.registrado_en <= m.calculado_en"
+            "       ORDER BY t.id DESC LIMIT 1"
+            "  ) ptr ON m.denominador IS NOT NULL"
+            "       AND d.especificacion->>'denominador_fuente' = :del_tramo"
             " WHERE m.id = :id"
         ),
-        {"id": medicion_id, "de_la_poblacion": POBLACION_INSCRITA_DEL_ANIO_ANTERIOR},
+        {
+            "id": medicion_id,
+            "de_la_poblacion": POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+            "del_tramo": POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+        },
     ).mappings().one_or_none()
 
 

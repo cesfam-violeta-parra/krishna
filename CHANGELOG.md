@@ -4,6 +4,32 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.18 — 19 de octubre de 2026
+
+**La población inscrita por sexo y edad, y recetas que dividen por una parte de ella.**
+
+Varios indicadores IAAPS no dividen por toda la población sino por un tramo: los hombres
+de 20 a 64 años, las personas de 65 y más, los adolescentes de 10 a 19, los niños
+menores de 3. Hasta ahora el sistema solo conocía la población total, escrita a mano en
+la base.
+
+- **La pantalla «Población».** Se escribe la población validada de un año en tramos por
+  sexo, con el documento de FONASA del que sale, y se compara su suma con la total
+  registrada. Cambiarla guarda un documento nuevo y deja el anterior en el historial,
+  igual que las metas. Un tramo que no viene en el documento se deja vacío: nunca un
+  cero por un dato que no se tiene.
+- **Recetas por tramo.** Una receta puede declarar `denominador_fuente:
+  poblacion_por_tramo_anio_anterior` y su `tramo_de_poblacion`. Se suman los tramos
+  guardados que caben enteros; si uno queda partido o falta un pedazo, la medición queda
+  no calculable y dice cuál de las dos cosas pasó. La ficha nombra el documento con que
+  se calculó, aunque después llegue otro.
+- **Un denominador cero ya no tumba el libro.** El motor dividía por cero y el error
+  cortaba el procesado de todos los indicadores del libro; con IAAPS-12 bastaba un mes
+  sin gestantes ingresadas. Ahora esa medición queda no calculable y lo dice.
+
+Trae una migración, la población por tramos, que el CD aplica sola. Todavía ningún
+indicador del catálogo divide por un tramo: 6.1.B, 6.2, 8 y 17 son lo que sigue.
+
 ## v0.1.17 — 18 de octubre de 2026
 
 **Dos indicadores IAAPS más se calculan: el 5 y el 12.** Con ellos son cuatro de

@@ -80,8 +80,13 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
-  // De donde sale el denominador: la poblacion inscrita, o el mismo libro REM.
-  denominador_fuente: 'poblacion_inscrita_validada_anio_anterior' | 'rem' | null
+  // De donde sale el denominador: la poblacion inscrita, un tramo de ella por sexo y
+  // edad, o el mismo libro REM.
+  denominador_fuente:
+    | 'poblacion_inscrita_validada_anio_anterior'
+    | 'poblacion_por_tramo_anio_anterior'
+    | 'rem'
+    | null
   acumulado: AcumuladoDelCorte | null
   reemplaza_a: number | null
   motivo_reemplazo: string | null
@@ -233,5 +238,47 @@ export type MetaPedida = {
   clase: Meta['clase']
   valor: string | null
   fuente: string
+  en_lugar_de: number | null
+}
+
+// Un tramo de la poblacion inscrita: cuantas personas de un sexo tienen entre desde y
+// hasta años. hasta null es «y mas».
+export type Sexo = 'hombres' | 'mujeres'
+
+export type TramoDePoblacion = {
+  sexo: Sexo
+  desde: number
+  hasta: number | null
+  cantidad: number
+}
+
+// GET /establecimientos/{id}/poblacion?anio=. La total va al lado para comparar sumas.
+export type PoblacionDelAnio = {
+  anio: number
+  total_registrado: number | null
+  vigente: {
+    id: number
+    fuente: string
+    registrado_por: string
+    registrado_en: string
+    tramos: TramoDePoblacion[]
+  } | null
+  historial: {
+    id: number
+    fuente: string
+    registrado_por: string
+    registrado_en: string
+    reemplaza_a: number | null
+    vigente: boolean
+    total: number | null
+  }[]
+}
+
+// POST /establecimientos/{id}/poblacion. en_lugar_de es el documento que se veia como
+// vigente al editar: si otro guardo uno mientras tanto, el servicio responde 409.
+export type PoblacionPedida = {
+  anio: number
+  fuente: string
+  tramos: TramoDePoblacion[]
   en_lugar_de: number | null
 }

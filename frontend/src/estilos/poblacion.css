@@ -1,0 +1,92 @@
+/* La pantalla de la poblacion por sexo y edad. Elegir el establecimiento, los campos,
+   las notas del formulario y el historial son los de la pantalla de metas (metas.css),
+   y los botones chicos los de la de libros (carga.css): son el mismo gesto. */
+
+.elecciones-poblacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.encabezado-poblacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.poblacion-de-donde {
+  margin-top: 6px;
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+/* La tabla se lee entera: son veinte filas, y cortarla con desplazamiento escondia la
+   suma del pie. */
+.tabla-poblacion {
+  max-width: 560px;
+  max-height: none;
+  margin-top: 12px;
+}
+
+.tabla-poblacion tfoot td {
+  border-top: 1px solid var(--borde);
+  font-weight: 650;
+}
+
+.formulario-poblacion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.formulario-poblacion .nota {
+  margin-top: 0;
+}
+
+.formulario-poblacion .panel-botones {
+  flex-wrap: wrap;
+}
+
+.cantidad {
+  width: 100%;
+  max-width: 110px;
+  padding: 5px 8px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cantidad:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+.cantidad[aria-invalid='true'] {
+  border-color: var(--sin-dato);
+}
+
+/* En un telefono el selector del año ocupa el ancho que hay, y la tabla de escribir se
+   aprieta para caber sin desplazarse de lado. */
+@media (max-width: 640px) {
+  .elecciones-poblacion .elegir-establecimiento,
+  .elecciones-poblacion select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tabla-poblacion .tabla th,
+  .tabla-poblacion .tabla td {
+    padding: 6px 6px;
+  }
+
+  .cantidad {
+    max-width: 72px;
+    padding: 5px 6px;
+  }
+}
