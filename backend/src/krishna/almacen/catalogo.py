@@ -15,6 +15,7 @@ from decimal import Decimal
 from sqlalchemy import text
 
 from krishna.dominio.catalogo import IndicadorDeclarado, ParteDeclarada, SeccionDeclarada
+from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla
 from krishna.dominio.poblacion import TramoPedido
 
 
@@ -182,6 +183,7 @@ def indicador_vigente(conexion, codigo, anio_normativo):
             if especificacion.get("tramo_de_poblacion")
             else None
         ),
+        plantilla=_plantilla_guardada(especificacion.get("plantilla")),
         numerador_dicho=especificacion.get("numerador"),
         denominador_dicho=especificacion.get("denominador"),
         medio_de_verificacion=especificacion.get("medio_de_verificacion"),
@@ -195,6 +197,17 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         vigente_desde=fila["vigente_desde"],
         vigente_hasta=fila["vigente_hasta"],
         version=fila["version"],
+    )
+
+
+def _plantilla_guardada(guardada):
+    """La plantilla tal como la guarda el jsonb, vuelta a armar, o None."""
+    if not guardada:
+        return None
+    return PlantillaDeclarada(
+        tipo=guardada["tipo"],
+        pregunta=guardada["pregunta"],
+        puntos=tuple(PuntoDePlantilla(**punto) for punto in guardada.get("puntos", [])),
     )
 
 
@@ -216,6 +229,20 @@ def _especificacion(indicador):
                 "hasta": indicador.tramo_de_poblacion.hasta,
             }
             if indicador.tramo_de_poblacion is not None
+            else None
+        ),
+        # La plantilla va entera: es la receta de esos indicadores, y la pantalla la usa
+        # para armar lo que se anota.
+        "plantilla": (
+            {
+                "tipo": indicador.plantilla.tipo,
+                "pregunta": indicador.plantilla.pregunta,
+                "puntos": [
+                    {"clave": p.clave, "nombre": p.nombre, "grupo": p.grupo, "cuenta": p.cuenta}
+                    for p in indicador.plantilla.puntos
+                ],
+            }
+            if indicador.plantilla is not None
             else None
         ),
         "medio_de_verificacion": indicador.medio_de_verificacion,

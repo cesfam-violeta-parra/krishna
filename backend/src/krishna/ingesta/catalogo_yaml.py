@@ -43,6 +43,7 @@ from krishna.dominio.catalogo import (
     SeccionDeclarada,
     SerieDeclarada,
 )
+from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla, problemas_de_la_plantilla
 from krishna.dominio.poblacion import SEXOS_PEDIBLES, TramoPedido
 
 
@@ -122,11 +123,47 @@ def _en_orden(fila):
 def _receta_o_razon(fila):
     """O dice de donde sale su numerador, o dice por que todavia no se puede calcular.
 
-    Las dos cosas a la vez se contradicen: una receta que ademas declara que no se puede
-    calcular dejaria al sistema calculando algo que el propio catalogo da por imposible.
-    Ninguna de las dos es un indicador del que no se sabe nada.
+    El numerador sale de partes del REM o de una plantilla. Las dos cosas a la vez se
+    contradicen: una receta que ademas declara que no se puede calcular dejaria al
+    sistema calculando algo que el propio catalogo da por imposible. Ninguna de las dos
+    es un indicador del que no se sabe nada.
     """
-    return (len(fila["partes_del_numerador"]) > 0) != (fila["no_calculable_porque"] is not None)
+    tiene_receta = len(fila["partes_del_numerador"]) > 0 or fila["plantilla"] is not None
+    return tiene_receta != (fila["no_calculable_porque"] is not None)
+
+
+def _plantilla_sola(fila):
+    """Una plantilla trae su numerador y su denominador: no lleva partes ni otra fuente."""
+    escrita = fila["plantilla"]
+    if escrita is None:
+        return True
+    return (
+        isinstance(escrita, dict)
+        and not fila["partes_del_numerador"]
+        and not fila["partes_del_denominador"]
+        and fila["denominador_fuente"] is None
+    )
+
+
+def _plantilla(escrita):
+    """La plantilla de una receta, ya revisada por _plantilla_sola, o None."""
+    if not isinstance(escrita, dict):
+        return None
+    puntos = tuple(
+        PuntoDePlantilla(
+            clave=str(p.get("clave") or "").strip(),
+            nombre=str(p.get("nombre") or "").strip(),
+            grupo=_texto(p.get("grupo")),
+            cuenta=p.get("cuenta", True) is not False,
+        )
+        for p in (escrita.get("puntos") or [])
+        if isinstance(p, dict)
+    )
+    return PlantillaDeclarada(
+        tipo=str(escrita.get("tipo") or ""),
+        pregunta=" ".join(str(escrita.get("pregunta") or "").split()),
+        puntos=puntos,
+    )
 
 
 def _denominador_completo(fila):
@@ -247,6 +284,7 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         pa.Check(lambda t: t.apply(_receta_o_razon, axis=1), name="receta_o_razon"),
         pa.Check(lambda t: t.apply(_denominador_completo, axis=1), name="denominador_completo"),
         pa.Check(lambda t: t.apply(_tramo_completo, axis=1), name="tramo_completo"),
+        pa.Check(lambda t: t.apply(_plantilla_sola, axis=1), name="plantilla_sola"),
     ],
     strict=False,
 )
@@ -279,8 +317,12 @@ MENSAJES = {
         " y solo ese lo dice"
     ),
     "receta_o_razon": (
-        "un indicador dice de donde sale su numerador, o dice por que todavia no se puede"
-        " calcular; nunca las dos cosas y nunca ninguna"
+        "un indicador dice de donde sale su numerador —partes del REM o una plantilla—, o"
+        " dice por que todavia no se puede calcular; nunca las dos cosas y nunca ninguna"
+    ),
+    "plantilla_sola": (
+        "una plantilla trae su propio numerador y denominador: no lleva partes del REM ni"
+        " fuente de denominador"
     ),
     "vigente_desde": "falta desde cuando rige el indicador, o no es una fecha",
     "vigente_hasta": "hasta cuando rige el indicador no es una fecha",
@@ -420,6 +462,7 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "tramo_de_poblacion": _columna_de_objetos(
             i.get("tramo_de_poblacion") for i in indicadores
         ),
+        "plantilla": _columna_de_objetos(i.get("plantilla") for i in indicadores),
         "vigente_desde": _columna_de_objetos(
             _fecha(i.get("vigente_desde", vigente_desde)) for i in indicadores
         ),
@@ -432,7 +475,7 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         lambda i: f"indicador {tabla.at[i, 'codigo']}".strip() or "un indicador",
     )
 
-    return [
+    leidos = [
         IndicadorDeclarado(
             codigo=str(i["codigo"]),
             familia=str(i.get("familia") or familia),
@@ -443,6 +486,7 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             partes_del_numerador=_partes(i.get("partes_del_numerador")),
             partes_del_denominador=_partes(i.get("partes_del_denominador")),
             tramo_de_poblacion=_tramo(i.get("tramo_de_poblacion")),
+            plantilla=_plantilla(i.get("plantilla")),
             no_calculable_porque=_texto(i.get("no_calculable_porque")),
             sentido=_texto(i.get("sentido")),
             meta_nacional=_texto(i.get("meta_nacional")),
@@ -458,6 +502,18 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         )
         for i in indicadores
     ]
+
+    # Como esta armada una plantilla se revisa con la regla del dominio, que es la que
+    # sabe que una lista necesita puntos y que alguno tiene que contar.
+    problemas = [
+        f"indicador {indicador.codigo}: {problema}"
+        for indicador in leidos
+        if indicador.plantilla is not None
+        for problema in problemas_de_la_plantilla(indicador.plantilla)
+    ]
+    if problemas:
+        raise CatalogoInvalido(archivo, problemas)
+    return leidos
 
 
 def leer_metas(archivo: Path) -> list[MetaDeclarada]:

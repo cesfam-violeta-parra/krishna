@@ -20,6 +20,179 @@ anio_normativo: 2026
 vigente_desde: 2026-01-01
 
 indicadores:
+  # Las metas 1 y 2 no salen del REM sino de una plantilla: alguien mira un documento
+  # —la plataforma de autoevaluacion MAIS, el formulario de la visita de supervision del
+  # Servicio de Salud— y anota lo que dice, una vez por corte. La plantilla es su
+  # receta: dice que se pregunta, y de ahi salen numerador y denominador. Cada corte
+  # vale por si mismo; no se acumula desde enero.
+  #
+  # La orientacion tecnica los mide por comuna: cuantos de sus centros cumplen. KRISHNA
+  # los mide para un centro, asi que valen 100 % o 0 %, salvo 2.2, que cuenta farmacos.
+
+  # Meta 1. Solo se evalua en los cortes 3 y 4.
+  - codigo: IAAPS-1
+    enunciado: >-
+      Porcentaje de centros de salud autoevaluados mediante instrumento para la
+      evaluación y certificación de desarrollo en el Modelo de Atención Integral de Salud
+      Familiar y Comunitario (MAIS) vigente
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    cortes: [3, 4]
+    numerador: N° de centros de salud autoevaluados con el instrumento MAIS vigente
+    denominador: N° de establecimientos de salud
+    medio_de_verificacion: >-
+      Plataforma electrónica de registro del instrumento de evaluación y certificación de
+      desarrollo en el modelo MAIS (orientación técnica IAAPS 2026 v1.0, meta 1)
+    advertencia: >-
+      La orientación técnica lo mide por comuna; aquí se mide para un centro, así que
+      vale 100 % o 0 %.
+    plantilla:
+      tipo: si_o_no
+      pregunta: >-
+        ¿El centro tiene vigente su autoevaluación con el instrumento de evaluación y
+        certificación de desarrollo en el modelo MAIS?
+
+  # Meta 2, indicador 2.1. Lo constata el Servicio de Salud en una visita de
+  # supervision, en cada corte. Funcionar es otorgar al menos el 90 % de las
+  # prestaciones programadas en el horario extendido.
+  - codigo: IAAPS-2.1
+    enunciado: >-
+      Brindar acceso a la atención de salud desde las 8:00 hasta las 20:00 horas de lunes
+      a viernes y sábados de 9:00 a 13:00 horas
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de establecimientos funcionando de 8:00 a 20:00 de lunes a viernes y sábados de 9:00 a 13:00
+    denominador: N° total de establecimientos visitados
+    medio_de_verificacion: >-
+      Formulario de visita de supervisión de continuidad de la atención e informe del
+      Servicio de Salud (orientación técnica IAAPS 2026 v1.0, meta 2.1 y anexo 2)
+    advertencia: >-
+      La orientación técnica lo mide por comuna; aquí se mide para un centro, así que
+      vale 100 % o 0 %.
+    plantilla:
+      tipo: si_o_no
+      pregunta: >-
+        En la visita de supervisión, ¿el centro estaba en funcionamiento de 8:00 a 20:00
+        de lunes a viernes y sábados de 9:00 a 13:00, otorgando al menos el 90 % de las
+        prestaciones programadas?
+
+  # Meta 2, indicador 2.2. Los farmacos de la evaluacion del anexo 2. Se verifican los
+  # veintidos, pero el indice cuenta los doce marcados como trazadores (los del
+  # asterisco). Disponible es tener al menos el 20 % del consumo promedio mensual de los
+  # tres meses anteriores a la visita. En el anexo, la fila de la fluticasona cae en el
+  # salto de pagina entre epilepsia y enfermedad respiratoria; va con la respiratoria.
+  - codigo: IAAPS-2.2
+    enunciado: Disponibilidad de fármacos trazadores
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de fármacos trazadores disponibles
+    denominador: N° total de fármacos trazadores
+    medio_de_verificacion: >-
+      Formulario de visita de supervisión de continuidad de la atención, evaluación de
+      fármacos trazadores (orientación técnica IAAPS 2026 v1.0, meta 2.2 y anexo 2)
+    plantilla:
+      tipo: lista
+      pregunta: >-
+        En la visita de supervisión, ¿estaba disponible, con al menos el 20 % de su consumo
+        promedio mensual?
+      puntos:
+        - clave: losartan-50
+          nombre: Losartán comprimido 50 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: amlodipino-5
+          nombre: Amlodipino comprimido 5 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: amlodipino-10
+          nombre: Amlodipino comprimido 10 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: metformina-1000-xr
+          nombre: Metformina comprimido 1.000 mg XR
+          grupo: "Diabetes mellitus tipo 2"
+          cuenta: true
+        - clave: vildagliptina-50
+          nombre: Vildagliptina comprimido 50 mg
+          grupo: "Diabetes mellitus tipo 2"
+          cuenta: false
+        - clave: clonazepam-2
+          nombre: Clonazepam comprimido 2 mg
+          grupo: "Depresión"
+          cuenta: true
+        - clave: venlafaxina-75
+          nombre: Venlafaxina comprimido 75 mg o 75 mg XR
+          grupo: "Depresión"
+          cuenta: true
+        - clave: atorvastatina-20
+          nombre: Atorvastatina comprimido 20 mg
+          grupo: "Dislipidemia"
+          cuenta: true
+        - clave: divalproato-500-xr
+          nombre: Divalproato ácido de sodio comprimido 500 mg XR
+          grupo: "Epilepsia"
+          cuenta: false
+        - clave: carbamazepina-400-xr
+          nombre: Carbamazepina comprimido 400 mg XR
+          grupo: "Epilepsia"
+          cuenta: false
+        - clave: fenobarbital-100
+          nombre: Fenobarbital comprimido 100 mg
+          grupo: "Epilepsia"
+          cuenta: true
+        - clave: fluticasona-125
+          nombre: Fluticasona inhalador 125 mcg/dosis
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: prednisona-jarabe
+          nombre: Prednisona jarabe 20 mg/5 ml
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: prednisona-20
+          nombre: Prednisona comprimido 20 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: true
+        - clave: azitromicina-500
+          nombre: Azitromicina comprimido 500 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: true
+        - clave: desloratadina-5
+          nombre: Desloratadina comprimido 5 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: levodopa-carbidopa
+          nombre: Levodopa/carbidopa comprimido 250 mg/25 mg
+          grupo: "Parkinson"
+          cuenta: false
+        - clave: quetiapina-25
+          nombre: Quetiapina comprimido 25 mg
+          grupo: "Parkinson"
+          cuenta: false
+        - clave: levotiroxina-50
+          nombre: Levotiroxina comprimido 50 mcg
+          grupo: "Hipotiroidismo"
+          cuenta: false
+        - clave: omeprazol-20
+          nombre: Omeprazol comprimido 20 mg
+          grupo: "Artrosis y Helicobacter pylori"
+          cuenta: true
+        - clave: metilfenidato-10
+          nombre: Metilfenidato comprimido 10 mg
+          grupo: "Otros"
+          cuenta: true
+        - clave: levonorgestrel
+          nombre: Levonorgestrel comprimido 0,75 o 1,5 mg
+          grupo: "Otros"
+          cuenta: false
+
   # Meta 3 de la orientacion tecnica. La formula es una tasa y no un porcentaje: el
   # factor es 1 y el resultado se lee «consultas por habitante al año».
   #

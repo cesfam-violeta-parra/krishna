@@ -208,7 +208,7 @@ def test_un_indicador_sin_receta_pero_con_razon_se_acepta(escribir):
 
 def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular():
     _, indicadores, _ = leer_catalogo(CATALOGO)
-    sin_receta = [i for i in indicadores if not i.partes_del_numerador]
+    sin_receta = [i for i in indicadores if not i.partes_del_numerador and i.plantilla is None]
 
     assert len(sin_receta) == 13
     assert all(i.no_calculable_porque for i in sin_receta)
@@ -510,6 +510,50 @@ def test_cambiar_el_tramo_es_otra_receta():
     de_todos = receta(denominador_fuente=POR_TRAMO, tramo_de_poblacion=TramoPedido("ambos", 20, 64))
 
     assert set(cambio_de_receta(de_todos, de_hombres)) == {"tramo_de_poblacion"}
+
+
+def test_los_farmacos_trazadores_son_doce_de_veintidos():
+    """El anexo 2 pide verificar veintidos; el indice cuenta los del asterisco."""
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    [farmacos] = [i for i in indicadores if i.codigo == "IAAPS-2.2"]
+
+    assert farmacos.plantilla.tipo == "lista"
+    assert len(farmacos.plantilla.puntos) == 22
+    assert sum(1 for p in farmacos.plantilla.puntos if p.cuenta) == 12
+    assert farmacos.partes_del_numerador == () and farmacos.denominador_fuente is None
+
+
+UNA_PREGUNTA = {"tipo": "si_o_no", "pregunta": "¿Funciona de 8 a 20?"}
+
+
+def test_una_plantilla_reemplaza_a_las_partes(escribir):
+    con_plantilla = con_cambios({
+        "partes_del_numerador": [], "denominador_fuente": None, "plantilla": UNA_PREGUNTA,
+    })
+
+    [indicador] = leer_catalogo(escribir(indicadores=con_plantilla))[1]
+
+    assert indicador.plantilla.pregunta == "¿Funciona de 8 a 20?"
+
+
+def test_una_plantilla_con_partes_del_rem_se_rechaza(escribir):
+    """La plantilla trae su numerador y su denominador: dos fuentes a la vez se contradicen."""
+    con_las_dos = con_cambios({"plantilla": UNA_PREGUNTA})
+
+    with pytest.raises(CatalogoInvalido, match="trae su propio numerador"):
+        leer_catalogo(escribir(indicadores=con_las_dos))
+
+
+def test_una_lista_sin_un_punto_que_cuente_se_rechaza(escribir):
+    nada_cuenta = con_cambios({
+        "partes_del_numerador": [], "denominador_fuente": None,
+        "plantilla": {"tipo": "lista", "pregunta": "¿?", "puntos": [
+            {"clave": "a", "nombre": "A", "cuenta": False},
+        ]},
+    })
+
+    with pytest.raises(CatalogoInvalido, match="ningun punto cuenta"):
+        leer_catalogo(escribir(indicadores=nada_cuenta))
 
 
 def test_elegir_filas_por_significado_exige_que_la_seccion_lo_declare(escribir):
