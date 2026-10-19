@@ -18,6 +18,11 @@ from krishna.servicio.cargas import (
     CANDADO_DEL_PROCESADOR,
     LibroRechazado,
     ProcesadoRechazado,
+    archivar_libro,
+    archivar_todos,
+    eliminar_archivados,
+    eliminar_libro,
+    sacar_libro_del_archivo,
     guardar_libro,
     informe_del_libro,
     procesar_carga,
@@ -399,3 +404,126 @@ def test_un_libro_nuevo_del_mes_reemplaza_al_archivado_y_se_muestra(conexion, mo
     assert conexion.execute(
         text("SELECT carga_id FROM indicadores.medicion WHERE id = :id"), {"id": vigente["id"]}
     ).scalar() == nuevo["id"]
+
+
+# ---------------------------------------------------------------------------
+# Archivar, sacar del archivo y eliminar, como lo hace la pantalla.
+# ---------------------------------------------------------------------------
+
+def test_archivar_y_sacar_del_archivo_no_pierde_nada(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+    casillas = casillas_de(conexion, carga["id"])
+
+    archivar_libro(motor, carga["id"])
+    assert consultas.mediciones_vigentes(conexion, "IAAPS-3") == []
+    with pytest.raises(LibroRechazado, match="ya está archivado"):
+        archivar_libro(motor, carga["id"])
+
+    sacar_libro_del_archivo(motor, carga["id"])
+    assert len(consultas.mediciones_vigentes(conexion, "IAAPS-3")) == 1
+    assert casillas_de(conexion, carga["id"]) == casillas
+
+
+def test_un_libro_que_se_esta_procesando_no_se_archiva(conexion, motor, libro_de_prueba):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    conexion.execute(
+        text("UPDATE cruda.carga SET estado = 'procesando' WHERE id = :id"), {"id": carga["id"]}
+    )
+
+    with pytest.raises(LibroRechazado, match="se está procesando"):
+        archivar_libro(motor, carga["id"])
+    assert archivar_todos(motor) == 0
+
+
+def test_solo_se_elimina_un_libro_archivado(conexion, motor, libro_de_prueba, tmp_path):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    with pytest.raises(LibroRechazado, match="Solo se puede eliminar un libro archivado"):
+        eliminar_libro(motor, carga["id"], tmp_path)
+    assert estado_de(conexion, carga["id"])["estado"] == "recibida"
+
+
+def test_eliminar_borra_todo_lo_del_libro_y_anota_que_se_borro(conexion, motor, libro_de_prueba, tmp_path):
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest", "marzo.xlsm")
+    procesar_carga(motor, carga["id"], abrir)
+    archivar_libro(motor, carga["id"])
+
+    eliminar_libro(motor, carga["id"], tmp_path)
+
+    queda = lambda tabla, columna="carga_id": conexion.execute(  # noqa: E731
+        text(f"SELECT count(*) FROM {tabla} WHERE {columna} = :id"), {"id": carga["id"]}
+    ).scalar()
+    assert queda("cruda.carga", "id") == 0
+    assert queda("curada.celda_origen") == 0
+    assert queda("indicadores.medicion") == 0
+    assert queda("cruda.observacion_validacion") == 0
+    anotada = conexion.execute(text(
+        "SELECT nombre_archivo, mes FROM cruda.carga_eliminada WHERE carga_id = :id"
+    ), {"id": carga["id"]}).mappings().one()
+    assert (anotada["nombre_archivo"], anotada["mes"]) == ("marzo.xlsm", 3)
+    # Ya no esta repetido: el mismo archivo se puede volver a subir.
+    guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+
+def test_al_eliminar_el_libro_viejo_el_nuevo_queda_reemplazando_a_nada(
+    conexion, motor, libro_de_prueba, tmp_path
+):
+    """La medicion del libro nuevo apuntaba a la del viejo: no puede quedar colgando."""
+    viejo = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, viejo["id"], abrir)
+    nuevo = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO", variante="B")), "pytest")
+    procesar_carga(motor, nuevo["id"], abrir)
+    archivar_libro(motor, viejo["id"])
+
+    eliminar_libro(motor, viejo["id"], tmp_path)
+
+    [vigente] = consultas.mediciones_vigentes(conexion, "IAAPS-3")
+    fila = conexion.execute(text(
+        "SELECT carga_id, reemplaza_a, motivo_reemplazo FROM indicadores.medicion WHERE id = :id"
+    ), {"id": vigente["id"]}).mappings().one()
+    assert fila["carga_id"] == nuevo["id"]
+    assert fila["reemplaza_a"] is None and fila["motivo_reemplazo"] is None
+
+
+def test_al_eliminar_el_del_medio_la_cadena_se_reengancha(conexion, motor, libro_de_prueba, tmp_path):
+    """Tres libros del mismo mes: se elimina el segundo y el tercero pasa a reemplazar al primero."""
+    cargas = []
+    for variante in ("", "B", "C"):
+        carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO", variante=variante)), "pytest")
+        procesar_carga(motor, carga["id"], abrir)
+        cargas.append(carga["id"])
+    primero, segundo, tercero = cargas
+    archivar_libro(motor, segundo)
+
+    eliminar_libro(motor, segundo, tmp_path)
+
+    de = lambda carga_id: conexion.execute(text(  # noqa: E731
+        "SELECT m.id, m.reemplaza_a FROM indicadores.medicion m"
+        "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+        " WHERE m.carga_id = :carga AND d.codigo = 'IAAPS-3'"
+    ), {"carga": carga_id}).mappings().one()
+    assert de(tercero)["reemplaza_a"] == de(primero)["id"]
+
+
+def test_eliminar_borra_el_archivo_solo_si_esta_en_la_carpeta_de_libros(
+    conexion, motor, libro_de_prueba, tmp_path
+):
+    """El libro de prueba vive fuera de la carpeta: es como uno cargado por terminal."""
+    ruta = libro_de_prueba("MARZO")
+    carga = guardar_libro(motor, LibroREM(ruta), "pytest")
+    archivar_libro(motor, carga["id"])
+
+    eliminar_libro(motor, carga["id"], tmp_path / "libros")
+
+    assert ruta.exists()
+
+
+def test_eliminar_los_archivados_deja_los_demas(conexion, motor, libro_de_prueba, tmp_path):
+    uno = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    otro = guardar_libro(motor, LibroREM(libro_de_prueba("ABRIL")), "pytest")
+    archivar_libro(motor, uno["id"])
+
+    assert eliminar_archivados(motor, tmp_path) == 1
+
+    assert estado_de(conexion, otro["id"])["estado"] == "recibida"
