@@ -168,7 +168,7 @@ frontend/
   src/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
-    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más libros y metas
+    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más libros, metas y población
     partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
     estilos/    una hoja por pantalla, más la de los gráficos
 docs/           documentación del proyecto
