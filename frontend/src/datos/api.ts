@@ -8,6 +8,7 @@ import type {
   Carga,
   DetalleDeLibro,
   Establecimiento,
+  Sesion,
   AnotacionPedida,
   IndicadorConSuMeta,
   IndicadorDePlantilla,
@@ -27,9 +28,20 @@ import type {
   Version,
 } from './tipos'
 
+// Cuando la sesion se acaba —vencio, se cerro en otra pestaña, desactivaron al usuario—
+// cualquier pedido vuelve con 401. Se avisa una vez a toda la pagina, que vuelve al
+// inicio de sesion: ninguna pantalla tiene que saberlo.
+export const SIN_SESION = 'krishna:sin-sesion'
+
+async function llamar(direccion: string, opciones?: RequestInit): Promise<Response> {
+  const respuesta = await fetch(direccion, opciones)
+  if (respuesta.status === 401) window.dispatchEvent(new Event(SIN_SESION))
+  return respuesta
+}
+
 async function pedir<T>(direccion: string): Promise<T> {
-  const respuesta = await fetch(direccion)
-  if (!respuesta.ok) throw new Error(`el servicio respondio ${respuesta.status}`)
+  const respuesta = await llamar(direccion)
+  if (!respuesta.ok) throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
   return respuesta.json()
 }
 
@@ -61,11 +73,28 @@ export class RechazoDelServicio extends Error {
 
 // Una accion sin cuerpo. Si el servicio la rechaza, vuelve con su motivo.
 async function escribir(metodo: 'POST' | 'DELETE', direccion: string): Promise<void> {
-  const respuesta = await fetch(direccion, { method: metodo })
+  const respuesta = await llamar(direccion, { method: metodo })
   if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
 }
 
 export const api = {
+  // Quien esta adentro. Sin sesion responde 401, y eso no es un error: es el inicio.
+  sesion: () => pedir<Sesion>('/api/sesion'),
+
+  // Entrar va sin llamar(): un 401 aqui es una contraseña equivocada, no una sesion
+  // que se acabo.
+  async entrar(usuario: string, clave: string): Promise<Sesion> {
+    const respuesta = await fetch('/api/sesion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario, clave }),
+    })
+    if (!respuesta.ok) throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    return respuesta.json()
+  },
+
+  salir: () => escribir('DELETE', '/api/sesion'),
+
   // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
   medicionesDe: (codigo: string) =>
     pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}`),
@@ -84,13 +113,13 @@ export const api = {
   async subirLibro(archivo: File): Promise<LibroRecibido> {
     const sobre = new FormData()
     sobre.append('archivo', archivo)
-    const respuesta = await fetch('/api/libros', { method: 'POST', body: sobre })
+    const respuesta = await llamar('/api/libros', { method: 'POST', body: sobre })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
     return respuesta.json()
   },
 
   async reintentarLibro(id: number): Promise<void> {
-    const respuesta = await fetch(`/api/libros/${id}/reintentar`, { method: 'POST' })
+    const respuesta = await llamar(`/api/libros/${id}/reintentar`, { method: 'POST' })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
   },
 
@@ -110,7 +139,7 @@ export const api = {
     ),
 
   async ponerMeta(establecimiento: number, codigo: string, pedido: MetaPedida): Promise<void> {
-    const respuesta = await fetch(
+    const respuesta = await llamar(
       `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}`,
       {
         method: 'POST',
@@ -130,7 +159,7 @@ export const api = {
   plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {
-    const respuesta = await fetch(
+    const respuesta = await llamar(
       `/api/establecimientos/${establecimiento}/plantillas/${encodeURIComponent(codigo)}`,
       {
         method: 'POST',
@@ -147,7 +176,7 @@ export const api = {
     pedir<PoblacionDelAnio>(`/api/establecimientos/${establecimiento}/poblacion?anio=${anio}`),
 
   async ponerPoblacion(establecimiento: number, pedido: PoblacionPedida): Promise<void> {
-    const respuesta = await fetch(`/api/establecimientos/${establecimiento}/poblacion`, {
+    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/poblacion`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pedido),
@@ -160,7 +189,7 @@ export const api = {
   // El recalculo es el unico que escribe, y el unico que puede volver con un motivo
   // de rechazo que hay que mostrar tal cual lo dijo el servicio.
   async recalcular(cargaId: number, motivo: string): Promise<Recalculo> {
-    const respuesta = await fetch(`/api/cargas/${cargaId}/recalcular`, {
+    const respuesta = await llamar(`/api/cargas/${cargaId}/recalcular`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ motivo }),

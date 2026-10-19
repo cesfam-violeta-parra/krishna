@@ -384,3 +384,22 @@ export type NotaDeCorte = {
 }
 
 export type IndiceDelAnio = { anio: number; cortes: NotaDeCorte[] }
+
+// GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
+// usa solo para no ofrecer lo que despues se rechazaria.
+export type Permiso =
+  | 'ver_indicadores'
+  | 'ver_indice'
+  | 'manejar_libros'
+  | 'poner_metas'
+  | 'poner_poblacion'
+  | 'anotar_plantillas'
+
+export type Sesion = {
+  usuario: string
+  nombre: string
+  rol: string
+  nombre_del_rol: string
+  permisos: Permiso[]
+  entra_en: 'indice' | 'libros' | 'indicadores'
+}

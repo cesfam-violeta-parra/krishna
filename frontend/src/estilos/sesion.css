@@ -1,0 +1,76 @@
+/* El inicio de sesion. El fondo es el azul del panel lateral: es la misma casa, vista
+   desde la puerta. Los campos son los de la pantalla de metas (.campo, metas.css) y el
+   aviso de rechazo, el de la de libros. */
+
+.inicio-sesion {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--panel);
+}
+
+.tarjeta-sesion {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 28px 26px;
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 18px 50px #00000040;
+}
+
+.sesion-marca {
+  justify-self: center;
+  border-radius: 14px;
+}
+
+.sesion-titulo {
+  color: var(--azul-oscuro);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.sesion-bajada {
+  margin-top: -10px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  text-align: center;
+}
+
+.tarjeta-sesion .campo input {
+  max-width: none;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.tarjeta-sesion .nota {
+  margin-top: 0;
+}
+
+.sesion-entrar {
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.sesion-entrar:disabled {
+  background: var(--sin-dato-bd);
+  color: var(--texto-medio);
+  cursor: not-allowed;
+}
+
+.sesion-ayuda {
+  color: var(--texto-tenue);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Lo que se muestra cuando el rol no incluye la seccion a la que se llego, por ejemplo
+   con un enlace que compartio otra persona. */
+.sin-acceso .boton {
+  margin-top: 16px;
+}

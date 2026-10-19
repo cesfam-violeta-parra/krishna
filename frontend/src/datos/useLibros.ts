@@ -35,7 +35,8 @@ export type Subida = {
 const PENDIENTES: EstadoDeLibro[] = ['recibida', 'procesando']
 const TERMINADOS: EstadoDeLibro[] = ['validada', 'en_cuarentena']
 
-export function useLibros(alTerminarAlguno: () => void) {
+// activo es falso para quien no maneja libros: no se pide nada, y la lista queda vacia.
+export function useLibros(alTerminarAlguno: () => void, activo = true) {
   // null mientras la primera respuesta no llega: no es lo mismo que una lista vacia.
   const [libros, setLibros] = useState<LibroGuardado[] | null>(null)
   const [subidas, setSubidas] = useState<Subida[]>([])
@@ -55,7 +56,9 @@ export function useLibros(alTerminarAlguno: () => void) {
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  useEffect(() => pedirLista(), [pedirLista])
+  useEffect(() => {
+    if (activo) pedirLista()
+  }, [pedirLista, activo])
 
   // Mientras algo espere o viaje, la lista se vuelve a pedir sola. Lo archivado no
   // espera nada: no se procesa.

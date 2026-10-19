@@ -16,6 +16,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
+import { usePuede } from '../datos/sesion'
 import type { PoblacionDelAnio, Sexo, TramoDePoblacion } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePoblacion } from '../datos/usePoblacion'
@@ -275,6 +276,7 @@ function Formulario(props: {
 
 export default function Poblacion() {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
+  const puedePoner = usePuede('poner_poblacion')
   // La validada en el corte de un año rige los indicadores del siguiente: por eso se
   // parte por la del año pasado.
   const anioActual = new Date().getFullYear()
@@ -343,15 +345,17 @@ export default function Poblacion() {
         <>
           <div className="encabezado-poblacion">
             <h2 className="titulo-seccion">{poblacion.anio}</h2>
-            <button
-              className="boton-chico"
-              onClick={() => {
-                setAviso(null)
-                setEditando(true)
-              }}
-            >
-              {poblacion.vigente ? 'Cambiar' : 'Escribir la población'}
-            </button>
+            {puedePoner && (
+              <button
+                className="boton-chico"
+                onClick={() => {
+                  setAviso(null)
+                  setEditando(true)
+                }}
+              >
+                {poblacion.vigente ? 'Cambiar' : 'Escribir la población'}
+              </button>
+            )}
           </div>
           {poblacion.vigente ? (
             <>

@@ -14,6 +14,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
+import { usePuede } from '../datos/sesion'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
@@ -224,6 +225,7 @@ function Formulario(props: {
 
 export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
+  const puedeAnotar = usePuede('anotar_plantillas')
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
   const [corte, setCorte] = useState(corteDeHoy)
@@ -340,7 +342,7 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
                     )}
                   </span>
                   <span className="meta-acciones">
-                    {seEvalua && (
+                    {seEvalua && puedeAnotar && (
                       <button
                         className="boton-chico"
                         aria-expanded={editando}
