@@ -33,6 +33,7 @@ from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.catalogo import (
     CLASES_DE_META,
     DENOMINADOR_DEL_REM,
+    FORMAS_DE_CUMPLIR,
     FUENTES_DE_DENOMINADOR,
     META_NUMERO,
     POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
@@ -177,6 +178,24 @@ def _denominador_completo(fila):
     return del_rem == (len(fila["partes_del_denominador"]) > 0)
 
 
+def _peso(escrito):
+    """El peso en el indice como numero, o None si no esta escrito."""
+    if escrito is None:
+        return None
+    try:
+        return Decimal(str(escrito))
+    except (ArithmeticError, ValueError):
+        return Decimal(-1)
+
+
+def _indice_completo(fila):
+    """El peso y la forma de cumplir van juntos, y el peso no es negativo."""
+    peso, forma = fila["peso_en_el_indice"], fila["cumplimiento"]
+    if peso is None and forma is None:
+        return True
+    return peso is not None and peso >= 0 and forma in FORMAS_DE_CUMPLIR
+
+
 def _es_entero(valor):
     return isinstance(valor, int) and not isinstance(valor, bool)
 
@@ -285,6 +304,7 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         pa.Check(lambda t: t.apply(_denominador_completo, axis=1), name="denominador_completo"),
         pa.Check(lambda t: t.apply(_tramo_completo, axis=1), name="tramo_completo"),
         pa.Check(lambda t: t.apply(_plantilla_sola, axis=1), name="plantilla_sola"),
+        pa.Check(lambda t: t.apply(_indice_completo, axis=1), name="indice_completo"),
     ],
     strict=False,
 )
@@ -319,6 +339,10 @@ MENSAJES = {
     "receta_o_razon": (
         "un indicador dice de donde sale su numerador —partes del REM o una plantilla—, o"
         " dice por que todavia no se puede calcular; nunca las dos cosas y nunca ninguna"
+    ),
+    "indice_completo": (
+        "un indicador que entra al indice dice cuanto pesa —un numero, sin el signo %— y"
+        " como se cumple: total o progresivo; los dos, o ninguno"
     ),
     "plantilla_sola": (
         "una plantilla trae su propio numerador y denominador: no lleva partes del REM ni"
@@ -463,6 +487,8 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             i.get("tramo_de_poblacion") for i in indicadores
         ),
         "plantilla": _columna_de_objetos(i.get("plantilla") for i in indicadores),
+        "peso_en_el_indice": _columna_de_objetos(_peso(i.get("peso_en_el_indice")) for i in indicadores),
+        "cumplimiento": _columna_de_objetos(_texto(i.get("cumplimiento")) for i in indicadores),
         "vigente_desde": _columna_de_objetos(
             _fecha(i.get("vigente_desde", vigente_desde)) for i in indicadores
         ),
@@ -492,6 +518,8 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             meta_nacional=_texto(i.get("meta_nacional")),
             importancia_relativa=_texto(i.get("importancia_relativa")),
             cortes=tuple(int(c) for c in (i.get("cortes") or [])),
+            peso_en_el_indice=_peso(i.get("peso_en_el_indice")),
+            cumplimiento=_texto(i.get("cumplimiento")),
             numerador_dicho=_texto(i.get("numerador")),
             denominador_dicho=_texto(i.get("denominador")),
             medio_de_verificacion=_texto(i.get("medio_de_verificacion")),

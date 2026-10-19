@@ -153,7 +153,7 @@ pantalla, y cada cambio deja la anterior en el historial.
 backend/
   src/krishna/
     comun/      tipos y errores compartidos
-    dominio/    catálogo, motor de cálculo, linaje
+    dominio/    catálogo, motor de cálculo, linaje, índice
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
@@ -168,7 +168,7 @@ frontend/
   src/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
-    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más libros, metas, población y plantillas
+    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más el índice, libros, metas, población y plantillas
     partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
     estilos/    una hoja por pantalla, más la de los gráficos
 docs/           documentación del proyecto

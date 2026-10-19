@@ -4,6 +4,33 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.22 — 19 de octubre de 2026
+
+**El índice IAAPS de cada corte.** La pantalla nueva **«Índice IAAPS»** muestra, para
+cada uno de los cuatro cortes del año, la nota del establecimiento y lo que aportó cada
+indicador, con la regla de la orientación técnica:
+
+- Cada indicador aporta lo que cumple de lo esperado, por su peso. Los pesos van en el
+  catálogo y suman 100; los de los que no entran al corte se reparten entre los demás.
+- Los de cumplimiento total esperan la meta entera en cada corte; los progresivos, el
+  30 % a mayo, el 50 % a julio, el 70 % a septiembre y el 100 % a diciembre.
+- Pasarse no suma más de lo que pesa. Cero de cero en un corte completo cuenta como
+  cumplido. IAAPS-10, las garantías GES, se evalúa aparte y no entra.
+- La nota se ubica en su tramo de rebaja: sobre 90 sin rebaja, 80 a 90 un 4 %, 70 a 80
+  un 8 % y bajo 70 un 12 %. En el cuarto corte no se rebaja.
+
+Lo que no se sabe no se rellena: un indicador sin cifra, sin meta o con el corte a
+medio cargar deja sus puntos sin saber, y la nota se muestra como un rango —lo que daría
+si todos esos sacaran cero y si sacaran cien—. El tramo se dice solo cuando el rango
+entero cae en uno.
+
+Dos cosas cambian de paso. El mes cuyo denominador dio cero cuenta ahora en el acumulado
+del corte, con sus ceros: el libro está y dice que no hubo nada que contar. Y queda
+anotado para el referente IAAPS cómo se lee IAAPS-4, que se cumple hacia abajo: pasarse
+de la meta se toma como la meta dividida por el resultado.
+
+No trae migración, pero el catálogo cambió: el CD lo vuelve a cargar solo.
+
 ## v0.1.21 — 19 de octubre de 2026
 
 **IAAPS-1, 2.1 y 2.2 se anotan en plantillas.** Con ellos, de los veinticuatro IAAPS se

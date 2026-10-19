@@ -12,6 +12,7 @@ import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
 import Indicador from './pantallas/Indicador'
+import Indice from './pantallas/Indice'
 import Mes from './pantallas/Mes'
 import Metas from './pantallas/Metas'
 import Plantillas from './pantallas/Plantillas'
@@ -94,6 +95,7 @@ export default function App() {
           else if (cual === 'metas') nav.irAMetas()
           else if (cual === 'poblacion') nav.irAPoblacion()
           else if (cual === 'plantillas') nav.irAPlantillas()
+          else if (cual === 'indice') nav.irAIndice()
           else nav.irAIndicadores()
         }}
         familiaAbierta={nav.familiaAbierta}
@@ -131,6 +133,8 @@ export default function App() {
 
         {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
         {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
+
+        {nav.vista === 'indice' && <Indice />}
 
         {nav.vista === 'indicadores' && (
           <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />

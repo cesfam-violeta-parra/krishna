@@ -235,20 +235,27 @@ def catalogo_con_su_ultima_medicion(conexion):
     ).mappings().all()
 
 
-def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, anio, hasta_mes):
-    """Lo que un indicador lleva sumado entre enero y el mes que se pida.
+def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hasta_mes,
+                        desde_mes=1, codigo=None):
+    """Lo que cada indicador lleva sumado entre dos meses de un año, uno por fila.
 
     Suma los numeradores y los denominadores por separado y cuenta los meses; que el
     denominador corresponda sumarlo o no lo decide quien llama, segun de donde salga.
+    Con codigo, solo ese indicador. desde_mes es enero salvo para una plantilla, que se
+    anota en el ultimo mes de cada corte y no se acumula: su cifra ya es la del corte.
 
-    Solo entran las mediciones vigentes y calculables: un mes no calculable no aporta
-    un cero al acumulado, porque eso seria inventar que ese mes no hubo actividad. Por
-    eso se devuelven tambien los meses que si entraron, para poder decir sobre cuantos
-    esta hecha la cifra.
+    Solo entran las mediciones vigentes, y de esas las calculables: un mes no calculable
+    no aporta un cero al acumulado, porque eso seria inventar que ese mes no hubo
+    actividad. Por eso se devuelven tambien los meses que si entraron, para poder decir
+    sobre cuantos esta hecha la cifra.
+
+    La excepcion es el mes que no se calculo porque su denominador dio cero: ese mes el
+    libro esta y dice que no hubo nada que contar —ningun ingreso prenatal en marzo—, y
+    eso si es un dato. Entra con sus ceros y cuenta como mes cargado.
     """
     return conexion.execute(
         text(
-            "SELECT count(*) AS meses,"
+            "SELECT d.codigo, count(*) AS meses,"
             "       coalesce(sum(m.numerador), 0) AS numerador,"
             "       sum(m.denominador) AS suma_denominadores,"
             "       max(m.denominador) AS mayor_denominador,"
@@ -256,19 +263,22 @@ def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, an
             "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
+            " WHERE d.anio_normativo = :anio_normativo"
+            "   AND (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
             "   AND m.establecimiento_id = :establecimiento"
-            "   AND p.anio = :anio AND p.mes <= :hasta"
-            "   AND NOT m.no_calculable"
+            "   AND p.anio = :anio AND p.mes BETWEEN :desde AND :hasta"
+            "   AND (NOT m.no_calculable OR m.denominador = 0)"
+            " GROUP BY d.codigo"
         ),
         {
             "codigo": codigo,
             "anio_normativo": anio_normativo,
             "establecimiento": establecimiento_id,
             "anio": anio,
+            "desde": desde_mes,
             "hasta": hasta_mes,
         },
-    ).mappings().one()
+    ).mappings().all()
 
 
 def establecimientos(conexion):

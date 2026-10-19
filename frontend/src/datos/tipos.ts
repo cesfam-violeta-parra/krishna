@@ -343,3 +343,44 @@ export type OrigenDePlantilla = {
   pregunta: string
   respuestas: { nombre: string; grupo: string | null; cuenta: boolean; respuesta: boolean }[]
 }
+
+// GET /establecimientos/{id}/indice?anio=: la nota IAAPS de cada corte del año.
+//
+// con_dato y cero_de_cero dan puntos; sin_dato, incompleto y sin_meta dejan sus puntos
+// sin saber, y por eso la nota es un rango; no_se_evalua no entra a la nota del corte.
+export type EstadoEnElIndice = 'con_dato' | 'cero_de_cero' | 'sin_dato' | 'incompleto' | 'sin_meta' | 'no_se_evalua'
+
+export type IndicadorEnElIndice = {
+  codigo: string
+  enunciado: string
+  cumplimiento: 'total' | 'progresivo'
+  sentido: string | null
+  peso: number
+  de_plantilla: boolean
+  meta: { clase: Meta['clase']; valor: number | null } | null
+  valor: number | null
+  numerador: number | null
+  denominador: number | null
+  meses: number | null
+  meses_del_corte: number
+  no_calculable_porque: string | null
+  estado: EstadoEnElIndice
+  por_que_no_se_evalua: string | null
+  peso_del_corte: number | null
+  esperado: number | null
+  cumplido: number | null
+  puntos: number | null
+}
+
+export type NotaDeCorte = {
+  corte: number
+  hasta_mes: number
+  minima: number
+  maxima: number
+  tramo: number | null
+  rebaja: number | null
+  con_rebaja: boolean
+  indicadores: IndicadorEnElIndice[]
+}
+
+export type IndiceDelAnio = { anio: number; cortes: NotaDeCorte[] }

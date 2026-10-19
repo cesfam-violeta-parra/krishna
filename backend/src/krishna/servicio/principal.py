@@ -44,6 +44,7 @@ from krishna.servicio.cargas import (
     soltar_al_arrancar,
 )
 from krishna.servicio.catalogo import acumulado_del_corte, con_su_estado
+from krishna.servicio.indice import indice_del_anio
 from krishna.servicio.metas import (
     MetaQueCambio,
     MetaRechazada,
@@ -524,6 +525,15 @@ def plantillas(establecimiento_id: int, anio: int):
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
         return plantillas_del_anio(conexion, establecimiento_id, anio)
+
+
+@app.get("/establecimientos/{establecimiento_id}/indice")
+def indice(establecimiento_id: int, anio: int):
+    """La nota IAAPS de cada corte del año, con lo que aporto cada indicador."""
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        return indice_del_anio(conexion, establecimiento_id, anio)
 
 
 @app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}")

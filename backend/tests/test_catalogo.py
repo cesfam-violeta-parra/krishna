@@ -523,6 +523,33 @@ def test_los_farmacos_trazadores_son_doce_de_veintidos():
     assert farmacos.partes_del_numerador == () and farmacos.denominador_fuente is None
 
 
+def test_los_pesos_del_indice_suman_cien_y_dicen_lo_mismo_que_su_texto():
+    """El peso como numero y la importancia relativa como texto no pueden separarse."""
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    con_peso = [i for i in indicadores if i.peso_en_el_indice is not None]
+
+    assert sum(i.peso_en_el_indice for i in con_peso) == 100
+    for indicador in con_peso:
+        escrito = indicador.importancia_relativa.replace(" %", "").replace(",", ".")
+        assert Decimal(escrito) == indicador.peso_en_el_indice, indicador.codigo
+    assert {i.codigo for i in indicadores if i.peso_en_el_indice is None} == {"IAAPS-10"}
+
+
+def test_los_que_se_cumplen_enteros_son_los_de_la_orientacion_tecnica():
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+
+    enteros = {i.codigo for i in indicadores if i.cumplimiento == "total"}
+
+    assert enteros == {
+        "IAAPS-2.1", "IAAPS-2.2", "IAAPS-4", "IAAPS-12", "IAAPS-13", "IAAPS-14", "IAAPS-15", "IAAPS-18",
+    }
+
+
+def test_un_peso_sin_su_forma_de_cumplir_se_rechaza(escribir):
+    with pytest.raises(CatalogoInvalido, match="cuanto pesa"):
+        leer_catalogo(escribir(indicadores=con_cambios({"peso_en_el_indice": 5})))
+
+
 UNA_PREGUNTA = {"tipo": "si_o_no", "pregunta": "¿Funciona de 8 a 20?"}
 
 

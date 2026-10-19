@@ -1,0 +1,243 @@
+/* La pantalla del indice IAAPS. Elegir el año y el establecimiento son los de la
+   pantalla de poblacion y metas; las pestañas de los cortes, las de la de libros. Aqui
+   van el resumen con la barra de la nota y la lista de lo que aporta cada indicador. */
+
+.indice-resumen {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+}
+
+.indice-nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.indice-cifra {
+  color: var(--azul-oscuro);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.indice-unidad {
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.indice-tramo {
+  color: var(--texto);
+  font-size: 14px;
+}
+
+/* La barra va de 0 a 100. Lo que se sabe es azul lleno y lo que falta saber, rayado del
+   mismo azul: es la misma nota, solo que todavia no se conoce entera. */
+.barra-indice {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.barra-nota {
+  position: relative;
+  height: 14px;
+  border: 1px solid var(--azul-borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+.barra-sabida,
+.barra-por-saber {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.barra-sabida {
+  left: 0;
+  background: var(--azul);
+}
+
+.barra-por-saber {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--azul-borde) 0 4px,
+    var(--azul-claro) 4px 8px
+  );
+}
+
+.barra-borde {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--texto-tenue);
+  opacity: 0.55;
+}
+
+.barra-escala {
+  position: relative;
+  height: 14px;
+  color: var(--texto-tenue);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-escala span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.indice-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+/* La muestra y su texto no se separan al partir la linea. */
+.leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda-sabida,
+.leyenda-por-saber {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.leyenda-sabida {
+  background: var(--azul);
+}
+
+.leyenda-por-saber {
+  border: 1px solid var(--azul-borde);
+  background: repeating-linear-gradient(135deg, var(--azul-borde) 0 3px, var(--azul-claro) 3px 6px);
+}
+
+.leyenda-tramos {
+  flex-basis: 100%;
+  color: var(--texto-tenue);
+}
+
+/* La columna puede quedar mas angosta que lo que lleva adentro, igual que la lista de
+   metas: sin eso, en un telefono, el enunciado mas largo estiraba la tarjeta. */
+.lista-indice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  list-style: none;
+  overflow: hidden;
+}
+
+.fila-indice {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 190px 110px;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 12px 16px;
+}
+
+.fila-indice + .fila-indice {
+  border-top: 1px solid var(--borde-suave);
+}
+
+.indice-indicador,
+.indice-resultado {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.indice-valor {
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.indice-esperado {
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+.indice-puntos {
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.indice-de {
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Lo que le falta a un indicador va debajo de toda la fila, para que se lea entero. */
+.indice-falta {
+  grid-column: 1 / -1;
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.indice-fuera {
+  margin-top: 14px;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.indice-fuera summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.indice-fuera ul {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 18px;
+}
+
+/* En un telefono la fila se apila: el indicador arriba, y debajo la cifra, el estado y
+   los puntos. */
+@media (max-width: 640px) {
+  .indice-resumen {
+    padding: 14px;
+  }
+
+  .indice-cifra {
+    font-size: 23px;
+  }
+
+  .fila-indice {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+
+  .indice-indicador,
+  .indice-estado {
+    grid-column: 1 / -1;
+  }
+
+  .indice-estado {
+    order: 3;
+  }
+
+  .indice-falta {
+    order: 4;
+  }
+}

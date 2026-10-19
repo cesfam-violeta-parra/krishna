@@ -47,6 +47,12 @@ DENOMINADOR_DEL_REM = "rem"
 # tramo_de_poblacion, y sale de la poblacion por sexo y edad del año anterior.
 POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR = "poblacion_por_tramo_anio_anterior"
 
+# Como se cumple un indicador en el indice: entero en cada corte que se evalua, o de a
+# poco, con una parte de la meta esperada en cada corte (dominio/indice.py).
+CUMPLIMIENTO_TOTAL = "total"
+CUMPLIMIENTO_PROGRESIVO = "progresivo"
+FORMAS_DE_CUMPLIR = frozenset({CUMPLIMIENTO_TOTAL, CUMPLIMIENTO_PROGRESIVO})
+
 FUENTES_DE_DENOMINADOR = frozenset({
     POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
     DENOMINADOR_DEL_REM,
@@ -156,6 +162,11 @@ class IndicadorDeclarado:
     meta_nacional: str | None = None
     importancia_relativa: str | None = None
     cortes: tuple[int, ...] = ()
+    # Cuanto pesa en el indice, en puntos de cien, y si se cumple entero en cada corte
+    # o de a poco a lo largo del año. Los dos van juntos: sin ellos el indicador no
+    # entra al indice, como IAAPS-10, que se evalua por separado.
+    peso_en_el_indice: Decimal | None = None
+    cumplimiento: str | None = None
     unidad_responsable: str | None = None
     vigente_desde: date | None = None
     vigente_hasta: date | None = None
@@ -185,6 +196,8 @@ CAMPOS_DESCRITOS = (
     "meta_nacional",
     "importancia_relativa",
     "cortes",
+    "peso_en_el_indice",
+    "cumplimiento",
     "unidad_responsable",
     "vigente_desde",
     "vigente_hasta",
