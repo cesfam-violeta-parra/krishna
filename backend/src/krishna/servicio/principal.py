@@ -8,7 +8,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from sqlalchemy import create_engine
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
+from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
@@ -49,6 +50,13 @@ from krishna.servicio.metas import (
     NoExiste,
     como_se_responde,
     poner_meta,
+)
+from krishna.servicio.plantillas import NoExiste as NoExisteParaLaPlantilla
+from krishna.servicio.plantillas import (
+    PlantillaQueCambio,
+    PlantillaRechazada,
+    anotar,
+    plantillas_del_anio,
 )
 from krishna.servicio.poblacion import NoExiste as NoExisteElEstablecimiento
 from krishna.servicio.poblacion import (
@@ -139,7 +147,8 @@ def medicion(medicion_id: int):
             raise HTTPException(status_code=404, detail="No existe esa medición")
         # La cifra del corte se arma con la misma conexion: son varias mediciones del
         # mismo año y no tiene sentido abrir otra.
-        corte = acumulado_del_corte(conexion, fila)
+        # La cifra de una plantilla ya es la de su corte: no hay acumulado desde enero.
+        corte = None if fila["de_plantilla"] else acumulado_del_corte(conexion, fila)
 
     respuesta = con_su_estado(fila)
     respuesta["acumulado"] = None if corte is None else {
@@ -492,3 +501,79 @@ def poner_una_poblacion(establecimiento_id: int, pedido: PoblacionPedida):
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
 
     return {"poblacion": nuevo}
+
+
+# ---------------------------------------------------------------------------
+# Las plantillas de estructura y proceso: IAAPS-1, 2.1 y 2.2, anotadas por corte.
+# ---------------------------------------------------------------------------
+
+class AnotacionPedida(BaseModel):
+    anio: int
+    corte: int
+    respuestas: dict[str, bool] = Field(max_length=200)
+    fuente: str = Field(max_length=300)
+    fecha_del_documento: date | None = None
+    # La anotacion que quien anota veia como vigente, o nada si no habia ninguna.
+    en_lugar_de: int | None = None
+
+
+@app.get("/establecimientos/{establecimiento_id}/plantillas")
+def plantillas(establecimiento_id: int, anio: int):
+    """Cada indicador de plantilla del año, con su plantilla y lo anotado en cada corte."""
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        return plantillas_del_anio(conexion, establecimiento_id, anio)
+
+
+@app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}")
+def historial_de_la_plantilla(establecimiento_id: int, codigo: str, corte: int, anio: int):
+    """Todas las anotaciones de un indicador en un corte, de la que rige a la primera."""
+    with motor.connect() as conexion:
+        return [dict(fila) for fila in almacen_plantilla.historial(conexion, establecimiento_id, codigo, anio, corte)]
+
+
+@app.post("/establecimientos/{establecimiento_id}/plantillas/{codigo}", status_code=201)
+def anotar_una_plantilla(establecimiento_id: int, codigo: str, pedido: AnotacionPedida):
+    """Anota lo que dice un documento para un corte. No pisa la anotacion anterior."""
+    try:
+        with motor.begin() as conexion:
+            return anotar(
+                conexion, establecimiento_id, codigo, pedido.anio, pedido.corte,
+                pedido.respuestas, pedido.fuente, pedido.fecha_del_documento, pedido.en_lugar_de,
+            )
+    except NoExisteParaLaPlantilla as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except PlantillaQueCambio as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except PlantillaRechazada as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+
+
+@app.get("/mediciones/{medicion_id}/plantilla")
+def plantilla_de_la_medicion(medicion_id: int):
+    """La anotacion de la que salio una medicion de plantilla, con lo que se respondio."""
+    with motor.connect() as conexion:
+        fila = consultas.ficha_de_medicion(conexion, medicion_id)
+        if fila is None or fila["registro_de_plantilla_id"] is None:
+            raise HTTPException(status_code=404, detail="Esa medición no sale de una plantilla")
+        registro = almacen_plantilla.registro(conexion, fila["registro_de_plantilla_id"])
+        # Con la receta con que se anoto: si la lista cambio despues, se lee con la suya.
+        receta = almacen_catalogo.indicador_de_la_version(conexion, registro["definicion_id"])[1]
+    puntos = {p.clave: p for p in receta.plantilla.los_puntos()}
+    return {
+        "medicion": medicion_id,
+        "fuente": registro["fuente"],
+        "fecha_del_documento": registro["fecha_del_documento"],
+        "registrado_en": registro["registrado_en"],
+        "pregunta": receta.plantilla.pregunta,
+        "respuestas": [
+            {
+                "nombre": puntos[clave].nombre if clave in puntos else clave,
+                "grupo": puntos[clave].grupo if clave in puntos else None,
+                "cuenta": puntos[clave].cuenta if clave in puntos else False,
+                "respuesta": respuesta,
+            }
+            for clave, respuesta in registro["respuestas"].items()
+        ],
+    }

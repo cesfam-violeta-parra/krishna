@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import catalogo as almacen_catalogo
+from krishna.almacen import consultas as almacen_consultas
 from krishna.almacen import plantilla as almacen
 from krishna.almacen import repositorios
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
@@ -145,3 +146,43 @@ def _medir(conexion, establecimiento_id, definicion_id, receta, anio, corte, res
         "reemplaza_a": anterior,
         "motivo_reemplazo": f"Nueva anotación del corte {corte}: {fuente}" if anterior else None,
     })
+
+
+def plantillas_del_anio(conexion, establecimiento_id, anio):
+    """Cada indicador de plantilla del año, con lo que se anoto en cada uno de sus cortes.
+
+    De cada anotacion va tambien su resultado, contado con la misma regla que la
+    medicion, para que la pantalla no tenga que saber contar.
+    """
+    anotadas = {}
+    for registro in almacen.vigentes_del_anio(conexion, establecimiento_id, anio):
+        anotadas.setdefault(registro["codigo"], {})[registro["corte"]] = registro
+
+    indicadores = []
+    for fila in almacen_consultas.indicadores_con_plantilla(conexion, anio):
+        _, receta = receta_con_plantilla(conexion, fila["codigo"], anio)
+        por_corte = {}
+        for corte, registro in anotadas.get(fila["codigo"], {}).items():
+            numerador, denominador = contar(receta.plantilla, registro["respuestas"])
+            por_corte[corte] = {
+                **registro,
+                "numerador": numerador,
+                "denominador": denominador,
+                "valor": Decimal(numerador) * receta.factor / denominador,
+            }
+        indicadores.append({
+            "codigo": receta.codigo,
+            "enunciado": receta.enunciado,
+            "cortes": list(receta.cortes),
+            "meta_nacional": receta.meta_nacional,
+            "plantilla": {
+                "tipo": receta.plantilla.tipo,
+                "pregunta": receta.plantilla.pregunta,
+                "puntos": [
+                    {"clave": p.clave, "nombre": p.nombre, "grupo": p.grupo, "cuenta": p.cuenta}
+                    for p in receta.plantilla.los_puntos()
+                ],
+            },
+            "anotaciones": por_corte,
+        })
+    return indicadores

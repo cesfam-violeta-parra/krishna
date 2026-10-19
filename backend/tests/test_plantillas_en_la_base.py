@@ -16,6 +16,7 @@ from krishna.servicio.plantillas import (
     PlantillaQueCambio,
     PlantillaRechazada,
     anotar,
+    plantillas_del_anio,
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino.
@@ -136,3 +137,27 @@ def test_un_indicador_del_rem_no_se_anota_en_una_plantilla(conexion, cesfam):
         anotar(conexion, cesfam, "IAAPS-3", 2026, 1, {}, "x", VISITA, None, hoy=HOY)
     with pytest.raises(NoExiste):
         anotar(conexion, cesfam, "IAAPS-99", 2026, 1, {}, "x", VISITA, None, hoy=HOY)
+
+
+def test_la_ficha_dice_que_sale_de_una_plantilla_y_de_cual(conexion, cesfam):
+    anotada = anotar_22(conexion, cesfam, todos_disponibles_menos())
+
+    ficha = consultas.ficha_de_medicion(conexion, anotada["medicion"])
+
+    assert ficha["de_plantilla"] is True
+    assert ficha["registro_de_plantilla_id"] == anotada["registro"]
+    [fila] = [f for f in consultas.catalogo_con_su_ultima_medicion(conexion) if f["codigo"] == "IAAPS-1"]
+    assert fila["de_plantilla"] is True and fila["medicion"] is None
+
+
+def test_la_pantalla_recibe_cada_plantilla_con_lo_anotado_por_corte(conexion, cesfam):
+    anotar_22(conexion, cesfam, todos_disponibles_menos("losartan-50"))
+
+    por_codigo = {p["codigo"]: p for p in plantillas_del_anio(conexion, cesfam, 2026)}
+
+    assert set(por_codigo) == {"IAAPS-1", "IAAPS-2.1", "IAAPS-2.2"}
+    assert por_codigo["IAAPS-1"]["cortes"] == [3, 4]
+    assert por_codigo["IAAPS-2.1"]["plantilla"]["puntos"][0]["clave"] == LA_RESPUESTA
+    del_corte = por_codigo["IAAPS-2.2"]["anotaciones"][1]
+    assert (del_corte["numerador"], del_corte["denominador"]) == (11, 12)
+    assert por_codigo["IAAPS-2.1"]["anotaciones"] == {}

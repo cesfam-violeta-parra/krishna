@@ -125,6 +125,13 @@ def casillas_leidas_con(conexion, seccion_id):
     ).scalar()
 
 
+_COLUMNAS_DE_LA_DEFINICION = (
+    "SELECT id, codigo, familia, anio_normativo, version, enunciado, unidad_responsable,"
+    "       factor, especificacion, vigente_desde, vigente_hasta"
+    "  FROM indicadores.definicion_indicador"
+)
+
+
 def indicador_vigente(conexion, codigo, anio_normativo):
     """La version mas nueva de un indicador, armada como la declara un archivo.
 
@@ -132,16 +139,28 @@ def indicador_vigente(conexion, codigo, anio_normativo):
     """
     fila = conexion.execute(
         text(
-            "SELECT id, codigo, familia, anio_normativo, version, enunciado, unidad_responsable,"
-            "       factor, especificacion, vigente_desde, vigente_hasta"
-            "  FROM indicadores.definicion_indicador"
-            " WHERE codigo = :codigo AND anio_normativo = :anio"
-            " ORDER BY version DESC LIMIT 1"
+            _COLUMNAS_DE_LA_DEFINICION
+            + " WHERE codigo = :codigo AND anio_normativo = :anio ORDER BY version DESC LIMIT 1"
         ),
         {"codigo": codigo, "anio": anio_normativo},
     ).mappings().one_or_none()
-    if fila is None:
-        return None
+    return None if fila is None else _armar_indicador(conexion, fila)
+
+
+def indicador_de_la_version(conexion, definicion_id):
+    """Una version cualquiera de un indicador, la vigente o una anterior, o None.
+
+    Sirve para leer algo con la receta con que se hizo: una anotacion vieja de una
+    plantilla se lee con la lista de puntos de su version, aunque despues haya cambiado.
+    """
+    fila = conexion.execute(
+        text(_COLUMNAS_DE_LA_DEFINICION + " WHERE id = :id"), {"id": definicion_id}
+    ).mappings().one_or_none()
+    return None if fila is None else _armar_indicador(conexion, fila)
+
+
+def _armar_indicador(conexion, fila):
+    """Una fila de definicion_indicador vuelta receta, con sus partes. Devuelve (id, receta)."""
 
     partes = conexion.execute(
         text(
