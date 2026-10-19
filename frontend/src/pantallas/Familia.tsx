@@ -59,14 +59,24 @@ export default function Familia(props: {
                   {/* Donde iria el periodo, los que no se calculan dicen que les falta.
                       Es la unica forma de que la familia se lea entera sin mentir. */}
                   {indicador.medicion === null ? (
-                    <span className="fila-falta">{indicador.no_calculable_porque}</span>
+                    <span className="fila-falta">
+                      {indicador.no_calculable_porque ??
+                        (indicador.de_plantilla
+                          ? 'Se anota por corte en «Plantillas»; todavía no tiene ninguna anotación.'
+                          : 'Todavía no tiene mediciones.')}
+                    </span>
                   ) : (
                     <>
                       {MESES[(indicador.mes ?? 1) - 1]} {indicador.anio}
                       <span className="fila-meses">
-                        {indicador.meses === 1
-                          ? '1 mes cargado'
-                          : `${indicador.meses} meses cargados`}
+                        {/* Una plantilla no se carga por mes: se anota por corte. */}
+                        {indicador.de_plantilla
+                          ? indicador.meses === 1
+                            ? '1 corte anotado'
+                            : `${indicador.meses} cortes anotados`
+                          : indicador.meses === 1
+                            ? '1 mes cargado'
+                            : `${indicador.meses} meses cargados`}
                       </span>
                     </>
                   )}

@@ -21,6 +21,8 @@ export type IndicadorDelCatalogo = {
   enunciado: string
   version: number
   no_calculable_porque: string | null
+  // Se anota por corte en una plantilla, no sale del REM.
+  de_plantilla: boolean
   meta_nacional: string | null
   // Lo de la ultima medicion, si tiene alguna. Si no tiene, todo esto viene vacio.
   medicion: number | null
@@ -82,6 +84,10 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   anio_poblacion: number | null
   // De donde sale el denominador: la poblacion inscrita, un tramo de ella por sexo y
   // edad, o el mismo libro REM.
+  // Si sale de una plantilla de estructura y proceso y no de un libro: su cifra ya es
+  // la del corte, y su origen es una anotacion.
+  de_plantilla: boolean
+  registro_de_plantilla_id: number | null
   denominador_fuente:
     | 'poblacion_inscrita_validada_anio_anterior'
     | 'poblacion_por_tramo_anio_anterior'
@@ -285,4 +291,55 @@ export type PoblacionPedida = {
   fuente: string
   tramos: TramoDePoblacion[]
   en_lugar_de: number | null
+}
+
+// Un punto de una plantilla: se responde con si o no. cuenta dice si entra al indice.
+export type PuntoDePlantilla = {
+  clave: string
+  nombre: string
+  grupo: string | null
+  cuenta: boolean
+}
+
+// Lo anotado en un corte, ya contado con la misma regla que la medicion.
+export type AnotacionDeCorte = {
+  id: number
+  fuente: string
+  fecha_del_documento: string
+  registrado_en: string
+  respuestas: Record<string, boolean>
+  anteriores: number
+  numerador: number
+  denominador: number
+  valor: number
+}
+
+// GET /establecimientos/{id}/plantillas?anio=. anotaciones va por corte.
+export type IndicadorDePlantilla = {
+  codigo: string
+  enunciado: string
+  cortes: number[]
+  meta_nacional: string | null
+  plantilla: { tipo: 'si_o_no' | 'lista'; pregunta: string; puntos: PuntoDePlantilla[] }
+  anotaciones: Record<string, AnotacionDeCorte>
+}
+
+// POST /establecimientos/{id}/plantillas/{codigo}.
+export type AnotacionPedida = {
+  anio: number
+  corte: number
+  respuestas: Record<string, boolean>
+  fuente: string
+  fecha_del_documento: string
+  en_lugar_de: number | null
+}
+
+// GET /mediciones/{id}/plantilla: la anotacion de la que salio una medicion.
+export type OrigenDePlantilla = {
+  medicion: number
+  fuente: string
+  fecha_del_documento: string
+  registrado_en: string
+  pregunta: string
+  respuestas: { nombre: string; grupo: string | null; cuenta: boolean; respuesta: boolean }[]
 }

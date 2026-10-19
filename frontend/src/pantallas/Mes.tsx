@@ -15,6 +15,7 @@ import { MESES, dosDecimales, entero, fechaYHora } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import '../estilos/mes.css'
 import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
+import OrigenDePlantilla from '../partes/OrigenDePlantilla'
 
 // Lo que significa el estado de una carga, dicho para quien mira la ficha.
 const ESTADOS_DE_CARGA: Record<Carga['estado'], string> = {
@@ -168,6 +169,19 @@ export default function Mes(props: {
         </section>
       )}
 
+      {/* Una plantilla se anota una vez por corte: su cifra ya es la del corte. */}
+      {medicion.de_plantilla && (
+        <section className="tarjeta" aria-labelledby="titulo-corte">
+          <h2 className="titulo-seccion" id="titulo-corte">
+            El corte {medicion.corte}
+          </h2>
+          <p className="pie">
+            Este indicador se anota una vez por corte, de un documento, así que la cifra de arriba ya es la del
+            corte {medicion.corte}. No se acumula desde enero: cada corte vale por sí mismo.
+          </p>
+        </section>
+      )}
+
       {historial.length > 1 && (
         <section className="tarjeta" aria-labelledby="titulo-historial">
           <h2 className="titulo-seccion" id="titulo-historial">Historial</h2>
@@ -223,6 +237,9 @@ export default function Mes(props: {
             </div>
           </div>
           <div className="flecha" aria-hidden="true">↓</div>
+          {medicion.de_plantilla ? (
+            <OrigenDePlantilla medicion={medicion.id} />
+          ) : (
           <div className="bloque">
             <div className="bloque-rotulo">Casillas de origen del numerador</div>
             {linaje === null ? (
@@ -260,6 +277,7 @@ export default function Mes(props: {
               </>
             )}
           </div>
+          )}
           {carga && (
             <>
               <div className="flecha" aria-hidden="true">↓</div>

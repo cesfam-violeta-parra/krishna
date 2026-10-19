@@ -125,5 +125,8 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
     irAPoblacion() {
       setVista('poblacion')
     },
+    irAPlantillas() {
+      setVista('plantillas')
+    },
   }
 }

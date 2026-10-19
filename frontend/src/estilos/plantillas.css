@@ -1,0 +1,86 @@
+/* La pantalla de las plantillas. La lista de indicadores, el formulario, los campos y
+   las notas son los de la pantalla de metas (metas.css); las pestañas de los cortes, las
+   de la de libros (carga.css); elegir el año, el de la de poblacion (poblacion.css).
+   Aqui va solo la lista de puntos de una plantilla, como la de farmacos trazadores. */
+
+/* La columna puede quedar mas angosta que lo que lleva adentro: sin eso, en un
+   telefono, el nombre mas largo estiraba la lista y la tarjeta lo cortaba. */
+.puntos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.puntos-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.puntos-cabeza .boton-chico {
+  flex: none;
+  white-space: nowrap;
+}
+
+.puntos-grupo {
+  min-inline-size: 0;
+  border: 0;
+}
+
+.puntos-grupo legend {
+  margin-bottom: 4px;
+  color: var(--texto-medio);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.punto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--borde-suave);
+  font-size: 13px;
+}
+
+.punto-nombre {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  color: var(--texto);
+}
+
+.punto-no-cuenta {
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+}
+
+.punto-respuesta {
+  display: inline-flex;
+  gap: 14px;
+}
+
+.punto-respuesta label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--texto);
+}
+
+/* En un telefono el si y el no bajan debajo del nombre. */
+@media (max-width: 640px) {
+  .punto {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .puntos-cabeza .boton-chico {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+}
