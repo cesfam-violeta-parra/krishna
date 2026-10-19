@@ -272,6 +272,13 @@ export default function Mes(props: {
                 <span className={carga.estado === 'validada' ? 'chip neutro' : 'chip sin-dato'}>
                   {ESTADOS_DE_CARGA[carga.estado] ?? carga.estado}
                 </span>
+                {/* Se puede llegar aqui por un enlace guardado: la medicion existe, pero
+                    sus cifras ya no cuentan en ninguna otra pantalla. */}
+                {carga.archivada_en && (
+                  <p className="casillas-resumen">
+                    Este libro está archivado: sus cifras no cuentan en las pantallas.
+                  </p>
+                )}
                 {carga.observaciones.length > 0 && (
                   <ul>
                     {carga.observaciones.map((o) => (

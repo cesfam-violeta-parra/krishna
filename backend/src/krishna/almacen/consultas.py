@@ -14,9 +14,10 @@ from krishna.dominio.catalogo import (
 def mediciones_vigentes(conexion, codigo=None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
-    Vigente es la que nadie reemplazo todavia (RN3). Con codigo, solo las de ese
-    indicador: la pantalla pide los meses de un indicador cuando se abre, en vez de
-    traer todos los de todos al empezar.
+    Vigente es la que nadie reemplazo todavia (RN3), y de una carga que no esta
+    archivada: eso es medicion_a_la_vista. Con codigo, solo las de ese indicador: la
+    pantalla pide los meses de un indicador cuando se abre, en vez de traer todos los de
+    todos al empezar.
     """
     return conexion.execute(
         text(
@@ -30,7 +31,7 @@ def mediciones_vigentes(conexion, codigo=None):
             # referencia invita a que cada uno le ponga la suya.
             "       d.especificacion->>'sentido' AS sentido,"
             "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
-            "  FROM indicadores.medicion m"
+            "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.establecimiento e ON e.id = m.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
@@ -38,8 +39,7 @@ def mediciones_vigentes(conexion, codigo=None):
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
-            " WHERE NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
-            "   AND (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
+            " WHERE CAST(:codigo AS text) IS NULL OR d.codigo = :codigo"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
         ),
         {"codigo": codigo},
@@ -161,7 +161,8 @@ def carga_de_medicion(conexion, medicion_id):
     """
     return conexion.execute(
         text(
-            "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, p.anio, p.mes"
+            "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, c.archivada_en,"
+            "       p.anio, p.mes"
             "  FROM indicadores.linaje_medicion l"
             "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
             "  JOIN cruda.carga c ON c.id = o.carga_id"
@@ -214,11 +215,10 @@ def catalogo_con_su_ultima_medicion(conexion):
             "      SELECT m.id, m.corte, m.valor, m.no_calculable, m.numerador, m.denominador,"
             "             m.establecimiento_id, p.anio, p.mes,"
             "             count(*) OVER () AS meses"
-            "        FROM indicadores.medicion m"
+            "        FROM indicadores.medicion_a_la_vista m"
             "        JOIN indicadores.definicion_indicador v ON v.id = m.definicion_id"
             "        JOIN nucleo.periodo p ON p.id = m.periodo_id"
             "       WHERE v.codigo = d.codigo AND v.anio_normativo = d.anio_normativo"
-            "         AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
             "       ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
             "       LIMIT 1"
             "  ) u ON true"
@@ -249,14 +249,13 @@ def acumulado_del_corte(conexion, codigo, anio_normativo, establecimiento_id, an
             "       sum(m.denominador) AS suma_denominadores,"
             "       max(m.denominador) AS mayor_denominador,"
             "       max(p.mes) AS ultimo_mes"
-            "  FROM indicadores.medicion m"
+            "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
             " WHERE d.codigo = :codigo AND d.anio_normativo = :anio_normativo"
             "   AND m.establecimiento_id = :establecimiento"
             "   AND p.anio = :anio AND p.mes <= :hasta"
             "   AND NOT m.no_calculable"
-            "   AND NOT EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
         ),
         {
             "codigo": codigo,

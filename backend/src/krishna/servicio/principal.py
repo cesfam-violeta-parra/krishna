@@ -29,6 +29,11 @@ from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
     PROCESADAS,
     LibroRechazado,
+    archivar_libro,
+    archivar_todos,
+    eliminar_archivados,
+    eliminar_libro,
+    sacar_libro_del_archivo,
     describir,
     guardar_libro,
     informe_del_libro,
@@ -252,6 +257,21 @@ def libros():
         return [dict(fila) for fila in repositorios.libros_guardados(conexion)]
 
 
+# Las rutas de todos van antes que las de uno: si no, «archivados» se leeria como el
+# numero de un libro.
+
+@app.post("/libros/archivar-todos")
+def archivar_todos_los_libros():
+    """Archiva todos los libros de la lista, salvo los que se estan procesando."""
+    return {"archivados": archivar_todos(motor)}
+
+
+@app.delete("/libros/archivados")
+def eliminar_los_archivados():
+    """Elimina definitivamente todos los libros archivados, con sus cifras y sus archivos."""
+    return {"eliminados": eliminar_archivados(motor, CARPETA_DE_LIBROS)}
+
+
 @app.get("/libros/{carga_id}")
 def libro(carga_id: int):
     """Un libro con el detalle de lo que paso al procesarlo.
@@ -283,6 +303,37 @@ def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks):
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     en_segundo_plano.add_task(procesar_lo_pendiente)
     return {"carga": carga_id, "estado": "recibida"}
+
+
+@app.post("/libros/{carga_id}/archivar")
+def archivar(carga_id: int):
+    """Saca un libro de la lista sin borrar nada: no se procesa y sus cifras no cuentan."""
+    try:
+        archivar_libro(motor, carga_id)
+    except LibroRechazado as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    return {"carga": carga_id, "archivada": True}
+
+
+@app.post("/libros/{carga_id}/sacar-del-archivo")
+def sacar_del_archivo(carga_id: int, en_segundo_plano: BackgroundTasks):
+    """Devuelve un libro archivado a la lista. Si no se habia procesado, se procesa."""
+    try:
+        sacar_libro_del_archivo(motor, carga_id)
+    except LibroRechazado as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    en_segundo_plano.add_task(procesar_lo_pendiente)
+    return {"carga": carga_id, "archivada": False}
+
+
+@app.delete("/libros/{carga_id}")
+def eliminar(carga_id: int):
+    """Elimina definitivamente un libro archivado: sus cifras, sus casillas y su archivo."""
+    try:
+        eliminar_libro(motor, carga_id, CARPETA_DE_LIBROS)
+    except LibroRechazado as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    return {"eliminada": carga_id}
 
 
 @app.post("/cargas/{carga_id}/recalcular")

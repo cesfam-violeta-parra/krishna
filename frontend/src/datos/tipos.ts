@@ -139,6 +139,7 @@ export type Carga = {
   // Una carga con mediciones ya se proceso: o paso la validacion, o quedo en
   // cuarentena, o es de antes de que existiera la validacion.
   estado: 'validada' | 'en_cuarentena' | 'sin_validar'
+  archivada_en: string | null
   anio: number
   mes: number
   observaciones: Observacion[]
@@ -172,6 +173,9 @@ export type LibroGuardado = {
   cargado_en: string
   procesada_en: string | null
   cargado_por: string
+  // Desde cuando esta archivado, o null si esta en la lista. Archivado no se procesa y
+  // sus cifras no cuentan; solo uno archivado se puede eliminar.
+  archivada_en: string | null
   establecimiento: string
   anio: number
   mes: number

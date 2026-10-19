@@ -75,6 +75,7 @@ def test_anotar_linaje_permite_indicar_el_rol(
             "version": 1,
             "establecimiento": catalogo["establecimiento_id"],
             "periodo": carga["periodo_id"],
+            "carga": carga["id"],
             "corte": 1,
             "numerador": Decimal(379),
             "denominador": Decimal(379),

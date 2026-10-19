@@ -4,6 +4,32 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.20 — 19 de octubre de 2026
+
+**Los libros se pueden archivar y, archivados, eliminar.**
+
+La pantalla «Libros REM» tiene ahora dos pestañas. En **Guardados**, cada libro se puede
+archivar, o todos de una vez: sale de la lista, no se procesa ni se recalcula, y sus
+cifras dejan de contar en todas las pantallas, pero no se borra nada y se puede
+devolver. En **Archivados**, cada libro se puede devolver o **eliminar definitivamente**,
+o todos de una vez, siempre después de confirmar. Son dos pasos a propósito, para que
+nadie borre un mes de un clic.
+
+- Eliminar borra las casillas, las observaciones, las mediciones con su linaje y el
+  archivo del disco, este último solo si vive en la carpeta de los libros. Queda anotado
+  qué libro se eliminó y cuándo.
+- Si un libro más nuevo del mismo mes había reemplazado una cifra del eliminado, la
+  cadena se reengancha a la anterior, como si el eliminado nunca se hubiera subido.
+- Un libro eliminado deja de estar repetido: el mismo archivo se puede volver a subir.
+- Cada medición dice ahora de qué carga salió; las que ya existían lo toman de su linaje.
+
+Cada libro lleva el icono de Excel, y la lista se acomoda al ancho disponible, también en
+un teléfono.
+
+Trae una migración —archivar, y la carga de cada medición— que el CD aplica sola. Sin
+inicio de sesión, cualquiera que entre puede eliminar: con datos reales, eso tiene que
+esperar al acceso por rol.
+
 ## v0.1.19 — 19 de octubre de 2026
 
 **Cuatro indicadores más, los que dividen por un tramo de la población.** Con ellos se

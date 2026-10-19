@@ -10,6 +10,7 @@ import json
 import logging
 from dataclasses import dataclass
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
 
@@ -77,7 +78,12 @@ def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     huella = fuente.huella()
     repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
     if repetida is not None:
-        raise LibroRechazado(f"Este mismo archivo ya se cargó antes: es la carga {repetida}")
+        archivada = repositorios.carga(conexion, repetida)["archivada_en"] is not None
+        raise LibroRechazado(
+            f"Este mismo archivo ya se cargó antes: es la carga {repetida}"
+            + (", que está archivada. Para subirlo de nuevo hay que eliminarla definitivamente."
+               if archivada else "")
+        )
 
     periodo_id = repositorios.periodo(conexion, anio, mes)
     carga_id = repositorios.anotar_carga(
@@ -353,6 +359,7 @@ def calcular_mediciones(conexion, carga, motivo=None):
             motivo_reemplazo = motivo or f"Nueva carga del periodo (carga {carga['id']})"
 
         medicion_id = repositorios.anotar_medicion(conexion, {
+            "carga": carga["id"],
             "definicion": receta.id,
             "version": receta.version,
             "establecimiento": carga["establecimiento_id"],
@@ -483,6 +490,8 @@ def procesar_carga(motor, carga_id, abrir_fuente):
         raise LibroRechazado(f"No existe la carga {carga_id}.")
     if carga["estado"] not in ("recibida", "procesando"):
         raise LibroRechazado(f"La carga {carga_id} ya se procesó: está {carga['estado']}.")
+    if carga["archivada_en"] is not None:
+        raise LibroRechazado(f"La carga {carga_id} está archivada: no se procesa.")
 
     carga = dict(carga)
     try:
@@ -543,6 +552,72 @@ def reintentar_carga(motor, carga_id):
             raise LibroRechazado("Solo se puede reintentar un libro rechazado.")
 
 
+# ---------------------------------------------------------------------------
+# Archivar y eliminar.
+#
+# Archivar saca un libro de la lista sin borrar nada: no se procesa, no se reintenta y
+# sus cifras dejan de contar. Se puede sacar del archivo. Eliminar si borra —las
+# casillas, las mediciones y el archivo— y solo se puede con un libro archivado: son
+# dos pasos a proposito, para que nadie borre un mes de un solo clic.
+# ---------------------------------------------------------------------------
+
+def archivar_libro(motor, carga_id):
+    with motor.begin() as conexion:
+        carga = repositorios.carga(conexion, carga_id)
+        if carga is None:
+            raise LibroRechazado(f"No existe la carga {carga_id}.")
+        if carga["archivada_en"] is not None:
+            raise LibroRechazado("Ese libro ya está archivado.")
+        if not repositorios.archivar(conexion, carga_id):
+            raise LibroRechazado("Ese libro se está procesando: se puede archivar cuando termine.")
+
+
+def archivar_todos(motor):
+    """Archiva todos los libros de la lista. Devuelve cuantos.
+
+    Los que se estan procesando se quedan: se pueden archivar cuando terminen.
+    """
+    with motor.begin() as conexion:
+        return repositorios.archivar_todas(conexion)
+
+
+def sacar_libro_del_archivo(motor, carga_id):
+    """Devuelve un libro archivado a la lista. Si no se habia procesado, vuelve a la cola."""
+    with motor.begin() as conexion:
+        if not repositorios.sacar_del_archivo(conexion, carga_id):
+            raise LibroRechazado("Solo se puede sacar del archivo un libro archivado.")
+
+
+def _borrar_archivo(ruta, carpeta):
+    """Borra el archivo de un libro, solo si vive en la carpeta de los libros.
+
+    Un libro cargado por terminal guarda la ruta del archivo original, que es del
+    computador de quien lo cargo: ese no se toca. Uno anotado desde otro computador
+    ni siquiera existe aqui.
+    """
+    archivo = Path(ruta).resolve()
+    if carpeta.resolve() in archivo.parents and archivo.is_file():
+        archivo.unlink()
+
+
+def eliminar_libro(motor, carga_id, carpeta):
+    """Elimina definitivamente un libro archivado: sus cifras, sus casillas y su archivo."""
+    with motor.begin() as conexion:
+        ruta = repositorios.eliminar(conexion, carga_id)
+    if ruta is None:
+        raise LibroRechazado("Solo se puede eliminar un libro archivado.")
+    _borrar_archivo(ruta, carpeta)
+
+
+def eliminar_archivados(motor, carpeta):
+    """Elimina definitivamente todos los libros archivados. Devuelve cuantos."""
+    with motor.begin() as conexion:
+        rutas = [repositorios.eliminar(conexion, carga_id) for carga_id in repositorios.archivadas(conexion)]
+    for ruta in rutas:
+        _borrar_archivo(ruta, carpeta)
+    return len(rutas)
+
+
 def soltar_al_arrancar(motor):
     """Devuelve a la cola las cargas que quedaron procesando si el servicio se cayo."""
     with motor.begin() as conexion:
@@ -570,6 +645,9 @@ def recalcular_carga(motor, carga_id, motivo):
         carga = repositorios.carga(conexion, carga_id)
         if carga is None:
             raise LibroRechazado(f"No existe la carga {carga_id}.")
+        # Sus cifras nuevas quedarian tan escondidas como las de ahora.
+        if carga["archivada_en"] is not None:
+            raise LibroRechazado(f"La carga {carga_id} está archivada: sácala del archivo para recalcularla.")
         return calcular_mediciones(conexion, dict(carga), motivo)
 
 

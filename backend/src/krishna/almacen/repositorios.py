@@ -88,7 +88,7 @@ def carga(conexion, carga_id):
     return conexion.execute(
         text(
             "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes,"
-            "       c.archivo_ruta, c.estado"
+            "       c.archivo_ruta, c.estado, c.archivada_en"
             "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
             " WHERE c.id = :id"
         ),
@@ -120,13 +120,13 @@ def tomar_la_siguiente(conexion):
 
     Tomarla y marcarla van en una sola sentencia, y la que esta tomada por otro se
     salta (SKIP LOCKED): aunque dos procesadores corrieran a la vez, nunca tomarian la
-    misma carga.
+    misma carga. Una archivada no se toma: espera en el archivo.
     """
     return conexion.execute(
         text(
             "UPDATE cruda.carga SET estado = 'procesando'"
             " WHERE id = ("
-            "   SELECT id FROM cruda.carga WHERE estado = 'recibida'"
+            "   SELECT id FROM cruda.carga WHERE estado = 'recibida' AND archivada_en IS NULL"
             "    ORDER BY cargado_en, id LIMIT 1 FOR UPDATE SKIP LOCKED"
             " )"
             " RETURNING id"
@@ -147,16 +147,150 @@ def marcar_rechazada(conexion, carga_id, motivo):
 
 
 def volver_a_recibida(conexion, carga_id):
-    """Devuelve una carga rechazada a la cola. Devuelve si estaba rechazada."""
+    """Devuelve una carga rechazada a la cola. Devuelve si estaba rechazada.
+
+    Una archivada no vuelve: primero hay que sacarla del archivo.
+    """
     return conexion.execute(
         text(
             "UPDATE cruda.carga"
             "   SET estado = 'recibida', motivo_rechazo = NULL, procesada_en = NULL"
-            " WHERE id = :id AND estado = 'rechazada'"
+            " WHERE id = :id AND estado = 'rechazada' AND archivada_en IS NULL"
             " RETURNING id"
         ),
         {"id": carga_id},
     ).scalar() is not None
+
+
+def archivar(conexion, carga_id):
+    """Archiva una carga. Devuelve si se archivo.
+
+    No se archiva una que ya lo esta, ni una que se esta procesando: su transaccion
+    todavia esta abierta, y archivarla a la mitad dejaria sus cifras a la vista.
+    """
+    return conexion.execute(
+        text(
+            "UPDATE cruda.carga SET archivada_en = now()"
+            " WHERE id = :id AND archivada_en IS NULL AND estado <> 'procesando'"
+            " RETURNING id"
+        ),
+        {"id": carga_id},
+    ).scalar() is not None
+
+
+def archivar_todas(conexion):
+    """Archiva todas las que no estan archivadas ni procesandose. Devuelve cuantas."""
+    return conexion.execute(
+        text(
+            "UPDATE cruda.carga SET archivada_en = now()"
+            " WHERE archivada_en IS NULL AND estado <> 'procesando'"
+        )
+    ).rowcount
+
+
+def sacar_del_archivo(conexion, carga_id):
+    """Devuelve una carga archivada a la lista. Devuelve si estaba archivada."""
+    return conexion.execute(
+        text(
+            "UPDATE cruda.carga SET archivada_en = NULL"
+            " WHERE id = :id AND archivada_en IS NOT NULL"
+            " RETURNING id"
+        ),
+        {"id": carga_id},
+    ).scalar() is not None
+
+
+def archivadas(conexion):
+    """Los ids de las cargas archivadas, de la mas vieja a la mas nueva."""
+    return conexion.execute(
+        text("SELECT id FROM cruda.carga WHERE archivada_en IS NOT NULL ORDER BY id")
+    ).scalars().all()
+
+
+def eliminar(conexion, carga_id):
+    """Borra una carga archivada con todo lo que dejo, y anota que se borro.
+
+    Devuelve donde estaba guardado su archivo, para que quien llama lo borre del disco
+    despues de confirmar la transaccion; o None si la carga no existe o no esta
+    archivada, que es lo unico que se puede eliminar.
+
+    Si una medicion de otra carga reemplazaba a una de esta —un libro mas nuevo del
+    mismo mes—, no puede quedar apuntando a algo que ya no existe. Pasa a reemplazar a
+    la anterior de la cadena que no sea de esta carga, o a nada si no hay: es lo que
+    habria reemplazado si esta carga nunca se hubiera subido.
+    """
+    carga = conexion.execute(
+        text(
+            "SELECT c.id, c.establecimiento_id, p.anio, p.mes, c.nombre_archivo,"
+            "       c.huella_sha256, c.cargado_en, c.archivada_en, c.archivo_ruta"
+            "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            " WHERE c.id = :id AND c.archivada_en IS NOT NULL"
+            " FOR UPDATE OF c"
+        ),
+        {"id": carga_id},
+    ).mappings().one_or_none()
+    if carga is None:
+        return None
+
+    anterior_de = dict(conexion.execute(
+        text("SELECT id, reemplaza_a FROM indicadores.medicion WHERE carga_id = :id"),
+        {"id": carga_id},
+    ).all())
+    suyas = list(anterior_de)
+    ajenas = conexion.execute(
+        text(
+            "SELECT id, reemplaza_a FROM indicadores.medicion"
+            " WHERE reemplaza_a = ANY(:suyas) AND carga_id IS DISTINCT FROM :id"
+        ),
+        {"suyas": suyas, "id": carga_id},
+    ).all()
+
+    # Primero las de esta carga sueltan a su anterior: si no, la ajena que pasa a
+    # apuntar a esa misma chocaria con el UNIQUE de reemplaza_a.
+    conexion.execute(
+        text(
+            "UPDATE indicadores.medicion SET reemplaza_a = NULL, motivo_reemplazo = NULL"
+            " WHERE carga_id = :id"
+        ),
+        {"id": carga_id},
+    )
+    for ajena in ajenas:
+        anterior = anterior_de.get(ajena.reemplaza_a)
+        while anterior in anterior_de:
+            anterior = anterior_de[anterior]
+        conexion.execute(
+            text(
+                "UPDATE indicadores.medicion"
+                "   SET reemplaza_a = :anterior,"
+                "       motivo_reemplazo = CASE WHEN CAST(:anterior AS bigint) IS NULL THEN NULL"
+                "                               ELSE motivo_reemplazo END"
+                " WHERE id = :id"
+            ),
+            {"anterior": anterior, "id": ajena.id},
+        )
+
+    for orden in (
+        "DELETE FROM indicadores.linaje_medicion"
+        " WHERE medicion_id = ANY(:suyas)"
+        "    OR celda_origen_id IN (SELECT id FROM curada.celda_origen WHERE carga_id = :id)",
+        "DELETE FROM indicadores.medicion WHERE carga_id = :id",
+        "DELETE FROM cruda.observacion_validacion WHERE carga_id = :id",
+        "DELETE FROM curada.celda_origen WHERE carga_id = :id",
+    ):
+        conexion.execute(text(orden), {"suyas": suyas, "id": carga_id})
+
+    conexion.execute(
+        text(
+            "INSERT INTO cruda.carga_eliminada"
+            "  (carga_id, establecimiento_id, anio, mes, nombre_archivo, huella,"
+            "   cargada_en, archivada_en)"
+            " VALUES (:id, :establecimiento_id, :anio, :mes, :nombre_archivo, :huella_sha256,"
+            "         :cargado_en, :archivada_en)"
+        ),
+        dict(carga),
+    )
+    conexion.execute(text("DELETE FROM cruda.carga WHERE id = :id"), {"id": carga_id})
+    return carga["archivo_ruta"]
 
 
 def soltar_las_que_quedaron_procesando(conexion):
@@ -178,7 +312,7 @@ def libros_guardados(conexion, carga_id=None):
     return conexion.execute(
         text(
             "SELECT c.id, c.nombre_archivo, c.estado, c.motivo_rechazo,"
-            "       c.cargado_en, c.procesada_en, c.cargado_por,"
+            "       c.cargado_en, c.procesada_en, c.cargado_por, c.archivada_en,"
             "       e.nombre AS establecimiento, p.anio, p.mes,"
             "       (SELECT count(*) FROM curada.celda_origen o WHERE o.carga_id = c.id) AS casillas,"
             "       (SELECT count(*) FROM cruda.observacion_validacion v"
@@ -388,7 +522,8 @@ def medicion_vigente(conexion, codigo, anio_normativo, establecimiento_id, perio
     """La medicion vigente de ese indicador, establecimiento y periodo, o None.
 
     Puede venir de una version anterior del mismo indicador: la medicion calculada con
-    la receta nueva la reemplaza igual.
+    la receta nueva la reemplaza igual. Y puede ser de una carga archivada: aunque ya no
+    se muestre, sigue siendo la ultima de la cadena, y la nueva la reemplaza a ella.
     """
     return conexion.execute(
         text(
@@ -416,10 +551,10 @@ def anotar_medicion(conexion, medicion):
             "INSERT INTO indicadores.medicion"
             "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
             "   numerador, denominador, valor, no_calculable, causa_no_calculable,"
-            "   reemplaza_a, motivo_reemplazo)"
+            "   reemplaza_a, motivo_reemplazo, carga_id)"
             " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
             "         :numerador, :denominador, :valor, :no_calculable, :causa,"
-            "         :reemplaza_a, :motivo_reemplazo)"
+            "         :reemplaza_a, :motivo_reemplazo, :carga)"
             " RETURNING id"
         ),
         medicion,

@@ -55,6 +55,12 @@ export class RechazoDelServicio extends Error {
   }
 }
 
+// Una accion sin cuerpo. Si el servicio la rechaza, vuelve con su motivo.
+async function escribir(metodo: 'POST' | 'DELETE', direccion: string): Promise<void> {
+  const respuesta = await fetch(direccion, { method: metodo })
+  if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+}
+
 export const api = {
   // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
   medicionesDe: (codigo: string) =>
@@ -83,6 +89,13 @@ export const api = {
     const respuesta = await fetch(`/api/libros/${id}/reintentar`, { method: 'POST' })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
   },
+
+  // Archivar no borra nada; eliminar si, y solo lo archivado.
+  archivarLibro: (id: number) => escribir('POST', `/api/libros/${id}/archivar`),
+  archivarTodos: () => escribir('POST', '/api/libros/archivar-todos'),
+  sacarDelArchivo: (id: number) => escribir('POST', `/api/libros/${id}/sacar-del-archivo`),
+  eliminarLibro: (id: number) => escribir('DELETE', `/api/libros/${id}`),
+  eliminarArchivados: () => escribir('DELETE', '/api/libros/archivados'),
 
   establecimientos: () => pedir<Establecimiento[]>('/api/establecimientos'),
   metas: (establecimiento: number) =>
