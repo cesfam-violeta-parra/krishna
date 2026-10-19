@@ -133,7 +133,9 @@ def libro_de_prueba(tmp_path_factory):
                 "A07",
                 "A08",
                 "A23",
+                "A26",
                 "A32",
+                "A33",
             ]:
                 hoja = libro[nombre_hoja]
 

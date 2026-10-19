@@ -556,6 +556,28 @@ def test_sin_extrasistema_el_ingreso_precoz_es_solo_la_fila_de_las_14_semanas(
     assert resultados["IAAPS-12"]["numerador"] == 11
 
 
+def test_iaaps_5_cuenta_las_visitas_de_tres_tablas_y_las_divide_por_las_familias(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1 y 3.300 inscritos, que son 1.000 familias.
+
+    A26 A aporta 26 filas por 3 columnas, 78; A26 A.1 tres filas por 4 columnas, 12, y
+    no las cinco filas por edad, que son las mismas visitas; A33 B dos filas por 30
+    casillas de edad y sexo, 60. En total 150 visitas, que entre 1.000 familias dan 0,15.
+    """
+    cargar(conexion, CATALOGO)
+    con_poblacion(conexion, cesfam, 3300)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-5"]["numerador"] == 150
+    assert resultados["IAAPS-5"]["denominador"] == 3300
+    assert resultados["IAAPS-5"]["valor"] == Decimal("0.15")
+
+
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
     _, declarados, _ = leer_catalogo(CATALOGO)
@@ -696,7 +718,7 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     todas = consultas.mediciones_vigentes(conexion)
     del_tres = consultas.mediciones_vigentes(conexion, codigo="IAAPS-3")
 
-    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-12"}
+    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-5", "IAAPS-12"}
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []
