@@ -4,6 +4,30 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.19 — 19 de octubre de 2026
+
+**Cuatro indicadores más, los que dividen por un tramo de la población.** Con ellos se
+calculan ocho de los veinticuatro IAAPS.
+
+- **IAAPS-6.1.B y 6.2, examen de medicina preventiva.** Los exámenes de A02 sección B,
+  de los hombres de 20 a 64 años y de las personas de 65 y más, por esas mismas
+  poblaciones. Cada examen cae en una sola de las cuatro filas de estado nutricional, así
+  que entre ellas están todos.
+- **IAAPS-8, control de salud integral de adolescentes.** A01 sección D, de 10 a 19 años,
+  por los adolescentes inscritos de los dos sexos.
+- **IAAPS-17, menores de 3 años libres de caries.** La fila del índice CEOD igual a cero
+  de A09 sección C, por los niños de 0, 1 y 2 años. La tabla tiene otra fila con valor
+  «0», la del número de dientes, y la receta nombra las dos celdas de la fila para no
+  contarla.
+
+Para verlos hace falta la población por sexo y edad del año anterior, escrita en la
+pantalla «Población»; sin ella quedan no calculables y lo dicen. El generador de libros
+sintéticos llena ahora A02, A09 y A01; A01 no se llenaba nunca, así que el denominador de
+IAAPS-4 tampoco tenía sus controles de A01 en la demostración.
+
+6.1.A sigue sin calcularse: el denominador de las mujeres descuenta a las embarazadas
+bajo control, que vienen de la serie P.
+
 ## v0.1.18 — 19 de octubre de 2026
 
 **La población inscrita por sexo y edad, y recetas que dividen por una parte de ella.**
