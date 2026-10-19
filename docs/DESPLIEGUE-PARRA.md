@@ -210,6 +210,16 @@ La sesión dura diez horas. La cookie no la puede leer la página ni la manda ot
 el día que parra tenga HTTPS hay que agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para
 que además viaje solo cifrada.
 
+### Los libros de otros años
+
+KRISHNA lee los libros de 2025 y de 2026: cada año tiene su formato declarado en
+`catalogo/series/` y sus recetas en `catalogo/indicadores/`. Un libro de un año sin
+formato declarado se rechaza al subirlo, con ese motivo.
+
+Los indicadores de un año dividen por la población del año anterior. Para los de 2025
+hace falta la de 2024: la total, que se escribe en la base, y la de sexo y edad, que se
+pone en la pantalla «Población».
+
 ---
 
 ## 6 · Qué mirar cuando algo falla

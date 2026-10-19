@@ -4,6 +4,39 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.24 — 19 de octubre de 2026
+
+**KRISHNA lee los libros de 2025.** Entra un segundo año normativo sin tocar el motor de
+cálculo, que es lo que pide RNF05: se declaró el formato y se escribieron las recetas.
+
+- `catalogo/series/a-2025.yaml` declara el formato REM serie A 2025 (SA_25_V1.5, la
+  última versión que publicó el DEIS, que queda en `formatos-rem/2025/`). Las dieciocho
+  secciones están en las mismas filas que en 2026.
+- `catalogo/indicadores/iaaps-2025.yaml` trae los veintidós indicadores de la orientación
+  técnica IAAPS 2025 v2, con su numeración, sus metas nacionales, sus pesos y sus
+  cortes. Pide las mismas celdas del REM que la de 2026, salvo un texto del formato: en
+  A08 el encabezado de las edades dice «RANGO ETARIO (en años)», y las recetas de
+  IAAPS-3 y 4 lo piden así.
+- La orientación técnica renumera de un año al otro: en 2025 la caries es IAAPS-16 y la
+  normalidad nutricional IAAPS-17; en 2026 son la 17 y la 18. Por eso Indicadores, la
+  familia y el indicador se miran **un año a la vez**, con un selector de año junto al
+  título: juntar los años por código mezclaría indicadores distintos bajo un mismo
+  nombre. Comparar entre años queda para un paso siguiente.
+- Una prueba nueva revisa que cada parte de cada receta encuentre sus casillas en el
+  formato en blanco de su año, antes de que llegue un libro.
+- El generador de libros sintéticos acepta el año: `datos_sinteticos.py MES 2025`.
+
+Para calcular los indicadores de 2025 hace falta la población de 2024: la total para
+IAAPS-3 y 5, y por sexo y edad para 6.1.B, 6.2, 8 y 16. Las metas del CESFAM para 2025
+no están en ningún documento del proyecto: hasta ponerlas en «Metas», los indicadores de
+2025 salen sin meta y el índice de 2025 queda como un rango.
+
+Para el referente IAAPS: la orientación de 2026 dice que IAAPS-17 se evalúa solo en los
+cortes 2 y 4, pero en la de 2025 esa misma frase hablaba de la normalidad nutricional,
+que en 2025 era la 17. Parece un número que no se actualizó al renumerar.
+
+No trae migración.
+
 ## v0.1.23 — 19 de octubre de 2026
 
 **Inicio de sesión y acceso por rol.** Para entrar a KRISHNA ahora hay que iniciar

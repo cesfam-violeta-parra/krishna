@@ -98,11 +98,13 @@ base de pruebas no está levantada.
 
 ## Datos para probar
 
-El generador arma un libro REM de un mes con cifras inventadas:
+El generador arma un libro REM de un mes con cifras inventadas, sobre el formato en
+blanco de su año. Sin año, 2026; también hay formato de 2025:
 
 ```bash
 cd backend
 .venv/bin/python herramientas/datos_sinteticos.py junio
+.venv/bin/python herramientas/datos_sinteticos.py junio 2025
 ```
 
 El archivo queda en `backend/datos/` y se sube arrastrándolo en la pantalla
@@ -161,9 +163,10 @@ backend/
   migraciones/  Alembic
   tests/
 catalogo/
-  series/       dónde está cada tabla dentro de un formato del REM
+  series/       dónde está cada tabla dentro de un formato del REM, uno por año
   indicadores/  la receta de cada indicador, por familia y año
   metas/        lo que un oficio le exige a un establecimiento en cada indicador
+formatos-rem/   los formatos REM en blanco que publica el DEIS, uno por año
 frontend/
   src/
     datos/      tipos del servicio y las llamadas
