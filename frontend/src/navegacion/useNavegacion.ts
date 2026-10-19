@@ -122,5 +122,8 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[]) {
     irAMetas() {
       setVista('metas')
     },
+    irAPoblacion() {
+      setVista('poblacion')
+    },
   }
 }
