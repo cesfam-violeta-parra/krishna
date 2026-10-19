@@ -1,0 +1,123 @@
+# Quien puede hacer que: los roles, sus permisos y las reglas de la contraseña.
+#
+# Los roles son los usuarios del sistema que describe el diseño de la interfaz:
+# Dirección y su comité, los referentes de programa, la Unidad de Información para la
+# Gestión que tabula los REM, la Unidad de Gestión Estratégica que administra el catálogo
+# y las metas, y el administrador. Cada usuario tiene uno.
+#
+# Un permiso nombra algo que se hace en el sistema, no una pantalla: la pantalla puede
+# cambiar de nombre y la regla sigue siendo la misma. El servicio revisa el permiso en
+# cada ruta; la pantalla solo lo usa para no ofrecer lo que despues se va a rechazar.
+#
+# El indice IAAPS es la sintesis del establecimiento, y el informe la reserva a
+# Dirección, al Comité Directivo y a la Unidad de Gestión Estratégica (RN7).
+#
+# Lo que todavia no esta aqui es el alcance por unidad —que un referente vea solo los
+# indicadores de su programa—: el catalogo todavia no dice de que unidad es cada uno.
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+DIRECCION = "direccion"
+REFERENTE = "referente"
+INFORMACION_PARA_LA_GESTION = "informacion_para_la_gestion"
+GESTION_ESTRATEGICA = "gestion_estrategica"
+ADMINISTRADOR = "administrador"
+
+NOMBRE_DEL_ROL = {
+    DIRECCION: "Dirección",
+    REFERENTE: "Referente de programa",
+    INFORMACION_PARA_LA_GESTION: "U. Información para la Gestión",
+    GESTION_ESTRATEGICA: "U. Gestión Estratégica",
+    ADMINISTRADOR: "Administrador",
+}
+ROLES = frozenset(NOMBRE_DEL_ROL)
+
+# Ver indicadores incluye todo lo que los explica: la ficha, las casillas de origen, el
+# historial, el libro del que salio una cifra, las metas, la poblacion y las plantillas.
+VER_INDICADORES = "ver_indicadores"
+VER_INDICE = "ver_indice"
+MANEJAR_LIBROS = "manejar_libros"
+PONER_METAS = "poner_metas"
+PONER_POBLACION = "poner_poblacion"
+ANOTAR_PLANTILLAS = "anotar_plantillas"
+
+PERMISOS_DEL_ROL = {
+    DIRECCION: frozenset({VER_INDICADORES, VER_INDICE}),
+    REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS}),
+    INFORMACION_PARA_LA_GESTION: frozenset({VER_INDICADORES, MANEJAR_LIBROS, PONER_POBLACION}),
+    GESTION_ESTRATEGICA: frozenset(
+        {VER_INDICADORES, VER_INDICE, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
+    ),
+    ADMINISTRADOR: frozenset(
+        {VER_INDICADORES, VER_INDICE, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
+    ),
+}
+
+# Donde entra cada uno al iniciar sesion: donde trabaja. Dirección mira la sintesis; la
+# unidad que tabula, los libros por procesar; el resto, sus indicadores.
+INDICE = "indice"
+LIBROS = "libros"
+INDICADORES = "indicadores"
+ENTRADA_DEL_ROL = {DIRECCION: INDICE, INFORMACION_PARA_LA_GESTION: LIBROS}
+
+LARGO_MINIMO_DE_CLAVE = 10
+INTENTOS_ANTES_DE_BLOQUEAR = 5
+BLOQUEO = timedelta(minutes=15)
+# Una jornada: quien entra en la mañana no tiene que volver a entrar en la tarde, y una
+# sesion olvidada abierta no sirve al dia siguiente.
+DURACION_DE_LA_SESION = timedelta(hours=10)
+
+CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
+
+
+def puede(rol: str, permiso: str) -> bool:
+    return permiso in PERMISOS_DEL_ROL.get(rol, frozenset())
+
+
+def donde_entra(rol: str) -> str:
+    return ENTRADA_DEL_ROL.get(rol, INDICADORES)
+
+
+def usuario_escrito(texto: str) -> str:
+    """El nombre de usuario como se guarda: sin espacios alrededor y en minusculas.
+
+    Asi «AOrtiz» y «aortiz» son el mismo usuario, y nadie queda fuera por la mayuscula.
+    """
+    return texto.strip().lower()
+
+
+def problemas_del_usuario(usuario: str) -> list[str]:
+    problemas = []
+    if not 3 <= len(usuario) <= 40:
+        problemas.append("El usuario tiene que tener entre 3 y 40 caracteres.")
+    if set(usuario) - CARACTERES_DEL_USUARIO:
+        problemas.append("El usuario solo puede tener letras sin tilde, números, punto, guion y guion bajo.")
+    return problemas
+
+
+def problemas_de_la_clave(clave: str, usuario: str) -> list[str]:
+    problemas = []
+    if len(clave) < LARGO_MINIMO_DE_CLAVE:
+        problemas.append(f"La contraseña tiene que tener al menos {LARGO_MINIMO_DE_CLAVE} caracteres.")
+    if usuario and usuario in clave.lower():
+        problemas.append("La contraseña no puede contener el nombre de usuario.")
+    return problemas
+
+
+@dataclass(frozen=True)
+class Intentos:
+    """Los intentos fallidos seguidos de un usuario, y hasta cuando esta bloqueado."""
+
+    fallidos: int
+    bloqueado_hasta: datetime | None
+
+    def bloqueado(self, ahora: datetime) -> bool:
+        return self.bloqueado_hasta is not None and ahora < self.bloqueado_hasta
+
+    def tras_un_fallo(self, ahora: datetime) -> "Intentos":
+        """El quinto fallo seguido bloquea, y la cuenta vuelve a cero para despues."""
+        fallidos = self.fallidos + 1
+        if fallidos >= INTENTOS_ANTES_DE_BLOQUEAR:
+            return Intentos(0, ahora + BLOQUEO)
+        return Intentos(fallidos, None)
