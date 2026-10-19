@@ -524,6 +524,38 @@ def test_cargar_el_catalogo_del_proyecto_dos_veces_no_reporta_nada(conexion):
 # La familia entera, no solo lo que se alcanzo a calcular.
 # ---------------------------------------------------------------------------
 
+def test_iaaps_12_suma_el_extrasistema_y_divide_por_las_ingresadas(
+    conexion, cesfam, libro_de_prueba
+):
+    """Con todo en 1: once rangos de edad antes de las 14 semanas, mas el extrasistema.
+
+    El total de la fila es una formula y no entra: se suman sus casillas. Por eso el
+    denominador es 11 y no 12, y el numerador es 12 y no 11 ni 13.
+    """
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO"))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-12"]["numerador"] == 12
+    assert resultados["IAAPS-12"]["denominador"] == 11
+
+
+def test_sin_extrasistema_el_ingreso_precoz_es_solo_la_fila_de_las_14_semanas(
+    conexion, cesfam, libro_de_prueba
+):
+    cargar(conexion, CATALOGO)
+    fuente = LibroREM(libro_de_prueba("MARZO", cambios={"A05!Q13": 0}))
+    carga = registrar_carga(conexion, fuente, "pytest")
+    guardar_casillas(conexion, fuente, carga)
+
+    resultados = {r["codigo"]: r for r in calcular_mediciones(conexion, carga)}
+
+    assert resultados["IAAPS-12"]["numerador"] == 11
+
+
 def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     """Un cuadro que muestra uno de catorce deja creyendo que la familia tiene uno."""
     _, declarados, _ = leer_catalogo(CATALOGO)
@@ -664,7 +696,7 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     todas = consultas.mediciones_vigentes(conexion)
     del_tres = consultas.mediciones_vigentes(conexion, codigo="IAAPS-3")
 
-    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4"}
+    assert {m["codigo"] for m in todas} == {"IAAPS-3", "IAAPS-4", "IAAPS-12"}
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []

@@ -446,6 +446,58 @@ indicadores:
       las vacunas no se registran en el REM: salen del Registro Nacional de Inmunizaciones,
       que es otra fuente y todavía no está conectada
 
+  # Meta 12. Numerador y denominador salen de la misma tabla, la seccion A de A05,
+  # y los dos se acumulan de enero al corte: al juntar los meses de un corte se suman,
+  # igual que en IAAPS-4.
+  #
+  # El numerador son dos partes, porque asi lo dice la orientacion tecnica: «el total
+  # de ingreso menor de 14 semanas mas la columna Ingresos con control precoz
+  # extrasistema». Esa columna cuenta a la gestante que llega despues de las 14
+  # semanas con el carne de un ingreso precoz hecho en el sector privado. En el
+  # formato se digita en la fila de las ingresadas antes de las 14 semanas.
+  - codigo: IAAPS-12
+    enunciado: Ingreso precoz de mujeres a control de embarazo
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "90 %"
+    importancia_relativa: "6 %"
+    cortes: [1, 2, 3, 4]
+    numerador: >-
+      N° de mujeres embarazadas ingresadas antes de las 14 semanas a control, más las
+      ingresadas con control precoz extrasistema
+    denominador: Total de mujeres embarazadas ingresadas a control
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM A05 sección A, para el numerador y el denominador (orientación técnica IAAPS
+      2026 v1.0, meta 12)
+    advertencia: >-
+      El formato no deja que la columna extrasistema supere a las ingresadas antes de
+      las 14 semanas, lo que sugiere que podrían ser las mismas gestantes. La
+      orientación técnica dice sumarlas, y así se calcula; falta confirmarlo con el
+      referente IAAPS.
+    partes_del_numerador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: Ingresos con Control Precoz Extrasistema
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+    partes_del_denominador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas
+
   - codigo: IAAPS-13
     enunciado: >-
       Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de

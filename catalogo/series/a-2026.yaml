@@ -140,3 +140,22 @@ secciones:
     dimensiones_de_fila:
       actividad: 1
       profesional: 2
+
+  # ---------------------------------------------------------------------------
+  # La que agrega IAAPS-12. Las gestantes ingresadas a control y, en la misma
+  # tabla, las que ingresaron antes de las 14 semanas.
+  #
+  # Las filas se llaman de una sola cosa, asi que no hacen falta dimensiones. Al
+  # lado de los rangos de edad hay columnas sueltas —traslados, extrasistema,
+  # pueblos originarios—, cada una con su encabezado de una celda que ocupa los dos
+  # pisos.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A05
+    codigo: A
+    nombre: INGRESOS DE GESTANTES A PROGRAMA PRENATAL
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
