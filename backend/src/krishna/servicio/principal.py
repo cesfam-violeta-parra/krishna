@@ -7,6 +7,7 @@ import logging
 import os
 import threading
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -21,6 +22,8 @@ from sqlalchemy import create_engine
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
+from krishna.almacen import poblacion as almacen_poblacion
+from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
@@ -41,6 +44,12 @@ from krishna.servicio.metas import (
     NoExiste,
     como_se_responde,
     poner_meta,
+)
+from krishna.servicio.poblacion import NoExiste as NoExisteElEstablecimiento
+from krishna.servicio.poblacion import (
+    PoblacionQueCambio,
+    PoblacionRechazada,
+    poner_poblacion,
 )
 
 log = logging.getLogger(__name__)
@@ -364,3 +373,71 @@ def poner_una_meta(establecimiento_id: int, codigo: str, pedido: MetaPedida):
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
 
     return {"meta": nueva}
+
+
+# ---------------------------------------------------------------------------
+# La poblacion por sexo y edad, que se escribe desde la pantalla.
+# ---------------------------------------------------------------------------
+
+class TramoEscrito(BaseModel):
+    sexo: str
+    desde: int
+    # Sin hasta es «y mas».
+    hasta: int | None = None
+    cantidad: int
+
+
+class PoblacionPedida(BaseModel):
+    anio: int
+    fuente: str = Field(max_length=300)
+    tramos: list[TramoEscrito] = Field(max_length=400)
+    # El documento que quien edita veia como vigente, o nada si no habia ninguno.
+    en_lugar_de: int | None = None
+
+
+@app.get("/establecimientos/{establecimiento_id}/poblacion")
+def poblacion(establecimiento_id: int, anio: int):
+    """La poblacion por sexo y edad que rige ese año, sus anteriores y la total.
+
+    La total va al lado para compararla: si los tramos no suman lo mismo, puede faltar
+    un tramo o sobrar un digito, y conviene verlo antes de que divida algo.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        vigente = almacen_poblacion.vigente(conexion, establecimiento_id, anio)
+        total = repositorios.poblacion_inscrita_validada(conexion, establecimiento_id, anio)
+        historial = almacen_poblacion.historial(conexion, establecimiento_id, anio)
+
+    return {
+        "anio": anio,
+        "total_registrado": total,
+        "vigente": None if vigente is None else {
+            "id": vigente["id"],
+            "fuente": vigente["fuente"],
+            "registrado_por": vigente["registrado_por"],
+            "registrado_en": vigente["registrado_en"],
+            "tramos": [asdict(t) for t in vigente["tramos"]],
+        },
+        "historial": [dict(fila) for fila in historial],
+    }
+
+
+@app.post("/establecimientos/{establecimiento_id}/poblacion", status_code=201)
+def poner_una_poblacion(establecimiento_id: int, pedido: PoblacionPedida):
+    """Guarda la poblacion por sexo y edad de un año. No pisa la anterior: la reemplaza."""
+    tramos = [Tramo(t.sexo, t.desde, t.hasta, t.cantidad) for t in pedido.tramos]
+    try:
+        with motor.begin() as conexion:
+            nuevo = poner_poblacion(
+                conexion, establecimiento_id, pedido.anio, tramos, pedido.fuente,
+                pedido.en_lugar_de,
+            )
+    except NoExisteElEstablecimiento as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except PoblacionQueCambio as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except PoblacionRechazada as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+
+    return {"poblacion": nuevo}

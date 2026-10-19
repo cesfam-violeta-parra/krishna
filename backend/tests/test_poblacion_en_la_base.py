@@ -7,6 +7,12 @@ from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import poblacion as almacen
 from krishna.dominio.poblacion import HOMBRES, MUJERES, Tramo
+from krishna.servicio.poblacion import (
+    NoExiste,
+    PoblacionQueCambio,
+    PoblacionRechazada,
+    poner_poblacion,
+)
 
 TRAMOS = [
     Tramo(HOMBRES, 0, 19, 1000),
@@ -67,3 +73,57 @@ def test_nunca_hay_dos_documentos_vigentes(conexion, cesfam):
 def test_un_documento_sin_fuente_no_entra(conexion, cesfam):
     with pytest.raises(IntegrityError), conexion.begin_nested():
         almacen.guardar(conexion, cesfam, 2025, TRAMOS, "   ", "pytest", None)
+
+
+# ---------------------------------------------------------------------------
+# Puesta desde la pantalla: las reglas del servicio.
+# ---------------------------------------------------------------------------
+
+def poner(conexion, cesfam, tramos=TRAMOS, fuente="FONASA, corte 2025", en_lugar_de=None):
+    return poner_poblacion(conexion, cesfam, 2025, tramos, fuente, en_lugar_de)
+
+
+def test_la_pantalla_guarda_un_documento_y_lo_reemplaza_despues(conexion, cesfam):
+    primero = poner(conexion, cesfam)
+    corregidos = [Tramo(t.sexo, t.desde, t.hasta, t.cantidad + 10) for t in TRAMOS]
+
+    segundo = poner(conexion, cesfam, corregidos, "FONASA, corte 2025 corregido", primero)
+
+    vigente = almacen.vigente(conexion, cesfam, 2025)
+    assert vigente["id"] == segundo
+    assert vigente["registrado_por"] == "pantalla"
+
+
+def test_sin_documento_no_se_guarda(conexion, cesfam):
+    with pytest.raises(PoblacionRechazada, match="documento"):
+        poner(conexion, cesfam, fuente="  ")
+
+
+def test_unos_tramos_que_se_pisan_no_se_guardan(conexion, cesfam):
+    pisados = TRAMOS + [Tramo(HOMBRES, 30, 39, 10)]
+
+    with pytest.raises(PoblacionRechazada, match="se pisa"):
+        poner(conexion, cesfam, pisados)
+
+
+def test_no_se_reemplaza_una_poblacion_que_no_se_vio(conexion, cesfam):
+    """Dos abrieron la misma. La segunda que guarda se entera, no pisa."""
+    las_dos_vieron = poner(conexion, cesfam)
+    poner(conexion, cesfam, fuente="la primera que guardo", en_lugar_de=las_dos_vieron)
+
+    with pytest.raises(PoblacionQueCambio):
+        poner(conexion, cesfam, fuente="la segunda", en_lugar_de=las_dos_vieron)
+
+    assert almacen.vigente(conexion, cesfam, 2025)["fuente"] == "la primera que guardo"
+
+
+def test_lo_que_ya_rige_no_se_guarda_otra_vez(conexion, cesfam):
+    vigente = poner(conexion, cesfam)
+
+    with pytest.raises(PoblacionRechazada, match="igual"):
+        poner(conexion, cesfam, list(reversed(TRAMOS)), en_lugar_de=vigente)
+
+
+def test_no_hay_poblacion_para_un_establecimiento_que_no_existe(conexion, cesfam):
+    with pytest.raises(NoExiste):
+        poner_poblacion(conexion, cesfam + 1000, 2025, TRAMOS, "FONASA", None)
