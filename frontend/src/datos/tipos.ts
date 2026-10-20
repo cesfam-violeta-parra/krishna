@@ -43,6 +43,8 @@ export type Resumen = {
   id: number
   codigo: string
   familia: string
+  // El año de la receta. El codigo solo dice que indicador es dentro de su año.
+  anio_normativo: number
   enunciado: string
   establecimiento: string
   anio: number

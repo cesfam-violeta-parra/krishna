@@ -39,7 +39,7 @@ def cesfam(conexion):
 
 def farmacos():
     _, indicadores, _ = leer_catalogo(CATALOGO)
-    [receta] = [i for i in indicadores if i.codigo == "IAAPS-2.2"]
+    [receta] = [i for i in indicadores if i.codigo == "IAAPS-2.2" and i.anio_normativo == 2026]
     return receta.plantilla.puntos
 
 

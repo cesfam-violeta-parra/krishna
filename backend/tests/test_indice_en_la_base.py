@@ -107,7 +107,7 @@ def test_un_corte_a_medio_cargar_no_da_puntos(conexion, cesfam):
 def test_una_plantilla_cuenta_solo_en_su_corte(conexion, cesfam):
     """La anotacion de mayo es la del corte 1; en julio no se arrastra."""
     _, indicadores, _ = leer_catalogo(CATALOGO)
-    [receta] = [i for i in indicadores if i.codigo == "IAAPS-2.1"]
+    [receta] = [i for i in indicadores if i.codigo == "IAAPS-2.1" and i.anio_normativo == 2026]
     respuestas = {p.clave: True for p in receta.plantilla.los_puntos()}
     anotar(conexion, cesfam, "IAAPS-2.1", 2026, 1, respuestas, "Visita", date(2026, 5, 20),
            None, registrado_por="prueba", hoy=date(2026, 10, 19))

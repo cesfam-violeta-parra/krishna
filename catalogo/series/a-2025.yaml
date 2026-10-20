@@ -1,0 +1,254 @@
+# El formato de la serie A del REM para el año 2025: donde esta cada tabla dentro del
+# libro.
+#
+# Las dieciocho secciones que usan las recetas estan en las mismas filas que en el
+# formato de 2026 (catalogo/series/a-2026.yaml), con los encabezados en las mismas
+# filas. Lo que cambia de un año al otro son textos: los nombres de algunas
+# especialidades en A07, las columnas de SENAME y Mejor Niñez, que en 2026 se llaman por
+# los servicios que los reemplazaron, y en A08 el encabezado de las edades. Ese ultimo si
+# lo usa una receta, y por eso las recetas de 2025 lo piden con el texto de 2025
+# (catalogo/indicadores/iaaps-2025.yaml). Este archivo dice lo mismo que el de 2026 y es
+# otro archivo: los libros de 2025 se leen con el suyo, y si el de 2026 se corrige, este
+# no cambia.
+#
+# Todo lo que dice aqui esta verificado contra SA_25_V1.5.xlsm, la ultima version de
+# 2025 que publico el DEIS, que vive en formatos-rem/2025/. Los nombres de las secciones
+# estan copiados del formato, sin el «SECCION A:» del principio porque eso ya lo dice el
+# codigo.
+
+serie:
+  codigo: A
+  nombre: Serie A
+  anio_normativo: 2025
+  formato: SA_25_V1.5.xlsm
+
+secciones:
+  - hoja: A04
+    codigo: A
+    nombre: CONSULTAS MÉDICAS
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+
+  - hoja: A07
+    codigo: A.1
+    nombre: ATRIBUTOS DE LAS ATENCIONES DE ESPECIALIDAD
+    fila_marcador: 68
+    filas_encabezado: [69, 70]
+    niveles_encabezado: [atributo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 71
+
+  - hoja: A08
+    codigo: A.4
+    nombre: ATENCIONES DE URGENCIA REALIZADAS EN ESTABLECIMIENTOS ATENCIÓN PRIMARIA NO SAPU
+    fila_marcador: 37
+    filas_encabezado: [38, 39, 40]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 41
+
+  - hoja: A23
+    codigo: D
+    nombre: CONSULTAS DE MORBILIDAD POR ENFERMEDADES RESPIRATORIAS EN SALAS IRA, ERA Y MIXTA
+    fila_marcador: 54
+    filas_encabezado: [55, 56, 57]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 58
+
+  - hoja: A32
+    codigo: C
+    nombre: CONSULTA MÉDICA EN ATENCIÓN PRIMARIA DE SALUD POR LLAMADA TELEFÓNICA O VIDEOLLAMADAS
+    fila_marcador: 25
+    filas_encabezado: [26, 27]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 28
+
+  # ---------------------------------------------------------------------------
+  # Las que agrega IAAPS-4. Su denominador son todos los controles y consultas
+  # realizados en APS, y eso esta repartido en varias hojas.
+  #
+  # Estas si declaran sus dimensiones de fila: en A01 una fila no es «Preconcepcional»
+  # ni «Médico/a» por separado, es las dos cosas juntas, y la receta elige por eso.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A01
+    codigo: A
+    nombre: CONTROLES DE SALUD SEXUAL Y REPRODUCTIVA
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A01
+    codigo: B
+    nombre: CONTROLES DE SALUD SEGÚN CICLO VITAL
+    fila_marcador: 33
+    filas_encabezado: [34, 35]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 36
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A01
+    codigo: C
+    nombre: CONTROLES SEGÚN PROBLEMA DE SALUD
+    fila_marcador: 40
+    filas_encabezado: [41, 42, 43]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+    dimensiones_de_fila:
+      tipo_control: 1
+      profesional: 2
+
+  - hoja: A06
+    codigo: A.1
+    nombre: CONTROLES DE ATENCIÓN PRIMARIA / ESPECIALIDADES
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+    dimensiones_de_fila:
+      actividad: 1
+      profesional: 2
+
+  - hoja: A23
+    codigo: E
+    nombre: CONTROLES REALIZADOS (CRONICOS)
+    fila_marcador: 59
+    filas_encabezado: [60, 61, 62]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 63
+    dimensiones_de_fila:
+      profesional: 1
+
+  - hoja: A32
+    codigo: F2
+    nombre: CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)
+    fila_marcador: 126
+    filas_encabezado: [127, 128, 129]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 130
+    dimensiones_de_fila:
+      actividad: 1
+      profesional: 2
+
+  # ---------------------------------------------------------------------------
+  # La que agrega IAAPS-12. Las gestantes ingresadas a control y, en la misma
+  # tabla, las que ingresaron antes de las 14 semanas.
+  #
+  # Las filas se llaman de una sola cosa, asi que no hacen falta dimensiones. Al
+  # lado de los rangos de edad hay columnas sueltas —traslados, extrasistema,
+  # pueblos originarios—, cada una con su encabezado de una celda que ocupa los dos
+  # pisos.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A05
+    codigo: A
+    nombre: INGRESOS DE GESTANTES A PROGRAMA PRENATAL
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
+
+  # ---------------------------------------------------------------------------
+  # Las que agrega IAAPS-5: las visitas domiciliarias integrales, que el REM anota
+  # en dos hojas.
+  #
+  # A26 A.1 cuenta las mismas visitas dos veces, una por la condicion de la persona
+  # y otra por su edad. Por eso declara sus dimensiones de fila: la receta elige el
+  # reparto por condicion y no suma el otro.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A26
+    codigo: A
+    nombre: VISITAS DOMICILIARIAS INTEGRALES A FAMILIAS (ESTABLECIMIENTOS APS)
+    fila_marcador: 8
+    filas_encabezado: [9]
+    niveles_encabezado: [atributo]
+    columna_etiquetas: 1
+    primera_fila_dato: 10
+
+  - hoja: A26
+    codigo: A.1
+    nombre: VISITAS DOMICILIARIAS INTEGRALES A PERSONAS CON DEPENDENCIA SEVERA Y SUS CUIDADORES
+    fila_marcador: 36
+    filas_encabezado: [37]
+    niveles_encabezado: [atributo]
+    columna_etiquetas: 1
+    primera_fila_dato: 38
+    dimensiones_de_fila:
+      reparto: 1
+      detalle: 2
+
+  - hoja: A33
+    codigo: B
+    nombre: TIPO DE ATENCIÓN Y ACTIVIDADES
+    fila_marcador: 35
+    filas_encabezado: [36, 37, 38]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 39
+    dimensiones_de_fila:
+      tipo_atencion: 1
+      actividad: 2
+
+  # ---------------------------------------------------------------------------
+  # La que agregan IAAPS-6.1.B y 6.2: los examenes de medicina preventiva, por
+  # estado nutricional. Cada examen cae en una sola de las cuatro filas —normal,
+  # bajo peso, sobrepeso u obeso—, asi que entre las cuatro estan todos. El
+  # encabezado no tiene un piso de grupo: arriba van los tramos de edad, abajo el
+  # sexo.
+  # ---------------------------------------------------------------------------
+
+  - hoja: A02
+    codigo: B
+    nombre: EMP SEGÚN RESULTADO DEL ESTADO NUTRICIONAL
+    fila_marcador: 18
+    filas_encabezado: [19, 20]
+    niveles_encabezado: [rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 21
+
+  # La que agrega IAAPS-8: los controles de salud integral de adolescentes, por el
+  # lugar donde se hicieron. Arriba los tramos de 10-14 y 15-19, abajo el sexo; el
+  # total de cada tramo y la fila del total son formulas.
+  - hoja: A01
+    codigo: D
+    nombre: CONTROL DE SALUD INTEGRAL DE ADOLESCENTES (incluidos en sección B)
+    fila_marcador: 67
+    filas_encabezado: [68, 69]
+    niveles_encabezado: [rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 70
+
+  # La que agrega IAAPS-17: los ingresos y egresos de odontologia, con el indice CEOD.
+  # Una fila de esa tabla se nombra con dos celdas: que se mide —el indice CEOD, el
+  # numero de dientes— y el valor —«0», «1 a 2»—. Hay mas de una fila cuyo valor es
+  # «0», asi que la seccion declara las dos dimensiones y la receta nombra ambas.
+  - hoja: A09
+    codigo: C
+    nombre: INGRESOS Y EGRESOS DE ODONTOLOGÍA GENERAL EN NIVEL PRIMARIO Y SECUNDARIO DE SALUD
+    fila_marcador: 40
+    filas_encabezado: [41, 42, 43]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+    dimensiones_de_fila:
+      medida: 1
+      valor: 3

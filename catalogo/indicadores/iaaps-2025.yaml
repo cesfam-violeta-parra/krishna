@@ -1,0 +1,1097 @@
+# Las recetas de los indicadores IAAPS del año 2025.
+#
+# Son las mismas recetas de 2026 (catalogo/indicadores/iaaps-2026.yaml), porque la
+# orientacion tecnica de 2025 pide, meta por meta, las mismas secciones y las mismas
+# celdas del REM, y los pesos tambien son los mismos. Lo que cambia es esto:
+#
+#   La numeracion. 2026 agrega dos indicadores de linea base que 2025 no tiene, la
+#   utilizacion de servicios (16) y las hospitalizaciones evitables (19), asi que en
+#   2025 la caries es la meta 16 y la normalidad nutricional la 17.
+#
+#   Algunas metas nacionales: 6.1.A es 25 % (en 2026, 27 %), 9.2 es 6 (6,5), 9.3 es
+#   13 % (14 %), 14 es 62 % (63 %) y 15 es 60 % (62 %).
+#
+#   Los nombres de los indicadores, que van como los escribe la orientacion de 2025, y la
+#   lista de farmacos de la visita de supervision, que en 2025 no trae vildagliptina.
+#
+# Este archivo es la fuente, igual que el de 2026: lo que esta en la base se carga
+# desde aqui. Las recetas de 2025 leen los libros de 2025 con el formato de ese año,
+# catalogo/series/a-2025.yaml.
+#
+# La fuente normativa es la orientacion tecnica IAAPS 2025 v2, de agosto de 2025, que
+# vive en «Indicadores CESFAM Violeta Parra/IAAPS/». Cada indicador cita ahi su meta.
+
+familia: IAAPS
+anio_normativo: 2025
+vigente_desde: 2025-01-01
+
+indicadores:
+  # Cada indicador que entra al indice dice cuanto pesa —peso_en_el_indice, en puntos de
+  # cien— y como se cumple. Los pesos son los de la orientacion tecnica y suman cien;
+  # IAAPS-10, el GES, no entra: se evalua por separado. Total quiere decir que la meta se
+  # exige entera en cada corte que se evalua: 2.1, 2.2, 4, 12, 13, 14, 15 y 17.
+  # Progresivo, que en cada corte se espera una parte: el 30 % a mayo, el 50 % a julio,
+  # el 70 % a septiembre y el 100 % a diciembre. Las dos listas son de la seccion
+  # «Procedimiento para valorar cumplimiento de metas por corte».
+  #
+  # Esa seccion dice tambien que 11 se evalua en los cortes 2 y 3, y 13, 14, 15 y 17 en
+  # el 2 y el 4. En 2025 eso coincide con la ficha de cada indicador.
+
+  # Las metas 1 y 2 no salen del REM sino de una plantilla: alguien mira un documento
+  # —la plataforma de autoevaluacion MAIS, el formulario de la visita de supervision del
+  # Servicio de Salud— y anota lo que dice, una vez por corte. La plantilla es su
+  # receta: dice que se pregunta, y de ahi salen numerador y denominador. Cada corte
+  # vale por si mismo; no se acumula desde enero.
+  #
+  # La orientacion tecnica los mide por comuna: cuantos de sus centros cumplen. KRISHNA
+  # los mide para un centro, asi que valen 100 % o 0 %, salvo 2.2, que cuenta farmacos.
+
+  # Meta 1. Solo se evalua en los cortes 3 y 4.
+  - codigo: IAAPS-1
+    enunciado: >-
+      Porcentaje de centros de salud autoevaluados mediante instrumento para la evaluación y certificación de desarrollo en el modelo de atención integral de salud familiar y comunitaria vigente
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: progresivo
+    cortes: [3, 4]
+    numerador: N° de centros de salud autoevaluados con el instrumento MAIS vigente
+    denominador: N° de establecimientos de salud
+    medio_de_verificacion: >-
+      Plataforma electrónica de registro del instrumento de evaluación y certificación de
+      desarrollo en el modelo MAIS (orientación técnica IAAPS 2025 v2, meta 1)
+    advertencia: >-
+      La orientación técnica lo mide por comuna; aquí se mide para un centro, así que
+      vale 100 % o 0 %.
+    plantilla:
+      tipo: si_o_no
+      pregunta: >-
+        ¿El centro tiene vigente su autoevaluación con el instrumento de evaluación y
+        certificación de desarrollo en el modelo MAIS?
+
+  # Meta 2, indicador 2.1. Lo constata el Servicio de Salud en una visita de
+  # supervision, en cada corte. Funcionar es otorgar al menos el 90 % de las
+  # prestaciones programadas en el horario extendido.
+  - codigo: IAAPS-2.1
+    enunciado: >-
+      Brindar acceso a la atención de salud desde las 8:00 hasta las 20:00 horas de lunes a viernes y sábados de 9:00 a 13:00 horas
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
+    cortes: [1, 2, 3, 4]
+    numerador: N° de establecimientos funcionando de 8:00 a 20:00 de lunes a viernes y sábados de 9:00 a 13:00
+    denominador: N° total de establecimientos visitados
+    medio_de_verificacion: >-
+      Formulario de visita de supervisión de continuidad de la atención e informe del
+      Servicio de Salud (orientación técnica IAAPS 2025 v2, meta 2.1 y anexo 2)
+    advertencia: >-
+      La orientación técnica lo mide por comuna; aquí se mide para un centro, así que
+      vale 100 % o 0 %.
+    plantilla:
+      tipo: si_o_no
+      pregunta: >-
+        En la visita de supervisión, ¿el centro estaba en funcionamiento de 8:00 a 20:00
+        de lunes a viernes y sábados de 9:00 a 13:00, otorgando al menos el 90 % de las
+        prestaciones programadas?
+
+  # Meta 2, indicador 2.2. Los farmacos de la evaluacion del anexo 2. Se verifican los
+  # veintidos, pero el indice cuenta los doce marcados como trazadores (los del
+  # asterisco). Disponible es tener al menos el 20 % del consumo promedio mensual de los
+  # tres meses anteriores a la visita. En el anexo, la fila de la fluticasona cae en el
+  # salto de pagina entre epilepsia y enfermedad respiratoria; va con la respiratoria.
+  - codigo: IAAPS-2.2
+    enunciado: Disponibilidad de fármacos trazadores
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
+    cortes: [1, 2, 3, 4]
+    numerador: N° de fármacos trazadores disponibles
+    denominador: N° total de fármacos trazadores
+    medio_de_verificacion: >-
+      Formulario de visita de supervisión de continuidad de la atención, evaluación de
+      fármacos trazadores (orientación técnica IAAPS 2025 v2, meta 2.2 y anexo 2)
+    plantilla:
+      tipo: lista
+      pregunta: >-
+        En la visita de supervisión, ¿estaba disponible, con al menos el 20 % de su consumo
+        promedio mensual?
+      puntos:
+        - clave: losartan-50
+          nombre: Losartán comprimido 50 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: amlodipino-5
+          nombre: Amlodipino comprimido 5 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: amlodipino-10
+          nombre: Amlodipino comprimido 10 mg
+          grupo: "Hipertensión arterial"
+          cuenta: true
+        - clave: metformina-1000-xr
+          nombre: Metformina comprimido 1.000 mg XR
+          grupo: "Diabetes mellitus tipo 2"
+          cuenta: true
+        - clave: clonazepam-2
+          nombre: Clonazepam comprimido 2 mg
+          grupo: "Depresión"
+          cuenta: true
+        - clave: venlafaxina-75
+          nombre: Venlafaxina comprimido 75 mg o 75 mg XR
+          grupo: "Depresión"
+          cuenta: true
+        - clave: atorvastatina-20
+          nombre: Atorvastatina comprimido 20 mg
+          grupo: "Dislipidemia"
+          cuenta: true
+        - clave: divalproato-500-xr
+          nombre: Divalproato ácido de sodio comprimido 500 mg XR
+          grupo: "Epilepsia"
+          cuenta: false
+        - clave: carbamazepina-400-xr
+          nombre: Carbamazepina comprimido 400 mg XR
+          grupo: "Epilepsia"
+          cuenta: false
+        - clave: fenobarbital-100
+          nombre: Fenobarbital comprimido 100 mg
+          grupo: "Epilepsia"
+          cuenta: true
+        - clave: fluticasona-125
+          nombre: Fluticasona inhalador 125 mcg/dosis
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: prednisona-jarabe
+          nombre: Prednisona jarabe 20 mg/5 ml
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: prednisona-20
+          nombre: Prednisona comprimido 20 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: true
+        - clave: azitromicina-500
+          nombre: Azitromicina comprimido 500 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: true
+        - clave: desloratadina-5
+          nombre: Desloratadina comprimido 5 mg
+          grupo: "Enfermedad respiratoria: EPOC, asma, SBR"
+          cuenta: false
+        - clave: levodopa-carbidopa
+          nombre: Levodopa/carbidopa comprimido 250 mg/25 mg
+          grupo: "Parkinson"
+          cuenta: false
+        - clave: quetiapina-25
+          nombre: Quetiapina comprimido 25 mg
+          grupo: "Parkinson"
+          cuenta: false
+        - clave: levotiroxina-50
+          nombre: Levotiroxina comprimido 50 mcg
+          grupo: "Hipotiroidismo"
+          cuenta: false
+        - clave: omeprazol-20
+          nombre: Omeprazol comprimido 20 mg
+          grupo: "Artrosis y Helicobacter pylori"
+          cuenta: true
+        - clave: metilfenidato-10
+          nombre: Metilfenidato comprimido 10 mg
+          grupo: "Otros"
+          cuenta: true
+        - clave: levonorgestrel
+          nombre: Levonorgestrel comprimido 0,75 o 1,5 mg
+          grupo: "Otros"
+          cuenta: false
+
+  # Meta 3 de la orientacion tecnica. La formula es una tasa y no un porcentaje: el
+  # factor es 1 y el resultado se lee «consultas por habitante al año».
+  #
+  # El numerador son cinco partes y no una. Cada hoja del REM registra consultas
+  # medicas de morbilidad de un ambito distinto, y la meta 3 las cuenta todas:
+  #
+  #   A04 seccion A      consultas medicas en el centro de salud
+  #   A07 seccion A.1    las de especialidad realizadas en APS, fila Medicina Familiar
+  #   A08 seccion A.4    las de urgencia en establecimientos APS no SAPU, fila Medico
+  #   A23 seccion D      las de morbilidad respiratoria en salas IRA, ERA y mixta
+  #   A32 seccion C      las remotas, por llamada telefonica o videollamada
+  #
+  # En el formato cada una de esas celdas es una formula que suma las casillas de edad
+  # y sexo. La receta suma esas casillas y no la celda del total, porque el total no se
+  # puede rastrear hasta su origen y las casillas si.
+  - codigo: IAAPS-3
+    enunciado: Tasa de consultas médicas de morbilidad
+    factor: 1
+    sentido: hacia_arriba
+    meta_nacional: "1,0"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de consultas de morbilidad realizadas por profesional médico
+    denominador: Población inscrita validada FONASA
+    denominador_fuente: poblacion_inscrita_validada_anio_anterior
+    medio_de_verificacion: >-
+      REM A04 sección A, A07 sección A.1, A08 sección A.4, A23 sección D y A32
+      sección C (orientación técnica IAAPS 2025 v2, meta 3)
+    partes_del_numerador:
+      - hoja: A04
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Consultas realizadas en APS e informadas (contenidas en sección A)
+        filas:
+          - Medicina Familiar
+
+      # En el formato de 2025 este encabezado dice «RANGO ETARIO (en años)»; en el de
+      # 2026, «RANGO ETARIO Y SEXO». Son las mismas columnas.
+      - hoja: A08
+        seccion: A.4
+        columnas:
+          grupo: RANGO ETARIO (en años)
+        filas:
+          - Médico
+
+      - hoja: A23
+        seccion: D
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A32
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Medicina General
+          - Atención remota de morbilidad (Plataforma Telesalud)
+
+  # Meta 4. Se cumple hacia abajo: derivar menos al nivel secundario es cumplir.
+  #
+  # Es el primero cuyo denominador sale del REM y no de la poblacion inscrita: son
+  # todos los controles y consultas medicas realizadas en APS, repartidos en nueve
+  # secciones de siete hojas. Por eso el denominador se declara en partes, igual que
+  # el numerador, y al acumular un corte se suma, a diferencia de la poblacion.
+  #
+  # La receta es la de 2026, que escribio Antonia Merino.
+  - codigo: IAAPS-4
+    enunciado: Porcentaje de derivación al nivel secundario
+    factor: 100
+    sentido: hacia_abajo
+    meta_nacional: "< 10 %"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: total
+    cortes: [1, 2, 3, 4]
+    numerador: N° SIC de controles y consultas médicas generadas en APS
+    denominador: N° total de controles y consultas médicas realizadas en APS
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM Serie A 2025: A01 A/B/C, A04 A, A06 A.1, A07 A.1, A08 A.4, A23 D/E y A32 C/F2
+    partes_del_numerador:
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Total Interconsultas generadas en APS para derivación Especialidad
+
+    partes_del_denominador:
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Preconcepcional
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Prenatal
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Post Parto
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Post Aborto
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Puérpera con recién nacido hasta 10 días de vida
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Puérpera con recién nacido entre 11 y 28 días
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Recién nacido hasta 10 días de vida
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Recién nacido entre 11 y 28 días
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Ginecológico
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Climaterio
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: Regulación de Fecundidad
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO
+        filas_por:
+          tipo_control: De salud
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: De Salud Cardiovascular
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Seguimiento Autovalente con riesgo
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Seguimiento riesgo dependencia
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: De Infección Transmisión Sexual
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Otros problemas de salud
+          profesional: Médico/a
+
+      - hoja: A01
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_control: Niños/as con necesidades especiales
+          profesional: Médico/a
+
+      - hoja: A04
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+
+      - hoja: A06
+        seccion: A.1
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles Salud Mental
+          profesional: Médico/a
+
+      - hoja: A07
+        seccion: A.1
+        columnas:
+          atributo: Consultas realizadas en APS e informadas (contenidas en sección A)
+        filas:
+          - Medicina Familiar
+
+      # En el formato de 2025 este encabezado dice «RANGO ETARIO (en años)»; en el de
+      # 2026, «RANGO ETARIO Y SEXO». Son las mismas columnas.
+      - hoja: A08
+        seccion: A.4
+        columnas:
+          grupo: RANGO ETARIO (en años)
+        filas:
+          - Médico
+
+      - hoja: A23
+        seccion: D
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A23
+        seccion: E
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas:
+          - Médico/a
+
+      - hoja: A32
+        seccion: C
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Medicina General
+          - Atención remota de morbilidad (Plataforma Telesalud)
+
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por llamadas telefónicas
+          profesional: Médico/a
+
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por videollamadas
+          profesional: Médico/a
+
+  # Meta 5. El denominador es el N° de familias, y la orientacion tecnica lo estima
+  # como la poblacion inscrita validada dividida por 3,3. Dividir por (poblacion / 3,3)
+  # es multiplicar por 3,3 y dividir por la poblacion: por eso el factor es 3,3 y el
+  # denominador es la poblacion, la misma de IAAPS-3.
+  #
+  # El numerador son nueve partes de tres tablas, las que nombra la orientacion tecnica:
+  #
+  #   A26 seccion A     las visitas a familias: primera, segunda y tercera o mas.
+  #   A26 seccion A.1   las de familias con un integrante con dependencia severa: de
+  #                     ingreso al PADDS, primera, segunda y tercera o mas anual. Solo
+  #                     el reparto por condicion; el reparto por edad son las mismas
+  #                     visitas contadas otra vez.
+  #   A33 seccion B     las visitas domiciliarias integrales de ingreso y de
+  #                     seguimiento, por edad y sexo.
+  - codigo: IAAPS-5
+    enunciado: Tasa de visita domiciliaria integral
+    factor: 3.3
+    sentido: hacia_arriba
+    meta_nacional: "0,22"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de visitas domiciliarias integrales realizadas
+    denominador: >-
+      Población inscrita validada FONASA, que dividida por 3,3 estima el N° de familias
+    denominador_fuente: poblacion_inscrita_validada_anio_anterior
+    medio_de_verificacion: >-
+      REM A26 secciones A y A.1, y REM A33 sección B, para el numerador; población
+      inscrita validada FONASA para el denominador (orientación técnica IAAPS 2025 v2,
+      meta 5)
+    advertencia: >-
+      El denominador es el N° de familias, que la orientación técnica estima como la
+      población inscrita validada dividida por 3,3: por eso la cifra es el numerador por
+      3,3 dividido por la población. Si la comuna informa el N° de familias que tiene
+      identificadas, la evaluación usa ese, y este cálculo todavía no lo recibe.
+    partes_del_numerador:
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Primera Visita
+
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Segunda Visita
+
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: Tercera o Más Visitas De Seguimiento
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Visita de Ingreso al PADDS
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Primera visita anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Segunda visita anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: Tercera o más visitas de seguimiento anual
+        filas_por:
+          reparto: >-
+            A personas con dependencia severa en programa, por condiciones asociadas a
+            dependencia severa
+
+      - hoja: A33
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_atencion: Visita domiciliaria APS
+          actividad: Visita Domiciliaria Integral ingreso
+
+      - hoja: A33
+        seccion: B
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          tipo_atencion: Visita domiciliaria APS
+          actividad: Visita Domiciliaria Integral seguimiento
+
+  # Meta 6, indicador 6.1.B. Los examenes de medicina preventiva de los hombres de 20
+  # a 64 años, por los hombres inscritos de esa edad. La misma tabla que 6.2: los nueve
+  # tramos de edad de 20-24 a 60-64, solo la columna de hombres.
+  #
+  # Su par, 6.1.A, sigue sin calcularse: el denominador de las mujeres descuenta a las
+  # embarazadas bajo control, que vienen de la serie P.
+  - codigo: IAAPS-6.1.B
+    enunciado: Cobertura de examen de medicina preventiva en hombres de 20 a 64 años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "30 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de EMP realizados en población de hombres de 20 a 64 años
+    denominador: Población de hombres de 20 a 64 años inscrita validada
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: hombres
+      desde: 20
+      hasta: 64
+    medio_de_verificacion: >-
+      REM A02 sección B para el numerador; población inscrita validada FONASA de hombres
+      de 20 a 64 años para el denominador (orientación técnica IAAPS 2025 v2, meta 6.1.B)
+    partes_del_numerador:
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 20 - 24 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 25 - 29 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 30 - 34 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 35 - 39 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 40 - 44 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 45 - 49 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 50 - 54 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 55 - 59 años
+          sexo: Hombres
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 60 - 64 años
+          sexo: Hombres
+
+  # Meta 6, indicador 6.2. Los examenes de medicina preventiva del adulto mayor
+  # (EMPAM) de 65 años y mas, por las personas inscritas de esa edad. Es el primero que
+  # divide por un tramo de la poblacion y no por toda.
+  #
+  # El numerador son los cuatro tramos de edad desde 65 de la seccion B de A02, de los
+  # dos sexos. Cada parte toma las cuatro filas de estado nutricional; la del total es
+  # una formula y no entra.
+  - codigo: IAAPS-6.2
+    enunciado: Cobertura de examen de medicina preventiva del adulto de 65 años y más
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "55 %"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de adultos de 65 y más años con examen de medicina preventiva
+    denominador: Población inscrita validada de 65 años y más
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 65
+    medio_de_verificacion: >-
+      REM A02 sección B para el numerador; población inscrita validada FONASA de 65 años
+      y más para el denominador (orientación técnica IAAPS 2025 v2, meta 6.2)
+    partes_del_numerador:
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 65 - 69 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 70 - 74 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 75 - 79 años
+
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: 80 y más años
+
+  # Meta 8. Los controles de salud integral de adolescentes de 10 a 19 años, por los
+  # adolescentes inscritos de esa edad, de los dos sexos. El numerador es la seccion D
+  # de A01, los dos tramos de edad y las cuatro filas de lugar.
+  - codigo: IAAPS-8
+    enunciado: Cobertura de control de salud integral a adolescentes de 10 a 19 años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de controles de salud integral realizados a adolescentes de 10 a 19 años
+    denominador: Población total de adolescentes de 10 a 19 años inscrita validada
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 10
+      hasta: 19
+    medio_de_verificacion: >-
+      REM A01 sección D para el numerador; población inscrita validada FONASA de 10 a 19
+      años para el denominador (orientación técnica IAAPS 2025 v2, meta 8)
+    partes_del_numerador:
+      - hoja: A01
+        seccion: D
+        columnas:
+          rango_etario: 10 - 14 años
+
+      - hoja: A01
+        seccion: D
+        columnas:
+          rango_etario: 15 - 19 años
+
+  # Meta 12. Numerador y denominador salen de la misma tabla, la seccion A de A05,
+  # y los dos se acumulan de enero al corte: al juntar los meses de un corte se suman,
+  # igual que en IAAPS-4.
+  #
+  # El numerador son dos partes, porque asi lo dice la orientacion tecnica: «el total
+  # de ingreso menor de 14 semanas mas la columna Ingresos con control precoz
+  # extrasistema». Esa columna cuenta a la gestante que llega despues de las 14
+  # semanas con el carne de un ingreso precoz hecho en el sector privado. En el
+  # formato se digita en la fila de las ingresadas antes de las 14 semanas.
+  - codigo: IAAPS-12
+    enunciado: Ingreso precoz de mujeres a control de embarazo
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "90 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [1, 2, 3, 4]
+    numerador: >-
+      N° de mujeres embarazadas ingresadas antes de las 14 semanas a control, más las
+      ingresadas con control precoz extrasistema
+    denominador: Total de mujeres embarazadas ingresadas a control
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM A05 sección A, para el numerador y el denominador (orientación técnica IAAPS
+      2025 v2, meta 12)
+    advertencia: >-
+      El formato no deja que la columna extrasistema supere a las ingresadas antes de
+      las 14 semanas, lo que sugiere que podrían ser las mismas gestantes. La
+      orientación técnica dice sumarlas, y así se calcula; falta confirmarlo con el
+      referente IAAPS.
+    partes_del_numerador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: Ingresos con Control Precoz Extrasistema
+        filas:
+          - Gestantes Ingresadas antes de las 14 Semanas
+
+    partes_del_denominador:
+      - hoja: A05
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO
+        filas:
+          - Gestantes Ingresadas
+
+  # Meta 16. Los niños menores de 3 años sin caries —con indice CEOD igual a cero—, por
+  # los niños inscritos de esa edad, de los dos sexos. El numerador es la fila del
+  # indice CEOD con valor «0» de la seccion C de A09, en los tramos de menos de 1, 1 y
+  # 2 años. El denominador necesita la poblacion de 0, 1 y 2 años sueltos: si la
+  # poblacion viene en un tramo de 0 a 4, el indicador no se puede calcular y lo dice.
+  - codigo: IAAPS-16
+    enunciado: >-
+      Proporción de niñas y niños menores de 3 años libres de caries en población inscrita
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "60 %"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de niños y niñas menores de 3 años con registro CEOD = 0
+    denominador: N° de niñas y niños menores de 3 años inscritos validados
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 0
+      hasta: 2
+    medio_de_verificacion: >-
+      REM A09 sección C para el numerador; población inscrita validada FONASA menor de 3
+      años para el denominador (orientación técnica IAAPS 2025 v2, meta 16)
+    partes_del_numerador:
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: Menos de 1 año
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: 1 año
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
+      - hoja: A09
+        seccion: C
+        columnas:
+          rango_etario: 2 años
+        filas_por:
+          medida: >-
+            Índice CEOD o COPD (Índice CEOD se usa en menores de 7 años, para resto se
+            utiliza COPD)
+          valor: "0"
+
+  # ---------------------------------------------------------------------------
+  # De aqui para abajo van los indicadores que todavia no se pueden calcular.
+  #
+  # No estan por completitud: estan porque esconderlos seria peor. Un cuadro que
+  # muestra once indicadores de una familia de veintidós deja al que lo mira
+  # creyendo que vio la familia entera. Declarados, cada uno dice que le falta, y
+  # eso es lo que pide RN5: nunca presentar un vacio como un cero ni callarlo.
+  #
+  # Ninguno tiene partes y todos escriben por que. Mientras no tengan receta, el
+  # sistema no produce una medicion para ellos; cuando la fuente que les falta
+  # exista, se les escribe la receta aqui mismo y empiezan a calcularse.
+  # ---------------------------------------------------------------------------
+
+  - codigo: IAAPS-6.1.A
+    enunciado: Cobertura de examen de medicina preventiva en mujeres de 20 a 64 años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "3 %"
+    peso_en_el_indice: 3
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de Examen de Medicina Preventiva realizados a mujeres de 20 a 64 años
+    denominador: >-
+      Total de la población de mujeres de 20 a 64 años inscrita validada, menos la
+      población de embarazadas de 20 a 54 años en control
+    medio_de_verificacion: REM A02 y REM P01 (orientación técnica IAAPS 2025 v2, meta 6.1.A)
+    no_calculable_porque: >-
+      su numerador sale de la serie A, pero el denominador descuenta las embarazadas bajo
+      control, que vienen de la serie P del REM y esa serie todavía no se lee
+
+  - codigo: IAAPS-7
+    enunciado: >-
+      Cobertura de evaluación del desarrollo psicomotor de niños y niñas de 12 a 23 meses bajo control
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "95 %"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: Niños y niñas de 12 a 23 meses con evaluación del desarrollo psicomotor
+    denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
+    medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2025 v2, meta 7)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-9.1
+    enunciado: >-
+      Cobertura de atención integral a personas con factores de riesgo, condicionantes de salud mental y trastornos mentales
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "20 %"
+    importancia_relativa: "5,5 %"
+    peso_en_el_indice: 5.5
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: >-
+      N° de personas con trastornos mentales y condicionantes de la salud mental bajo
+      control de 0 y más años
+    denominador: >-
+      N° de personas con trastornos mentales y condicionantes de la salud mental de 0 y más
+      años esperados según prevalencia
+    medio_de_verificacion: REM P06 y REM A05 (orientación técnica IAAPS 2025 v2, meta 9.1)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-9.2
+    enunciado: >-
+      Tasa de controles de atención integral a personas con factores de riesgo, condicionantes de salud mental y trastornos mentales
+    factor: 1
+    sentido: hacia_arriba
+    meta_nacional: "6"
+    importancia_relativa: "3,3 %"
+    peso_en_el_indice: 3.3
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° de controles de Salud Mental realizados en personas de 0 y más años
+    denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
+    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2025 v2, meta 9.2)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-9.3
+    enunciado: Personas egresadas por alta clínica de 0 y más años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "13 %"
+    importancia_relativa: "2,2 %"
+    peso_en_el_indice: 2.2
+    cumplimiento: progresivo
+    cortes: [1, 2, 3, 4]
+    numerador: N° personas egresadas por alta clínica de 0 y más años
+    denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
+    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2025 v2, meta 9.3)
+    no_calculable_porque: >-
+      su denominador es la población bajo control, que viene de la serie P del REM y esa
+      serie todavía no se lee
+
+  - codigo: IAAPS-10
+    enunciado: >-
+      Cumplimiento de garantías explícitas en salud cuyas acciones son de ejecución en Atención Primaria
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "100 %"
+    importancia_relativa: "indicador crítico, se evalúa por separado"
+    cortes: [1, 2, 3, 4]
+    numerador: N° de casos GES en atención primaria con garantía atendida
+    denominador: N° total de casos GES en APS
+    medio_de_verificacion: Registro de garantías GES (orientación técnica IAAPS 2025 v2, meta 10)
+    no_calculable_porque: >-
+      sus casos no se registran en el REM: salen del registro de garantías GES, que es otra
+      fuente y todavía no está conectada
+
+  - codigo: IAAPS-11
+    enunciado: >-
+      Cobertura de vacunación anti-influenza en población objetivo definida para el año en curso
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "85 %"
+    importancia_relativa: "5 %"
+    peso_en_el_indice: 5
+    cumplimiento: progresivo
+    cortes: [2, 3]
+    numerador: >-
+      N° de personas pertenecientes a grupos objetivos de población definidos, vacunados
+      con anti-influenza
+    denominador: Total de población de los grupos objetivos definidos
+    medio_de_verificacion: >-
+      Registro Nacional de Inmunizaciones (RNI) para el numerador y población de grupos
+      objetivos calculada por DEIS para el denominador (orientación técnica IAAPS 2025
+      v2, meta 11)
+    no_calculable_porque: >-
+      las vacunas no se registran en el REM: salen del Registro Nacional de Inmunizaciones,
+      que es otra fuente y todavía no está conectada
+
+  - codigo: IAAPS-13
+    enunciado: >-
+      Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de regulación de la fertilidad
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: >-
+      N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
+      fertilidad
+    denominador: Total adolescentes de 15 a 19 años inscritos
+    medio_de_verificacion: REM P01 (orientación técnica IAAPS 2025 v2, meta 13)
+    no_calculable_porque: >-
+      su numerador es la población bajo control, que viene de la serie P del REM y esa serie
+      todavía no se lee
+
+  - codigo: IAAPS-14
+    enunciado: Cobertura de diabetes mellitus 2 en personas de 15 y más años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "62 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
+    denominador: >-
+      N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2025 v2, meta 14)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-15
+    enunciado: Cobertura de hipertensión arterial en personas de 15 años y más
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "60 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
+    denominador: >-
+      N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2025 v2, meta 15)
+    no_calculable_porque: >-
+      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      una estimación de prevalencia que no viene de ningún REM
+
+  - codigo: IAAPS-17
+    enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "65 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: N° de niñas y niños menores de dos años con estado nutricional normal
+    denominador: N° de niñas y niños menores de dos años bajo control
+    medio_de_verificacion: REM P2 (orientación técnica IAAPS 2025 v2, meta 17)
+    no_calculable_porque: >-
+      es población bajo control, que viene de la serie P del REM y esa serie todavía no se lee
