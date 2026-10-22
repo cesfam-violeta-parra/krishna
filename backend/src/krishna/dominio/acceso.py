@@ -67,6 +67,10 @@ BLOQUEO = timedelta(minutes=15)
 # Una jornada: quien entra en la mañana no tiene que volver a entrar en la tarde, y una
 # sesion olvidada abierta no sirve al dia siguiente.
 DURACION_DE_LA_SESION = timedelta(hours=10)
+# Cuanto se guarda una sesion que ya termino. Hasta que exista la bitacora de auditoria,
+# las sesiones son lo unico que dice quien entro y cuando; despues de tres meses ya no
+# sirven y solo ocupan lugar.
+RETENCION_DE_SESIONES = timedelta(days=90)
 
 CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
 

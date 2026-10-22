@@ -15,7 +15,8 @@ from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import poblacion as almacen
-from krishna.dominio.poblacion import problemas_de_los_tramos
+from krishna.almacen.errores import es_por_unicidad
+from krishna.dominio.poblacion import ANIOS_POSIBLES, problemas_de_los_tramos
 
 class PoblacionRechazada(Exception):
     """El pedido no se puede guardar como viene."""
@@ -55,6 +56,10 @@ def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar
         raise PoblacionRechazada(
             "Falta el documento del que sale la población, por ejemplo «FONASA, corte 2025»."
         )
+    if anio not in ANIOS_POSIBLES:
+        raise PoblacionRechazada(
+            f"El año tiene que estar entre {ANIOS_POSIBLES.start} y {ANIOS_POSIBLES.stop - 1}."
+        )
     if not tramos:
         raise PoblacionRechazada("No hay ningún tramo escrito.")
     problemas = problemas_de_los_tramos(tramos)
@@ -75,4 +80,6 @@ def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar
                 conexion, establecimiento_id, anio, tramos, fuente, registrado_por, en_lugar_de
             )
     except IntegrityError as choque:
-        raise PoblacionQueCambio() from choque
+        if es_por_unicidad(choque):
+            raise PoblacionQueCambio() from choque
+        raise PoblacionRechazada("No se pudo guardar: un dato está fuera de lo que la base admite.") from choque

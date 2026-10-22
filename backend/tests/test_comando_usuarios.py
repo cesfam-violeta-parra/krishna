@@ -35,7 +35,9 @@ def test_si_las_dos_claves_no_coinciden_no_se_crea(conexion, motor):
         ejecutar(motor, ["crear", "aortiz", "--rol", "administrador", "--nombre", "A"],
                  escribe(CLAVE, "otra clave cualquiera"))
 
-    assert ejecutar(motor, ["listar"]) == ["Todavía no hay usuarios."]
+    # Se mira que aortiz no este, y no que la lista este vacia: la base de pruebas puede
+    # tener otros usuarios que dejo alguien mas.
+    assert not any("aortiz" in linea for linea in ejecutar(motor, ["listar"]))
 
 
 def test_una_clave_corta_no_se_acepta(motor):
@@ -47,7 +49,7 @@ def test_listar_muestra_rol_y_desactivados(motor):
     ejecutar(motor, ["crear", "directora", "--rol", "direccion", "--nombre", "Directora"], escribe(CLAVE, CLAVE))
     ejecutar(motor, ["desactivar", "directora"])
 
-    [linea] = ejecutar(motor, ["listar"])
+    [linea] = [linea for linea in ejecutar(motor, ["listar"]) if "directora" in linea]
 
     assert "Dirección" in linea and "(desactivado)" in linea
 

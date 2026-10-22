@@ -59,6 +59,11 @@ def anotar_intentos(conexion, usuario_id, intentos):
 def desactivar(conexion, usuario_id, ahora):
     """Desactiva al usuario y cierra sus sesiones abiertas: no puede seguir adentro."""
     conexion.execute(text("UPDATE nucleo.usuario SET activo = false WHERE id = :id"), {"id": usuario_id})
+    cerrar_sesiones_de(conexion, usuario_id, ahora)
+
+
+def cerrar_sesiones_de(conexion, usuario_id, ahora):
+    """Cierra todas las sesiones abiertas de un usuario."""
     conexion.execute(
         text("UPDATE nucleo.sesion SET cerrada_en = :ahora WHERE usuario_id = :id AND cerrada_en IS NULL"),
         {"id": usuario_id, "ahora": ahora},
@@ -87,6 +92,17 @@ def usuario_de_la_sesion(conexion, huella, ahora):
         ),
         {"huella": huella, "ahora": ahora},
     ).mappings().one_or_none()
+
+
+def borrar_sesiones_terminadas(conexion, antes_de):
+    """Borra las sesiones que terminaron —vencidas o cerradas— antes de esa fecha."""
+    return conexion.execute(
+        text(
+            "DELETE FROM nucleo.sesion"
+            " WHERE expira_en < :antes OR (cerrada_en IS NOT NULL AND cerrada_en < :antes)"
+        ),
+        {"antes": antes_de},
+    ).rowcount
 
 
 def cerrar_sesion(conexion, huella, ahora):

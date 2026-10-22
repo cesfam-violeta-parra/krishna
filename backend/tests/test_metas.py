@@ -52,7 +52,8 @@ def id_vigente(conexion, cesfam, codigo):
 
 def poner(conexion, cesfam, en_lugar_de, codigo="IAAPS-3", clase="numero",
           valor=Decimal("1.20"), fuente="Ord. N°312"):
-    return poner_meta(conexion, cesfam, codigo, 2026, clase, valor, fuente, en_lugar_de)
+    return poner_meta(conexion, cesfam, codigo, 2026, clase, valor, fuente, en_lugar_de,
+                      registrado_por="gestora")
 
 
 def test_la_meta_puesta_a_mano_reemplaza_a_la_del_oficio_y_esa_queda(conexion, cesfam):
@@ -139,3 +140,12 @@ def test_no_hay_meta_para_lo_que_no_existe(conexion, cesfam):
         poner(conexion, cesfam, None, codigo="IAAPS-99")
     with pytest.raises(NoExiste):
         poner(conexion, cesfam + 1000, None)
+
+
+def test_queda_quien_puso_la_meta(conexion, cesfam):
+    poner(conexion, cesfam, id_vigente(conexion, cesfam, "IAAPS-3"), valor=Decimal("1.1"))
+
+    [puesta] = consultas.historial_de_meta(conexion, cesfam, "IAAPS-3", 2026)[:1]
+
+    assert puesta["registrado_por"] == "gestora"
+    assert la_de(conexion, cesfam, "IAAPS-3")["meta"]["registrada_por"] == "gestora"

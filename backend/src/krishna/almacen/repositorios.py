@@ -232,6 +232,11 @@ def eliminar(conexion, carga_id):
     if carga is None:
         return None
 
+    # Mientras se reengancha una cadena puede haber por un momento dos primeras: la de
+    # esta carga, que se va a borrar, y la que pasa a ocupar su lugar. La base lo revisa
+    # al confirmar, cuando la de esta carga ya no esta.
+    conexion.execute(text("SET CONSTRAINTS indicadores.medicion_una_primera DEFERRED"))
+
     anterior_de = dict(conexion.execute(
         text("SELECT id, reemplaza_a FROM indicadores.medicion WHERE carga_id = :id"),
         {"id": carga_id},
@@ -298,6 +303,10 @@ def soltar_las_que_quedaron_procesando(conexion):
 
     Su transaccion se deshizo con la caida, asi que no dejaron nada a medias: basta
     con volver a ponerlas en recibida. Devuelve cuantas.
+
+    Supone una sola instancia del servicio, que es como corre en parra (compose.yaml).
+    Con dos, al reiniciarse una devolveria a la cola lo que la otra esta procesando, y
+    ese libro se procesaria dos veces.
     """
     return conexion.execute(
         text("UPDATE cruda.carga SET estado = 'recibida' WHERE estado = 'procesando'")
@@ -553,13 +562,17 @@ def anotar_medicion(conexion, medicion):
     medicion = {"carga": None, "registro_de_plantilla": None, **medicion}
     return conexion.execute(
         text(
+            # El codigo y el año se copian de la definicion: con ellos la base revisa que
+            # haya una sola medicion vigente por indicador y mes (medicion_una_primera).
             "INSERT INTO indicadores.medicion"
-            "  (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-            "   numerador, denominador, valor, no_calculable, causa_no_calculable,"
-            "   reemplaza_a, motivo_reemplazo, carga_id, registro_de_plantilla_id)"
-            " VALUES (:definicion, :version, :establecimiento, :periodo, :corte,"
-            "         :numerador, :denominador, :valor, :no_calculable, :causa,"
-            "         :reemplaza_a, :motivo_reemplazo, :carga, :registro_de_plantilla)"
+            "  (definicion_id, codigo, anio_normativo, version_definicion, establecimiento_id,"
+            "   periodo_id, corte, numerador, denominador, valor, no_calculable,"
+            "   causa_no_calculable, reemplaza_a, motivo_reemplazo, carga_id,"
+            "   registro_de_plantilla_id)"
+            " SELECT :definicion, d.codigo, d.anio_normativo, :version, :establecimiento,"
+            "        :periodo, :corte, :numerador, :denominador, :valor, :no_calculable,"
+            "        :causa, :reemplaza_a, :motivo_reemplazo, :carga, :registro_de_plantilla"
+            "   FROM indicadores.definicion_indicador d WHERE d.id = :definicion"
             " RETURNING id"
         ),
         medicion,

@@ -14,6 +14,7 @@ from krishna.servicio.acceso import (
     cerrar_sesion,
     crear_usuario,
     desactivar,
+    huella,
     iniciar_sesion,
     usuario_de_la_sesion,
 )
@@ -46,8 +47,11 @@ def test_entrar_abre_una_sesion_que_dice_quien_es(conexion, directora):
 def test_en_la_base_queda_la_huella_y_no_el_token(conexion, directora):
     entrada = iniciar_sesion(conexion, directora, CLAVE, AHORA)
 
-    guardado = conexion.execute(text("SELECT huella FROM nucleo.sesion")).scalar()
-    assert guardado != entrada.token
+    guardado = conexion.execute(text(
+        "SELECT s.huella FROM nucleo.sesion s JOIN nucleo.usuario u ON u.id = s.usuario_id"
+        " WHERE u.usuario = 'directora'"
+    )).scalar()
+    assert guardado == huella(entrada.token) != entrada.token
 
 
 def test_usuario_inexistente_y_clave_mala_dicen_lo_mismo(conexion, directora):
@@ -109,6 +113,26 @@ def test_cambiar_la_clave_desbloquea(conexion, directora):
     cambiar_clave(conexion, directora, "la clave nueva de hoy")
 
     assert iniciar_sesion(conexion, directora, "la clave nueva de hoy", AHORA).rechazo is None
+
+
+def test_cambiar_la_clave_cierra_las_sesiones_abiertas(conexion, directora):
+    """Si alguien supo la contraseña y entro, cambiarla tiene que sacarlo."""
+    token = iniciar_sesion(conexion, directora, CLAVE, AHORA).token
+
+    cambiar_clave(conexion, directora, "la clave nueva de hoy", AHORA)
+
+    assert usuario_de_la_sesion(conexion, token, AHORA) is None
+
+
+def test_las_sesiones_que_terminaron_hace_mas_de_tres_meses_se_borran(conexion, directora):
+    vieja = iniciar_sesion(conexion, directora, CLAVE, AHORA - timedelta(days=200)).token
+    reciente = iniciar_sesion(conexion, directora, CLAVE, AHORA - timedelta(days=10)).token
+
+    iniciar_sesion(conexion, directora, CLAVE, AHORA)
+
+    huellas = set(conexion.execute(text("SELECT huella FROM nucleo.sesion")).scalars())
+    assert huella(vieja) not in huellas
+    assert huella(reciente) in huellas
 
 
 def test_no_se_crea_un_usuario_repetido_ni_con_clave_corta_ni_rol_inventado(conexion, directora):

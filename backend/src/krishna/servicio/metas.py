@@ -16,12 +16,12 @@
 #   no se reemplaza una meta que no se vio. El pedido dice cual cree que rige, y si
 #   mientras tanto otro guardo una, se rechaza en vez de pisarla a ciegas.
 #
-# Lo que todavia no queda es quien la puso, porque no hay inicio de sesion. Queda
-# cuando y con que documento.
+# Y queda quien la puso, cuando y con que documento.
 
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import catalogo as almacen
+from krishna.almacen.errores import es_por_unicidad
 from krishna.dominio.catalogo import META_PUESTA_A_MANO, MetaDeclarada, problema_de_la_meta
 
 
@@ -43,7 +43,7 @@ class MetaQueCambio(MetaRechazada):
 
 
 def poner_meta(conexion, establecimiento_id, codigo, anio_normativo, clase, valor, fuente,
-               en_lugar_de):
+               en_lugar_de, *, registrado_por):
     """Guarda una meta puesta a mano y devuelve su id.
 
     en_lugar_de es el id de la meta que quien la puso veia como vigente, o None si veia
@@ -66,7 +66,7 @@ def poner_meta(conexion, establecimiento_id, codigo, anio_normativo, clase, valo
     if indicador is None:
         raise NoExiste(f"El catálogo no tiene un indicador {codigo} para {anio_normativo}.")
 
-    problema = problema_de_la_meta(meta, indicador["sentido"])
+    problema = problema_de_la_meta(meta, indicador["sentido"], indicador["factor"])
     if problema:
         raise MetaRechazada(problema)
 
@@ -87,10 +87,13 @@ def poner_meta(conexion, establecimiento_id, codigo, anio_normativo, clase, valo
     try:
         with conexion.begin_nested():
             return almacen.guardar_meta(
-                conexion, meta, establecimiento_id, META_PUESTA_A_MANO, en_lugar_de
+                conexion, meta, establecimiento_id, META_PUESTA_A_MANO, en_lugar_de,
+                registrado_por=registrado_por,
             )
     except IntegrityError as choque:
-        raise MetaQueCambio() from choque
+        if es_por_unicidad(choque):
+            raise MetaQueCambio() from choque
+        raise MetaRechazada("No se pudo guardar: un dato está fuera de lo que la base admite.") from choque
 
 
 def como_se_responde(fila):
@@ -103,6 +106,7 @@ def como_se_responde(fila):
         "fuente": datos.pop("meta_fuente"),
         "origen": datos.pop("meta_origen"),
         "registrada_en": datos.pop("meta_registrada_en"),
+        "registrada_por": datos.pop("meta_registrada_por"),
     }
     datos["meta"] = meta if meta["id"] is not None else None
     return datos

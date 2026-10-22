@@ -1,8 +1,10 @@
+import zipfile
 from pathlib import Path
 
 import openpyxl
 import pytest
 
+from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.puertos import Seccion
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.ingesta.excel import (
@@ -11,6 +13,7 @@ from krishna.ingesta.excel import (
     encabezado_de_columna,
     es_casilla_de_dato,
     mapa_de_combinadas,
+    revisar_que_sea_un_libro,
 )
 
 
@@ -328,3 +331,27 @@ def test_la_hoja_rapida_entiende_coordenadas_como_excel():
     nombre = LibroREM(REM_SERIE_A).libro["NOMBRE"]
 
     assert nombre["A9"].value == "Versión 1.2: Febrero 2026"
+
+
+# Antes de abrir un libro se mira que sea un ZIP y cuanto pesa por dentro: un archivo
+# armado para expandirse a varios GB tumbaria el servidor al abrirlo.
+
+def test_un_rem_de_verdad_pasa_la_revision():
+    revisar_que_sea_un_libro(REM_SERIE_A)
+
+
+def test_un_libro_que_por_dentro_pesa_demasiado_no_se_abre(tmp_path):
+    inflado = tmp_path / "inflado.xlsm"
+    with zipfile.ZipFile(inflado, "w", zipfile.ZIP_DEFLATED) as archivo:
+        archivo.writestr("xl/hoja.xml", "0" * 5000)
+
+    with pytest.raises(FuenteNoDisponible, match="descomprimido pesa"):
+        revisar_que_sea_un_libro(inflado, maximo=1000)
+
+
+def test_un_archivo_que_no_es_excel_lo_dice(tmp_path):
+    falso = tmp_path / "falso.xlsm"
+    falso.write_text("no soy un libro")
+
+    with pytest.raises(FuenteNoDisponible, match="no es un libro de Excel"):
+        LibroREM(falso)

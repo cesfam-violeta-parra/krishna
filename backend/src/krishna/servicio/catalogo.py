@@ -400,10 +400,11 @@ def cifra_del_corte(sumado, corte, definicion, denominador_fuente):
 
     El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
     poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
-    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma.
+    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma. De la
+    poblacion va la del mes mas reciente, que es la vigente si se corrigio entre medio.
     """
     del_rem = denominador_fuente == DENOMINADOR_DEL_REM
-    denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
+    denominador = sumado["suma_denominadores"] if del_rem else sumado["denominador_del_ultimo_mes"]
     return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])
 
 

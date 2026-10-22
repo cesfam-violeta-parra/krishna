@@ -5,6 +5,8 @@
 #
 # Las reglas se declaran con Pandera, la herramienta de validacion del diseno.
 
+import math
+
 import pandas as pd
 import pandera.pandas as pa
 
@@ -13,9 +15,12 @@ def es_numero(valor):
     """Dice si la casilla trae una cifra.
 
     Una casilla marcada VERDADERO en Excel llega como bool, y Python tambien lo
-    considera numero. En el REM no lo es.
+    considera numero. En el REM no lo es. Tampoco un NaN ni un infinito: no cuentan
+    atenciones. Excel no los escribe, pero un libro armado con otra herramienta si.
     """
-    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return False
+    return math.isfinite(valor)
 
 
 def esta_en_blanco(valor):
@@ -32,11 +37,18 @@ REGLAS = {
 
 # Cada regla deja pasar lo que le toca revisar a otra: un texto no es negativo ni
 # decimal, solo no es cifra. Asi una casilla mala deja una sola observacion.
+#
+# Pandera salta los vacios antes de revisar, y para pandas un NaN es un vacio: sin
+# ignore_na=False en «cifra», un NaN pasaba por casilla en blanco sin ninguna
+# observacion, y despues podia volver NaN la suma del indicador. Las casillas vacias de
+# verdad las deja pasar la propia regla, con esta_en_blanco.
 ESQUEMA = pa.DataFrameSchema({
     "valor": pa.Column(
         nullable=True,
         checks=[
-            pa.Check(lambda v: es_numero(v) or esta_en_blanco(v), element_wise=True, name="cifra"),
+            pa.Check(
+                lambda v: es_numero(v) or esta_en_blanco(v), element_wise=True, ignore_na=False, name="cifra"
+            ),
             pa.Check(lambda v: not es_numero(v) or v >= 0, element_wise=True, name="no_negativa"),
             pa.Check(lambda v: not es_numero(v) or float(v).is_integer(), element_wise=True, name="entera"),
         ],

@@ -968,3 +968,26 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     # Y por año y codigo: los libros de prueba son de 2026, asi que en 2025 no hay nada.
     assert len(consultas.mediciones_vigentes(conexion, pares=[(2026, "IAAPS-3")])) == 2
     assert consultas.mediciones_vigentes(conexion, pares=[(2025, "IAAPS-3")]) == []
+
+
+
+def test_el_corte_divide_por_la_poblacion_del_ultimo_mes(conexion, cesfam):
+    """Si la poblacion se corrigio a la baja en marzo, el corte no sigue con la vieja."""
+    cargar(conexion, CATALOGO)
+    definicion = conexion.execute(text(
+        "SELECT id FROM indicadores.definicion_indicador"
+        " WHERE codigo = 'IAAPS-3' AND anio_normativo = 2026 ORDER BY version DESC LIMIT 1"
+    )).scalar()
+    for mes, poblacion in ((1, 7200), (2, 7200), (3, 7000)):
+        repositorios.anotar_medicion(conexion, {
+            "definicion": definicion, "version": 1, "establecimiento": cesfam,
+            "periodo": repositorios.periodo(conexion, 2026, mes), "corte": 1,
+            "numerador": Decimal(700), "denominador": Decimal(poblacion),
+            "valor": Decimal(700) / poblacion, "no_calculable": False, "causa": None,
+            "reemplaza_a": None, "motivo_reemplazo": None,
+        })
+
+    [sumado] = consultas.acumulado_del_corte(conexion, 2026, cesfam, 2026, 5, codigo="IAAPS-3")
+
+    assert sumado["denominador_del_ultimo_mes"] == 7000
+    assert sumado["numerador"] == 2100

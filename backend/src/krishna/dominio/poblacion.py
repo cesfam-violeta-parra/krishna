@@ -49,6 +49,15 @@ class TramoPedido:
         return f"{quienes} de {self.desde} a {self.hasta} años"
 
 
+# Los limites de lo que se puede escribir. No son reglas de la norma: son lo que no puede
+# ser verdad. Nadie tiene 130 años, y un CESFAM no tiene diez millones de inscritos en un
+# tramo. Sin ellos, un dedo pegado al teclado llegaba a la base y volvia como «error del
+# servidor», porque la base no guarda numeros de ese tamaño.
+EDAD_MAXIMA = 120
+CANTIDAD_MAXIMA = 10_000_000
+ANIOS_POSIBLES = range(2000, 2101)
+
+
 def _fin(hasta):
     return float("inf") if hasta is None else hasta
 
@@ -67,12 +76,19 @@ def problemas_de_los_tramos(tramos) -> list[str]:
             problemas.append(f"El sexo de un tramo es «{HOMBRES}» o «{MUJERES}», no «{tramo.sexo}».")
         if tramo.desde < 0 or (tramo.hasta is not None and tramo.hasta < tramo.desde):
             problemas.append(f"El tramo de {tramo.desde} a {tramo.hasta} años no tiene sentido.")
+        elif tramo.desde > EDAD_MAXIMA or (tramo.hasta is not None and tramo.hasta > EDAD_MAXIMA):
+            problemas.append(f"Las edades de un tramo van de 0 a {EDAD_MAXIMA} años.")
         if tramo.cantidad < 0:
             problemas.append(f"El tramo de {tramo.desde} años de {tramo.sexo} tiene una cantidad negativa.")
+        elif tramo.cantidad > CANTIDAD_MAXIMA:
+            problemas.append(
+                f"El tramo de {tramo.desde} años de {tramo.sexo} tiene {tramo.cantidad} personas:"
+                " es más de lo que puede ser."
+            )
 
     for sexo in SEXOS:
         suyos = sorted((t for t in tramos if t.sexo == sexo), key=lambda t: t.desde)
-        for anterior, siguiente in zip(suyos, suyos[1:]):
+        for anterior, siguiente in zip(suyos, suyos[1:], strict=False):
             if siguiente.desde <= _fin(anterior.hasta):
                 problemas.append(
                     f"En {sexo}, el tramo que empieza a los {siguiente.desde} años se pisa"

@@ -134,7 +134,7 @@ def test_selector_fila_filtra_por_ruta_semantica(
         },
     ).scalar_one()
 
-    componente_id = conexion.execute(
+    conexion.execute(
         text(
             "INSERT INTO indicadores.componente_definicion"
             " (definicion_id, rol, seccion_id, selector,"

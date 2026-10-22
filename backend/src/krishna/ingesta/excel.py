@@ -14,6 +14,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import coordinate_to_tuple
 from openpyxl.worksheet.cell_range import CellRange
 
+from krishna.comun.errores import FuenteNoDisponible
+
 
 # ---------------------------------------------------------------------------
 # Abrir un libro rapido.
@@ -137,8 +139,33 @@ class LibroLeido:
         return nombre in self.sheetnames
 
 
+# Lo mas que puede pesar un libro ya descomprimido. Un .xlsm es un ZIP: un REM real
+# pesa unos 12 MB por dentro, y uno armado para expandirse a varios GB pesaria poco
+# comprimido y tumbaria el servidor al abrirlo. Se mira antes de abrirlo, en la lista
+# del ZIP, que no descomprime nada.
+TAMANO_DESCOMPRIMIDO_MAXIMO = 200 * 1024 * 1024
+
+
+def revisar_que_sea_un_libro(ruta, maximo=TAMANO_DESCOMPRIMIDO_MAXIMO):
+    """Que el archivo sea un libro de Excel y que descomprimido no pase del maximo.
+
+    El tamaño declarado en el ZIP alcanza: al leer, Python no entrega mas que eso.
+    """
+    try:
+        with zipfile.ZipFile(ruta) as archivo:
+            total = sum(parte.file_size for parte in archivo.infolist())
+    except zipfile.BadZipFile as falla:
+        raise FuenteNoDisponible("El archivo no es un libro de Excel: no se pudo abrir.") from falla
+    if total > maximo:
+        raise FuenteNoDisponible(
+            f"El libro descomprimido pesa {total // 1_000_000} MB, y un REM pesa unos 12:"
+            " no se abre."
+        )
+
+
 def abrir_libro(ruta):
     """Abre un libro REM ya calculado: de las formulas interesa su resultado."""
+    revisar_que_sea_un_libro(ruta)
     return LibroLeido(ruta)
 
 
@@ -186,7 +213,7 @@ def encabezado_de_columna(hoja, columna, filas, nombres, mapa):
     resultado = {}
     ya_leidas = set()
 
-    for fila, nombre in zip(filas, nombres):
+    for fila, nombre in zip(filas, nombres, strict=True):
         celda = mapa.get((fila, columna), (fila, columna))
         if celda in ya_leidas:
             continue

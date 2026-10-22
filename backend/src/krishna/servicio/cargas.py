@@ -283,9 +283,8 @@ def calcular_mediciones(conexion, carga, motivo=None):
             })
             continue
 
-
-         # Aca solo se buscan los datos necesarios para la receta.
-         # Sumar el numerador y calcular el valor final es responsabilidad del dominio.
+        # Aca solo se buscan los datos necesarios para la receta.
+        # Sumar el numerador y calcular el valor final es responsabilidad del dominio.
         casillas_por_parte = [
             ParteDelNumerador(
                 parte.hoja,
