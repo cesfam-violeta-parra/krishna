@@ -6,8 +6,13 @@
 /* El panel flota: se separa de los bordes de la ventana y sus esquinas se redondean.
    El recorte es lo que obliga a lo de adentro —la banda del logotipo, las filas del
    arbol— a respetar las esquinas en vez de salirse por ellas. */
+/* Pegado arriba, el panel forma su propia capa, y el z-index del menu flotante solo vale
+   dentro de ella. Sin un nivel propio, las tarjetas del contenido —que vienen despues en
+   la pagina y tienen sus propias capas por el efecto de luz— se dibujaban encima del menu
+   flotante. El panel no se monta sobre nada del contenido: esta en su columna. */
 .lateral {
   position: sticky;
+  z-index: 10;
   top: var(--aire);
   display: flex;
   flex-direction: column;
