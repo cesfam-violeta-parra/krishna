@@ -96,6 +96,17 @@ Las pruebas del núcleo **no necesitan base de datos**: el motor de cálculo rec
 datos, no va a buscarlos. Por eso corren en milésimas. Las demás se saltan solas si la
 base de pruebas no está levantada.
 
+Antes de las pruebas, el CI revisa el backend con `ruff` y las versiones fijadas con
+`pip-audit`. Lo mismo, a mano:
+
+```bash
+cd backend
+.venv/bin/ruff check src tests
+```
+
+Las versiones exactas de lo que instala el backend están en `backend/requisitos.lock`. El
+archivo mismo dice cómo regenerarlo.
+
 ## Datos para probar
 
 El generador arma un libro REM de un mes con cifras inventadas, sobre el formato en

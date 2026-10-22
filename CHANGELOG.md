@@ -4,6 +4,86 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.26 — 22 de octubre de 2026
+
+**Arreglos de las dos revisiones del 22 de octubre**: todo lo que se puede arreglar en el
+código. Lo que queda afuera, y por qué, está al final.
+
+De la primera revisión:
+
+- **Respaldo antes de cada despliegue.** El CD guarda un `pg_dump` en `~/respaldos/` de parra
+  antes de migrar y de cargar el catálogo, y conserva los últimos treinta. Si falla, no
+  migra.
+- **La documentación de la API ya no es pública.** `/docs`, `/redoc` y `/openapi.json`
+  repartían el mapa de todas las rutas sin sesión; ahora solo existen con
+  `KRISHNA_DOCUMENTACION=1`.
+- **Cabeceras de seguridad en nginx**: `nosniff`, no incrustar la pantalla en otro sitio,
+  no mandar la dirección al salir, y una política de contenido que solo deja cargar lo que
+  sirve el mismo KRISHNA. nginx tampoco dice su versión.
+- **Cambiar la contraseña cierra las sesiones abiertas** de ese usuario.
+- **«Hoy» es el día de Chile** al anotar una plantilla. El contenedor corre en UTC, y
+  desde las 21:00 aceptaba documentos fechados mañana.
+- **Un NaN o un infinito en una casilla** se marca como «no es una cifra». Antes un NaN
+  pasaba por casilla en blanco, sin observación, y un infinito decía «tiene decimales».
+- El servicio prueba cada conexión antes de usarla, así que un reinicio de la base no deja
+  pedidos con error.
+- Se corrige lo que decía `docs/STACK-Y-ARQUITECTURA.md` sobre la inmutabilidad: la base
+  protege la cadena de versiones, pero un `UPDATE` directo no lo prohíbe, y eliminar un
+  libro archivado borra sus mediciones a propósito.
+
+De la segunda:
+
+- **Un número imposible ya no responde «error del servidor».** Una cantidad o una edad
+  enorme en «Población» llegaba a la base, que no la podía guardar, y respondía 500. Ahora
+  la regla las ataja con un mensaje (edades de 0 a 120, hasta diez millones de personas
+  por tramo, años de 2000 a 2100), y cualquier dato que igual no quepa responde 422.
+- **Un año inválido ya no dice «otro la cambió mientras la editabas».** Población, metas
+  y plantillas tomaban cualquier rechazo de la base por un conflicto de edición; ahora
+  solo el de unicidad lo es.
+- **Una meta de porcentaje no pasa de 100**, y ninguna meta pasa de un millón.
+- **Las metas guardan quién las puso**, y el historial lo dice.
+- **El acumulado del corte divide por la población del último mes**, que es la vigente, y
+  no por la mayor.
+- **Una pantalla que falla ya no deja la página en blanco**: dice que falló y ofrece volver,
+  con el panel intacto.
+- **La base no deja dos mediciones vigentes del mismo indicador y mes.** Hasta ahora lo
+  cuidaba solo el procesador. La medición guarda su código y su año, y una restricción lo
+  revisa; eliminar un libro archivado la revisa al final, cuando ya reenganchó la cadena.
+  Si en una base ya hubiera dos, la migración lo dice y no sigue.
+- **Límite de intentos de entrada por computador** en nginx: veinte por minuto, con diez
+  de holgura. Pedir «quién soy» no cuenta.
+- **Un libro que descomprimido pesa más de 200 MB no se abre**, y un archivo que no es
+  Excel lo dice. Un REM pesa unos 12 MB por dentro; uno armado para inflarse podía tumbar
+  el servidor.
+- **Las sesiones que terminaron hace más de 90 días se borran** al entrar.
+- **Versiones fijas.** `backend/requisitos.lock` tiene las versiones exactas con que pasan
+  las pruebas, y la imagen y el CI instalan esas. Las acciones de GitHub van por commit.
+- **El CI revisa más**: `ruff` sobre el backend, `pip-audit` sobre las versiones fijadas y
+  `npm audit` sobre el frontend. Vite pasa a 8.3.5 por dos avisos de seguridad del
+  servidor de desarrollo.
+- Las partes de las recetas se traen en una sola consulta: el índice hacía una por
+  indicador. Un índice para las observaciones por sección. Las pruebas ya no suponen una
+  base vacía. Los temporizadores de la pantalla se cancelan y los formatos de número y
+  fecha viven en un solo lugar.
+
+**Lo que queda afuera:**
+
+- **HTTPS.** Necesita un certificado para parra, y eso depende de la universidad. Hasta
+  entonces la cookie no puede ser `Secure`.
+- **La bitácora de auditoría** (RF15, RN9) es la tarea A18 del incremento 3.
+- **El alcance por establecimiento y unidad** espera que el CESFAM diga de qué unidad es
+  cada indicador.
+- **Usuario sin privilegios y techo de memoria en los contenedores.** En parra Podman corre
+  sin root, así que el root del contenedor ya es un usuario común. Cambiar el usuario
+  obliga a cambiar el dueño de los libros guardados, y el techo de memoria necesita que
+  parra delegue ese control a usuarios sin root; las dos cosas hay que probarlas en parra
+  antes. El riesgo que motivaba el techo —un libro inflado— ya lo ataja el límite de 200 MB.
+- **`curada.celda_origen` no se recorta**: es la trazabilidad de cada cifra hasta su casilla
+  (RF07), y borrarla rompería eso.
+
+Trae tres migraciones: quién puso la meta, una medición vigente y el índice de
+observaciones.
+
 ## v0.1.25 — 22 de octubre de 2026
 
 **Los indicadores vuelven a mostrar todos los años juntos.** La versión 0.1.24 los mostraba
