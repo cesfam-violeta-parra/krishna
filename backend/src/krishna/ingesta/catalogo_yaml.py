@@ -43,6 +43,7 @@ from krishna.dominio.catalogo import (
     ParteDeclarada,
     SeccionDeclarada,
     SerieDeclarada,
+    mismo_indicador,
 )
 from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla, problemas_de_la_plantilla
 from krishna.dominio.poblacion import SEXOS_PEDIBLES, TramoPedido
@@ -226,6 +227,28 @@ def _tramo(escrito):
     if not isinstance(escrito, dict):
         return None
     return TramoPedido(str(escrito["sexo"]), int(escrito["desde"]), escrito.get("hasta"))
+
+
+def _codigos_anteriores(escrito, anio, codigo):
+    """Los codigos de este indicador en años anteriores, y lo que este mal escrito.
+
+    Es un diccionario de año a codigo, o a nada si ese año el indicador no existia. Los
+    años tienen que ser anteriores al del archivo: es el año nuevo el que renumera.
+    """
+    if escrito is None:
+        return None, []
+    if not isinstance(escrito, dict) or not escrito:
+        return None, [f"indicador {codigo}: codigos_anteriores tiene que decir, por año, el codigo de entonces"]
+    leidos, problemas = {}, []
+    for clave, valor in escrito.items():
+        if not _es_entero(clave) or clave >= anio:
+            problemas.append(f"indicador {codigo}: en codigos_anteriores, {clave} no es un año anterior a {anio}")
+            continue
+        if valor is not None and not _texto(valor):
+            problemas.append(f"indicador {codigo}: en codigos_anteriores, el codigo de {clave} esta vacio")
+            continue
+        leidos[int(clave)] = None if valor is None else str(valor).strip()
+    return leidos, problemas
 
 
 def _vigencia_en_orden(fila):
@@ -520,6 +543,7 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             cortes=tuple(int(c) for c in (i.get("cortes") or [])),
             peso_en_el_indice=_peso(i.get("peso_en_el_indice")),
             cumplimiento=_texto(i.get("cumplimiento")),
+            codigos_anteriores=_codigos_anteriores(i.get("codigos_anteriores"), int(anio), str(i["codigo"]))[0],
             numerador_dicho=_texto(i.get("numerador")),
             denominador_dicho=_texto(i.get("denominador")),
             medio_de_verificacion=_texto(i.get("medio_de_verificacion")),
@@ -534,6 +558,10 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
     # Como esta armada una plantilla se revisa con la regla del dominio, que es la que
     # sabe que una lista necesita puntos y que alguno tiene que contar.
     problemas = [
+        problema
+        for i in indicadores
+        for problema in _codigos_anteriores(i.get("codigos_anteriores"), int(anio), str(i.get("codigo")))[1]
+    ] + [
         f"indicador {indicador.codigo}: {problema}"
         for indicador in leidos
         if indicador.plantilla is not None
@@ -671,12 +699,22 @@ def leer_catalogo(carpeta):
                         f" {parte.seccion} por {', '.join(faltan)}, y esa seccion tiene"
                         f" {', '.join(sorted(dimensiones))}"
                     )
+    # Que indicador de un año es el mismo en otro. Se revisa aqui porque hacen falta los
+    # archivos de todos los años a la vez: dos indicadores nuevos no pueden decir ser el
+    # mismo viejo.
+    _, de_la_identidad = mismo_indicador(
+        (i.anio_normativo, i.codigo, i.codigos_anteriores) for i in indicadores
+    )
+    problemas.extend(de_la_identidad)
+
     # Una meta con numero sobre un indicador que no dice hacia donde se cumple no se
     # puede juzgar: el sistema no sabria si pasarse de la meta es bueno o malo. Se
-    # revisa aqui porque hace falta ver las dos cosas a la vez.
-    sentido_de = {i.codigo: i.sentido for i in indicadores}
+    # revisa aqui porque hace falta ver las dos cosas a la vez. Por codigo y año: un
+    # codigo puede ser otro indicador en otro año.
+    sentido_de = {(i.codigo, i.anio_normativo): i.sentido for i in indicadores}
     for meta in metas:
-        if meta.exige_un_numero and meta.codigo in sentido_de and not sentido_de[meta.codigo]:
+        clave = (meta.codigo, meta.anio_normativo)
+        if meta.exige_un_numero and clave in sentido_de and not sentido_de[clave]:
             problemas.append(
                 f"{meta.codigo} tiene una meta de {meta.valor} y no dice hacia donde se"
                 " cumple: le falta sentido en el catalogo de indicadores"

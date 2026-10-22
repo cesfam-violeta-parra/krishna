@@ -25,6 +25,7 @@ from krishna.dominio.catalogo import (
     cambio_de_receta,
     cambio_de_texto,
     estado,
+    mismo_indicador,
     problema_de_la_meta,
 )
 from krishna.dominio.poblacion import TramoPedido
@@ -640,3 +641,58 @@ def test_en_2025_la_visita_revisa_veintiun_farmacos_y_cuentan_doce():
 
     assert len(farmacos.plantilla.puntos) == 21
     assert sum(1 for p in farmacos.plantilla.puntos if p.cuenta) == 12
+
+
+# El mismo indicador en años distintos: la orientacion tecnica renumera.
+
+def test_un_codigo_que_no_cambio_es_el_mismo_indicador():
+    identidad, problemas = mismo_indicador([(2026, "IAAPS-3", None), (2025, "IAAPS-3", None)])
+
+    assert problemas == []
+    assert identidad[(2025, "IAAPS-3")] == (2026, "IAAPS-3")
+
+
+def test_una_renumeracion_declarada_junta_los_dos_codigos():
+    identidad, problemas = mismo_indicador([
+        (2026, "IAAPS-16", {2025: None}),
+        (2026, "IAAPS-17", {2025: "IAAPS-16"}),
+        (2025, "IAAPS-16", None),
+    ])
+
+    assert problemas == []
+    assert identidad[(2025, "IAAPS-16")] == (2026, "IAAPS-17")
+    assert identidad[(2026, "IAAPS-16")] == (2026, "IAAPS-16")
+
+
+def test_olvidar_que_un_codigo_nuevo_no_existia_es_un_problema():
+    """Sin el None, IAAPS-16 de 2026 seria la caries de 2025, que ya es IAAPS-17."""
+    _, problemas = mismo_indicador([
+        (2026, "IAAPS-16", None),
+        (2026, "IAAPS-17", {2025: "IAAPS-16"}),
+        (2025, "IAAPS-16", None),
+    ])
+
+    assert len(problemas) == 1 and "IAAPS-16 de 2025" in problemas[0]
+
+
+def test_un_codigo_anterior_que_ese_año_no_tiene_es_un_problema():
+    _, problemas = mismo_indicador([(2026, "IAAPS-17", {2025: "IAAPS-99"}), (2025, "IAAPS-16", None)])
+
+    assert problemas and "IAAPS-99" in problemas[0]
+
+
+def test_un_año_anterior_tiene_que_ser_anterior(escribir):
+    with pytest.raises(CatalogoInvalido, match="no es un año anterior"):
+        leer_catalogo(escribir(indicadores=con_cambios({"codigos_anteriores": {2027: "IAAPS-1"}})))
+
+
+def test_en_el_catalogo_la_caries_y_la_nutricion_de_2025_son_las_de_2026():
+    _, indicadores, _ = leer_catalogo(CATALOGO)
+    identidad, problemas = mismo_indicador(
+        (i.anio_normativo, i.codigo, i.codigos_anteriores) for i in indicadores
+    )
+
+    assert problemas == []
+    assert identidad[(2025, "IAAPS-16")] == (2026, "IAAPS-17")
+    assert identidad[(2025, "IAAPS-17")] == (2026, "IAAPS-18")
+    assert identidad[(2025, "IAAPS-3")] == (2026, "IAAPS-3")
