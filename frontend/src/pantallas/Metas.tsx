@@ -18,19 +18,12 @@ import { RechazoDelServicio, api } from '../datos/api'
 import { usePuede } from '../datos/sesion'
 import type { IndicadorConSuMeta, Meta, MetaDelHistorial, OrigenDeMeta } from '../datos/tipos'
 import { useMetas } from '../datos/useMetas'
-import { porCodigo } from '../formatos'
+import { fechaCorta, porCodigo } from '../formatos'
 import '../estilos/metas.css'
 
 // Una meta se muestra como se escribio: 11,2 y no 11,20. Con dos decimales fijos, una
 // meta de 100 % se leeria «100,00» y una de 1 consulta por habitante, «1,00».
 const comoNumero = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4 })
-const fechaCorta = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'America/Santiago',
-})
-
 const SIN_NUMERO: Record<Exclude<Meta['clase'], 'numero'>, string> = {
   no_aplica: 'No aplica',
   linea_base: 'Línea base',
@@ -254,7 +247,8 @@ function Historial({ establecimiento, indicador }: { establecimiento: number; in
           <span className="historial-valor cifra">{loQueDice(m)}</span>
           <span className="historial-fuente">{m.fuente}</span>
           <span className="historial-cuando">
-            {DE_DONDE[m.origen] ?? m.origen}, {fechaCorta.format(new Date(m.registrado_en))}
+            {DE_DONDE[m.origen] ?? m.origen}
+            {m.registrado_por && ` por ${m.registrado_por}`}, {fechaCorta.format(new Date(m.registrado_en))}
             {m.vigente && ' · rige'}
           </span>
         </li>

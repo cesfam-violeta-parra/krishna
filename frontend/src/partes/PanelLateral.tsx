@@ -268,6 +268,15 @@ export default function PanelLateral(props: {
   const [arrastrando, setArrastrando] = useState(false)
   const buscador = useRef<HTMLInputElement>(null)
   const menuFlotante = useRef<HTMLDivElement>(null)
+  // Cuantas veces se pidio ir al buscador. El buscador existe recien cuando el panel se
+  // despliega, asi que el foco se da despues de dibujar, en un efecto, y no con un
+  // temporizador que nadie cancela. Al colapsar vuelve a cero, para que desplegar sin
+  // buscar no lleve el foco al buscador.
+  const [irAlBuscador, setIrAlBuscador] = useState(0)
+
+  useEffect(() => {
+    if (irAlBuscador > 0 && !colapsado) buscador.current?.focus()
+  }, [irAlBuscador, colapsado])
 
   // El panel es una celda de una grilla, y ahi el navegador no anima el ancho de la
   // celda —ni siquiera empieza la transicion, esta medido—: lo que si se anima es la
@@ -291,7 +300,7 @@ export default function PanelLateral(props: {
       evento.preventDefault()
       setColapsado(false)
       setFlotante(null)
-      setTimeout(() => buscador.current?.focus(), 0)
+      setIrAlBuscador((veces) => veces + 1)
     }
     document.addEventListener('keydown', alTeclear)
     return () => document.removeEventListener('keydown', alTeclear)
@@ -519,8 +528,7 @@ export default function PanelLateral(props: {
   function desplegar(conBuscador: boolean) {
     setColapsado(false)
     setFlotante(null)
-    // El buscador existe recien cuando el panel se despliega.
-    if (conBuscador) setTimeout(() => buscador.current?.focus(), 0)
+    if (conBuscador) setIrAlBuscador((veces) => veces + 1)
   }
 
   if (colapsado) {
@@ -765,6 +773,7 @@ export default function PanelLateral(props: {
         onClick={() => {
           setColapsado(true)
           setBusqueda('')
+          setIrAlBuscador(0)
         }}
         title="Colapsar el panel"
         aria-label="Colapsar el panel"

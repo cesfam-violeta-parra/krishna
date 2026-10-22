@@ -20,7 +20,7 @@ import { usePuede } from '../datos/sesion'
 import type { PoblacionDelAnio, Sexo, TramoDePoblacion } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePoblacion } from '../datos/usePoblacion'
-import { entero } from '../formatos'
+import { entero, fechaCorta } from '../formatos'
 import '../estilos/poblacion.css'
 
 const SEXOS: Sexo[] = ['hombres', 'mujeres']
@@ -35,13 +35,6 @@ const TRAMOS_DE_SIEMPRE: { desde: number; hasta: number | null }[] = [
   ...Array.from({ length: 15 }, (_, i) => ({ desde: 5 + i * 5, hasta: 9 + i * 5 })),
   { desde: 80, hasta: null },
 ]
-
-const fechaCorta = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'America/Santiago',
-})
 
 function edad(desde: number, hasta: number | null) {
   if (hasta === null) return `${desde} y más`

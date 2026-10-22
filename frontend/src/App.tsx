@@ -13,6 +13,7 @@ import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
 import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
+import BarreraDeErrores from './partes/BarreraDeErrores'
 import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
@@ -150,128 +151,134 @@ function Sistema({ sesion }: { sesion: Sesion }) {
       />
 
       <main className="contenido">
-        {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
+        {/* La clave cambia con la pantalla: al ir a otra, la barrera parte de nuevo. */}
+        <BarreraDeErrores
+          key={`${nav.vista}:${nav.familiaAbierta}:${nav.codigoAbierto}:${nav.elegida}`}
+          alVolver={nav.irAIndicadores}
+        >
+          {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
 
-        {vedada && (
-          <section className="tarjeta sin-acceso">
-            <h1 className="titulo">Esta sección no es de tu rol</h1>
-            <p className="subtitulo">
-              Entraste como {sesion.nombre_del_rol}, y ese rol no incluye esta sección. Si la necesitas, pídeselo al
-              administrador del sistema.
-            </p>
-            <button className="boton" onClick={() => cambiarVista(VISTA_DE_ENTRADA[sesion.entra_en])}>
-              Ir a mi inicio
-            </button>
-          </section>
-        )}
+          {vedada && (
+            <section className="tarjeta sin-acceso">
+              <h1 className="titulo">Esta sección no es de tu rol</h1>
+              <p className="subtitulo">
+                Entraste como {sesion.nombre_del_rol}, y ese rol no incluye esta sección. Si la necesitas, pídeselo al
+                administrador del sistema.
+              </p>
+              <button className="boton" onClick={() => cambiarVista(VISTA_DE_ENTRADA[sesion.entra_en])}>
+                Ir a mi inicio
+              </button>
+            </section>
+          )}
 
-        {nav.vista === 'carga' && !vedada && (
-          <CargarLibro
-            libros={libros.libros}
-            yaLlegaron={libros.yaLlegaron}
-            subidas={libros.subidas}
-            error={libros.error}
-            alSubir={libros.subir}
-            alDescartar={libros.descartar}
-            alReintentar={libros.reintentar}
-            alArchivar={libros.archivar}
-            alArchivarTodos={libros.archivarTodos}
-            alSacarDelArchivo={libros.sacarDelArchivo}
-            alEliminar={libros.eliminar}
-            alEliminarArchivados={libros.eliminarArchivados}
-          />
-        )}
+          {nav.vista === 'carga' && !vedada && (
+            <CargarLibro
+              libros={libros.libros}
+              yaLlegaron={libros.yaLlegaron}
+              subidas={libros.subidas}
+              error={libros.error}
+              alSubir={libros.subir}
+              alDescartar={libros.descartar}
+              alReintentar={libros.reintentar}
+              alArchivar={libros.archivar}
+              alArchivarTodos={libros.archivarTodos}
+              alSacarDelArchivo={libros.sacarDelArchivo}
+              alEliminar={libros.eliminar}
+              alEliminarArchivados={libros.eliminarArchivados}
+            />
+          )}
 
-        {/* Una meta nueva cambia el estado de las mediciones de su indicador, y esas
-            vienen en el catalogo y en los meses guardados. */}
-        {nav.vista === 'metas' && <Metas alCambiarUnaMeta={recargar} />}
+          {/* Una meta nueva cambia el estado de las mediciones de su indicador, y esas
+              vienen en el catalogo y en los meses guardados. */}
+          {nav.vista === 'metas' && <Metas alCambiarUnaMeta={recargar} />}
 
-        {nav.vista === 'poblacion' && <Poblacion />}
+          {nav.vista === 'poblacion' && <Poblacion />}
 
-        {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
-        {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
+          {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
+          {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
 
-        {nav.vista === 'indice' && !vedada && <Indice />}
+          {nav.vista === 'indice' && !vedada && <Indice />}
 
-        {nav.vista === 'indicadores' && (
-          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
-        )}
+          {nav.vista === 'indicadores' && (
+            <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
+          )}
 
-        {nav.vista === 'familia' && nav.familiaAbierta && (
-          <Familia
-            entradas={catalogo}
-            catalogo={catalogo}
-            familia={nav.familiaAbierta}
-            alAbrirIndicador={nav.irAIndicador}
-            alVolverAIndicadores={nav.irAIndicadores}
-          />
-        )}
+          {nav.vista === 'familia' && nav.familiaAbierta && (
+            <Familia
+              entradas={catalogo}
+              catalogo={catalogo}
+              familia={nav.familiaAbierta}
+              alAbrirIndicador={nav.irAIndicador}
+              alVolverAIndicadores={nav.irAIndicadores}
+            />
+          )}
 
-        {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador === undefined && !error && (
-          <p className="cargando">Cargando...</p>
-        )}
+          {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador === undefined && !error && (
+            <p className="cargando">Cargando...</p>
+          )}
 
-        {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador !== undefined && (
-          <Indicador
-            entradas={mesesDelIndicador}
-            codigo={nav.codigoAbierto}
-            familia={nav.familiaAbierta}
-            medicion={medicion}
-            alAbrirMes={nav.irAMes}
-            alVolverAIndicadores={nav.irAIndicadores}
-            alVolverALaFamilia={nav.irAFamilia}
-          />
-        )}
+          {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador !== undefined && (
+            <Indicador
+              entradas={mesesDelIndicador}
+              codigo={nav.codigoAbierto}
+              familia={nav.familiaAbierta}
+              medicion={medicion}
+              alAbrirMes={nav.irAMes}
+              alVolverAIndicadores={nav.irAIndicadores}
+              alVolverALaFamilia={nav.irAFamilia}
+            />
+          )}
 
-        {nav.vista === 'mes' && !error && medicion === null && <p className="cargando">Cargando...</p>}
+          {nav.vista === 'mes' && !error && medicion === null && <p className="cargando">Cargando...</p>}
 
-        {nav.vista === 'mes' && medicion && (
-          <Mes
-            medicion={medicion}
-            familia={familia}
-            linaje={linajeEnPantalla}
-            carga={cargaEnPantalla}
-            historial={historialEnPantalla}
-            alVerCasillas={verCasillas}
-            alElegirVersion={nav.irAMes}
-            alVolverAIndicadores={nav.irAIndicadores}
-            alVolverALaFamilia={nav.irAFamilia}
-            alVolverAlIndicador={nav.irAIndicador}
-            acciones={
-              <>
-                <div className="salto-mes">
-                  <button
-                    className="boton-icono"
-                    onClick={() => mesAnterior && nav.irAMes(mesAnterior.id)}
-                    disabled={mesAnterior === null}
-                    title={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
-                    aria-label={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
-                  >
-                    ‹
-                  </button>
-                  <button
-                    className="boton-icono"
-                    onClick={() => mesSiguiente && nav.irAMes(mesSiguiente.id)}
-                    disabled={mesSiguiente === null}
-                    title={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
-                    aria-label={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
-                  >
-                    ›
-                  </button>
-                </div>
+          {nav.vista === 'mes' && medicion && (
+            <Mes
+              medicion={medicion}
+              familia={familia}
+              linaje={linajeEnPantalla}
+              carga={cargaEnPantalla}
+              historial={historialEnPantalla}
+              alVerCasillas={verCasillas}
+              alElegirVersion={nav.irAMes}
+              alVolverAIndicadores={nav.irAIndicadores}
+              alVolverALaFamilia={nav.irAFamilia}
+              alVolverAlIndicador={nav.irAIndicador}
+              acciones={
+                <>
+                  <div className="salto-mes">
+                    <button
+                      className="boton-icono"
+                      onClick={() => mesAnterior && nav.irAMes(mesAnterior.id)}
+                      disabled={mesAnterior === null}
+                      title={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
+                      aria-label={mesAnterior === null ? 'No hay un mes anterior' : `Ir a ${nombreDelMes(mesAnterior)}`}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      className="boton-icono"
+                      onClick={() => mesSiguiente && nav.irAMes(mesSiguiente.id)}
+                      disabled={mesSiguiente === null}
+                      title={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
+                      aria-label={mesSiguiente === null ? 'No hay un mes siguiente' : `Ir a ${nombreDelMes(mesSiguiente)}`}
+                    >
+                      ›
+                    </button>
+                  </div>
 
-                <AccionesDelMes
-                  carga={cargaEnPantalla}
-                  codigo={medicion.codigo}
-                  alRecalcular={(nueva) => {
-                    recargar()
-                    if (nueva !== null) nav.irAMes(nueva)
-                  }}
-                />
-              </>
-            }
-          />
-        )}
+                  <AccionesDelMes
+                    carga={cargaEnPantalla}
+                    codigo={medicion.codigo}
+                    alRecalcular={(nueva) => {
+                      recargar()
+                      if (nueva !== null) nav.irAMes(nueva)
+                    }}
+                  />
+                </>
+              }
+            />
+          )}
+        </BarreraDeErrores>
       </main>
     </div>
   )

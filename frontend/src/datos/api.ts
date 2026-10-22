@@ -50,6 +50,8 @@ async function pedir<T>(direccion: string): Promise<T> {
 // primero se mira el codigo y solo despues se intenta leer la explicacion.
 async function motivoDelRechazo(respuesta: Response) {
   if (respuesta.status === 413) return 'El archivo pesa más de 25 MB.'
+  // nginx frena los intentos de entrada seguidos desde un mismo computador.
+  if (respuesta.status === 429) return 'Demasiados intentos seguidos desde este computador. Espera un minuto.'
   try {
     const contenido = await respuesta.json()
     if (typeof contenido?.detail === 'string') return contenido.detail

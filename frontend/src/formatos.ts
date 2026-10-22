@@ -59,6 +59,30 @@ export const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigi
 // Los conteos van enteros y con separador de miles.
 export const entero = new Intl.NumberFormat('es-CL')
 
+// Las fechas van en la hora del establecimiento, no en la del computador de quien mira.
+export const fechaCorta = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'America/Santiago',
+})
+
+export const fechaLarga = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'America/Santiago',
+})
+
+// Sin año: para lo que paso hace poco, como un libro subido.
+export const diaYHora = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'America/Santiago',
+})
+
 // La hora local del establecimiento, no la del computador de quien mira.
 export const fechaYHora = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',

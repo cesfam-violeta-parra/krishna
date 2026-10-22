@@ -7,17 +7,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../datos/api'
 import type { OrigenDePlantilla as Origen } from '../datos/tipos'
-
-const fechaCorta = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'America/Santiago',
-})
+import { fechaLarga } from '../formatos'
 
 function fechaDelDocumento(iso: string) {
   const [anio, mes, dia] = iso.split('-').map(Number)
-  return fechaCorta.format(new Date(Date.UTC(anio, mes - 1, dia, 12)))
+  return fechaLarga.format(new Date(Date.UTC(anio, mes - 1, dia, 12)))
 }
 
 export default function OrigenDePlantilla({ medicion }: { medicion: number }) {
