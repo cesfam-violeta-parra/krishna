@@ -11,11 +11,16 @@
 .git
 .github
 
+# La clave de la base vive en .env. La imagen no lo copia, pero tampoco tiene por que
+# viajar a la construccion.
+**/.env
+
 # Entornos y dependencias: la imagen instala las suyas.
 **/__pycache__
 **/.venv
 **/.venv.nosync
 **/node_modules
+**/*.egg-info
 
 # La pantalla se construye aparte, con su propio contexto.
 frontend
