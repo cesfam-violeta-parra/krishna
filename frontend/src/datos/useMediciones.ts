@@ -3,7 +3,7 @@
 //
 // Aqui no hay reglas ni decisiones de pantalla: solo pedir, guardar y avisar si fallo.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { Carga, IndicadorDelCatalogo, Linaje, Medicion, Resumen, Version } from './tipos'
 
@@ -18,34 +18,26 @@ import type { Carga, IndicadorDelCatalogo, Linaje, Medicion, Resumen, Version } 
 // vaciar() los olvida todos, para cuando termina de procesarse un libro: lo nuevo tiene
 // que aparecer. Lo que estaba en camino al vaciar se descarta al llegar, porque viene
 // de antes del cambio.
-//
-// Se guardan por año y codigo, y se entregan los del año que se esta mirando: el mismo
-// codigo puede ser otro indicador en otro año.
-export function useMeses(anio: number | null) {
+export function useMeses() {
   const [guardados, setGuardados] = useState<ReadonlyMap<string, Resumen[]>>(new Map())
   // Lo ya pedido, haya llegado o no. Solo se mira dentro de las funciones, nunca al
   // dibujar.
   const pedidos = useRef(new Set<string>())
   const generacion = useRef(0)
 
-  const pedir = useCallback(
-    (codigo: string) => {
-      if (anio === null) return
-      const clave = `${anio}:${codigo}`
-      if (pedidos.current.has(clave)) return
-      pedidos.current.add(clave)
-      const desde = generacion.current
-      api
-        .medicionesDe(codigo, anio)
-        .then((meses) => {
-          if (generacion.current !== desde) return
-          setGuardados((antes) => new Map(antes).set(clave, meses))
-        })
-        // Si fallo, se puede volver a pedir la proxima vez que alguien lo abra.
-        .catch(() => pedidos.current.delete(clave))
-    },
-    [anio],
-  )
+  const pedir = useCallback((codigo: string) => {
+    if (pedidos.current.has(codigo)) return
+    pedidos.current.add(codigo)
+    const desde = generacion.current
+    api
+      .medicionesDe(codigo)
+      .then((meses) => {
+        if (generacion.current !== desde) return
+        setGuardados((antes) => new Map(antes).set(codigo, meses))
+      })
+      // Si fallo, se puede volver a pedir la proxima vez que alguien lo abra.
+      .catch(() => pedidos.current.delete(codigo))
+  }, [])
 
   const vaciar = useCallback(() => {
     generacion.current += 1
@@ -53,77 +45,33 @@ export function useMeses(anio: number | null) {
     setGuardados(new Map())
   }, [])
 
-  const delAnio = useMemo(() => {
-    if (anio === null) return SIN_MESES
-    const prefijo = `${anio}:`
-    const meses = new Map<string, Resumen[]>()
-    for (const [clave, deEse] of guardados) {
-      if (clave.startsWith(prefijo)) meses.set(clave.slice(prefijo.length), deEse)
-    }
-    return meses
-  }, [guardados, anio])
-
-  return { guardados: delAnio, pedir, vaciar }
+  return { guardados, pedir, vaciar }
 }
 
-const SIN_MESES: ReadonlyMap<string, Resumen[]> = new Map()
-
-// Los años que tienen catalogo, del mas nuevo al mas viejo. null mientras no llegan.
-export function useAniosDelCatalogo() {
-  const [anios, setAnios] = useState<number[] | null>(null)
+// El catalogo entero: una fila por indicador, con su ultima medicion. Es lo unico que se
+// pide al abrir el sistema, y de ahi salen la portada, la familia, el arbol y la
+// navegacion. Por eso si falla se avisa: sin el no hay nada que mostrar.
+export function useCatalogo() {
+  const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const recargar = useCallback(() => {
     api
-      .aniosDelCatalogo()
-      .then(setAnios)
+      .indicadores()
+      .then((filas) => {
+        setCatalogo(filas)
+        setError(null)
+      })
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  return { anios, error }
-}
-
-// El catalogo de un año: una fila por indicador, con su ultima medicion de ese año. Es
-// lo primero que se pide al abrir el sistema, y de ahi salen la portada, la familia, el
-// arbol y la navegacion. Por eso si falla se avisa: sin el no hay nada que mostrar.
-export function useCatalogo(anio: number | null) {
-  const [recibido, setRecibido] = useState<{ anio: number; filas: IndicadorDelCatalogo[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [vuelta, setVuelta] = useState(0)
-
-  useEffect(() => {
-    if (anio === null) return
-    // Si se cambia de año antes de que llegue, la respuesta vieja no pisa a la nueva.
-    let vigente = true
-    api
-      .indicadores(anio)
-      .then((filas) => {
-        if (!vigente) return
-        setRecibido({ anio, filas })
-        setError(null)
-      })
-      .catch((e: Error) => vigente && setError(e.message))
-    return () => {
-      vigente = false
-    }
-  }, [anio, vuelta])
-
-  const recargar = useCallback(() => setVuelta((n) => n + 1), [])
-  const catalogo = recibido !== null && recibido.anio === anio ? recibido.filas : SIN_CATALOGO
+  useEffect(() => recargar(), [recargar])
 
   return { catalogo, error, recargar }
 }
 
-const SIN_CATALOGO: IndicadorDelCatalogo[] = []
-
-// alLlegar se llama con cada ficha que llega: con ella el armazon se entera del año de
-// la medicion que se abrio, que puede no ser el que se estaba mirando.
-export function useFicha(elegida: number | null, alLlegar?: (medicion: Medicion) => void) {
+export function useFicha(elegida: number | null) {
   const [medicion, setMedicion] = useState<Medicion | null>(null)
-  const avisar = useRef(alLlegar)
-  useEffect(() => {
-    avisar.current = alLlegar
-  })
   const [historial, setHistorial] = useState<Version[]>([])
   const [carga, setCarga] = useState<Carga | null>(null)
   const [linaje, setLinaje] = useState<Linaje | null>(null)
@@ -146,7 +94,6 @@ export function useFicha(elegida: number | null, alLlegar?: (medicion: Medicion)
       .then((m) => {
         if (!vigente) return
         setMedicion(m)
-        avisar.current?.(m)
         if (m.de_plantilla) setCarga(null)
         else api.carga(elegida).then((c) => vigente && setCarga(c)).catch(fallar)
       })

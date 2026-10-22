@@ -10,7 +10,7 @@ from krishna.almacen import consultas
 from krishna.almacen import plantilla as almacen
 from krishna.dominio.plantilla import LA_RESPUESTA
 from krishna.ingesta.catalogo_yaml import leer_catalogo
-from krishna.servicio.catalogo import aplicar_catalogo
+from krishna.servicio.catalogo import aplicar_catalogo, catalogo_de_hoy
 from krishna.servicio.plantillas import (
     NoExiste,
     PlantillaQueCambio,
@@ -146,7 +146,7 @@ def test_la_ficha_dice_que_sale_de_una_plantilla_y_de_cual(conexion, cesfam):
 
     assert ficha["de_plantilla"] is True
     assert ficha["registro_de_plantilla_id"] == anotada["registro"]
-    [fila] = [f for f in consultas.catalogo_con_su_ultima_medicion(conexion) if f["codigo"] == "IAAPS-1"]
+    [fila] = [f for f in catalogo_de_hoy(conexion) if f["codigo"] == "IAAPS-1"]
     assert fila["de_plantilla"] is True and fila["medicion"] is None
 
 

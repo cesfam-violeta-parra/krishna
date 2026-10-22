@@ -74,6 +74,9 @@ export type AcumuladoDelCorte = {
 
 // GET /mediciones/{id}. La familia no viene en la ficha: se toma de la lista.
 export type Medicion = Omit<Resumen, 'familia'> & {
+  // Con que codigo se conoce hoy este indicador, que pudo tener otro ese año —la caries
+  // de 2025 era IAAPS-16 y hoy es IAAPS-17—, o null si hoy ya no existe.
+  codigo_actual: string | null
   version_definicion: number
   numerador: number | null
   denominador: number | null

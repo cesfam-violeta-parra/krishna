@@ -30,7 +30,7 @@ from krishna.servicio.cargas import (
     reintentar_carga,
     soltar_al_arrancar,
 )
-from krishna.servicio.catalogo import aplicar_catalogo
+from krishna.servicio.catalogo import aplicar_catalogo, catalogo_de_hoy
 
 CATALOGO = Path(__file__).parents[2] / "catalogo"
 
@@ -371,7 +371,7 @@ def test_las_cifras_de_un_libro_archivado_no_se_muestran(conexion, motor, libro_
     archivar_a_mano(conexion, carga["id"])
 
     assert consultas.mediciones_vigentes(conexion, "IAAPS-3") == []
-    [tres] = [f for f in consultas.catalogo_con_su_ultima_medicion(conexion) if f["codigo"] == "IAAPS-3"]
+    [tres] = [f for f in catalogo_de_hoy(conexion) if f["codigo"] == "IAAPS-3"]
     assert tres["medicion"] is None
 
 

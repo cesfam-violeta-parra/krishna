@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import poblacion as almacen_poblacion
-from krishna.almacen import consultas
+from krishna.almacen import consultas, repositorios
 from krishna.dominio.catalogo import MetaDeclarada
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.catalogo_yaml import leer_catalogo
@@ -27,8 +27,11 @@ from krishna.servicio.cargas import calcular_mediciones, guardar_casillas, regis
 from krishna.servicio.catalogo import (
     acumulado_del_corte,
     aplicar_catalogo,
+    catalogo_de_hoy,
+    codigo_de_hoy,
     con_su_estado,
     describir,
+    historia,
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. escribir es una fixture y se importa para poder pedirla aqui.
@@ -780,7 +783,7 @@ def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     cargar(conexion, CATALOGO)
 
     # Sin año, el mas nuevo del catalogo; y un año a la vez, sin codigos repetidos.
-    filas = consultas.catalogo_con_su_ultima_medicion(conexion)
+    filas = catalogo_de_hoy(conexion)
 
     assert sorted(f["codigo"] for f in filas) == sorted(i.codigo for i in declarados)
     assert all(f["medicion"] is None for f in filas)
@@ -789,17 +792,47 @@ def test_el_catalogo_se_lista_completo_aunque_no_haya_mediciones(conexion):
     }
 
 
-def test_el_catalogo_de_otro_año_se_pide_por_su_año(conexion):
-    """En 2025 la caries es IAAPS-16; en 2026, IAAPS-16 es la utilizacion de servicios."""
+def medir_a_mano(conexion, cesfam, codigo, anio, mes, valor):
+    """Una medicion como la dejaria un libro, sin pasar por el libro."""
+    definicion_id = conexion.execute(text(
+        "SELECT id FROM indicadores.definicion_indicador"
+        " WHERE codigo = :codigo AND anio_normativo = :anio ORDER BY version DESC LIMIT 1"
+    ), {"codigo": codigo, "anio": anio}).scalar()
+    return repositorios.anotar_medicion(conexion, {
+        "definicion": definicion_id, "version": 1, "establecimiento": cesfam,
+        "periodo": repositorios.periodo(conexion, anio, mes), "corte": 1,
+        "numerador": Decimal(valor), "denominador": Decimal(100), "valor": Decimal(valor),
+        "no_calculable": False, "causa": None, "reemplaza_a": None, "motivo_reemplazo": None,
+    })
+
+
+def test_la_caries_de_2025_es_parte_de_la_historia_de_la_de_2026(conexion, cesfam):
+    """En 2025 la caries es IAAPS-16; en 2026 es IAAPS-17, e IAAPS-16 es otra cosa."""
     cargar(conexion, CATALOGO)
+    de_2025 = medir_a_mano(conexion, cesfam, "IAAPS-16", 2025, 12, 55)
+    de_2026 = medir_a_mano(conexion, cesfam, "IAAPS-17", 2026, 3, 61)
 
-    del_2025 = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion, 2025)}
-    del_2026 = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion, 2026)}
+    caries = historia(conexion, "IAAPS-17")
 
-    assert consultas.anios_del_catalogo(conexion)[:2] == [2026, 2025]
-    assert "caries" in del_2025["IAAPS-16"]["enunciado"]
-    assert "Utilización" in del_2026["IAAPS-16"]["enunciado"]
-    assert "IAAPS-19" not in del_2025
+    assert [(m["id"], m["codigo"], m["anio_normativo"]) for m in caries] == [
+        (de_2026, "IAAPS-17", 2026), (de_2025, "IAAPS-16", 2025),
+    ]
+    # La IAAPS-16 de hoy, la utilizacion de servicios, no hereda la caries de 2025.
+    assert historia(conexion, "IAAPS-16") == []
+    assert codigo_de_hoy(conexion, 2025, "IAAPS-16") == "IAAPS-17"
+    assert codigo_de_hoy(conexion, 2025, "IAAPS-3") == "IAAPS-3"
+
+
+def test_el_catalogo_de_hoy_trae_la_ultima_medicion_de_cualquier_año(conexion, cesfam):
+    """Antes de cargar el primer libro del año, el indicador igual muestra el anterior."""
+    cargar(conexion, CATALOGO)
+    medir_a_mano(conexion, cesfam, "IAAPS-16", 2025, 12, 55)
+
+    filas = {f["codigo"]: f for f in catalogo_de_hoy(conexion)}
+
+    assert "caries" in filas["IAAPS-17"]["enunciado"]
+    assert (filas["IAAPS-17"]["anio"], filas["IAAPS-17"]["mes"], filas["IAAPS-17"]["meses"]) == (2025, 12, 1)
+    assert filas["IAAPS-16"]["medicion"] is None
 
 
 def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
@@ -813,7 +846,7 @@ def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
         guardar_casillas(conexion, fuente, carga)
         calcular_mediciones(conexion, carga)
 
-    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+    filas = {f["codigo"]: f for f in catalogo_de_hoy(conexion)}
 
     assert filas["IAAPS-3"]["mes"] == 4          # la mas reciente de las dos
     assert filas["IAAPS-3"]["meses"] == 2
@@ -823,7 +856,7 @@ def test_cada_indicador_trae_su_ultima_medicion_y_cuantas_tiene(
 def test_un_indicador_sin_medicion_se_lista_como_no_calculable(conexion):
     cargar(conexion, CATALOGO)
 
-    filas = {f["codigo"]: f for f in consultas.catalogo_con_su_ultima_medicion(conexion)}
+    filas = {f["codigo"]: f for f in catalogo_de_hoy(conexion)}
     once = con_su_estado(filas["IAAPS-11"])
 
     assert once["estado"] == "no_calculable"
@@ -932,6 +965,6 @@ def test_las_mediciones_se_pueden_pedir_de_un_solo_indicador(conexion, cesfam, l
     assert {m["codigo"] for m in del_tres} == {"IAAPS-3"}
     assert [m["mes"] for m in del_tres] == [4, 3]   # la mas reciente primero, como siempre
     assert consultas.mediciones_vigentes(conexion, codigo="IAAPS-99") == []
-    # Y de un año: los libros de prueba son de 2026, asi que en 2025 no hay nada.
-    assert len(consultas.mediciones_vigentes(conexion, "IAAPS-3", 2026)) == 2
-    assert consultas.mediciones_vigentes(conexion, "IAAPS-3", 2025) == []
+    # Y por año y codigo: los libros de prueba son de 2026, asi que en 2025 no hay nada.
+    assert len(consultas.mediciones_vigentes(conexion, pares=[(2026, "IAAPS-3")])) == 2
+    assert consultas.mediciones_vigentes(conexion, pares=[(2025, "IAAPS-3")]) == []

@@ -60,26 +60,6 @@
   gap: 8px;
 }
 
-/* El año del catalogo, a la derecha del titulo de Indicadores, la familia y el
-   indicador. */
-.elegir-anio {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--texto-medio);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.elegir-anio select {
-  padding: 6px 10px;
-  border: 1px solid var(--borde);
-  border-radius: var(--r-control);
-  background: var(--superficie);
-  color: var(--texto);
-  font-size: 13px;
-}
-
 /* Saltar al mes de al lado sin volver al indicador. */
 .salto-mes {
   display: flex;

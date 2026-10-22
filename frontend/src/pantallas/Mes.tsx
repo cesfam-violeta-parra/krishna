@@ -57,13 +57,23 @@ export default function Mes(props: {
         migas={[
           { texto: 'Indicadores', alIr: alVolverAIndicadores },
           ...(familia ? [{ texto: familia, alIr: () => alVolverALaFamilia(familia) }] : []),
-          { texto: medicion.codigo, alIr: () => alVolverAlIndicador(medicion.codigo) },
+          // El indicador se abre por su codigo de hoy, que en otro año pudo ser otro; si
+          // hoy ya no existe, no hay adonde volver.
+          medicion.codigo_actual === null
+            ? { texto: medicion.codigo }
+            : { texto: medicion.codigo_actual, alIr: () => alVolverAlIndicador(medicion.codigo_actual!) },
           { texto: `${MESES[medicion.mes - 1]} ${medicion.anio}` },
         ]}
         titulo={`${MESES[medicion.mes - 1]} ${medicion.anio}`}
         bajada={`${medicion.codigo} · ${medicion.enunciado}`}
         acciones={acciones}
       />
+
+      {medicion.codigo_actual !== null && medicion.codigo_actual !== medicion.codigo && (
+        <div className="nota">
+          En {medicion.anio_normativo} este indicador era {medicion.codigo}; hoy es {medicion.codigo_actual}.
+        </div>
+      )}
 
       {medicion.reemplazada_por !== null && (
         <div className="nota">

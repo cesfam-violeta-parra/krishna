@@ -13,7 +13,7 @@
 // acumulacion por corte, que si es un calculo, no esta: llega en el incremento 2.
 
 import { useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import type { Medicion, Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, entero, familiasDe } from '../formatos'
 import LineasEncimadas from '../partes/LineasEncimadas'
@@ -53,15 +53,17 @@ export default function Indicador(props: {
   alAbrirMes: (id: number) => void
   alVolverAIndicadores: () => void
   alVolverALaFamilia: (familia: string) => void
-  // El año del catalogo que se esta mirando, y lo que va a la derecha del titulo para
-  // elegir otro.
-  anio: number
-  acciones?: ReactNode
 }) {
-  const { entradas, codigo, familia, medicion, alAbrirMes, anio, acciones } = props
+  const { entradas, codigo, familia, medicion, alAbrirMes } = props
   const { alVolverAIndicadores, alVolverALaFamilia } = props
 
-  const todas = entradas.filter((e) => e.codigo === codigo)
+  // Son todos los años del indicador, aunque en alguno haya tenido otro codigo: el
+  // servicio ya los junta. Por eso no se filtra por codigo.
+  const todas = entradas
+  // Los años en que se llamaba distinto, para decirlo: la orientacion tecnica renumera.
+  const otrosCodigos = Array.from(
+    new Map(todas.filter((e) => e.codigo !== codigo).map((e) => [e.anio_normativo, e.codigo])),
+  ).sort((a, b) => b[0] - a[0])
   const aniosPosibles = Array.from(new Set(todas.map((m) => m.anio))).sort((a, b) => b - a)
   const cortesPosibles = Array.from(new Set(todas.map((m) => m.corte))).sort()
 
@@ -143,15 +145,13 @@ export default function Indicador(props: {
         ]}
         titulo={codigo}
         bajada={enunciado}
-        acciones={acciones}
       />
 
-      {/* Se puede llegar con otro año elegido: el indicador puede no existir en ese año,
-          o existir y no tener ningun mes cargado. */}
-      {todas.length === 0 && (
-        <p className="sin-nada">
-          {codigo} no tiene meses cargados en {anio}. Elige otro año, o carga los libros de ese año.
-        </p>
+      {otrosCodigos.length > 0 && (
+        <div className="nota">
+          {otrosCodigos.map(([anio, otro]) => `En ${anio} este indicador era ${otro}`).join('; ')}: la orientación
+          técnica lo renumeró. Sus meses están aquí, junto a los de hoy.
+        </div>
       )}
 
       {medicion?.codigo === codigo && medicion.advertencia && (
