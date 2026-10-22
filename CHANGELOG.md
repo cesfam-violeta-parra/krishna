@@ -4,6 +4,30 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.25 — 22 de octubre de 2026
+
+**Los indicadores vuelven a mostrar todos los años juntos.** La versión 0.1.24 los mostraba
+de a un año, con un selector junto al título, y eso cortó lo que la pantalla del indicador
+hace bien: comparar un mes con el mismo mes del año anterior. Se quita el selector y la
+matriz «Todos los meses, todos los años» vuelve a tener una fila por año.
+
+Para no mezclar indicadores que la orientación técnica renumeró, el catálogo de 2026 dice
+qué código tenía cada uno en 2025 cuando no es el mismo, con `codigos_anteriores`:
+
+- IAAPS-17, la caries, era IAAPS-16 en 2025.
+- IAAPS-18, la normalidad nutricional, era IAAPS-17.
+- IAAPS-16, la utilización de servicios, no existía.
+
+Un código que no se declara es el mismo indicador en los dos años. Si dos indicadores
+nuevos dijeran ser el mismo viejo —lo que pasaría si alguien olvida declarar una
+renumeración—, el catálogo no se carga y dice cuál falta.
+
+La pantalla del indicador avisa en qué años se llamaba distinto, y el detalle de un mes
+de esos años dice su código de entonces y vuelve al indicador por el de hoy. La lista de
+la familia muestra la última medición del indicador en cualquiera de sus años.
+
+No trae migración; el catálogo cambia, y el CD lo vuelve a cargar solo.
+
 ## v0.1.24 — 19 de octubre de 2026
 
 **KRISHNA lee los libros de 2025.** Entra un segundo año normativo sin tocar el motor de

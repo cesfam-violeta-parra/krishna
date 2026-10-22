@@ -2,7 +2,7 @@
 // un cuadro para entrar. Aparecen siempre, tambien las que no tienen indicadores: asi
 // se ve de una mirada lo que hay y lo que falta.
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { familiasDe } from '../formatos'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import { conLuz } from '../partes/luz'
@@ -24,10 +24,8 @@ function contar(indicadores: IndicadorDeLaPortada[]) {
 export default function Portada(props: {
   entradas: IndicadorDeLaPortada[]
   alAbrirFamilia: (familia: string) => void
-  // El año del catalogo, para elegir otro.
-  acciones?: ReactNode
 }) {
-  const { entradas, alAbrirFamilia, acciones } = props
+  const { entradas, alAbrirFamilia } = props
   const familias = familiasDe(entradas.map((e) => e.familia))
 
   return (
@@ -35,7 +33,6 @@ export default function Portada(props: {
       <EncabezadoDePagina
         migas={[{ texto: 'Indicadores' }]}
         titulo="Indicadores"
-        acciones={acciones}
         bajada="Cuatro familias, cada una con sus reglas y su calendario. Entra a una para ver sus indicadores."
       />
 

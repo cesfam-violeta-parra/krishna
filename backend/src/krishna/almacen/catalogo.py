@@ -229,6 +229,12 @@ def _armar_indicador(conexion, fila):
             else None
         ),
         cumplimiento=especificacion.get("cumplimiento"),
+        # En JSON las claves son texto; los años vuelven a ser numeros.
+        codigos_anteriores=(
+            {int(anio): codigo for anio, codigo in especificacion["codigos_anteriores"].items()}
+            if especificacion.get("codigos_anteriores")
+            else None
+        ),
         cortes=tuple(especificacion.get("cortes") or ()),
         unidad_responsable=fila["unidad_responsable"],
         vigente_desde=fila["vigente_desde"],
@@ -294,6 +300,11 @@ def _especificacion(indicador):
             str(indicador.peso_en_el_indice) if indicador.peso_en_el_indice is not None else None
         ),
         "cumplimiento": indicador.cumplimiento,
+        "codigos_anteriores": (
+            {str(anio): codigo for anio, codigo in indicador.codigos_anteriores.items()}
+            if indicador.codigos_anteriores
+            else None
+        ),
         # Los cortes van como lista y no como texto, porque la proyeccion los recorre.
         "cortes": list(indicador.cortes) or None,
     }

@@ -11,7 +11,7 @@ from krishna.dominio.catalogo import (
 )
 
 
-def mediciones_vigentes(conexion, codigo=None, anio_normativo=None):
+def mediciones_vigentes(conexion, codigo=None, pares=None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
     Vigente es la que nadie reemplazo todavia (RN3), y de una carga que no esta
@@ -19,11 +19,12 @@ def mediciones_vigentes(conexion, codigo=None, anio_normativo=None):
     pantalla pide los meses de un indicador cuando se abre, en vez de traer todos los de
     todos al empezar.
 
-    Con anio_normativo, solo las de las recetas de ese año. Un codigo no siempre es el
-    mismo indicador de un año al otro: la orientacion tecnica renumera, y IAAPS-16 es la
-    caries en 2025 y la utilizacion de servicios en 2026. Juntarlos por codigo mostraria
-    las caries de 2025 con el nombre de otro indicador.
+    pares son (año, codigo): las de esos indicadores de esos años. Asi se pide la
+    historia de un indicador que la orientacion tecnica renumero, como la caries, que
+    es IAAPS-16 en 2025 y IAAPS-17 en 2026. Cada fila trae su propio codigo y año.
     """
+    anios = [anio for anio, _ in pares] if pares is not None else None
+    codigos = [c for _, c in pares] if pares is not None else None
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.familia, d.anio_normativo, d.enunciado, e.nombre AS establecimiento,"
@@ -45,10 +46,11 @@ def mediciones_vigentes(conexion, codigo=None, anio_normativo=None):
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
             " WHERE (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
-            "   AND (CAST(:anio AS int) IS NULL OR d.anio_normativo = :anio)"
+            "   AND (CAST(:codigos AS text[]) IS NULL OR (d.anio_normativo, d.codigo) IN ("
+            "        SELECT * FROM unnest(CAST(:anios AS int[]), CAST(:codigos AS text[]))))"
             " ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
         ),
-        {"codigo": codigo, "anio": anio_normativo},
+        {"codigo": codigo, "anios": anios, "codigos": codigos},
     ).mappings().all()
 
 
@@ -197,32 +199,38 @@ def observaciones_de_carga(conexion, carga_id):
     ).mappings().all()
 
 
-def anios_del_catalogo(conexion):
-    """Los años que tienen recetas en el catalogo, del mas nuevo al mas viejo."""
+def identidades_del_catalogo(conexion):
+    """Cada indicador de cada año, en su version mas nueva, con sus codigos anteriores."""
     return conexion.execute(
         text(
-            "SELECT DISTINCT anio_normativo FROM indicadores.definicion_indicador"
-            " ORDER BY anio_normativo DESC"
+            "SELECT DISTINCT ON (anio_normativo, codigo)"
+            "       anio_normativo, codigo, especificacion->'codigos_anteriores' AS codigos_anteriores"
+            "  FROM indicadores.definicion_indicador"
+            " ORDER BY anio_normativo, codigo, version DESC"
         )
-    ).scalars().all()
+    ).mappings().all()
 
 
-def catalogo_con_su_ultima_medicion(conexion, anio_normativo=None):
+def catalogo_con_su_ultima_medicion(conexion, anio_normativo, miembros):
     """Cada indicador del catalogo de un año, con la ultima medicion que tenga, si tiene.
-
-    Sin año, el mas nuevo del catalogo. Es un año a la vez porque cada año tiene su
-    numeracion: el codigo de un indicador solo dice que indicador es dentro de su año.
 
     Las otras consultas parten de las mediciones, y por eso un indicador que todavia no
     se puede calcular no aparece en ninguna parte: no tiene ninguna. Esta parte del
     catalogo y la medicion es lo opcional, que es lo que hace falta para mostrar una
     familia entera diciendo que le falta a cada uno.
 
-    De cada indicador va la version mas nueva de su receta; de cada uno, su medicion
-    vigente mas reciente, que es la que nadie reemplazo todavia (RN3).
+    De cada indicador va la version mas nueva de su receta, y su medicion vigente mas
+    reciente (RN3) de cualquier año en que existio. miembros son (año, codigo, clave):
+    clave es el codigo de ese mismo indicador en anio_normativo, que puede ser otro
+    —la caries de 2025 es IAAPS-16 y en 2026 es IAAPS-17—. La meta es la del año de la
+    medicion, que es contra la que se la juzga.
     """
     return conexion.execute(
         text(
+            "WITH miembros AS ("
+            "    SELECT * FROM unnest(CAST(:anios AS int[]), CAST(:codigos AS text[]), CAST(:claves AS text[]))"
+            "        AS x(anio, codigo, clave)"
+            ")"
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
@@ -233,27 +241,34 @@ def catalogo_con_su_ultima_medicion(conexion, anio_normativo=None):
             "       u.numerador, u.denominador, u.meses,"
             "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
             "  FROM indicadores.definicion_indicador d"
-            # La medicion mas reciente de ese indicador, y de paso cuantos meses tiene.
+            # La medicion mas reciente de ese indicador en cualquiera de sus años, y de
+            # paso cuantos meses tiene en todos.
             "  LEFT JOIN LATERAL ("
             "      SELECT m.id, m.corte, m.valor, m.no_calculable, m.numerador, m.denominador,"
             "             m.establecimiento_id, p.anio, p.mes,"
+            "             v.codigo AS codigo_medido, v.anio_normativo AS anio_medido,"
             "             count(*) OVER () AS meses"
             "        FROM indicadores.medicion_a_la_vista m"
             "        JOIN indicadores.definicion_indicador v ON v.id = m.definicion_id"
             "        JOIN nucleo.periodo p ON p.id = m.periodo_id"
-            "       WHERE v.codigo = d.codigo AND v.anio_normativo = d.anio_normativo"
+            "        JOIN miembros x ON x.anio = v.anio_normativo AND x.codigo = v.codigo"
+            "       WHERE x.clave = d.codigo"
             "       ORDER BY p.anio DESC, p.mes DESC, m.id DESC"
             "       LIMIT 1"
             "  ) u ON true"
             "  LEFT JOIN indicadores.meta_vigente mt"
-            "         ON mt.codigo = d.codigo"
-            "        AND mt.anio_normativo = d.anio_normativo"
+            "         ON mt.codigo = u.codigo_medido"
+            "        AND mt.anio_normativo = u.anio_medido"
             "        AND mt.establecimiento_id = u.establecimiento_id"
-            " WHERE d.anio_normativo = COALESCE(CAST(:anio AS int),"
-            "       (SELECT max(anio_normativo) FROM indicadores.definicion_indicador))"
+            " WHERE d.anio_normativo = :anio"
             " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
         ),
-        {"anio": anio_normativo},
+        {
+            "anio": anio_normativo,
+            "anios": [anio for anio, _, _ in miembros],
+            "codigos": [codigo for _, codigo, _ in miembros],
+            "claves": [clave for _, _, clave in miembros],
+        },
     ).mappings().all()
 
 

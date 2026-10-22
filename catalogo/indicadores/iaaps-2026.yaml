@@ -847,6 +847,10 @@ indicadores:
     peso_en_el_indice: 5
     cumplimiento: progresivo
     cortes: [1, 2, 3, 4]
+    # En 2025 era la meta 16: la orientacion tecnica de 2026 agrego la utilizacion de
+    # servicios como 16 y corrio las que venian despues.
+    codigos_anteriores:
+      2025: IAAPS-16
     numerador: N° de niños y niñas menores de 3 años con registro CEOD = 0
     denominador: N° de niñas y niños menores de 3 años inscritos validados
     denominador_fuente: poblacion_por_tramo_anio_anterior
@@ -1088,6 +1092,9 @@ indicadores:
     peso_en_el_indice: 0
     cumplimiento: progresivo
     cortes: [3, 4]
+    # En 2025 no existia. La IAAPS-16 de 2025 es la caries, que en 2026 es la 17.
+    codigos_anteriores:
+      2025: null
     numerador: >-
       N° de personas individualizadas que al menos han recibido 1 prestación de salud en el
       año t
@@ -1108,6 +1115,9 @@ indicadores:
     peso_en_el_indice: 4
     cumplimiento: total
     cortes: [2, 4]
+    # En 2025 era la meta 17, por la misma renumeracion.
+    codigos_anteriores:
+      2025: IAAPS-17
     numerador: N° de niñas y niños menores de dos años con estado nutricional normal
     denominador: N° de niñas y niños menores de dos años bajo control
     medio_de_verificacion: REM P2 (orientación técnica IAAPS 2026 v1.0, meta 18)

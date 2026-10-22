@@ -8,12 +8,11 @@ import { MESES } from './formatos'
 import { SesionActual } from './datos/sesion'
 import type { Permiso, Sesion } from './datos/tipos'
 import { useLibros } from './datos/useLibros'
-import { useAniosDelCatalogo, useCatalogo, useFicha, useMeses } from './datos/useMediciones'
+import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
 import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
 import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
-import ElegirAnio from './partes/ElegirAnio'
 import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
 import Familia from './pantallas/Familia'
@@ -61,16 +60,10 @@ export default function App() {
 
 function Sistema({ sesion }: { sesion: Sesion }) {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
-  // Los indicadores se miran un año a la vez, porque la orientacion tecnica renumera de
-  // un año al otro. Parte en el mas nuevo del catalogo.
-  const { anios, error: errorDeLosAnios } = useAniosDelCatalogo()
-  const [anioElegido, setAnioElegido] = useState<number | null>(null)
-  const anio = anioElegido ?? anios?.[0] ?? null
-
   // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
   // ese indicador, en el panel o en su pantalla, y quedan guardados.
-  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo(anio)
-  const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses(anio)
+  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
+  const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
 
   // Cuando algo cambia en el servicio —un libro termino de procesarse, una medicion se
   // recalculo— el catalogo y los meses guardados quedan viejos.
@@ -82,18 +75,9 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   // Los libros los pide solo quien puede manejarlos: para los demas el servicio diria 403.
   const libros = useLibros(recargar, sesion.permisos.includes('manejar_libros'))
   const nav = useNavegacion(catalogo, VISTA_DE_ENTRADA[sesion.entra_en])
-  // Si se abre una medicion de otro año —con un enlace, por ejemplo—, se pasa a ese año,
-  // para que el arbol y las flechas de mes sean los suyos.
-  const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida, (m) => {
-    if (m.anio_normativo !== anio && anios?.includes(m.anio_normativo)) setAnioElegido(m.anio_normativo)
-  })
+  const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
-  const error = errorDeLosAnios ?? errorDelCatalogo ?? errorDeFicha
-
-  const elegirAnio =
-    anios !== null && anio !== null ? (
-      <ElegirAnio anios={anios} anio={anio} alElegir={setAnioElegido} />
-    ) : undefined
+  const error = errorDelCatalogo ?? errorDeFicha
 
   // El arbol muestra los indicadores que tienen alguna cifra. Los que todavia no se
   // pueden calcular se ven en la pantalla de su familia, que dice que les falta; en el
@@ -104,7 +88,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   // indicador del mes abierto, para las flechas de mes anterior y siguiente. Depende de
   // los guardados para volver a pedirlos cuando se vacian.
   const codigoEnPantalla =
-    nav.vista === 'indicador' ? nav.codigoAbierto : nav.vista === 'mes' ? (medicion?.codigo ?? null) : null
+    nav.vista === 'indicador' ? nav.codigoAbierto : nav.vista === 'mes' ? (medicion?.codigo_actual ?? null) : null
   useEffect(() => {
     if (codigoEnPantalla !== null) pedirMeses(codigoEnPantalla)
   }, [codigoEnPantalla, pedirMeses, meses])
@@ -115,12 +99,13 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   const linajeEnPantalla = linaje !== null && linaje.medicion === medicion?.id ? linaje : null
   const historialEnPantalla = historial.some((v) => v.id === medicion?.id) ? historial : []
   const cargaEnPantalla = carga !== null && carga.medicion === medicion?.id ? carga : null
-  const familia = medicion ? catalogo.find((i) => i.codigo === medicion.codigo)?.familia : undefined
+  // Un mes de un año en que el indicador tenia otro codigo se busca por el de hoy.
+  const familia = medicion ? catalogo.find((i) => i.codigo === medicion.codigo_actual)?.familia : undefined
 
   // Los meses de al lado, para saltar sin volver al indicador. Vienen del mas nuevo al
   // mas viejo, asi que el mes anterior es el que sigue. Mientras llegan, las flechas
   // quedan apagadas.
-  const delIndicador = medicion ? (meses.get(medicion.codigo) ?? []) : []
+  const delIndicador = medicion?.codigo_actual ? (meses.get(medicion.codigo_actual) ?? []) : []
   const posicion = delIndicador.findIndex((m) => m.id === nav.elegida)
   const mesAnterior = posicion !== -1 && posicion < delIndicador.length - 1 ? delIndicador[posicion + 1] : null
   const mesSiguiente = posicion > 0 ? delIndicador[posicion - 1] : null
@@ -209,7 +194,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
         {nav.vista === 'indice' && !vedada && <Indice />}
 
         {nav.vista === 'indicadores' && (
-          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} acciones={elegirAnio} />
+          <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
         )}
 
         {nav.vista === 'familia' && nav.familiaAbierta && (
@@ -219,7 +204,6 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             familia={nav.familiaAbierta}
             alAbrirIndicador={nav.irAIndicador}
             alVolverAIndicadores={nav.irAIndicadores}
-            acciones={elegirAnio}
           />
         )}
 
@@ -236,8 +220,6 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             alAbrirMes={nav.irAMes}
             alVolverAIndicadores={nav.irAIndicadores}
             alVolverALaFamilia={nav.irAFamilia}
-            anio={anio ?? 0}
-            acciones={elegirAnio}
           />
         )}
 

@@ -27,6 +27,7 @@ from krishna.dominio.catalogo import (
     cambio_de_receta,
     cambio_de_texto,
     estado,
+    mismo_indicador,
 )
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, acumular
 from krishna.ingesta.catalogo_yaml import leer_catalogo
@@ -404,3 +405,61 @@ def cifra_del_corte(sumado, corte, definicion, denominador_fuente):
     del_rem = denominador_fuente == DENOMINADOR_DEL_REM
     denominador = sumado["suma_denominadores"] if del_rem else sumado["mayor_denominador"]
     return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])
+
+
+# ---------------------------------------------------------------------------
+# El mismo indicador a lo largo de los años.
+#
+# La pantalla muestra el catalogo de hoy —el del año mas nuevo— y, de cada indicador,
+# todos los años en que existio, con el codigo que tenia en cada uno. Que indicador de
+# un año es cual del otro lo decide dominio/catalogo.py con los codigos_anteriores que
+# declara el catalogo.
+# ---------------------------------------------------------------------------
+
+def identidades(conexion):
+    """De cada (año, codigo) del catalogo, el (año, codigo) con que se lo conoce hoy."""
+    filas = almacen_consultas.identidades_del_catalogo(conexion)
+    identidad, _ = mismo_indicador(
+        (
+            f["anio_normativo"],
+            f["codigo"],
+            {int(anio): codigo for anio, codigo in (f["codigos_anteriores"] or {}).items()},
+        )
+        for f in filas
+    )
+    return identidad
+
+
+def _anio_de_hoy(identidad):
+    return max((anio for anio, _ in identidad), default=None)
+
+
+def catalogo_de_hoy(conexion):
+    """El catalogo del año mas nuevo, con la ultima medicion de cada indicador en
+    cualquiera de los años en que existio."""
+    identidad = identidades(conexion)
+    hoy = _anio_de_hoy(identidad)
+    if hoy is None:
+        return []
+    miembros = [(anio, codigo, clave[1]) for (anio, codigo), clave in identidad.items() if clave[0] == hoy]
+    return almacen_consultas.catalogo_con_su_ultima_medicion(conexion, hoy, miembros)
+
+
+def historia(conexion, codigo):
+    """Las mediciones de un indicador del catalogo de hoy, de todos los años en que existio."""
+    identidad = identidades(conexion)
+    clave = (_anio_de_hoy(identidad), codigo)
+    pares = [par for par, de_quien in identidad.items() if de_quien == clave]
+    if not pares:
+        return []
+    return almacen_consultas.mediciones_vigentes(conexion, pares=pares)
+
+
+def codigo_de_hoy(conexion, anio, codigo):
+    """Con que codigo se conoce hoy el indicador que en ese año tenia ese codigo.
+
+    None si hoy ya no existe.
+    """
+    identidad = identidades(conexion)
+    clave = identidad.get((anio, codigo))
+    return clave[1] if clave is not None and clave[0] == _anio_de_hoy(identidad) else None

@@ -54,7 +54,13 @@ from krishna.servicio.cargas import (
     reintentar_carga,
     soltar_al_arrancar,
 )
-from krishna.servicio.catalogo import acumulado_del_corte, con_su_estado
+from krishna.servicio.catalogo import (
+    acumulado_del_corte,
+    catalogo_de_hoy,
+    codigo_de_hoy,
+    con_su_estado,
+    historia,
+)
 from krishna.servicio.indice import indice_del_anio
 from krishna.servicio.metas import (
     MetaQueCambio,
@@ -204,36 +210,33 @@ def estado():
 
 
 @app.get("/mediciones", dependencies=PARA_VER)
-def mediciones(codigo: str | None = None, anio: int | None = None):
+def mediciones(codigo: str | None = None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
-    Con ?codigo=IAAPS-3, solo las de ese indicador; con ?anio=2025, solo las de las
-    recetas de ese año.
+    Con ?codigo=IAAPS-17, las de ese indicador del catalogo de hoy en todos los años en
+    que existio, aunque entonces tuviera otro codigo: la caries de 2025 era IAAPS-16.
     """
     with motor.connect() as conexion:
-        filas = consultas.mediciones_vigentes(conexion, codigo, anio)
+        if codigo is None:
+            filas = consultas.mediciones_vigentes(conexion)
+        else:
+            filas = historia(conexion, codigo)
 
     return [con_su_estado(fila) for fila in filas]
 
 
-@app.get("/indicadores/anios", dependencies=PARA_VER)
-def anios_de_los_indicadores():
-    """Los años que tienen recetas, del mas nuevo al mas viejo."""
-    with motor.connect() as conexion:
-        return consultas.anios_del_catalogo(conexion)
-
-
 @app.get("/indicadores", dependencies=PARA_VER)
-def indicadores(anio: int | None = None):
-    """El catalogo de un año, con la ultima medicion de cada indicador si la tiene.
+def indicadores():
+    """El catalogo de hoy, con la ultima medicion de cada indicador si la tiene.
 
     /mediciones parte de lo calculado, asi que un indicador que todavia no se puede
     calcular no sale ahi. Esta ruta parte del catalogo, y por eso una familia se puede
     mostrar completa: los que tienen cifra con su cifra, y los que no, con la razon
-    por la que todavia no la tienen. Sin ?anio, el año mas nuevo del catalogo.
+    por la que todavia no la tienen. Es el catalogo del año mas nuevo; la ultima
+    medicion puede ser de un año anterior.
     """
     with motor.connect() as conexion:
-        filas = consultas.catalogo_con_su_ultima_medicion(conexion, anio)
+        filas = catalogo_de_hoy(conexion)
 
     return [con_su_estado(fila) for fila in filas]
 
@@ -249,8 +252,12 @@ def medicion(medicion_id: int):
         # mismo año y no tiene sentido abrir otra.
         # La cifra de una plantilla ya es la de su corte: no hay acumulado desde enero.
         corte = None if fila["de_plantilla"] else acumulado_del_corte(conexion, fila)
+        # Con que codigo se lo conoce hoy: la caries de 2025 era IAAPS-16 y hoy es
+        # IAAPS-17, y la pantalla la busca por el de hoy.
+        de_hoy = codigo_de_hoy(conexion, fila["anio_normativo"], fila["codigo"])
 
     respuesta = con_su_estado(fila)
+    respuesta["codigo_actual"] = de_hoy
     respuesta["acumulado"] = None if corte is None else {
         "corte": corte.corte,
         "meses": corte.meses,

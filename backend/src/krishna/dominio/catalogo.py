@@ -167,6 +167,10 @@ class IndicadorDeclarado:
     # entra al indice, como IAAPS-10, que se evalua por separado.
     peso_en_el_indice: Decimal | None = None
     cumplimiento: str | None = None
+    # Con que codigo estaba este mismo indicador en años anteriores, cuando no es el
+    # mismo: la orientacion tecnica renumera. None dice que ese año no existia. Un año
+    # que no se nombra quiere decir que tenia el mismo codigo (ver mismo_indicador).
+    codigos_anteriores: dict[int, str | None] | None = None
     unidad_responsable: str | None = None
     vigente_desde: date | None = None
     vigente_hasta: date | None = None
@@ -198,10 +202,68 @@ CAMPOS_DESCRITOS = (
     "cortes",
     "peso_en_el_indice",
     "cumplimiento",
+    "codigos_anteriores",
     "unidad_responsable",
     "vigente_desde",
     "vigente_hasta",
 )
+
+
+def mismo_indicador(definiciones):
+    """Que indicador de cada año es el mismo en el año mas nuevo del catalogo.
+
+    definiciones son tuplas (año, codigo, codigos_anteriores). Devuelve, por cada
+    (año, codigo), el (año, codigo) que lo identifica: el del año mas nuevo en que
+    existe, que es como se lo conoce hoy. Y la lista de problemas, si los hay.
+
+    Se recorren los años de a pares, del mas nuevo al mas viejo. Un indicador del año
+    nuevo es, en el viejo, el del mismo codigo, salvo que diga otra cosa en
+    codigos_anteriores: otro codigo, o que ese año no existia. Asi la caries, que en
+    2025 es IAAPS-16 y en 2026 IAAPS-17, se ve como un solo indicador en dos años.
+
+    Lo que no puede pasar es que dos indicadores nuevos digan ser el mismo viejo. Eso es
+    justo lo que pasa si alguien olvida declarar una renumeracion —IAAPS-16 de 2026
+    seria por defecto la IAAPS-16 de 2025, que ya es la caries—, y por eso es un
+    problema y no se resuelve en silencio.
+    """
+    por_anio = {}
+    for anio, codigo, anteriores in definiciones:
+        por_anio.setdefault(anio, {})[codigo] = anteriores or {}
+    anios = sorted(por_anio, reverse=True)
+
+    identidad = {}
+    problemas = []
+    if not anios:
+        return identidad, problemas
+    for codigo in por_anio[anios[0]]:
+        identidad[(anios[0], codigo)] = (anios[0], codigo)
+
+    for nuevo, viejo in zip(anios, anios[1:]):
+        quien_lo_es = {}
+        for codigo, anteriores in sorted(por_anio[nuevo].items()):
+            antes = anteriores.get(viejo, codigo)
+            if antes is None:
+                continue
+            if antes not in por_anio[viejo]:
+                if viejo in anteriores:
+                    problemas.append(
+                        f"{codigo} de {nuevo} dice que en {viejo} era {antes}, y {viejo} no tiene {antes}"
+                    )
+                continue
+            if antes in quien_lo_es:
+                problemas.append(
+                    f"{antes} de {viejo} seria a la vez {quien_lo_es[antes]} y {codigo} de {nuevo}:"
+                    f" a uno de los dos le falta decir en codigos_anteriores que en {viejo}"
+                    " era otro o no existia"
+                )
+                continue
+            quien_lo_es[antes] = codigo
+            identidad[(viejo, antes)] = identidad[(nuevo, codigo)]
+        # Lo que el año nuevo ya no tiene se identifica por si mismo.
+        for codigo in por_anio[viejo]:
+            identidad.setdefault((viejo, codigo), (viejo, codigo))
+
+    return identidad, problemas
 
 
 def _comparable(indicador: IndicadorDeclarado, campo: str):
