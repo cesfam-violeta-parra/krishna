@@ -8,13 +8,18 @@
 // casillas sin que haga falta repetirla en una barra arriba.
 //
 // La evolucion no esta aqui: compara meses, asi que es del indicador.
+//
+// La cifra del mes no lleva veredicto: una tasa al año comparada con un mes siempre
+// quedaria corta. El veredicto es del corte, y se muestra en el bloque del corte cuando
+// ese corte es el ultimo cerrado. Lo que explica cada bloque va en su «i».
 
 import type { ReactNode } from 'react'
-import type { Carga, Casilla, Linaje, Medicion, Version } from '../datos/tipos'
-import { MESES, dosDecimales, entero, fechaYHora } from '../formatos'
+import type { Carga, Casilla, IndicadorEnSuCorte, Linaje, Medicion, Version } from '../datos/tipos'
+import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, fechaYHora } from '../formatos'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
+import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
 import '../estilos/mes.css'
-import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 import OrigenDePlantilla from '../partes/OrigenDePlantilla'
 
 // Lo que significa el estado de una carga, dicho para quien mira la ficha.
@@ -34,12 +39,58 @@ function columnaDe(casilla: Casilla) {
     .join(' · ')
 }
 
+// Las casillas de un lado de la division, con lo que suman. El numerador y el
+// denominador van en tablas aparte: juntas sumaban una cifra que no era ninguna de las
+// dos.
+function Casillas({ titulo, casillas }: { titulo: string; casillas: Casilla[] }) {
+  const suma = casillas.reduce((total, c) => total + (c.valor ?? 0), 0)
+  return (
+    <div className="casillas-de-un-lado">
+      <p className="casillas-resumen">
+        <strong>{titulo}</strong> · <span className="cifra">{entero.format(casillas.length)}</span>{' '}
+        {casillas.length === 1 ? 'casilla, que da' : 'casillas, que suman'}{' '}
+        <span className="cifra">{entero.format(suma)}</span>
+      </p>
+      <div className="tabla-envoltura">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th>Celda</th>
+              <th>Hoja y sección</th>
+              <th>Fila</th>
+              <th>Columna</th>
+              <th className="numero">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {casillas.map((casilla) => (
+              <tr key={`${casilla.hoja}-${casilla.celda}`}>
+                <td>{casilla.celda}</td>
+                <td>
+                  {casilla.hoja} · {casilla.seccion}
+                </td>
+                <td>{casilla.etiqueta_fila}</td>
+                <td>{columnaDe(casilla) || '—'}</td>
+                <td className="numero">{casilla.valor}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 export default function Mes(props: {
   medicion: Medicion
   familia: string | undefined
   linaje: Linaje | null
   carga: Carga | null
   historial: Version[]
+  // El estado del ultimo corte cerrado: si este mes es de ese corte, se muestra.
+  enSuCorte: IndicadorEnSuCorte | null
+  corte: { numero: number; anio: number } | null
+  volver: { texto: string; alIr: () => void } | null
   alVerCasillas: () => void
   alElegirVersion: (id: number) => void
   alVolverAIndicadores: () => void
@@ -49,7 +100,11 @@ export default function Mes(props: {
 }) {
   const { medicion, familia, linaje, carga, historial, alVerCasillas, alElegirVersion, acciones } = props
   const { alVolverAIndicadores, alVolverALaFamilia, alVolverAlIndicador } = props
-  const sumaCasillas = linaje?.casillas.reduce((suma, c) => suma + (c.valor ?? 0), 0) ?? 0
+  const delNumerador = linaje?.casillas.filter((c) => c.rol !== 'denominador') ?? []
+  const delDenominador = linaje?.casillas.filter((c) => c.rol === 'denominador') ?? []
+  const esDelUltimoCorte =
+    props.corte !== null && medicion.anio === props.corte.anio && medicion.corte === props.corte.numero
+  const renumerado = medicion.codigo_actual !== null && medicion.codigo_actual !== medicion.codigo
 
   return (
     <>
@@ -66,14 +121,16 @@ export default function Mes(props: {
         ]}
         titulo={`${MESES[medicion.mes - 1]} ${medicion.anio}`}
         bajada={`${medicion.codigo} · ${medicion.enunciado}`}
+        volver={props.volver}
+        ayuda={
+          renumerado ? (
+            <>
+              En {medicion.anio_normativo} este indicador era {medicion.codigo}; hoy es {medicion.codigo_actual}.
+            </>
+          ) : undefined
+        }
         acciones={acciones}
       />
-
-      {medicion.codigo_actual !== null && medicion.codigo_actual !== medicion.codigo && (
-        <div className="nota">
-          En {medicion.anio_normativo} este indicador era {medicion.codigo}; hoy es {medicion.codigo_actual}.
-        </div>
-      )}
 
       {medicion.reemplazada_por !== null && (
         <div className="nota">
@@ -84,7 +141,16 @@ export default function Mes(props: {
       <div className="dos-columnas">
       <aside className="columna-contexto">
       <section className="tarjeta" aria-labelledby="titulo-medicion">
-        <h2 className="titulo-seccion" id="titulo-medicion">La cifra</h2>
+        <h2 className="titulo-seccion" id="titulo-medicion">
+          La cifra del mes
+          <Ayuda sobre="Qué es la cifra del mes">
+            <Parrafo>
+              Lo que dio este mes solo, sin acumular. Sirve para seguir la marcha; lo que se evalúa es la cifra del corte,
+              más abajo.
+            </Parrafo>
+            {medicion.advertencia && <Parrafo>{medicion.advertencia}</Parrafo>}
+          </Ayuda>
+        </h2>
 
         {medicion.no_calculable ? (
           <div className="valor-fila">
@@ -96,14 +162,12 @@ export default function Mes(props: {
           </div>
         ) : (
           <div className="valor-fila">
-            <span className="valor cifra">{dosDecimales.format(medicion.valor ?? 0)}</span>
+            <span className="valor cifra">{cifraCon(medicion.valor, medicion.factor)}</span>
             <span className="fraccion cifra">
               {entero.format(medicion.numerador ?? 0)}
               <span className="barra-div">/</span>
               {entero.format(medicion.denominador ?? 0)}
             </span>
-            <span className="chip neutro">Valor del mes</span>
-            <EstadoDeLaMeta estado={medicion.estado} meta={medicion.meta} conDetalle />
           </div>
         )}
 
@@ -129,7 +193,6 @@ export default function Mes(props: {
           )}
         </dl>
 
-        {medicion.advertencia && <div className="nota">{medicion.advertencia}</div>}
         <p className="pie">
           {medicion.establecimiento} · corte {medicion.corte} · definición versión{' '}
           {medicion.version_definicion}
@@ -146,36 +209,42 @@ export default function Mes(props: {
       {medicion.acumulado && (
         <section className="tarjeta" aria-labelledby="titulo-corte">
           <h2 className="titulo-seccion" id="titulo-corte">
-            El corte {medicion.acumulado.corte}
+            El corte de {HASTA_QUE_MES[medicion.acumulado.corte]}
+            <Ayuda sobre="Qué es la cifra del corte">
+              <Parrafo>
+                Lo acumulado desde enero hasta {HASTA_QUE_MES[medicion.acumulado.corte]}. Es la cifra que se informa al
+                Servicio de Salud y la que se evalúa.
+              </Parrafo>
+              <Parrafo>
+                {medicion.acumulado.completo
+                  ? `El corte está completo: entran sus ${medicion.acumulado.meses_del_corte} meses.`
+                  : `Van ${medicion.acumulado.meses} de los ${medicion.acumulado.meses_del_corte} meses del corte. ` +
+                    'Los meses que faltan y los que no se pudieron calcular no entran: no se suma un cero por un mes del que no se sabe.'}
+              </Parrafo>
+            </Ayuda>
           </h2>
 
           <div className="valor-fila">
             <span className="valor cifra">
-              {medicion.acumulado.valor === null
-                ? '—'
-                : dosDecimales.format(medicion.acumulado.valor)}
+              {cifraCon(medicion.acumulado.valor, medicion.factor)}
             </span>
             <span className="fraccion cifra">
               {entero.format(medicion.acumulado.numerador)}
               <span className="barra-div">/</span>
               {entero.format(medicion.acumulado.denominador ?? 0)}
             </span>
-            <span className="chip neutro">Acumulado desde enero</span>
-            {!medicion.acumulado.completo && (
-              <span className="chip sin-dato">
-                <span className="glifo" aria-hidden="true">○</span>
-                Corte incompleto
-              </span>
+            {esDelUltimoCorte && props.enSuCorte ? (
+              <EstadoEnSuCorte indicador={props.enSuCorte} corte={medicion.acumulado.corte} />
+            ) : (
+              !medicion.acumulado.completo && (
+                <span className="chip sin-dato">
+                  <span className="glifo" aria-hidden="true">◐</span>
+                  {medicion.acumulado.meses} de {medicion.acumulado.meses_del_corte} meses
+                </span>
+              )
             )}
           </div>
 
-          <p className="pie">
-            {medicion.acumulado.completo
-              ? `El corte está completo: entran sus ${medicion.acumulado.meses_del_corte} meses.`
-              : `Van ${medicion.acumulado.meses} de los ${medicion.acumulado.meses_del_corte} meses del corte. ` +
-                'Los meses que faltan y los que no se pudieron calcular no entran: no se suma un cero por un mes del que no se sabe.'}
-            {' '}Esta es la cifra que se informa al Servicio de Salud; la de arriba es la marcha del mes.
-          </p>
         </section>
       )}
 
@@ -183,12 +252,15 @@ export default function Mes(props: {
       {medicion.de_plantilla && (
         <section className="tarjeta" aria-labelledby="titulo-corte">
           <h2 className="titulo-seccion" id="titulo-corte">
-            El corte {medicion.corte}
+            El corte de {HASTA_QUE_MES[medicion.corte]}
+            <Ayuda sobre="Por qué la cifra ya es la del corte">
+              Este indicador se anota una vez por corte, de un documento, así que la cifra de arriba ya es la del corte.
+              No se acumula desde enero: cada corte vale por sí mismo.
+            </Ayuda>
           </h2>
-          <p className="pie">
-            Este indicador se anota una vez por corte, de un documento, así que la cifra de arriba ya es la del
-            corte {medicion.corte}. No se acumula desde enero: cada corte vale por sí mismo.
-          </p>
+          {esDelUltimoCorte && props.enSuCorte && (
+            <EstadoEnSuCorte indicador={props.enSuCorte} corte={medicion.corte} />
+          )}
         </section>
       )}
 
@@ -236,7 +308,7 @@ export default function Mes(props: {
           <div className="bloque">
             <div className="bloque-rotulo">Cifra publicada</div>
             <div className="bloque-cifra cifra">
-              {medicion.no_calculable ? 'No calculable' : dosDecimales.format(medicion.valor ?? 0)}
+              {medicion.no_calculable ? 'No calculable' : cifraCon(medicion.valor, medicion.factor)}
             </div>
           </div>
           <div className="flecha" aria-hidden="true">↓</div>
@@ -251,39 +323,13 @@ export default function Mes(props: {
             <OrigenDePlantilla medicion={medicion.id} />
           ) : (
           <div className="bloque">
-            <div className="bloque-rotulo">Casillas de origen del numerador</div>
+            <div className="bloque-rotulo">Casillas de origen</div>
             {linaje === null ? (
               <button className="boton" onClick={alVerCasillas}>Ver las casillas</button>
             ) : (
               <>
-                <p className="casillas-resumen">
-                  <span className="cifra">{entero.format(linaje.total)}</span> casillas, que suman{' '}
-                  <span className="cifra">{entero.format(sumaCasillas)}</span>
-                </p>
-                <div className="tabla-envoltura">
-                  <table className="tabla">
-                    <thead>
-                      <tr>
-                        <th>Celda</th>
-                        <th>Hoja y sección</th>
-                        <th>Fila</th>
-                        <th>Columna</th>
-                        <th className="numero">Valor</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {linaje.casillas.map((casilla) => (
-                        <tr key={`${casilla.hoja}-${casilla.celda}`}>
-                          <td>{casilla.celda}</td>
-                          <td>{casilla.hoja} · {casilla.seccion}</td>
-                          <td>{casilla.etiqueta_fila}</td>
-                          <td>{columnaDe(casilla)}</td>
-                          <td className="numero">{casilla.valor}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Casillas titulo="Del numerador" casillas={delNumerador} />
+                {delDenominador.length > 0 && <Casillas titulo="Del denominador" casillas={delDenominador} />}
               </>
             )}
           </div>
@@ -294,8 +340,8 @@ export default function Mes(props: {
               <div className="bloque" id="libro-de-origen">
                 <div className="bloque-rotulo">Libro de origen</div>
                 <p className="casillas-resumen">
-                  Carga {carga.id} · {MESES[carga.mes - 1]} {carga.anio} ·
-                  cargada el {fechaYHora.format(new Date(carga.cargado_en))} por {carga.cargado_por}
+                  Libro de {MESES[carga.mes - 1]} {carga.anio} · subido el{' '}
+                  {fechaYHora.format(new Date(carga.cargado_en))} por {carga.cargado_por}
                 </p>
                 <span className={carga.estado === 'validada' ? 'chip neutro' : 'chip sin-dato'}>
                   {ESTADOS_DE_CARGA[carga.estado] ?? carga.estado}

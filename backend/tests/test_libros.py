@@ -213,7 +213,7 @@ def test_si_falta_el_archivo_el_motivo_lo_dice_con_una_frase(
         procesar_carga(motor, carga["id"], abrir)
 
     motivo = estado_de(conexion, carga["id"])["motivo_rechazo"]
-    assert motivo == f"No se encuentra el archivo del libro ({ruta.name})."
+    assert motivo == "El archivo de este libro ya no está en el servidor. Súbelo de nuevo."
 
 
 def test_una_carga_ya_procesada_no_se_procesa_otra_vez(conexion, motor, libro_de_prueba):

@@ -27,6 +27,7 @@ from krishna.almacen import consultas, repositorios
 from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
 from krishna.comun.errores import FuenteNoDisponible
+from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.acceso import (
     ANOTAR_PLANTILLAS,
     DURACION_DE_LA_SESION,
@@ -35,6 +36,7 @@ from krishna.dominio.acceso import (
     PONER_POBLACION,
     VER_INDICADORES,
     VER_INDICE,
+    VER_SINTESIS,
     puede,
 )
 from krishna.dominio.poblacion import Tramo
@@ -85,6 +87,7 @@ from krishna.servicio.poblacion import (
     PoblacionRechazada,
     poner_poblacion,
 )
+from krishna.servicio.sintesis import estado_en_el_corte, sintesis
 
 log = logging.getLogger(__name__)
 
@@ -186,6 +189,7 @@ def exigir(permiso):
 
 PARA_VER = [Depends(exigir(VER_INDICADORES))]
 PARA_EL_INDICE = [Depends(exigir(VER_INDICE))]
+PARA_LA_SINTESIS = [Depends(exigir(VER_SINTESIS))]
 PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
 
 
@@ -677,6 +681,38 @@ def indice(establecimiento_id: int, anio: int):
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
         return indice_del_anio(conexion, establecimiento_id, anio)
+
+
+@app.get("/establecimientos/{establecimiento_id}/estado-del-corte", dependencies=PARA_VER)
+def estado_del_corte(establecimiento_id: int, anio: int | None = None):
+    """Cada indicador del año con su estado en el ultimo corte cerrado.
+
+    Es el veredicto que muestran la lista de una familia y la ficha de un indicador, el
+    mismo del cuadro sintesis y del indice. Sin anio, el año que corre.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        estado = estado_en_el_corte(conexion, establecimiento_id, hoy_en_chile(), anio)
+        if estado is None:
+            raise HTTPException(status_code=404, detail="El catálogo todavía no tiene ningún año cargado")
+        return estado
+
+
+@app.get("/establecimientos/{establecimiento_id}/sintesis", dependencies=PARA_LA_SINTESIS)
+def cuadro_sintesis(establecimiento_id: int, anio: int | None = None):
+    """Cuantos indicadores de cada familia estan en cada estado, y las brechas mayores.
+
+    Sin anio, el año que corre. No hay una cifra que resuma al establecimiento: eso es
+    a proposito, y lo explica dominio/sintesis.py.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        cuadro = sintesis(conexion, establecimiento_id, hoy_en_chile(), anio)
+        if cuadro is None:
+            raise HTTPException(status_code=404, detail="El catálogo todavía no tiene ningún año cargado")
+        return cuadro
 
 
 @app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}", dependencies=PARA_VER)

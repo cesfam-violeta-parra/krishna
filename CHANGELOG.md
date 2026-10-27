@@ -4,6 +4,102 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.28 — 25 de octubre de 2026
+
+**Uso más fácil**, a partir de dos revisiones de todo el sistema como lo usaría alguien del
+CESFAM.
+
+Lo que confundía o hacía desconfiar:
+
+- **Un solo veredicto por indicador, el del corte.** IAAPS-3 decía «Alcanza» en el cuadro
+  síntesis y «Bajo lo esperado» en su familia, su ficha y su mes: la familia comparaba la cifra
+  de un mes con la meta del año. Ahora la familia, la ficha, la portada y el cuadro síntesis
+  muestran el mismo estado, el del último corte cerrado, con la cifra acumulada y lo esperado.
+  La cifra de un mes se muestra sin veredicto. Ruta nueva: `/establecimientos/{id}/estado-del-corte`.
+- **Las casillas de origen ya cuadran.** El detalle de un mes sumaba las del numerador con las
+  del denominador bajo «del numerador» (156 donde el numerador era 53). Van en dos tablas.
+- **Cada rol entra a su inicio.** La pantalla se quedaba en la del usuario anterior, y un
+  referente caía en «Esta sección no es de tu rol». Cerrar sesión limpia la dirección, y una
+  sección que el rol no tiene ya no se abre.
+- **Libros REM por año y mes.** Un renglón por mes con el libro que rige; los que se subieron
+  antes quedan plegados como «Reemplazado», y los meses que faltan se ven. «Archivar todos» pide
+  confirmación, y en «Archivados» está «Devolver todos». El detalle de un libro lista lo
+  calculado en orden, con su nombre, y cada cifra abre su medición.
+- **Textos que ya no eran verdad**: «no queda registrado quién anotó» en Plantillas y Metas, «la
+  cifra del corte todavía no se calcula» en la ficha, y «Las consultas de cada mes» en todos los
+  indicadores, también en los que no cuentan consultas.
+- **Indicadores sin cifras**: el buscador y el panel los muestran, marcados, y su ficha abre y
+  dice qué les falta. Antes «diabetes» respondía «Nada coincide».
+
+Más fácil de usar:
+
+- **Las aclaraciones van en una «i»** que abre una ventana al pasar el mouse, al llegar con el
+  teclado o al tocarla: subtítulos, notas, pies de los gráficos y ayudas de los formularios. A la
+  vista quedan las cifras, los estados, los botones y los errores.
+- **El panel lateral parte desplegado** en pantallas anchas y recuerda si se cerró. En un
+  teléfono se abre encima y se cierra al elegir. El orden de las secciones es el mismo abierto y
+  cerrado.
+- **La portada dice lo que pide atención** según el rol: los indicadores bajo lo esperado, las
+  plantillas por anotar y las metas que faltan. Las familias sin indicadores van en una línea.
+- **La ficha del indicador** parte por el corte; los gráficos de detalle quedan en «Más gráficos»
+  y «Un año contra otro» sigue a la vista. Desde el cuadro síntesis, el índice o un libro aparece
+  «Volver» a esa sección.
+- **Unidad junto a la cifra**: «51,46 %» y no «51,46».
+- **Índice y Plantillas abren en el último corte cerrado**, no en el que corre. Las pestañas de
+  Plantillas dicen cuántas faltan por anotar; el índice tiene nombres de columna y cada código
+  abre su indicador.
+- **Metas**: arriba «Faltan 17 de 24», con «Ver solo las que faltan»; los años anteriores
+  plegados; el número acepta «30,5 %».
+- **Población**: se puede pegar el bloque copiado de la planilla de FONASA.
+- **Errores en palabras**: «KRISHNA no está respondiendo» en vez de «El servicio respondió 502»,
+  y lo mismo sin red. El libro cuyo archivo se perdió dice «Súbelo de nuevo».
+- En un teléfono los campos tienen letra de 16 px, para que la página no se acerque sola al
+  tocarlos, y la lista de una familia se lee en tres líneas.
+- **El despliegue borra las imágenes viejas.** Cada build dejaba la anterior sin nombre, y el
+  27 de octubre llenaron la cuota de la cuenta en parra: 9,4 GB de imágenes contra 35 MB de
+  base. Con la cuota llena podman no arranca y KRISHNA se cae. Ahora el CD corre
+  `podman image prune -f` después de levantar y deja en el log cuánto espacio queda.
+- **La imagen del servicio instala las librerías antes de copiar el código.** Con el código
+  antes, cualquier cambio de una línea volvía a instalar las librerías enteras: 272 MB nuevos
+  en cada despliegue, medido. Ahora las librerías se reutilizan mientras no cambien
+  `pyproject.toml` ni `requisitos.lock`, y cada despliegue suma unos 3 MB. Probado
+  construyendo dos veces con un cambio de código entre medio, aplicando las migraciones,
+  cargando el catálogo y levantando el servicio desde la imagen.
+- **`backend/herramientas/limpiar_imagenes_viejas.py`**, para cuando la cuota ya está llena y
+  podman no arranca: lee el índice de podman y borra solo el contenido de las capas de
+  imágenes viejas sin nombre que ningún contenedor usa. Sin `--borrar` solo muestra qué
+  borraría. Se manda por ssh sin copiar nada a la cuenta. Probado en un almacén de podman
+  aparte, con una imagen vieja, una que usa un contenedor y la actual.
+
+Lo que cambia en pantalla: todas las pantallas cambian su forma de explicar —las notas pasan a
+la «i»—. La lista de la familia, la ficha y el detalle del mes cambian el veredicto: ahora es el
+del corte. La comparación entre años de la ficha queda igual.
+
+## v0.1.27 — 25 de octubre de 2026
+
+**Cuadro síntesis institucional** (A12): la pantalla donde entra Dirección.
+
+- Arriba, el contexto: qué corte se mira, cuántos días faltan para el próximo y cuándo se
+  calculó la última cifra. Se mira el último corte cerrado —a fines de octubre, el de
+  septiembre—; de enero a mayo, cuando todavía no cierra ninguno, el que corre.
+- Una barra por familia con cuántos indicadores hay en cada estado: alcanza, bajo lo
+  esperado, a medio cargar, sin dato, sin meta y no se evalúa en ese corte. Las cuatro
+  familias del producto mínimo viable aparecen aunque todavía no tengan indicadores.
+  «Ver cuáles son» los lista por estado, y cada uno abre su pantalla.
+- Al costado, las brechas mayores: los indicadores del índice que no alcanzan lo esperado,
+  ordenados por cuántos puntos cuestan y no por cuán lejos está la cifra. Un 80 % de algo
+  que pesa 6 importa más que un 50 % de algo que pesa 2.
+- **Sin una cifra que resuma al establecimiento**, como pide el diseño de la interfaz. La
+  nota del índice sigue en su propia pantalla.
+- El estado de cada indicador sale del mismo cálculo del índice, para que las dos pantallas
+  no digan cosas distintas. IAAPS-10, que no entra al índice, se lee por su última cifra
+  hasta ese corte.
+- Permiso nuevo, `ver_sintesis`: Dirección, U. Gestión Estratégica y administrador (RN7).
+  Dirección entra ahora al cuadro síntesis y no al índice.
+
+Lo que cambia en pantalla: el panel lateral suma «Cuadro síntesis» arriba, para los tres
+roles que lo ven. Las demás pantallas quedan igual.
+
 ## v0.1.26 — 22 de octubre de 2026
 
 **Arreglos de las dos revisiones del 22 de octubre**: todo lo que se puede arreglar en el

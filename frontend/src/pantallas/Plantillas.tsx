@@ -18,8 +18,9 @@ import { usePuede } from '../datos/sesion'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
-import { CORTES, HASTA_QUE_MES, corteDeHoy, dosDecimales, fechaCorta, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, ultimoCorteCerrado, dosDecimales, fechaCorta, porCodigo } from '../formatos'
 import '../estilos/plantillas.css'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 
 // Una fecha de documento, que viene como 2026-05-20, sin correrse un dia por la zona.
 function fechaDelDocumento(iso: string) {
@@ -171,7 +172,15 @@ function Formulario(props: {
       </p>
 
       <div className="campo">
-        <label htmlFor={`fuente-${indicador.codigo}`}>El documento del que sale</label>
+        <label htmlFor={`fuente-${indicador.codigo}`}>
+          El documento del que sale
+          <Ayuda sobre="Qué documento escribir">
+            El documento donde se miró lo que se anota, como el formulario de la visita de supervisión.{' '}
+            {vigente
+              ? `La anotación de ahora dice: ${vigente.fuente}, del ${fechaDelDocumento(vigente.fecha_del_documento)}. No se borra: queda en el historial.`
+              : 'Es la primera anotación de este corte.'}
+          </Ayuda>
+        </label>
         <input
           id={`fuente-${indicador.codigo}`}
           autoComplete="off"
@@ -190,12 +199,6 @@ function Formulario(props: {
           value={fecha}
           onChange={(evento) => setFecha(evento.target.value)}
         />
-        {vigente && (
-          <p className="formulario-nota">
-            La de ahora dice: {vigente.fuente}, del {fechaDelDocumento(vigente.fecha_del_documento)}. No se
-            borra: queda en el historial.
-          </p>
-        )}
       </div>
 
       {rechazo && (
@@ -221,7 +224,7 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
   const puedeAnotar = usePuede('anotar_plantillas')
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
-  const [corte, setCorte] = useState(corteDeHoy)
+  const [corte, setCorte] = useState(ultimoCorteCerrado)
   const { plantillas, error, recargar } = usePlantillas(elegido, anio)
   const [abierto, setAbierto] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ codigo: string; tipo: 'guardada' | 'cambio' } | null>(null)
@@ -229,6 +232,11 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
   const establecimiento = establecimientos?.find((e) => e.id === elegido) ?? null
   const falla = errorDeEstablecimientos ?? error
   const ordenadas = [...(plantillas ?? [])].sort(porCodigo)
+
+  // Cuantas plantillas que se evaluan en un corte todavia no tienen su anotacion.
+  function porAnotar(c: number) {
+    return ordenadas.filter((i) => i.cortes.includes(c) && !i.anotaciones[String(c)]).length
+  }
 
   function cambiarDeCorte(nuevo: number) {
     setCorte(nuevo)
@@ -238,12 +246,19 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-plantillas">
-      <h1 className="titulo" id="titulo-plantillas">Plantillas</h1>
-      <p className="subtitulo">
-        IAAPS-1, 2.1 y 2.2 no salen del REM sino de un documento: la autoevaluación MAIS y la visita de supervisión
-        del Servicio de Salud{establecimiento ? ` a ${establecimiento.nombre}` : ''}. Se anotan aquí, una vez por
-        corte, y cada corte vale por sí mismo.
-      </p>
+      <h1 className="titulo" id="titulo-plantillas">
+        Plantillas
+        <Ayuda sobre="Qué son las plantillas">
+          <Parrafo>
+            IAAPS-1, 2.1 y 2.2 no salen del REM sino de un documento: la autoevaluación MAIS y la visita de supervisión
+            del Servicio de Salud{establecimiento ? ` a ${establecimiento.nombre}` : ''}.
+          </Parrafo>
+          <Parrafo>
+            Se anotan aquí, una vez por corte, y cada corte vale por sí mismo. Queda quién anotó, cuándo, con qué
+            documento y de qué fecha.
+          </Parrafo>
+        </Ayuda>
+      </h1>
 
       <div className="elecciones-poblacion">
         {establecimientos && establecimientos.length > 1 && (
@@ -287,6 +302,11 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
             onClick={() => cambiarDeCorte(c)}
           >
             Corte {c} <span className="pestana-cuenta">a {HASTA_QUE_MES[c]}</span>
+            {porAnotar(c) > 0 && (
+              <span className="pestana-pendiente" title="Por anotar">
+                {porAnotar(c)} por anotar
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -339,6 +359,7 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
                       <button
                         className="boton-chico"
                         aria-expanded={editando}
+                        aria-label={`${anotacion ? 'Cambiar' : 'Anotar'} el corte ${corte} de ${indicador.codigo}`}
                         onClick={() => {
                           setAviso(null)
                           setAbierto(editando ? null : indicador.codigo)
@@ -385,10 +406,6 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
         </ul>
       )}
 
-      <p className="pie">
-        Por ahora no queda registrado quién anotó, porque el sistema todavía no tiene inicio de sesión. Queda cuándo,
-        con qué documento y de qué fecha.
-      </p>
     </section>
   )
 }

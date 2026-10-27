@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { MESES } from './formatos'
 import { SesionActual } from './datos/sesion'
 import type { Permiso, Sesion } from './datos/tipos'
+import { useEstablecimientos } from './datos/useEstablecimientos'
+import { useEstadoDelCorte } from './datos/useEstadoDelCorte'
 import { useLibros } from './datos/useLibros'
 import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
 import type { Vista } from './navegacion/rutas'
@@ -25,6 +27,7 @@ import Metas from './pantallas/Metas'
 import Plantillas from './pantallas/Plantillas'
 import Poblacion from './pantallas/Poblacion'
 import Portada from './pantallas/Portada'
+import Sintesis from './pantallas/Sintesis'
 
 // El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
 // la columna de la grilla.
@@ -32,15 +35,26 @@ const ANCHO_DEL_PANEL_COLAPSADO = 60
 
 // Donde entra cada rol, en las vistas de la pantalla.
 const VISTA_DE_ENTRADA: Record<Sesion['entra_en'], Vista> = {
-  indice: 'indice',
+  sintesis: 'sintesis',
   libros: 'carga',
   indicadores: 'indicadores',
+}
+
+// Como se llama cada seccion desde la que se puede llegar a un indicador, para el boton
+// de volver.
+const NOMBRE_DE_LA_SECCION: Partial<Record<Vista, string>> = {
+  sintesis: 'Volver al cuadro síntesis',
+  indice: 'Volver al índice IAAPS',
+  carga: 'Volver a Libros REM',
+  metas: 'Volver a Metas',
+  plantillas: 'Volver a Plantillas',
 }
 
 // Las vistas que no son de todos. Las demas las ve cualquiera que este adentro; lo que
 // en ellas se puede cambiar lo decide cada pantalla.
 const PERMISO_DE_LA_VISTA: Partial<Record<Vista, Permiso>> = {
   indice: 'ver_indice',
+  sintesis: 'ver_sintesis',
   carga: 'manejar_libros',
 }
 
@@ -68,22 +82,40 @@ function Sistema({ sesion }: { sesion: Sesion }) {
 
   // Cuando algo cambia en el servicio —un libro termino de procesarse, una medicion se
   // recalculo— el catalogo y los meses guardados quedan viejos.
+  // El estado de cada indicador en su corte cambia con lo mismo: se vuelve a pedir.
+  const [vuelta, setVuelta] = useState(0)
   const recargar = useCallback(() => {
     recargarCatalogo()
     vaciarMeses()
+    setVuelta((antes) => antes + 1)
   }, [recargarCatalogo, vaciarMeses])
+  const { elegido: establecimiento } = useEstablecimientos()
+  const estadoDelCorte = useEstadoDelCorte(establecimiento, vuelta)
+  const corte = estadoDelCorte ? { numero: estadoDelCorte.corte, anio: estadoDelCorte.anio } : null
+  const enSuCorte = (codigo: string | null) =>
+    estadoDelCorte?.indicadores.find((i) => i.codigo === codigo) ?? null
 
   // Los libros los pide solo quien puede manejarlos: para los demas el servicio diria 403.
   const libros = useLibros(recargar, sesion.permisos.includes('manejar_libros'))
-  const nav = useNavegacion(catalogo, VISTA_DE_ENTRADA[sesion.entra_en])
+  const puedeVer = useCallback(
+    (vista: Vista) => {
+      const permiso = PERMISO_DE_LA_VISTA[vista]
+      return permiso === undefined || sesion.permisos.includes(permiso)
+    },
+    [sesion.permisos],
+  )
+  const nav = useNavegacion(catalogo, VISTA_DE_ENTRADA[sesion.entra_en], puedeVer)
+  const volver =
+    nav.vieneDe && NOMBRE_DE_LA_SECCION[nav.vieneDe]
+      ? { texto: NOMBRE_DE_LA_SECCION[nav.vieneDe]!, alIr: () => window.history.back() }
+      : null
   const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
 
   const error = errorDelCatalogo ?? errorDeFicha
 
-  // El arbol muestra los indicadores que tienen alguna cifra. Los que todavia no se
-  // pueden calcular se ven en la pantalla de su familia, que dice que les falta; en el
-  // arbol no habria adonde entrar.
-  const conCifra = catalogo.filter((i) => i.medicion !== null)
+  // El arbol muestra todos los indicadores. Los que todavia no tienen cifras van
+  // marcados: se encuentran al buscar y abren su ficha, que dice que les falta.
+  const delArbol = catalogo.map((i) => ({ ...i, sinCifra: i.medicion === null }))
 
   // Los meses que hacen falta en pantalla: los del indicador abierto, o los del
   // indicador del mes abierto, para las flechas de mes anterior y siguiente. Depende de
@@ -121,6 +153,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     else if (cual === 'poblacion') nav.irAPoblacion()
     else if (cual === 'plantillas') nav.irAPlantillas()
     else if (cual === 'indice') nav.irAIndice()
+    else if (cual === 'sintesis') nav.irASintesis()
     else nav.irAIndicadores()
   }
 
@@ -136,7 +169,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     <div className="app" style={{ gridTemplateColumns: `${anchoDelPanel}px minmax(0, 1fr)` }}>
       <PanelLateral
         alCambiarAncho={setAnchoDelPanel}
-        indicadores={conCifra}
+        indicadores={delArbol}
         mesesDe={(codigo) => meses.get(codigo)}
         alPedirMeses={pedirMeses}
         elegida={nav.elegida}
@@ -183,8 +216,11 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               alArchivar={libros.archivar}
               alArchivarTodos={libros.archivarTodos}
               alSacarDelArchivo={libros.sacarDelArchivo}
+              alDevolverTodos={libros.devolverTodos}
               alEliminar={libros.eliminar}
               alEliminarArchivados={libros.eliminarArchivados}
+              catalogo={catalogo}
+              alAbrirMedicion={nav.irAMes}
             />
           )}
 
@@ -197,16 +233,26 @@ function Sistema({ sesion }: { sesion: Sesion }) {
           {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
           {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
 
-          {nav.vista === 'indice' && !vedada && <Indice />}
+          {nav.vista === 'indice' && !vedada && <Indice alAbrirIndicador={nav.irAIndicador} />}
+
+          {nav.vista === 'sintesis' && !vedada && <Sintesis catalogo={catalogo} alAbrirIndicador={nav.irAIndicador} />}
 
           {nav.vista === 'indicadores' && (
-            <Portada entradas={catalogo} alAbrirFamilia={nav.irAFamilia} />
+            <Portada
+              catalogo={catalogo}
+              estadoDelCorte={estadoDelCorte}
+              alAbrirFamilia={nav.irAFamilia}
+              alAbrirIndicador={nav.irAIndicador}
+              alIrAPlantillas={nav.irAPlantillas}
+              alIrAMetas={nav.irAMetas}
+            />
           )}
 
           {nav.vista === 'familia' && nav.familiaAbierta && (
             <Familia
               entradas={catalogo}
               catalogo={catalogo}
+              estadoDelCorte={estadoDelCorte}
               familia={nav.familiaAbierta}
               alAbrirIndicador={nav.irAIndicador}
               alVolverAIndicadores={nav.irAIndicadores}
@@ -223,6 +269,10 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               codigo={nav.codigoAbierto}
               familia={nav.familiaAbierta}
               medicion={medicion}
+              delCatalogo={catalogo.find((i) => i.codigo === nav.codigoAbierto) ?? null}
+              enSuCorte={enSuCorte(nav.codigoAbierto)}
+              corte={corte}
+              volver={volver}
               alAbrirMes={nav.irAMes}
               alVolverAIndicadores={nav.irAIndicadores}
               alVolverALaFamilia={nav.irAFamilia}
@@ -238,6 +288,9 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               linaje={linajeEnPantalla}
               carga={cargaEnPantalla}
               historial={historialEnPantalla}
+              enSuCorte={enSuCorte(medicion.codigo_actual)}
+              corte={corte}
+              volver={volver}
               alVerCasillas={verCasillas}
               alElegirVersion={nav.irAMes}
               alVolverAIndicadores={nav.irAIndicadores}

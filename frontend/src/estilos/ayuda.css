@@ -1,0 +1,87 @@
+/* La «i» de las aclaraciones y su ventana flotante. El circulo es chico y tenue para no
+   competir con las cifras, pero tiene un area de toque mayor que su dibujo. */
+
+.ayuda {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 4px;
+  padding: 0;
+  border: 1.5px solid var(--azul-borde);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--azul);
+  font: italic 700 11px/1 Georgia, 'Times New Roman', serif;
+  vertical-align: middle;
+  cursor: help;
+}
+
+/* El area que se puede tocar es mas grande que el circulo. */
+.ayuda::after {
+  position: absolute;
+  inset: -8px;
+  content: '';
+}
+
+.ayuda:hover,
+.ayuda.abierta {
+  border-color: var(--azul);
+  background: var(--azul);
+  color: #fff;
+}
+
+.ayuda:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.ayuda-ventana {
+  position: fixed;
+  z-index: 1000;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  box-shadow: 0 12px 32px rgb(6 42 74 / 18%), 0 2px 6px rgb(6 42 74 / 8%);
+  color: var(--texto);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  animation: ayuda-aparece 120ms ease-out;
+}
+
+/* La «i» suele ir dentro de un titulo o de un parrafo, donde no cabe un <p>: los parrafos
+   de la aclaracion son spans que se ven como bloques. */
+.ayuda-ventana .parrafo {
+  display: block;
+}
+
+.ayuda-ventana .parrafo + .parrafo {
+  margin-top: 8px;
+}
+
+.ayuda-ventana strong {
+  color: var(--azul-oscuro);
+}
+
+@keyframes ayuda-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayuda-ventana {
+    animation: none;
+  }
+}

@@ -4,7 +4,6 @@
 # hoja NOMBRE, y nadie mas necesita saberlo.
 
 import hashlib
-from pathlib import Path
 
 from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
@@ -29,7 +28,7 @@ class LibroREM:
             self.libro = abrir_libro(ruta)
         except FileNotFoundError as falla:
             raise FuenteNoDisponible(
-                f"No se encuentra el archivo del libro ({Path(ruta).name})."
+                "El archivo de este libro ya no está en el servidor. Súbelo de nuevo."
             ) from falla
 
     def identidad(self) -> dict:

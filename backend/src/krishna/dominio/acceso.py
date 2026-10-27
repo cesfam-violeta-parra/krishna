@@ -9,8 +9,10 @@
 # cambiar de nombre y la regla sigue siendo la misma. El servicio revisa el permiso en
 # cada ruta; la pantalla solo lo usa para no ofrecer lo que despues se va a rechazar.
 #
-# El indice IAAPS es la sintesis del establecimiento, y el informe la reserva a
-# Dirección, al Comité Directivo y a la Unidad de Gestión Estratégica (RN7).
+# El indice IAAPS y el cuadro sintesis miran al establecimiento entero, y el informe
+# los reserva a Dirección, al Comité Directivo y a la Unidad de Gestión Estratégica (RN7).
+# Son dos permisos aunque hoy los tengan los mismos roles: el cuadro sintesis no da una
+# nota, y alguien podria necesitar uno sin el otro.
 #
 # Lo que todavia no esta aqui es el alcance por unidad —que un referente vea solo los
 # indicadores de su programa—: el catalogo todavia no dice de que unidad es cada uno.
@@ -37,29 +39,31 @@ ROLES = frozenset(NOMBRE_DEL_ROL)
 # historial, el libro del que salio una cifra, las metas, la poblacion y las plantillas.
 VER_INDICADORES = "ver_indicadores"
 VER_INDICE = "ver_indice"
+VER_SINTESIS = "ver_sintesis"
 MANEJAR_LIBROS = "manejar_libros"
 PONER_METAS = "poner_metas"
 PONER_POBLACION = "poner_poblacion"
 ANOTAR_PLANTILLAS = "anotar_plantillas"
 
 PERMISOS_DEL_ROL = {
-    DIRECCION: frozenset({VER_INDICADORES, VER_INDICE}),
+    DIRECCION: frozenset({VER_INDICADORES, VER_INDICE, VER_SINTESIS}),
     REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS}),
     INFORMACION_PARA_LA_GESTION: frozenset({VER_INDICADORES, MANEJAR_LIBROS, PONER_POBLACION}),
     GESTION_ESTRATEGICA: frozenset(
-        {VER_INDICADORES, VER_INDICE, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
+        {VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
     ),
-    ADMINISTRADOR: frozenset(
-        {VER_INDICADORES, VER_INDICE, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
-    ),
+    ADMINISTRADOR: frozenset({
+        VER_INDICADORES, VER_INDICE, VER_SINTESIS, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION,
+        ANOTAR_PLANTILLAS,
+    }),
 }
 
 # Donde entra cada uno al iniciar sesion: donde trabaja. Dirección mira la sintesis; la
 # unidad que tabula, los libros por procesar; el resto, sus indicadores.
-INDICE = "indice"
+SINTESIS = "sintesis"
 LIBROS = "libros"
 INDICADORES = "indicadores"
-ENTRADA_DEL_ROL = {DIRECCION: INDICE, INFORMACION_PARA_LA_GESTION: LIBROS}
+ENTRADA_DEL_ROL = {DIRECCION: SINTESIS, INFORMACION_PARA_LA_GESTION: LIBROS}
 
 LARGO_MINIMO_DE_CLAVE = 10
 INTENTOS_ANTES_DE_BLOQUEAR = 5

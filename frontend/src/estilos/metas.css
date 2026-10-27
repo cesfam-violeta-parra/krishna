@@ -241,3 +241,42 @@
     gap: 2px;
   }
 }
+
+/* Arriba de la lista: cuantas metas faltan del año que corre, y para ver solo esas. */
+.metas-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 4px 0 6px;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Los años anteriores, plegados. */
+.metas-anteriores {
+  margin-top: 20px;
+}
+
+.metas-anteriores > summary {
+  color: var(--azul-oscuro);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.metas-anteriores[open] > summary {
+  margin-bottom: 10px;
+}
+
+.formulario-error {
+  color: var(--texto);
+  font-weight: 600;
+}

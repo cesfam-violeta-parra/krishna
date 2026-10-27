@@ -148,3 +148,8 @@
   color: var(--texto-medio);
   font-size: 13px;
 }
+
+/* Las casillas del numerador y las del denominador, una tabla debajo de la otra. */
+.casillas-de-un-lado + .casillas-de-un-lado {
+  margin-top: 16px;
+}

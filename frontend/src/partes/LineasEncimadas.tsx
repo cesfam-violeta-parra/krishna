@@ -27,6 +27,7 @@ import type { CSSProperties } from 'react'
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales, entero } from '../formatos'
 import { colorDeSerie } from './Filtros'
+import Ayuda from './Ayuda'
 
 const ANCHO = 1000
 const ALTO = 340
@@ -637,22 +638,16 @@ export default function LineasEncimadas(props: {
               <span className="ata-leyenda-franja" aria-hidden="true" />
               {rotuloDeLaFranja}
             </span>
-            <span className="ata-aviso">
-              {unaSola
-                ? 'el color dice hacia dónde va, no si está bien o mal'
-                : `el color dice de qué ${porColumnas ? 'mes' : 'año'} es cada línea`}
-            </span>
-          </div>
-
-          <p className="pie">
+            <Ayuda sobre="Cómo leer estas líneas">
             {porColumnas
               ? 'La franja gris de cada año va de su mes más bajo al más alto, así se ve si el mes quedó arriba o abajo dentro de su propio año.'
               : 'La franja gris de cada mes va de su cifra más baja a la más alta entre todos los años, así se ve si el año quedó arriba o abajo de lo que ese mes suele dar.'}{' '}
             El eje se ajusta a todo eso y no parte en cero: guíate por los números.{' '}
             {unaSola
-              ? 'Un tramo que sube y uno que baja se pintan distinto, pero ninguno de los dos colores dice que esté bien o mal: eso necesita una meta, y las metas llegan en el incremento 2.'
+              ? 'Un tramo que sube y uno que baja se pintan distinto, pero ninguno de los dos colores dice que esté bien o mal: eso necesita una meta, y eso se ve en el estado del corte, arriba.'
               : `Con más de ${porColumnas ? 'un mes' : 'un año'} encima, el color dice de qué línea se trata y no hacia dónde va: si dijera las dos cosas a la vez no diría ninguna. El sentido se lee por dónde va la línea.`}
-          </p>
+            </Ayuda>
+          </div>
         </>
       )}
     </section>

@@ -35,8 +35,7 @@ def _por_que_no_se_evalua(receta, meta, corte):
     return None
 
 
-def indice_del_anio(conexion, establecimiento_id, anio):
-    """La nota de cada corte del año, con lo que aporto cada indicador."""
+def _recetas_y_metas(conexion, establecimiento_id, anio):
     recetas = [
         receta
         for _, receta in almacen_catalogo.indicadores_vigentes(conexion, anio)
@@ -47,10 +46,22 @@ def indice_del_anio(conexion, establecimiento_id, anio):
         for fila in consultas.metas_del_establecimiento(conexion, establecimiento_id)
         if fila["anio_normativo"] == anio and fila["meta_clase"] is not None
     }
+    return recetas, metas
+
+
+def indice_del_anio(conexion, establecimiento_id, anio):
+    """La nota de cada corte del año, con lo que aporto cada indicador."""
+    recetas, metas = _recetas_y_metas(conexion, establecimiento_id, anio)
     return {
         "anio": anio,
         "cortes": [_corte(conexion, establecimiento_id, anio, corte, recetas, metas) for corte in (1, 2, 3, 4)],
     }
+
+
+def corte_del_indice(conexion, establecimiento_id, anio, corte):
+    """Un solo corte del indice, igual que en indice_del_anio. El cuadro sintesis mira uno."""
+    recetas, metas = _recetas_y_metas(conexion, establecimiento_id, anio)
+    return _corte(conexion, establecimiento_id, anio, corte, recetas, metas)
 
 
 def _sumas(conexion, establecimiento_id, anio, desde, hasta):

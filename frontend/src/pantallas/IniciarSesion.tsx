@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import '../estilos/sesion.css'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 
 export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string, clave: string) => Promise<void> }) {
   const [usuario, setUsuario] = useState('')
@@ -70,7 +71,16 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
         <button type="submit" className="boton sesion-entrar" disabled={!listo}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
-        <p className="sesion-ayuda">¿Olvidaste la contraseña? Pídele al administrador del sistema que te asigne una nueva.</p>
+        <p className="sesion-ayuda">
+          ¿Problemas para entrar?
+          <Ayuda sobre="Si no puedes entrar">
+            <Parrafo>Si olvidaste la contraseña, pídele al administrador del sistema que te asigne una nueva.</Parrafo>
+            <Parrafo>
+              Después de cinco intentos fallidos seguidos, la cuenta se bloquea quince minutos. Pasado ese tiempo se
+              puede volver a intentar.
+            </Parrafo>
+          </Ayuda>
+        </p>
       </form>
     </main>
   )

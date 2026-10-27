@@ -53,8 +53,32 @@ export function corteDeHoy() {
   return mes <= 5 ? 1 : mes <= 7 ? 2 : mes <= 9 ? 3 : 4
 }
 
+// El ultimo corte que ya termino este año: a fines de octubre, el de septiembre. De enero
+// a mayo todavia no termina ninguno, y es el primero. Es el que se mira por omision, igual
+// que en el cuadro sintesis: el que corre esta a medio cargar y no dice nada todavia.
+export function ultimoCorteCerrado() {
+  const mes = new Date().getMonth() + 1
+  return mes > 9 ? 3 : mes > 7 ? 2 : 1
+}
+
 // La orientacion tecnica IAAPS pide los resultados con dos decimales.
 export const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// La unidad de una cifra sale del factor de su receta: por 100 es un porcentaje, por
+// 10.000 es una tasa por diez mil. Una razon como consultas por habitante no lleva nada:
+// su nombre ya dice que es.
+export function unidadDe(factor: number | null | undefined) {
+  if (factor === 100) return ' %'
+  if (factor === 1000) return ' por mil'
+  if (factor === 10000) return ' por 10.000'
+  return ''
+}
+
+// Una cifra con dos decimales y su unidad, o una raya si no hay cifra.
+export function cifraCon(valor: number | null | undefined, factor?: number | null) {
+  if (valor === null || valor === undefined) return '—'
+  return `${dosDecimales.format(valor)}${unidadDe(factor)}`
+}
 
 // Los conteos van enteros y con separador de miles.
 export const entero = new Intl.NumberFormat('es-CL')

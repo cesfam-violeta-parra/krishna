@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { MESES, dosDecimales, entero } from '../formatos'
+import Ayuda from './Ayuda'
 import Desplegable from './Desplegable'
 
 // Un mes del indicador, tal como viene en la lista de mediciones vigentes.
@@ -392,7 +393,10 @@ export default function Evolucion(props: {
   return (
     <section className="tarjeta" aria-labelledby="titulo-evolucion">
       <div className="cabecera-tarjeta">
-        <h2 className="titulo-seccion" id="titulo-evolucion">Evolución</h2>
+        <h2 className="titulo-seccion" id="titulo-evolucion">
+          Evolución
+          <Ayuda sobre="Cómo leer la evolución">{PIES[tipo]}</Ayuda>
+        </h2>
 
         <div className="controles-grafico">
           <Desplegable nombre="Tipo de gráfico" etiqueta={etiquetaDelTipo}>
@@ -438,7 +442,6 @@ export default function Evolucion(props: {
         <Dibujo codigo={codigo} meses={meses} tipo={tipo} elegida={elegida} alElegir={alElegir} />
       )}
 
-      <p className="pie">{PIES[tipo]}</p>
     </section>
   )
 }

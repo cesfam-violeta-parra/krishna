@@ -69,6 +69,16 @@ jobs:
 
             podman compose up -d --force-recreate servicio pantalla
 
+            # Cada build deja la imagen anterior sin nombre. Sin borrarlas, se juntaron
+            # hasta llenar la cuota de la cuenta en parra: con la cuota llena podman no
+            # arranca y KRISHNA se cae. Se borran solo las que ya no usa ningun
+            # contenedor; los volumenes, donde vive la base, no se tocan.
+            # Si no se pudieran borrar, KRISHNA ya esta arriba con la imagen nueva: se avisa
+            # y el despliegue sigue.
+            podman image prune -f || echo "No se pudieron borrar las imagenes viejas." >&2
+            echo "Espacio de la cuenta despues del despliegue:"
+            quota -s || true
+
             for intento in $(seq 1 30); do
               if curl -fsS http://127.0.0.1:8006/api/ > /dev/null; then
                 echo "KRISHNA responde."

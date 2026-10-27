@@ -211,8 +211,20 @@ una forma o glifo distinto por estado. Orden consistente en toda leyenda.
 
 El rojo indica distancia respecto de una meta, jamás falla de una persona, y nunca se usa como
 alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
-establecimiento. Hoy solo existe «no calculable», con el glifo `○`; los demás estados llegan con
-las metas y los cortes del incremento 2.
+establecimiento.
+
+**Un solo veredicto por indicador, el del corte** (25 de octubre de 2026). El estado sale del
+último corte cerrado: lo acumulado desde enero contra lo esperado a esa fecha, como lo mide la
+orientación técnica. Es el mismo en la familia, la ficha, el cuadro síntesis y el índice. La cifra
+de un mes se muestra sin veredicto: una tasa al año comparada con un mes siempre quedaba «bajo lo
+esperado», y la misma pantalla decía cosas distintas del mismo indicador. Los estados que se usan
+son **Alcanza · Bajo lo esperado · A medio cargar · Sin dato · Sin meta · No se evalúa**, más
+**No calculable** para el que todavía no tiene fuente.
+
+**Las aclaraciones van en una «i».** Lo que explica cómo se lee una pantalla, un gráfico o un
+campo no va escrito bajo el título: va en un círculo con una «i» que abre una ventana flotante al
+pasar el mouse, al llegar con el teclado o al tocarlo. A la vista quedan las cifras, los estados,
+los botones, los errores y la procedencia (regla 2).
 
 ### Proyección frente a valor observado
 La distinción más importante del producto. Confundirlas es un riesgo identificado.
@@ -244,8 +256,11 @@ textos se midieron contra el extremo más claro. Así quedó implementado en el 
 - **Cada rama muestra cuántos indicadores contiene**, en una pastilla a la derecha.
 - **En cada período se ve solo el mes.** La cifra está en la ficha.
 - **El período elegido** se marca con fondo suave, una barra blanca a la izquierda y negrita.
-- **Parte colapsado a íconos:** la K de KRISHNA, desplegar, la lupa y el ícono de Indicadores. Al
-  desplegarse, el árbol parte todo cerrado. No se recuerda nada entre visitas.
+- **Parte desplegado en pantallas anchas** (1.100 px o más) y colapsado en las más angostas; si
+  alguien lo abre o lo cierra, se recuerda en ese navegador. Colapsado muestra los íconos con su
+  nombre al pasar el mouse. En un teléfono se abre encima del contenido y se cierra solo al elegir.
+  Al desplegarse, el árbol parte todo cerrado. (Antes partía siempre colapsado: ocho íconos sin
+  nombre obligaban a adivinar.)
 - **Colapsado**, el ícono de Indicadores abre un **menú flotante** con las familias y su árbol, y la
   lupa despliega el panel con el cursor en el buscador. Al colapsar se borra la búsqueda, para que
   el menú flotante no aparezca filtrado sin razón visible.

@@ -3,8 +3,13 @@
 //
 // Reemplaza a la barra superior fija. La barra llevaba las migas y las acciones en una
 // franja aparte que no hacia nada mas, y se veia como un sobrante.
+//
+// Lo que explica la pantalla no va escrito debajo del titulo: va en la «i» de su lado.
+// Si se llego desde otra seccion —el cuadro sintesis, el indice—, arriba se ofrece
+// volver a ella, porque las migas solo suben por el recorrido de los indicadores.
 
 import type { ReactNode } from 'react'
+import Ayuda from './Ayuda'
 
 export type Miga = { texto: string; alIr?: () => void }
 
@@ -12,13 +17,21 @@ export default function EncabezadoDePagina(props: {
   migas: Miga[]
   titulo: string
   bajada?: string
+  // Lo que explica la pantalla, en la «i» junto al titulo.
+  ayuda?: ReactNode
+  volver?: { texto: string; alIr: () => void } | null
   // Lo que se puede hacer en esta pantalla, a la derecha del titulo.
   acciones?: ReactNode
 }) {
-  const { migas, titulo, bajada, acciones } = props
+  const { migas, titulo, bajada, ayuda, volver, acciones } = props
 
   return (
     <header className="encabezado">
+      {volver && (
+        <button className="volver" onClick={volver.alIr}>
+          <span aria-hidden="true">←</span> {volver.texto}
+        </button>
+      )}
       <nav aria-label="Ubicacion">
         <ol className="migas">
           {migas.map((miga, posicion) => (
@@ -34,7 +47,10 @@ export default function EncabezadoDePagina(props: {
       </nav>
 
       <div className="encabezado-titulo">
-        <h1 className="titulo-pagina">{titulo}</h1>
+        <h1 className="titulo-pagina">
+          {titulo}
+          {ayuda && <Ayuda sobre={`Qué es ${titulo}`}>{ayuda}</Ayuda>}
+        </h1>
         {acciones && <div className="encabezado-acciones">{acciones}</div>}
       </div>
 

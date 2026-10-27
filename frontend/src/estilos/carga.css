@@ -361,3 +361,102 @@
     font-size: 13px;
   }
 }
+
+/* Los libros van por año: un titulo con cuantos meses hay y cuantos faltan. */
+.libros-del-anio + .libros-del-anio {
+  margin-top: 22px;
+}
+
+.libros-anio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 16px;
+  color: var(--azul-oscuro);
+  font-size: 16px;
+}
+
+.libros-anio-cuenta {
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Un mes que falta se ve, pero apagado: no hay nada que hacer con el aqui salvo subirlo. */
+.libro.falta .icono-libro {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.libro.falta .libro-nombre {
+  color: var(--texto-medio);
+}
+
+/* Los libros anteriores de un mes, plegados debajo del que rige. */
+.libro-anteriores-boton {
+  margin: -4px 0 10px 58px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.libro-anteriores {
+  margin: 0 0 8px 42px;
+  border-left: 2px solid var(--borde-suave);
+  list-style: none;
+}
+
+.libro-detalle-titulo {
+  margin-top: 10px;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.libro-mediciones {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  list-style: none;
+}
+
+.libro-medicion {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-chip);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.libro-medicion:hover {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+.libro-medicion-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libros-barra {
+  justify-content: flex-end;
+}
+
+.pestanas .ayuda {
+  align-self: center;
+}

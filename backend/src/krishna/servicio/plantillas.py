@@ -10,9 +10,7 @@
 # todo punto que cuenta tiene que estar respondido: un punto sin respuesta no es un no,
 # es no saber, y entonces no hay cifra (RN5).
 
-from datetime import datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import IntegrityError
 
@@ -21,18 +19,9 @@ from krishna.almacen import consultas as almacen_consultas
 from krishna.almacen import plantilla as almacen
 from krishna.almacen import repositorios
 from krishna.almacen.errores import es_por_unicidad
+from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
 from krishna.dominio.plantilla import ajenas, contar, sin_responder
-
-# El dia de hoy es el de Chile, no el del servidor. El contenedor corre en UTC, que va
-# tres o cuatro horas adelante: con date.today(), desde las nueve de la noche se
-# aceptaba un documento fechado mañana.
-ZONA_DEL_ESTABLECIMIENTO = ZoneInfo("America/Santiago")
-
-
-def hoy_en_chile():
-    return datetime.now(ZONA_DEL_ESTABLECIMIENTO).date()
-
 
 class PlantillaRechazada(Exception):
     """La anotacion no se puede guardar como viene."""
