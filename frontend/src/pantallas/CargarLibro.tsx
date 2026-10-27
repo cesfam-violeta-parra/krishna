@@ -10,9 +10,9 @@
 // ultimo libro procesado —sus cifras reemplazan a las del anterior— y los demas quedan
 // plegados debajo. Un mes que ya deberia estar y no tiene libro se muestra como falta.
 //
-// Dentro de cada año, los libros de la serie A van primero, mes a mes, y los de la serie
-// P aparte: se informan solo a junio y a diciembre, y el libro P de junio no reemplaza
-// al libro A de junio. Son dos libros distintos del mismo mes.
+// Primero va la serie y despues el año: la serie A, mes a mes, y la serie P aparte, que
+// se informa solo a junio y a diciembre. El libro P de junio no reemplaza al libro A de
+// junio: son dos libros distintos del mismo mes.
 //
 // Archivar saca un libro de la lista sin borrar nada: no se procesa y sus cifras dejan
 // de contar, y se puede devolver. Archivar uno no pregunta; archivar todos si, porque
@@ -222,18 +222,27 @@ function mesesDeLaSerie(anio: number, serie: string, libros: LibroGuardado[], ho
   return { serie, informa, meses, conLibro: meses.filter((m) => m.rige !== null).length, esperados: meses.length }
 }
 
-// Los años con algun libro, del mas nuevo al mas viejo, y en cada uno sus series: la A
-// primero.
-function porAnioYSerie(libros: LibroGuardado[], hoy: Date) {
-  const anios = Array.from(new Set(libros.map((l) => l.anio))).sort((a, b) => b - a)
-  return anios.map((anio) => {
-    const delAnio = libros.filter((l) => l.anio === anio)
-    const series = Array.from(new Set(delAnio.map((l) => l.serie))).sort()
+// Las series con algun libro, la A primero, y en cada una sus años, del mas nuevo al mas
+// viejo.
+function porSerieYAnio(libros: LibroGuardado[], hoy: Date) {
+  const series = Array.from(new Set(libros.map((l) => l.serie))).sort()
+  return series.map((serie) => {
+    const deLaSerie = libros.filter((l) => l.serie === serie)
+    const anios = Array.from(new Set(deLaSerie.map((l) => l.anio))).sort((a, b) => b - a)
     return {
-      anio,
-      series: series.map((serie) => mesesDeLaSerie(anio, serie, delAnio.filter((l) => l.serie === serie), hoy)),
+      serie,
+      informa: deLaSerie[0].meses_de_la_serie ?? TODO_EL_ANIO,
+      anios: anios.map((anio) => ({
+        anio,
+        ...mesesDeLaSerie(anio, serie, deLaSerie.filter((l) => l.anio === anio), hoy),
+      })),
     }
   })
+}
+
+// Como se dice cada cuanto se informa una serie, debajo de su nombre.
+function cadaCuanto(informa: number[]) {
+  return informa.length === 12 ? 'se informa cada mes' : `se informa en ${enPalabras(informa)}`
 }
 
 // La serie A se cuenta en meses; la P, que son dos al año, en libros.
@@ -272,7 +281,7 @@ export default function CargarLibro(props: {
   const archivados = libros.filter((l) => l.archivada_en !== null).sort((a, b) => b.anio - a.anio || b.mes - a.mes)
   // Los que se estan procesando no se archivan: el servicio los deja donde estan.
   const archivables = guardados.filter((l) => l.estado !== 'procesando').length
-  const anios = porAnioYSerie(guardados, new Date())
+  const series = porSerieYAnio(guardados, new Date())
 
   function cambiarDePestana(nueva: 'guardados' | 'archivados') {
     setPestana(nueva)
@@ -574,30 +583,23 @@ export default function CargarLibro(props: {
         ) : guardados.length === 0 ? (
           <p className="sin-nada">Todavía no hay libros. Sube el primero arrastrándolo al recuadro de arriba.</p>
         ) : (
-          anios.map(({ anio, series }) => {
-            const serieA = series.find((x) => x.serie === 'A')
-            return (
-              <section key={anio} className="libros-del-anio" aria-label={`Libros de ${anio}`}>
-                <h2 className="libros-anio">
-                  {anio}
-                  {serieA && (
-                    <span className="libros-anio-cuenta">{cuantosFaltan(serieA.conLibro, serieA.esperados)}</span>
-                  )}
-                </h2>
-                {series.map(({ serie, informa, meses, conLibro, esperados }) => (
-                  <div key={serie} className="libros-de-la-serie">
-                    {/* La A es la de siempre y va sin titulo; las demas se nombran. */}
-                    {serie !== 'A' && (
-                      <h3 className="libros-serie">
-                        Serie {serie}
-                        <span className="libros-anio-cuenta">
-                          {informa.length < 12 ? `${enPalabras(informa)} · ` : ''}
-                          {esperados === 0
-                            ? 'todavía no corresponde ninguno'
-                            : cuantosFaltan(conLibro, esperados, 'libro', 'libros')}
-                        </span>
-                      </h3>
-                    )}
+          series.map(({ serie, informa, anios }) => (
+            <section key={serie} className="libros-de-la-serie" aria-label={`Libros de la serie ${serie}`}>
+              <h2 className="libros-serie">
+                Serie {serie}
+                <span className="libros-serie-cada">{cadaCuanto(informa)}</span>
+              </h2>
+              {anios.map(({ anio, meses, conLibro, esperados }) => {
+                // La A se cuenta en meses; la P, que son dos al año, en libros.
+                const [una, varias] = serie === 'A' ? ['mes', 'meses'] : ['libro', 'libros']
+                return (
+                  <div key={anio} className="libros-del-anio">
+                    <h3 className="libros-anio">
+                      {anio}
+                      <span className="libros-anio-cuenta">
+                        {esperados === 0 ? 'todavía no corresponde ninguno' : cuantosFaltan(conLibro, esperados, una, varias)}
+                      </span>
+                    </h3>
                     <ul className="lista-libros" aria-live="polite">
                       {meses.map((m) => {
                         const clave = `${serie}-${m.anio}-${m.mes}`
@@ -653,10 +655,10 @@ export default function CargarLibro(props: {
                       })}
                     </ul>
                   </div>
-                ))}
-              </section>
-            )
-          })
+                )
+              })}
+            </section>
+          ))
         )}
       </div>
     </section>

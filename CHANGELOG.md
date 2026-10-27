@@ -40,9 +40,9 @@ sus casillas de origen.
 
 Migración `e5c3a7b1d904`. 29 pruebas nuevas.
 
-Lo que cambia en pantalla: «Libros REM» muestra, dentro de cada año, los libros de la
-serie P aparte, debajo de los meses de la A, y el libro P de junio no reemplaza al A de
-junio. La ficha de IAAPS-18 deja de decir que no se puede calcular y muestra su cifra con
+Lo que cambia en pantalla: «Libros REM» va primero por serie y después por año: la serie
+A, que se informa cada mes, y debajo la serie P, con junio y diciembre de cada año. El
+libro P de junio no reemplaza al A de junio. La ficha de IAAPS-18 deja de decir que no se puede calcular y muestra su cifra con
 «libro P de junio». El índice y el cuadro síntesis cuentan IAAPS-18 en los cortes de julio
 y de diciembre. Las demás pantallas quedan igual, y la ficha sigue comparando años.
 

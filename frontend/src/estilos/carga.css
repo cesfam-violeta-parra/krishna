@@ -362,9 +362,33 @@
   }
 }
 
-/* Los libros van por año: un titulo con cuantos meses hay y cuantos faltan. */
+/* Los libros van por serie y, dentro de cada una, por año: la serie con cada cuanto se
+   informa, y el año con cuantos libros hay y cuantos faltan. Entre una serie y la
+   siguiente, una raya y mas aire, para que no se lean como una sola lista. */
+.libros-de-la-serie + .libros-de-la-serie {
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borde);
+}
+
+.libros-serie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 16px;
+  color: var(--azul-oscuro);
+  font-size: 17px;
+}
+
+.libros-serie-cada {
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .libros-del-anio + .libros-del-anio {
-  margin-top: 22px;
+  margin-top: 18px;
 }
 
 .libros-anio {
@@ -372,27 +396,15 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  margin-top: 16px;
+  margin: 12px 0 8px;
   color: var(--azul-oscuro);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .libros-anio-cuenta {
   color: var(--texto-medio);
   font-size: 13px;
   font-weight: 400;
-}
-
-/* La serie P, debajo de los meses de la A del mismo año: un titulo mas chico que el del
-   año, para que se lea como parte de el. */
-.libros-serie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 18px 0 8px;
-  color: var(--azul-oscuro);
-  font-size: 14px;
 }
 
 /* Un mes que falta se ve, pero apagado: no hay nada que hacer con el aqui salvo subirlo. */
