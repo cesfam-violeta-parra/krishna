@@ -65,6 +65,11 @@ Más fácil de usar:
   `pyproject.toml` ni `requisitos.lock`, y cada despliegue suma unos 3 MB. Probado
   construyendo dos veces con un cambio de código entre medio, aplicando las migraciones,
   cargando el catálogo y levantando el servicio desde la imagen.
+- **`backend/herramientas/limpiar_imagenes_viejas.py`**, para cuando la cuota ya está llena y
+  podman no arranca: lee el índice de podman y borra solo el contenido de las capas de
+  imágenes viejas sin nombre que ningún contenedor usa. Sin `--borrar` solo muestra qué
+  borraría. Se manda por ssh sin copiar nada a la cuenta. Probado en un almacén de podman
+  aparte, con una imagen vieja, una que usa un contenedor y la actual.
 
 Lo que cambia en pantalla: todas las pantallas cambian su forma de explicar —las notas pasan a
 la «i»—. La lista de la familia, la ficha y el detalle del mes cambian el veredicto: ahora es el

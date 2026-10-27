@@ -262,10 +262,29 @@ no usa ningún contenedor (`podman image prune -f`) y deja en el log cuánto esp
 quota -s
 ```
 
-Si ya se pasó y podman no arranca, no se arregla a mano: borrar capas dentro de
-`~/.local/share/containers/storage/overlay` deja inconsistente a podman, y `podman system
-reset` borra también el volumen de la base. Hay que pedirle al administrador de parra que
-suba la cuota un rato, y entonces correr `podman image prune -f`.
+Si ya se pasó y podman no arranca, no se borra a ojo dentro de
+`~/.local/share/containers/storage`, y nunca con `podman system reset`, que se lleva también
+el volumen de la base. Para esto está `backend/herramientas/limpiar_imagenes_viejas.py`: lee
+el índice de podman y borra solo el contenido de las capas de imágenes viejas sin nombre que
+ningún contenedor usa, las mismas que borraría `podman image prune`. No toca los volúmenes ni
+las imágenes con nombre. Se manda por ssh desde el Mac, sin copiar nada a la cuenta llena, y
+sin `--borrar` solo muestra qué borraría y cuánto liberaría:
+
+```bash
+ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'python3 -' < backend/herramientas/limpiar_imagenes_viejas.py
+```
+
+```bash
+ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'python3 - --borrar' < backend/herramientas/limpiar_imagenes_viejas.py
+```
+
+Después, en parra: `quota -s` para confirmar que se bajó de los 8 GB, `podman image prune -f`
+para que podman termine de limpiar su índice —otra vez si todavía saca algo—, y
+`cd ~/krishna && podman compose up -d`. Se probó en un almacén de podman aparte, montado
+igual que el de parra: borró solo la capa de la imagen vieja, `podman image prune` la sacó del
+índice sin quejarse, `podman system check` no encontró problemas, y las imágenes que quedaron
+y el contenedor siguieron funcionando. La otra salida es pedirle al administrador de parra que
+suba la cuota un rato, para que podman pueda borrar sus imágenes él mismo.
 
 ---
 
