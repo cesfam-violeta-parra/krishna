@@ -232,7 +232,7 @@ def catalogo_con_su_ultima_medicion(conexion, anio_normativo, miembros):
             "        AS x(anio, codigo, clave)"
             ")"
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
-            "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version,"
+            "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version, d.factor,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
             "       (d.especificacion ? 'plantilla') AS de_plantilla,"
             "       d.especificacion->>'sentido' AS sentido,"
@@ -319,6 +319,45 @@ def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hast
             "hasta": hasta_mes,
         },
     ).mappings().all()
+
+
+def ultima_cifra_del_anio(conexion, establecimiento_id, anio, hasta_mes):
+    """De cada indicador del catalogo de un año, su medicion vigente mas reciente hasta un mes.
+
+    Es para los indicadores que no entran al indice —IAAPS-10, el GES—, que la sintesis
+    lee por su ultima cifra. Trae la meta y el sentido para que el servicio diga si
+    alcanza, igual que en mediciones_vigentes.
+    """
+    return conexion.execute(
+        text(
+            "SELECT DISTINCT ON (d.codigo)"
+            "       d.codigo, p.mes, m.valor,"
+            "       d.especificacion->>'sentido' AS sentido,"
+            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
+            "  FROM indicadores.medicion_a_la_vista m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
+            "  LEFT JOIN indicadores.meta_vigente mt"
+            "         ON mt.codigo = d.codigo"
+            "        AND mt.anio_normativo = d.anio_normativo"
+            "        AND mt.establecimiento_id = m.establecimiento_id"
+            " WHERE m.establecimiento_id = :establecimiento"
+            "   AND d.anio_normativo = :anio AND p.anio = :anio AND p.mes <= :hasta"
+            " ORDER BY d.codigo, p.mes DESC, m.id DESC"
+        ),
+        {"establecimiento": establecimiento_id, "anio": anio, "hasta": hasta_mes},
+    ).mappings().all()
+
+
+def ultimo_calculo(conexion, establecimiento_id):
+    """Cuando se calculo la medicion vigente mas reciente de un establecimiento, o None."""
+    return conexion.execute(
+        text(
+            "SELECT max(calculado_en) FROM indicadores.medicion_a_la_vista"
+            " WHERE establecimiento_id = :establecimiento"
+        ),
+        {"establecimiento": establecimiento_id},
+    ).scalar()
 
 
 def establecimientos(conexion):

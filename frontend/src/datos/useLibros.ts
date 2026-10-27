@@ -191,6 +191,11 @@ export function useLibros(alTerminarAlguno: () => void, activo = true) {
     archivarTodos: () => cambiarArchivo(api.archivarTodos, 'No se pudieron archivar.'),
     sacarDelArchivo: (id: number) =>
       cambiarArchivo(() => api.sacarDelArchivo(id), 'No se pudo sacar del archivo.'),
+    // Deshace un «Archivar todos» de una vez, en vez de devolverlos uno por uno.
+    devolverTodos: (ids: number[]) =>
+      cambiarArchivo(async () => {
+        for (const id of ids) await api.sacarDelArchivo(id)
+      }, 'No se pudieron devolver todos.'),
     eliminar: (id: number) => cambiarArchivo(() => api.eliminarLibro(id), 'No se pudo eliminar.'),
     eliminarArchivados: () => cambiarArchivo(api.eliminarArchivados, 'No se pudieron eliminar.'),
   }

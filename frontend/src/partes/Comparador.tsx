@@ -14,6 +14,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Resumen } from '../datos/tipos'
 import { MESES, dosDecimales } from '../formatos'
 import { colorDelAnio } from './Filtros'
+import Ayuda from './Ayuda'
 
 const ANCHO = 1200
 const ALTO = 400
@@ -106,7 +107,13 @@ export default function Comparador(props: {
   return (
     <>
       <div className="cabecera-tarjeta">
-        <h2 className="titulo-seccion" id="titulo-comparador">Un año contra otro</h2>
+        <h2 className="titulo-seccion" id="titulo-comparador">
+          Un año contra otro
+          <Ayuda sobre="Cómo leer la comparación">
+            Cada línea es un año, mes contra mes. El eje se ajusta a las dos series y no parte en cero, para que se
+            note la diferencia: guíate por las cifras.
+          </Ayuda>
+        </h2>
         <div className="controles-grafico">
           <select
             className="selector"
@@ -302,7 +309,6 @@ export default function Comparador(props: {
                 {serie.anio}
               </span>
             ))}
-            <span className="comparador-aviso">El eje se ajusta a las dos series y no parte en cero.</span>
           </div>
         </>
       )}

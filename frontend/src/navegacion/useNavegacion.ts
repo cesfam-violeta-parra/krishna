@@ -22,14 +22,41 @@ function laMasReciente(catalogo: IndicadorDelCatalogo[]) {
   return mejor?.medicion ?? null
 }
 
-// Sin direccion se entra donde trabaja cada rol: vistaDeEntrada.
-export function useNavegacion(catalogo: IndicadorDelCatalogo[], vistaDeEntrada: Vista = 'mes') {
+// Los pisos del recorrido de los indicadores. A uno de ellos se puede llegar desde otra
+// seccion —el cuadro sintesis, el indice, un libro—, y entonces se ofrece volver ahi.
+const PISOS: Vista[] = ['indicadores', 'familia', 'indicador', 'mes']
+
+// La ruta de la direccion, si el rol la puede ver.
+function rutaPermitida(permitida: (vista: Vista) => boolean) {
+  const ruta = rutaDeLaDireccion()
+  return ruta !== null && permitida(ruta.vista) ? ruta : null
+}
+
+// Sin direccion se entra donde trabaja cada rol: vistaDeEntrada. Una direccion que
+// apunta a una seccion que el rol no tiene tampoco se abre: se entra a la suya. Pasa
+// cuando alguien cierra sesion en una pantalla y entra otra persona con otro rol.
+export function useNavegacion(
+  catalogo: IndicadorDelCatalogo[],
+  vistaDeEntrada: Vista = 'mes',
+  permitida: (vista: Vista) => boolean = () => true,
+) {
   // La direccion manda al abrir: asi un enlace compartido llega a donde apunta.
-  const [vista, setVista] = useState<Vista>(() => rutaDeLaDireccion()?.vista ?? vistaDeEntrada)
-  const [familiaAbierta, setFamiliaAbierta] = useState<string | null>(() => rutaDeLaDireccion()?.familia ?? null)
-  const [codigoAbierto, setCodigoAbierto] = useState<string | null>(() => rutaDeLaDireccion()?.codigo ?? null)
-  const [elegida, setElegida] = useState<number | null>(() => rutaDeLaDireccion()?.medicion ?? null)
+  const [vista, setVista] = useState<Vista>(() => rutaPermitida(permitida)?.vista ?? vistaDeEntrada)
+  const [familiaAbierta, setFamiliaAbierta] = useState<string | null>(() => rutaPermitida(permitida)?.familia ?? null)
+  const [codigoAbierto, setCodigoAbierto] = useState<string | null>(() => rutaPermitida(permitida)?.codigo ?? null)
+  const [elegida, setElegida] = useState<number | null>(() => rutaPermitida(permitida)?.medicion ?? null)
+  // La seccion desde donde se entro al recorrido de los indicadores, si fue desde una.
+  const [vieneDe, setVieneDe] = useState<Vista | null>(null)
   const yaSeAbrio = useRef(false)
+
+  // Al pasar a un piso desde fuera del recorrido se anota de donde se vino; al salir
+  // del recorrido se olvida.
+  function irA(nueva: Vista) {
+    if (!PISOS.includes(nueva)) setVieneDe(null)
+    else if (!PISOS.includes(vista)) setVieneDe(vista)
+    else if (nueva === 'indicadores' || nueva === 'familia') setVieneDe(null)
+    setVista(nueva)
+  }
 
   // Deja armado el piso de un indicador: su familia y su mes mas reciente, que salen del
   // catalogo porque se puede llegar ahi sin haber pasado por la familia. Cada fila del
@@ -49,11 +76,11 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[], vistaDeEntrada: 
     if (catalogo.length === 0 || yaSeAbrio.current) return
     yaSeAbrio.current = true
 
-    const pedida = rutaDeLaDireccion()
+    const pedida = rutaPermitida(permitida)
     if (pedida?.vista === 'indicador' && pedida.codigo) completarIndicador(pedida.codigo, catalogo)
     // Si se entra al detalle de un mes sin direccion, se abre la medicion mas reciente.
     else if (pedida === null && vistaDeEntrada === 'mes') setElegida(laMasReciente(catalogo))
-  }, [catalogo, vistaDeEntrada])
+  }, [catalogo, vistaDeEntrada, permitida])
 
   // Cada piso deja su huella en la direccion. Asi el enlace se puede compartir y el
   // boton de atras devuelve al piso anterior, sea cual sea.
@@ -73,8 +100,9 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[], vistaDeEntrada: 
   // porque de ahi salen la familia y el mes que la direccion no nombra.
   useEffect(() => {
     function alVolver() {
-      const ruta = rutaDeLaDireccion()
+      const ruta = rutaPermitida(permitida)
       if (ruta === null) return
+      if (!PISOS.includes(ruta.vista)) setVieneDe(null)
 
       setVista(ruta.vista)
       if (ruta.vista === 'indicadores') {
@@ -91,46 +119,50 @@ export function useNavegacion(catalogo: IndicadorDelCatalogo[], vistaDeEntrada: 
     }
     window.addEventListener('popstate', alVolver)
     return () => window.removeEventListener('popstate', alVolver)
-  }, [catalogo])
+  }, [catalogo, permitida])
 
   return {
     vista,
     familiaAbierta,
     codigoAbierto,
     elegida,
+    vieneDe,
 
     irAIndicadores() {
       setFamiliaAbierta(null)
       setCodigoAbierto(null)
-      setVista('indicadores')
+      irA('indicadores')
     },
     irAFamilia(nombre: string) {
       setFamiliaAbierta(nombre)
       setCodigoAbierto(null)
-      setVista('familia')
+      irA('familia')
     },
     irAIndicador(codigo: string) {
       completarIndicador(codigo, catalogo)
-      setVista('indicador')
+      irA('indicador')
     },
     irAMes(id: number) {
       setElegida(id)
-      setVista('mes')
+      irA('mes')
     },
     irACargar() {
-      setVista('carga')
+      irA('carga')
     },
     irAMetas() {
-      setVista('metas')
+      irA('metas')
     },
     irAPoblacion() {
-      setVista('poblacion')
+      irA('poblacion')
     },
     irAPlantillas() {
-      setVista('plantillas')
+      irA('plantillas')
     },
     irAIndice() {
-      setVista('indice')
+      irA('indice')
+    },
+    irASintesis() {
+      irA('sintesis')
     },
   }
 }

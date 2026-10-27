@@ -90,3 +90,12 @@
     padding: 5px 6px;
   }
 }
+
+.formulario-guia {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 600;
+}

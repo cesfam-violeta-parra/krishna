@@ -540,3 +540,36 @@ button.avatar:focus-visible {
   line-height: 16px;
   text-align: center;
 }
+
+/* Un indicador sin cifras: esta, pero apagado, y no despliega meses. */
+.rama-fila.sin-cifra .rama {
+  opacity: 0.72;
+}
+
+.contador.sin-cifra {
+  background: transparent;
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* En una ventana angosta el panel desplegado se abre encima del contenido, con un fondo
+   que lo cierra al tocarlo. */
+.lateral.sobrepuesto {
+  position: fixed;
+  z-index: 60;
+  top: var(--aire);
+  left: var(--aire);
+  width: min(320px, calc(100vw - var(--aire) * 2));
+  height: calc(100dvh - var(--aire) * 2);
+  margin: 0;
+}
+
+.lateral-fondo {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  border: 0;
+  background: rgb(6 42 74 / 35%);
+  cursor: pointer;
+}

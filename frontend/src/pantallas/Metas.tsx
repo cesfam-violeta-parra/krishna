@@ -20,6 +20,7 @@ import type { IndicadorConSuMeta, Meta, MetaDelHistorial, OrigenDeMeta } from '.
 import { useMetas } from '../datos/useMetas'
 import { fechaCorta, porCodigo } from '../formatos'
 import '../estilos/metas.css'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 
 // Una meta se muestra como se escribio: 11,2 y no 11,20. Con dos decimales fijos, una
 // meta de 100 % se leeria «100,00» y una de 1 consulta por habitante, «1,00».
@@ -52,9 +53,10 @@ function loQueDice(meta: Meta) {
 }
 
 // Se acepta la coma, que es como se escribe aqui, y tambien el punto. Uno solo: con
-// «1.000» no se sabria si es mil o uno.
+// «1.000» no se sabria si es mil o uno. Un «%» al final se acepta y se quita: es como
+// viene escrita la meta en el oficio.
 function leerNumero(texto: string): string | null {
-  const limpio = texto.trim()
+  const limpio = texto.trim().replace(/\s*%$/, '')
   if (!/^\d+([.,]\d+)?$/.test(limpio)) return null
   return limpio.replace(',', '.')
 }
@@ -124,7 +126,26 @@ function Formulario(props: {
   return (
     <form className="formulario-meta" onSubmit={guardar}>
       <fieldset className="clases-de-meta">
-        <legend>La meta es</legend>
+        <legend>
+          La meta es
+          <Ayuda sobre="Qué significa cada opción">
+            <Parrafo>
+              <strong>Un número</strong>: la cifra que el documento exige.
+            </Parrafo>
+            <Parrafo>
+              <strong>No aplica</strong>: el documento dice que este año no se exige nada.
+            </Parrafo>
+            <Parrafo>
+              <strong>Línea base</strong>: este año se mide para conocer el punto de partida, sin exigir una cifra.
+            </Parrafo>
+            {!admiteNumero && (
+              <Parrafo>
+                Este indicador no dice hacia dónde se cumple, así que no admite un número. Eso se declara en el
+                catálogo.
+              </Parrafo>
+            )}
+          </Ayuda>
+        </legend>
         <label>
           <input
             type="radio"
@@ -155,16 +176,16 @@ function Formulario(props: {
         </label>
       </fieldset>
 
-      {!admiteNumero && (
-        <p className="formulario-nota">
-          Este indicador no dice hacia dónde se cumple, así que no admite una meta con número.
-          Eso se declara en el catálogo.
-        </p>
-      )}
-
       {clase === 'numero' && (
         <div className="campo">
-          <label htmlFor={idDe('valor')}>El número</label>
+          <label htmlFor={idDe('valor')}>
+            El número
+            <Ayuda sobre="Cómo escribir el número">
+              En la misma unidad en que se mide el indicador, por ejemplo 11,2 o 94,5 %.{' '}
+              {indicador.sentido && COMO_SE_CUMPLE[indicador.sentido]}
+              {indicador.meta_nacional && ` La meta nacional es ${indicador.meta_nacional}.`}
+            </Ayuda>
+          </label>
           <input
             id={idDe('valor')}
             inputMode="decimal"
@@ -172,20 +193,26 @@ function Formulario(props: {
             value={valor}
             onChange={(evento) => setValor(evento.target.value)}
             aria-invalid={numeroMalEscrito}
-            aria-describedby={idDe('ayuda-valor')}
+            aria-describedby={numeroMalEscrito ? idDe('ayuda-valor') : undefined}
           />
-          <p className="formulario-nota" id={idDe('ayuda-valor')}>
-            {numeroMalEscrito
-              ? 'Escríbelo como número, por ejemplo 11,2.'
-              : 'En la misma unidad en que se mide el indicador.'}{' '}
-            {indicador.sentido && COMO_SE_CUMPLE[indicador.sentido]}
-            {indicador.meta_nacional && ` La nacional es ${indicador.meta_nacional}.`}
-          </p>
+          {numeroMalEscrito && (
+            <p className="formulario-nota formulario-error" id={idDe('ayuda-valor')}>
+              Escríbelo como número, por ejemplo 11,2.
+            </p>
+          )}
         </div>
       )}
 
       <div className="campo">
-        <label htmlFor={idDe('fuente')}>El documento que la fija</label>
+        <label htmlFor={idDe('fuente')}>
+          El documento que la fija
+          <Ayuda sobre="Qué documento escribir">
+            El oficio o la resolución que fija la meta, con su número y fecha.{' '}
+            {vigente
+              ? `La de ahora dice: ${vigente.fuente}. No se borra: queda en el historial.`
+              : 'Es la primera meta de este indicador para este año.'}
+          </Ayuda>
+        </label>
         <input
           id={idDe('fuente')}
           autoComplete="off"
@@ -193,13 +220,7 @@ function Formulario(props: {
           value={fuente}
           onChange={(evento) => setFuente(evento.target.value)}
           placeholder="Ord. N°312 del 2 de octubre de 2026"
-          aria-describedby={idDe('ayuda-fuente')}
         />
-        <p className="formulario-nota" id={idDe('ayuda-fuente')}>
-          {vigente
-            ? `La de ahora dice: ${vigente.fuente}. No se borra: queda en el historial.`
-            : 'Es la primera meta de este indicador para este año.'}
-        </p>
       </div>
 
       {rechazo && (
@@ -265,19 +286,28 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
   const [guardada, setGuardada] = useState<string | null>(null)
   // La fila donde otro guardo una meta mientras se editaba.
   const [cambioEntreMedio, setCambioEntreMedio] = useState<string | null>(null)
+  // Para ir directo a lo que falta: solo los indicadores sin meta.
+  const [soloSinMeta, setSoloSinMeta] = useState(false)
 
   const establecimiento = establecimientos?.find((e) => e.id === elegido) ?? null
   const ordenadas = [...(metas ?? [])].sort(
     (a, b) => a.familia.localeCompare(b.familia) || b.anio_normativo - a.anio_normativo || porCodigo(a, b),
   )
   // Una seccion por familia y año: las metas de 2026 no se mezclan con las de 2027.
-  const grupos: { titulo: string; indicadores: IndicadorConSuMeta[] }[] = []
+  const grupos: { titulo: string; anio: number; indicadores: IndicadorConSuMeta[] }[] = []
   for (const indicador of ordenadas) {
     const titulo = `${indicador.familia} ${indicador.anio_normativo}`
     const ultimo = grupos[grupos.length - 1]
     if (ultimo?.titulo === titulo) ultimo.indicadores.push(indicador)
-    else grupos.push({ titulo, indicadores: [indicador] })
+    else grupos.push({ titulo, anio: indicador.anio_normativo, indicadores: [indicador] })
   }
+  // El año mas nuevo va abierto; los anteriores, plegados: se consultan, no se trabajan.
+  const anioMasNuevo = Math.max(0, ...grupos.map((g) => g.anio))
+  const faltanDelNuevo = grupos
+    .filter((g) => g.anio === anioMasNuevo)
+    .flatMap((g) => g.indicadores)
+    .filter((i) => i.meta === null)
+  const delNuevo = grupos.filter((g) => g.anio === anioMasNuevo).flatMap((g) => g.indicadores).length
 
   function alternar(indicador: IndicadorConSuMeta, que: Abierta['que']) {
     const clave = claveDe(indicador)
@@ -288,12 +318,33 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-metas">
-      <h1 className="titulo" id="titulo-metas">Metas</h1>
-      <p className="subtitulo">
-        Lo que el Servicio de Salud le exige {establecimiento ? `a ${establecimiento.nombre}` : 'al establecimiento'} en
-        cada indicador, con el documento que lo fija. Cuando llega un oficio nuevo, la meta se cambia aquí. La
-        anterior no se borra: queda en el historial.
-      </p>
+      <h1 className="titulo" id="titulo-metas">
+        Metas
+        <Ayuda sobre="Qué son las metas">
+          Lo que el Servicio de Salud le exige {establecimiento ? `a ${establecimiento.nombre}` : 'al establecimiento'}{' '}
+          en cada indicador, con el documento que lo fija. Cuando llega un oficio nuevo, la meta se cambia aquí. La
+          anterior no se borra: queda en el historial, con quién la puso y cuándo.
+        </Ayuda>
+      </h1>
+
+      {metas !== null && delNuevo > 0 && (
+        <div className="metas-resumen">
+          <span className={faltanDelNuevo.length === 0 ? 'chip en-rango' : 'chip neutro'}>
+            <span className="glifo" aria-hidden="true">
+              {faltanDelNuevo.length === 0 ? '●' : '—'}
+            </span>
+            {faltanDelNuevo.length === 0
+              ? `Todas las metas de ${anioMasNuevo} están puestas`
+              : `Faltan ${faltanDelNuevo.length} de ${delNuevo} metas de ${anioMasNuevo}`}
+          </span>
+          {faltanDelNuevo.length > 0 && (
+            <label className="interruptor">
+              <input type="checkbox" checked={soloSinMeta} onChange={(e) => setSoloSinMeta(e.target.checked)} />
+              Ver solo las que faltan
+            </label>
+          )}
+        </div>
+      )}
 
       {establecimientos && establecimientos.length > 1 && (
         <label className="elegir-establecimiento">
@@ -325,11 +376,12 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
       )}
       {elegido !== null && metas === null && !error && <p className="cargando">Cargando…</p>}
 
-      {grupos.map((grupo) => (
-        <div key={grupo.titulo}>
-          <h2 className="titulo-seccion metas-titulo">{grupo.titulo}</h2>
+      {grupos.map((grupo) => {
+        const visibles = soloSinMeta ? grupo.indicadores.filter((i) => i.meta === null) : grupo.indicadores
+        if (visibles.length === 0) return null
+        const lista = (
           <ul className="lista-metas">
-            {grupo.indicadores.map((indicador) => {
+            {visibles.map((indicador) => {
               const clave = claveDe(indicador)
               const editando = abierta?.clave === clave && abierta.que === 'editar'
               const mirando = abierta?.clave === clave && abierta.que === 'historial'
@@ -356,6 +408,7 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
                         <button
                           className="boton-chico"
                           aria-expanded={mirando}
+                          aria-label={`${mirando ? 'Ocultar' : 'Ver'} el historial de ${indicador.codigo}`}
                           onClick={() => alternar(indicador, 'historial')}
                         >
                           {mirando ? 'Ocultar' : `Historial (${indicador.anteriores + 1})`}
@@ -365,6 +418,7 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
                         <button
                           className="boton-chico"
                           aria-expanded={editando}
+                          aria-label={`${meta ? 'Cambiar' : 'Poner'} la meta de ${indicador.codigo}`}
                           onClick={() => alternar(indicador, 'editar')}
                         >
                           {meta ? 'Cambiar' : 'Poner'}
@@ -412,13 +466,21 @@ export default function Metas({ alCambiarUnaMeta }: { alCambiarUnaMeta: () => vo
               )
             })}
           </ul>
-        </div>
-      ))}
-
-      <p className="pie">
-        Por ahora no queda registrado quién cambió una meta, porque el sistema todavía no tiene inicio de
-        sesión. Queda cuándo y con qué documento.
-      </p>
+        )
+        return grupo.anio === anioMasNuevo ? (
+          <div key={grupo.titulo}>
+            <h2 className="titulo-seccion metas-titulo">{grupo.titulo}</h2>
+            {lista}
+          </div>
+        ) : (
+          <details key={grupo.titulo} className="metas-anteriores">
+            <summary>
+              {grupo.titulo} <span className="mas-graficos-cuenta">años anteriores, para consultar</span>
+            </summary>
+            {lista}
+          </details>
+        )
+      })}
     </section>
   )
 }

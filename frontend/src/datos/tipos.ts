@@ -20,6 +20,8 @@ export type IndicadorDelCatalogo = {
   anio_normativo: number
   enunciado: string
   version: number
+  // Por cuanto se multiplica la division: 100 es un porcentaje.
+  factor: number
   no_calculable_porque: string | null
   // Se anota por corte en una plantilla, no sale del REM.
   de_plantilla: boolean
@@ -78,6 +80,7 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   // de 2025 era IAAPS-16 y hoy es IAAPS-17—, o null si hoy ya no existe.
   codigo_actual: string | null
   version_definicion: number
+  factor: number
   numerador: number | null
   denominador: number | null
   causa_no_calculable: string | null
@@ -116,6 +119,8 @@ export type Version = {
 
 // GET /mediciones/{id}/linaje
 export type Casilla = {
+  // Si la casilla entro al numerador o al denominador de la medicion.
+  rol: 'numerador' | 'denominador'
   hoja: string
   seccion: string
   celda: string
@@ -394,11 +399,72 @@ export type NotaDeCorte = {
 
 export type IndiceDelAnio = { anio: number; cortes: NotaDeCorte[] }
 
+// GET /establecimientos/{id}/sintesis: cuantos indicadores de cada familia hay en cada
+// estado en el ultimo corte cerrado, y las brechas que mas puntos cuestan. A proposito no
+// trae ninguna cifra que resuma al establecimiento.
+export type EstadoEnLaSintesis = 'alcanza' | 'bajo' | 'a_medio_cargar' | 'sin_dato' | 'sin_meta' | 'no_se_evalua'
+
+export type Brecha = {
+  codigo: string
+  enunciado: string
+  cumplido: number
+  puntos_que_faltan: number
+  peso_del_corte: number
+  valor: number | null
+  esperado: number | null
+  sentido: string | null
+  meta: { clase: Meta['clase']; valor: number | null } | null
+}
+
+// GET /establecimientos/{id}/estado-del-corte: el unico veredicto de cada indicador, el
+// de su ultimo corte cerrado. Lo muestran la familia, la ficha y el cuadro sintesis.
+export type IndicadorEnSuCorte = {
+  codigo: string
+  enunciado: string
+  familia: string
+  no_calculable_porque: string | null
+  de_plantilla: boolean
+  factor: number
+  estado: EstadoEnLaSintesis
+  en_el_indice: boolean
+  // La cifra acumulada del corte, para los del indice; la ultima del corte, para el resto.
+  valor: number | null
+  esperado: number | null
+  cumplido: number | null
+  sentido: string | null
+  meta: { clase: Meta['clase']; valor: number | null } | null
+  meses: number | null
+  meses_del_corte: number
+  peso_del_corte: number | null
+  por_que_no_se_evalua: string | null
+}
+
+export type EstadoDelCorte = {
+  anio: number
+  corte: number
+  hasta_mes: number
+  cerrado: boolean
+  indicadores: IndicadorEnSuCorte[]
+}
+
+export type CuadroSintesis = {
+  anio: number
+  corte: number
+  hasta_mes: number
+  cerrado: boolean
+  proximo_corte: { corte: number; cierra_el: string; faltan_dias: number } | null
+  ultimo_calculo: string | null
+  familias: { familia: string; estados: Record<EstadoEnLaSintesis, number> }[]
+  indicadores: { codigo: string; enunciado: string; familia: string; estado: EstadoEnLaSintesis }[]
+  brechas: Brecha[]
+}
+
 // GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
 // usa solo para no ofrecer lo que despues se rechazaria.
 export type Permiso =
   | 'ver_indicadores'
   | 'ver_indice'
+  | 'ver_sintesis'
   | 'manejar_libros'
   | 'poner_metas'
   | 'poner_poblacion'
@@ -410,5 +476,5 @@ export type Sesion = {
   rol: string
   nombre_del_rol: string
   permisos: Permiso[]
-  entra_en: 'indice' | 'libros' | 'indicadores'
+  entra_en: 'sintesis' | 'libros' | 'indicadores'
 }

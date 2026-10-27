@@ -9,13 +9,22 @@
 // resumen el indicador, no un dibujo.
 //
 // Todo lo que se muestra sale de mediciones ya publicadas: el mayor, el menor y la
-// variacion son restas y comparaciones entre esas cifras, nunca un calculo nuevo. La
-// acumulacion por corte, que si es un calculo, no esta: llega en el incremento 2.
+// variacion son restas y comparaciones entre esas cifras, nunca un calculo nuevo.
+//
+// Lo primero es el corte: la cifra acumulada desde enero y su estado, el mismo
+// veredicto del cuadro sintesis y del indice. El ultimo mes va al lado, sin veredicto:
+// una tasa al año comparada con un mes siempre quedaria corta.
+//
+// Los graficos que se usan a diario van a la vista —la matriz, la evolucion y un año
+// contra otro—; los de detalle quedan plegados en «Más gráficos». Lo que explica cada
+// uno va en su «i». Un indicador que todavia no tiene cifras muestra que le falta.
 
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { Medicion, Resumen } from '../datos/tipos'
-import { MESES, dosDecimales, entero, familiasDe } from '../formatos'
+import type { IndicadorDelCatalogo, IndicadorEnSuCorte, Medicion, Resumen } from '../datos/tipos'
+import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe } from '../formatos'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
+import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
 import LineasEncimadas from '../partes/LineasEncimadas'
 import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
@@ -26,7 +35,6 @@ import Matriz from '../partes/Matriz'
 import MiniBarras from '../partes/MiniBarras'
 import Variacion, { saltosDe } from '../partes/Variacion'
 import { conLuz } from '../partes/luz'
-import EstadoDeLaMeta from '../partes/EstadoDeLaMeta'
 
 const CORTES = [
   { numero: 1, meses: 'enero a mayo' },
@@ -50,11 +58,17 @@ export default function Indicador(props: {
   familia: string | null
   // La medicion mas reciente, cuando ya llego: de ahi sale la advertencia.
   medicion: Medicion | null
+  // La fila del catalogo, que existe aunque el indicador no tenga ninguna cifra.
+  delCatalogo: IndicadorDelCatalogo | null
+  // Su estado en el ultimo corte, y cual es ese corte.
+  enSuCorte: IndicadorEnSuCorte | null
+  corte: { numero: number; anio: number } | null
+  volver: { texto: string; alIr: () => void } | null
   alAbrirMes: (id: number) => void
   alVolverAIndicadores: () => void
   alVolverALaFamilia: (familia: string) => void
 }) {
-  const { entradas, codigo, familia, medicion, alAbrirMes } = props
+  const { entradas, codigo, familia, medicion, delCatalogo, enSuCorte, corte, alAbrirMes } = props
   const { alVolverAIndicadores, alVolverALaFamilia } = props
 
   // Son todos los años del indicador, aunque en alguno haya tenido otro codigo: el
@@ -77,7 +91,8 @@ export default function Indicador(props: {
   const delComparador = useFiltro(aniosPosibles, cortesPosibles)
   const deLaVariacion = useFiltro(aniosPosibles, cortesPosibles)
   const delNumerador = useFiltro(aniosPosibles, cortesPosibles)
-  const deLosCortes = useFiltro(aniosPosibles, cortesPosibles)
+  // Los cortes son de un año: mezclar el enero de dos años en un mismo corte confundia.
+  const deLosCortes = useFiltro(aniosPosibles, cortesPosibles, soloElCorriente)
 
   function filtro(estado: ReturnType<typeof useFiltro>, grupos: Grupo[]) {
     return (
@@ -118,13 +133,15 @@ export default function Indicador(props: {
   const enElNumerador = enOrden(aplicar(todas, delNumerador.filtro))
   const enLosCortes = enOrden(aplicar(todas, deLosCortes.filtro))
 
-  const enunciado = todas[0]?.enunciado ?? ''
+  const enunciado = todas[0]?.enunciado ?? delCatalogo?.enunciado ?? ''
+  const factor = delCatalogo?.factor ?? medicion?.factor ?? null
+  const advertencia = medicion?.codigo === codigo ? medicion.advertencia : null
+  const numeradorDicho = medicion?.codigo === codigo ? medicion.numerador_descripcion : null
   const color = familiasDe(entradas.map((e) => e.familia)).find((f) => f.nombre === familia)?.color
 
   const ultimo = todas[0]
   const anterior = todas[1]
   const calculables = todas.filter((m) => !m.no_calculable && m.valor !== null)
-  const sinCalcular = todas.length - calculables.length
 
   const mayor = calculables.reduce<Resumen | undefined>((a, b) => (a && a.valor! >= b.valor! ? a : b), undefined)
   const menor = calculables.reduce<Resumen | undefined>((a, b) => (a && a.valor! <= b.valor! ? a : b), undefined)
@@ -145,53 +162,81 @@ export default function Indicador(props: {
         ]}
         titulo={codigo}
         bajada={enunciado}
+        volver={props.volver}
+        ayuda={
+          otrosCodigos.length > 0 || advertencia ? (
+            <>
+              {otrosCodigos.length > 0 && (
+                <Parrafo>
+                  {otrosCodigos.map(([anio, otro]) => `En ${anio} este indicador era ${otro}`).join('; ')}: la
+                  orientación técnica lo renumeró. Sus meses están aquí, junto a los de hoy.
+                </Parrafo>
+              )}
+              {advertencia && <Parrafo>{advertencia}</Parrafo>}
+            </>
+          ) : undefined
+        }
       />
 
-      {otrosCodigos.length > 0 && (
-        <div className="nota">
-          {otrosCodigos.map(([anio, otro]) => `En ${anio} este indicador era ${otro}`).join('; ')}: la orientación
-          técnica lo renumeró. Sus meses están aquí, junto a los de hoy.
-        </div>
+      {/* Sin ninguna cifra todavia: lo que se sabe del indicador y que le falta. */}
+      {todas.length === 0 && (
+        <section className="tarjeta sin-cifras" aria-label="Sin cifras todavía">
+          <h2 className="titulo-seccion">Todavía no tiene cifras</h2>
+          <p className="sin-cifras-por-que">
+            {delCatalogo?.no_calculable_porque
+              ? `${delCatalogo.no_calculable_porque.charAt(0).toUpperCase()}${delCatalogo.no_calculable_porque.slice(1)}.`
+              : delCatalogo?.de_plantilla
+                ? 'Se anota por corte en «Plantillas», y todavía no tiene ninguna anotación.'
+                : 'Todavía no hay libros cargados con los que calcularlo.'}
+          </p>
+          {enSuCorte?.meta?.valor != null && (
+            <p className="sin-cifras-meta">Su meta del año es {cifraCon(enSuCorte.meta.valor, factor)}.</p>
+          )}
+        </section>
       )}
 
-      {medicion?.codigo === codigo && medicion.advertencia && (
-        <div className="nota">{medicion.advertencia}</div>
-      )}
-
-      {/* Lo primero es el dato, no el dibujo. Todo en una tarjeta: cinco cajas sueltas
+      {/* Lo primero es el corte, no el dibujo. Todo en una tarjeta: cinco cajas sueltas
           se veian como cinco huecos. Va sobre el indicador entero, sin filtrar. */}
       {ultimo && (
         <section className="tarjeta resumen" style={estiloDeFamilia} aria-label="Resumen del indicador">
-          <button
-            className="resumen-principal"
-            onClick={() => alAbrirMes(ultimo.id)}
-            title={`Abrir ${nombreDelMes(ultimo)}`}
-            {...conLuz}
-          >
-            <span className="dato-rotulo">Último mes</span>
-            {ultimo.no_calculable ? (
-              <span className="chip sin-dato">
-                <span className="glifo" aria-hidden="true">○</span>
-                No calculable
+          <div className="resumen-principal">
+            <span className="dato-rotulo">
+              {corte ? `Al corte de ${HASTA_QUE_MES[corte.numero]} ${corte.anio}` : 'Último corte'}
+            </span>
+            <span className="cifra-grande cifra">{cifraCon(enSuCorte?.valor, factor)}</span>
+            {enSuCorte && corte && (
+              <span className="resumen-estado">
+                <EstadoEnSuCorte indicador={enSuCorte} corte={corte.numero} />
               </span>
-            ) : (
-              <span className="cifra-grande cifra">{dosDecimales.format(ultimo.valor ?? 0)}</span>
             )}
-            {/* El estado va pegado a la cifra: el numero sin su meta no dice si
-                alcanza, y separarlos obliga a buscar la referencia en otra parte. */}
-            <span className="resumen-estado">
-              <EstadoDeLaMeta estado={ultimo.estado} meta={ultimo.meta} conDetalle />
-            </span>
             <span className="dato-pie">
-              {nombreDelMes(ultimo)} · corte {ultimo.corte}
-              <span className="familia-flecha" aria-hidden="true">→</span>
+              {enSuCorte?.esperado != null &&
+                `${enSuCorte.sentido === 'hacia_abajo' ? 'máximo' : 'esperado'} ${cifraCon(enSuCorte.esperado, factor)}`}
+              {enSuCorte?.esperado != null && enSuCorte?.meses != null && ' · '}
+              {enSuCorte?.meses != null && `${enSuCorte.meses} de ${enSuCorte.meses_del_corte} meses`}
             </span>
-          </button>
+          </div>
 
           {/* Las tres primeras abren el mes del que hablan: no tiene sentido decir «el
               mas alto fue agosto» y obligar a ir a buscarlo. La cuarta no abre nada,
               porque no habla de un mes sino de cuantos hay. */}
           <div className="resumen-datos">
+            <button
+              className="resumen-dato ultimo"
+              onClick={() => alAbrirMes(ultimo.id)}
+              title={`Abrir ${nombreDelMes(ultimo)}`}
+              {...conLuz}
+            >
+              <span className="dato-rotulo">Último mes</span>
+              <span className="dato-valor cifra">
+                {ultimo.no_calculable ? 'No calculable' : cifraCon(ultimo.valor, factor)}
+              </span>
+              <span className="dato-pie">
+                {nombreDelMes(ultimo)}
+                <span className="familia-flecha" aria-hidden="true">→</span>
+              </span>
+            </button>
+
             <button
               className="resumen-dato anterior"
               disabled={anterior === undefined}
@@ -222,7 +267,7 @@ export default function Indicador(props: {
               {...conLuz}
             >
               <span className="dato-rotulo">El más alto</span>
-              <span className="dato-valor cifra">{mayor ? dosDecimales.format(mayor.valor ?? 0) : '—'}</span>
+              <span className="dato-valor cifra">{mayor ? cifraCon(mayor.valor, factor) : '—'}</span>
               <span className="dato-pie">
                 {mayor ? nombreDelMes(mayor) : 'sin meses calculables'}
                 {mayor && <span className="familia-flecha" aria-hidden="true">→</span>}
@@ -237,33 +282,35 @@ export default function Indicador(props: {
               {...conLuz}
             >
               <span className="dato-rotulo">El más bajo</span>
-              <span className="dato-valor cifra">{menor ? dosDecimales.format(menor.valor ?? 0) : '—'}</span>
+              <span className="dato-valor cifra">{menor ? cifraCon(menor.valor, factor) : '—'}</span>
               <span className="dato-pie">
                 {menor ? nombreDelMes(menor) : 'sin meses calculables'}
                 {menor && <span className="familia-flecha" aria-hidden="true">→</span>}
               </span>
             </button>
 
-            <div className="resumen-dato quieto">
-              <span className="dato-rotulo">Meses cargados</span>
-              <span className="dato-valor cifra">{todas.length}</span>
-              <span className="dato-pie">
-                {sinCalcular === 0
-                  ? 'todos calculables'
-                  : sinCalcular === 1
-                    ? '1 no calculable'
-                    : `${sinCalcular} no calculables`}
-              </span>
-            </div>
           </div>
         </section>
       )}
 
+      {todas.length > 0 && (
       <section className="tarjeta" aria-labelledby="titulo-matriz" style={estiloDeFamilia}>
         <div className="cabecera-tarjeta">
-          <h2 className="titulo-seccion" id="titulo-matriz">Todos los meses, todos los años</h2>
+          <h2 className="titulo-seccion" id="titulo-matriz">
+            Todos los meses, todos los años
+            <Ayuda sobre="Cómo leer la tabla de meses">
+              <Parrafo>
+                Cada celda es un mes con su cifra. Cuanto más oscura, más alta dentro de lo que se está mirando: el
+                color es la intensidad, no si alcanza la meta.
+              </Parrafo>
+              <Parrafo>Un mes sin cargar queda con un punto, y uno no calculable con ○.</Parrafo>
+              <Parrafo>
+                Haz clic en el nombre de un mes para verlo año tras año, o en un año para verlo mes a mes. Con otro
+                clic se encima sobre el anterior.
+              </Parrafo>
+            </Ayuda>
+          </h2>
           <div className="controles-grafico">
-            <span className="cabecera-nota">el color es la intensidad, no el estado</span>
             {filtro(deLaMatriz, ['anios', 'meses', 'cortes', 'sinCifra'])}
           </div>
         </div>
@@ -321,13 +368,8 @@ export default function Indicador(props: {
           />
         )}
 
-        <p className="pie">
-          Cada celda es un mes con su cifra. Cuanto más oscura, más alta dentro de lo que se
-          está mirando. Un mes sin cargar queda con un punto y uno no calculable con su ○.
-          Haz clic en el nombre de un mes para verlo año tras año, o en un año para verlo mes a
-          mes; en otro más y se encima sobre el anterior.
-        </p>
       </section>
+      )}
 
       {todas.length > 1 && (
         <Evolucion
@@ -339,6 +381,7 @@ export default function Indicador(props: {
         />
       )}
 
+      {todas.length > 1 && (
       <section className="tarjeta" aria-labelledby="titulo-comparador" style={estiloDeFamilia}>
         <Comparador
           meses={enElComparador}
@@ -349,11 +392,22 @@ export default function Indicador(props: {
           alAbrirMes={alAbrirMes}
         />
       </section>
+      )}
 
+      {todas.length > 1 && (
+      <details className="mas-graficos">
+        <summary>
+          Más gráficos <span className="mas-graficos-cuenta">de un mes al siguiente, el numerador y los cortes</span>
+        </summary>
       <div className="tablero">
         <section className="tarjeta" aria-labelledby="titulo-variacion" style={estiloDeFamilia}>
           <div className="cabecera-tarjeta">
-            <h2 className="titulo-seccion" id="titulo-variacion">De un mes al siguiente</h2>
+            <h2 className="titulo-seccion" id="titulo-variacion">
+              De un mes al siguiente
+              <Ayuda sobre="Cómo leer la variación">
+                La diferencia con el mes anterior. Subir no es bueno ni malo por sí solo: por eso no hay verde ni rojo.
+              </Ayuda>
+            </h2>
             <div className="controles-grafico">
               {filtro(deLaVariacion, ['anios', 'meses', 'cortes'])}
             </div>
@@ -364,19 +418,23 @@ export default function Indicador(props: {
             alResaltar={setMesResaltado}
             alAbrirMes={alAbrirMes}
           />
-          <p className="pie">
-            La diferencia con el mes anterior. Subir no es bueno ni malo mientras no haya una
-            meta con que compararlo: por eso no hay verde ni rojo.
-          </p>
         </section>
 
-        {/* La serie de las consultas: el numerador se mueve mucho mas que la tasa, asi
-            que aqui se ve lo que en la tasa queda aplastado. */}
+        {/* La serie del numerador: se mueve mucho mas que la tasa, asi que aqui se ve lo
+            que en la tasa queda aplastado. */}
         <section className="tarjeta" aria-labelledby="titulo-numerador" style={estiloDeFamilia}>
           <div className="cabecera-tarjeta">
-            <h2 className="titulo-seccion" id="titulo-numerador">Las consultas de cada mes</h2>
+            <h2 className="titulo-seccion" id="titulo-numerador">
+              El numerador de cada mes
+              <Ayuda sobre="Qué es el numerador">
+                {numeradorDicho && <Parrafo>{numeradorDicho}.</Parrafo>}
+                <Parrafo>
+                  Es lo que se cuenta cada mes, antes de dividirlo. Se dibuja aparte porque una tasa se mueve poco y
+                  esconde el movimiento de abajo.
+                </Parrafo>
+              </Ayuda>
+            </h2>
             <div className="controles-grafico">
-              <span className="cabecera-nota">el numerador, sin dividir</span>
               {filtro(delNumerador, ['anios', 'meses'])}
             </div>
           </div>
@@ -384,7 +442,7 @@ export default function Indicador(props: {
             barras={enElNumerador.map((m) => ({
               etiqueta: `${MESES[m.mes - 1].slice(0, 3)} ${String(m.anio).slice(2)}`,
               valor: m.numerador,
-              titulo: `${nombreDelMes(m)}: ${m.numerador === null ? 'sin dato' : `${entero.format(m.numerador)} consultas`}`,
+              titulo: `${nombreDelMes(m)}: ${m.numerador === null ? 'sin dato' : entero.format(m.numerador)}`,
             }))}
             elegida={enElNumerador.findIndex((m) => m.id === medicion?.id)}
             mesResaltado={mesResaltado}
@@ -392,19 +450,20 @@ export default function Indicador(props: {
             alResaltar={setMesResaltado}
             alElegir={(posicion) => alAbrirMes(enElNumerador[posicion].id)}
           />
-          <p className="pie">
-            Es la misma cifra que divide la población inscrita para dar el valor del mes. Se dibuja
-            aparte porque una tasa por habitante se mueve poco y esconde el movimiento de abajo.
-          </p>
         </section>
       </div>
 
       {/* Los cortes: se muestran agrupados, no acumulados. */}
       <section className="tarjeta" aria-labelledby="titulo-cortes" style={estiloDeFamilia}>
         <div className="cabecera-tarjeta">
-          <h2 className="titulo-seccion" id="titulo-cortes">Los cortes del año</h2>
+          <h2 className="titulo-seccion" id="titulo-cortes">
+            Los meses de cada corte
+            <Ayuda sobre="Qué son los cortes">
+              IAAPS se evalúa cuatro veces al año. Aquí cada corte muestra sus meses, uno al lado del otro. La cifra
+              acumulada del corte, que es la que se evalúa, está arriba en el resumen y en el Índice IAAPS.
+            </Ayuda>
+          </h2>
           <div className="controles-grafico">
-            <span className="cabecera-nota">IAAPS evalúa cuatro veces</span>
             {filtro(deLosCortes, ['anios'])}
           </div>
         </div>
@@ -433,11 +492,9 @@ export default function Indicador(props: {
             )
           })}
         </div>
-        <p className="pie">
-          Cada corte se muestra con los meses que le tocan, uno al lado del otro. La cifra
-          acumulada del corte —que es la que evalúa IAAPS— todavía no se calcula.
-        </p>
       </section>
+      </details>
+      )}
     </>
   )
 }

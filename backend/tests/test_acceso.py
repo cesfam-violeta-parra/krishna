@@ -18,6 +18,7 @@ from krishna.dominio.acceso import (
     ROLES,
     VER_INDICADORES,
     VER_INDICE,
+    VER_SINTESIS,
     Intentos,
     donde_entra,
     problemas_de_la_clave,
@@ -33,6 +34,7 @@ AHORA = datetime(2026, 10, 19, 9, 0)
 QUIEN_PUEDE = {
     VER_INDICADORES: ROLES,
     VER_INDICE: {DIRECCION, GESTION_ESTRATEGICA, ADMINISTRADOR},
+    VER_SINTESIS: {DIRECCION, GESTION_ESTRATEGICA, ADMINISTRADOR},
     MANEJAR_LIBROS: {INFORMACION_PARA_LA_GESTION, ADMINISTRADOR},
     PONER_METAS: {GESTION_ESTRATEGICA, ADMINISTRADOR},
     PONER_POBLACION: {INFORMACION_PARA_LA_GESTION, GESTION_ESTRATEGICA, ADMINISTRADOR},
@@ -54,7 +56,7 @@ def test_un_rol_que_no_existe_no_puede_nada():
 
 
 def test_cada_uno_entra_donde_trabaja():
-    assert donde_entra(DIRECCION) == "indice"
+    assert donde_entra(DIRECCION) == "sintesis"
     assert donde_entra(INFORMACION_PARA_LA_GESTION) == "libros"
     assert donde_entra(REFERENTE) == "indicadores"
 

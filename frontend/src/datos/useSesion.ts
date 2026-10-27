@@ -48,8 +48,11 @@ export function useSesion() {
     setEstado({ cual: 'adentro', sesion })
   }
 
-  // Aunque el servicio no conteste, quien pidio salir sale de la pantalla.
+  // Aunque el servicio no conteste, quien pidio salir sale de la pantalla. La direccion
+  // se limpia: quien entre despues parte en su propio inicio y no donde quedo el otro.
+  // Si la sesion vence sola, la direccion se queda, para volver ahi al entrar de nuevo.
   function salir() {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
     api.salir().finally(() => setEstado({ cual: 'afuera' }))
   }
 

@@ -6,8 +6,10 @@
 
 import type {
   Carga,
+  CuadroSintesis,
   DetalleDeLibro,
   Establecimiento,
+  EstadoDelCorte,
   Sesion,
   AnotacionPedida,
   IndicadorConSuMeta,
@@ -33,8 +35,16 @@ import type {
 // inicio de sesion: ninguna pantalla tiene que saberlo.
 export const SIN_SESION = 'krishna:sin-sesion'
 
+// Sin red, el navegador dice «Failed to fetch», en ingles y sin salida.
+const SIN_RED = 'No hay conexión con KRISHNA. Revisa la red y vuelve a intentar.'
+
 async function llamar(direccion: string, opciones?: RequestInit): Promise<Response> {
-  const respuesta = await fetch(direccion, opciones)
+  let respuesta: Response
+  try {
+    respuesta = await fetch(direccion, opciones)
+  } catch {
+    throw new Error(SIN_RED)
+  }
   if (respuesta.status === 401) window.dispatchEvent(new Event(SIN_SESION))
   return respuesta
 }
@@ -58,7 +68,19 @@ async function motivoDelRechazo(respuesta: Response) {
   } catch {
     // La respuesta no era JSON.
   }
-  return `El servicio respondió ${respuesta.status}.`
+  return enPalabras(respuesta.status)
+}
+
+// Lo que quiere decir un codigo cuando el servicio no explico nada. Un numero como 502
+// no le dice nada a quien esta usando el sistema: se dice que paso y que hacer.
+function enPalabras(codigo: number) {
+  if (codigo === 403) return 'Tu rol no permite hacer esto. Si lo necesitas, pídeselo al administrador.'
+  if (codigo === 404) return 'No se encontró lo que buscabas. Puede que se haya borrado o archivado.'
+  if (codigo === 502 || codigo === 503 || codigo === 504) {
+    return 'KRISHNA no está respondiendo. Puede estar reiniciándose: vuelve a intentar en un minuto.'
+  }
+  if (codigo >= 500) return 'Algo falló en el servidor. Vuelve a intentar; si se repite, avisa al administrador.'
+  return 'No se pudo completar. Vuelve a intentar.'
 }
 
 // Un rechazo del servicio con su codigo, para las pantallas que hacen algo distinto
@@ -90,6 +112,8 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario, clave }),
+    }).catch(() => {
+      throw new Error(SIN_RED)
     })
     if (!respuesta.ok) throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
     return respuesta.json()
@@ -158,6 +182,9 @@ export const api = {
     pedir<IndicadorDePlantilla[]>(`/api/establecimientos/${establecimiento}/plantillas?anio=${anio}`),
   indice: (establecimiento: number, anio: number) =>
     pedir<IndiceDelAnio>(`/api/establecimientos/${establecimiento}/indice?anio=${anio}`),
+  sintesis: (establecimiento: number) => pedir<CuadroSintesis>(`/api/establecimientos/${establecimiento}/sintesis`),
+  estadoDelCorte: (establecimiento: number) =>
+    pedir<EstadoDelCorte>(`/api/establecimientos/${establecimiento}/estado-del-corte`),
   plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {
@@ -198,7 +225,7 @@ export const api = {
     })
     const contenido = await respuesta.json().catch(() => null)
     if (!respuesta.ok) {
-      throw new Error(contenido?.detail ?? `el servicio respondio ${respuesta.status}`)
+      throw new Error(contenido?.detail ?? enPalabras(respuesta.status))
     }
     return contenido as Recalculo
   },

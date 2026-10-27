@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
 import { usePuede, useSesionActual } from '../datos/sesion'
 import { MESES, familiasDe } from '../formatos'
@@ -17,16 +17,68 @@ export type EntradaDelArbol = {
 }
 
 // Un indicador, como rama del arbol. Sus meses no vienen aqui: se piden al abrirlo.
+// Uno sin cifras tambien esta: se ve, se encuentra al buscar y abre su ficha, pero no
+// despliega meses.
 export type IndicadorDelArbol = {
   codigo: string
   familia: string
   enunciado: string
+  sinCifra?: boolean
 }
 
 const ANCHO_COLAPSADO = 60
 const ANCHO_INICIAL = 290
 const ANCHO_MINIMO = 220
 const ANCHO_MAXIMO = 480
+// Bajo este ancho de ventana el panel desplegado no empuja al contenido —no quedaria
+// sitio para nada—: se abre encima, y se cierra solo al elegir algo.
+const ANGOSTO = '(max-width: 760px)'
+// Donde se recuerda si el panel quedo abierto o cerrado, en este navegador.
+const PREFERENCIA = 'krishna:panel'
+
+function esAngosta() {
+  return window.matchMedia(ANGOSTO).matches
+}
+
+// En una pantalla ancha el panel parte desplegado, para que se lea donde esta cada cosa
+// sin adivinar iconos; en una mediana parte cerrado, para dejarle sitio al contenido. Si
+// alguien ya lo abrio o lo cerro, se respeta. En un telefono parte siempre cerrado.
+const ANCHA = 1100
+
+function partirColapsado() {
+  if (esAngosta()) return true
+  try {
+    const recordado = window.localStorage.getItem(PREFERENCIA)
+    if (recordado !== null) return recordado === 'colapsado'
+  } catch {
+    // Sin almacenamiento se decide por el ancho.
+  }
+  return window.innerWidth < ANCHA
+}
+
+function recordar(colapsado: boolean) {
+  if (esAngosta()) return
+  try {
+    window.localStorage.setItem(PREFERENCIA, colapsado ? 'colapsado' : 'desplegado')
+  } catch {
+    // Sin almacenamiento, el panel solo no recuerda: no es para detenerse.
+  }
+}
+
+// Si la ventana se vuelve angosta con el panel abierto, se cierra: abierto taparia todo.
+function useAngosta(alAngostarse: () => void) {
+  const [angosta, setAngosta] = useState(esAngosta)
+  useEffect(() => {
+    const consulta = window.matchMedia(ANGOSTO)
+    const alCambiar = () => {
+      setAngosta(consulta.matches)
+      if (consulta.matches) alAngostarse()
+    }
+    consulta.addEventListener('change', alCambiar)
+    return () => consulta.removeEventListener('change', alCambiar)
+  }, [alAngostarse])
+  return angosta
+}
 
 // Para buscar sin que importen las mayusculas ni las tildes.
 function normalizar(texto: string) {
@@ -35,7 +87,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'salir'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'salir'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -114,6 +166,17 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <path d="M2.2 11.8a5.8 5.8 0 0111.6 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M8 11.8l2.9-3.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         <circle cx="8" cy="11.8" r="1.4" fill="currentColor" />
+      </>
+    ),
+    // Tres barras apiladas de largo distinto: cuantos hay en cada estado, por familia.
+    sintesis: (
+      <>
+        <rect x="2" y="3" width="12" height="2.4" rx="1.2" fill="currentColor" opacity="0.45" />
+        <rect x="2" y="3" width="7" height="2.4" rx="1.2" fill="currentColor" />
+        <rect x="2" y="6.8" width="12" height="2.4" rx="1.2" fill="currentColor" opacity="0.45" />
+        <rect x="2" y="6.8" width="9.5" height="2.4" rx="1.2" fill="currentColor" />
+        <rect x="2" y="10.6" width="12" height="2.4" rx="1.2" fill="currentColor" opacity="0.45" />
+        <rect x="2" y="10.6" width="4.5" height="2.4" rx="1.2" fill="currentColor" />
       </>
     ),
     salir: (
@@ -247,18 +310,34 @@ export default function PanelLateral(props: {
   // armazon, y es ahi donde la transicion se puede animar.
   alCambiarAncho: (ancho: number) => void
 }) {
-  const {
-    indicadores, mesesDe, alPedirMeses, elegida, alElegir, vista, alCambiarVista,
-    familiaAbierta, alAbrirFamilia, codigoAbierto, alAbrirIndicador, alCambiarAncho,
-  } = props
+  const { indicadores, mesesDe, alPedirMeses, elegida, vista, familiaAbierta, codigoAbierto, alCambiarAncho } = props
 
-  // Libros REM y el indice no son de todos los roles: a quien no le tocan no se le
-  // ofrecen. Metas, poblacion y plantillas las ve cualquiera; cambiarlas, no.
+  // En una ventana angosta, elegir algo cierra el panel: si no, taparia lo elegido.
+  function yCerrarSiAngosta<T extends unknown[]>(accion: (...args: T) => void) {
+    return (...args: T) => {
+      accion(...args)
+      if (esAngosta()) setColapsado(true)
+    }
+  }
+  const alCambiarVista = yCerrarSiAngosta(props.alCambiarVista)
+  const alAbrirFamilia = yCerrarSiAngosta(props.alAbrirFamilia)
+  const alAbrirIndicador = yCerrarSiAngosta(props.alAbrirIndicador)
+  const alElegir = yCerrarSiAngosta(props.alElegir)
+
+  // Libros REM, el indice y la sintesis no son de todos los roles: a quien no le tocan
+  // no se le ofrecen. Metas, poblacion y plantillas las ve cualquiera; cambiarlas, no.
   const veLibros = usePuede('manejar_libros')
   const veIndice = usePuede('ver_indice')
+  const veSintesis = usePuede('ver_sintesis')
 
-  // Parte colapsado a iconos, y al desplegarse el arbol parte con todo cerrado.
-  const [colapsado, setColapsado] = useState(true)
+  // Al desplegarse el arbol parte con todo cerrado.
+  const [colapsado, setColapsadoSinRecordar] = useState(partirColapsado)
+  function setColapsado(nuevo: boolean) {
+    setColapsadoSinRecordar(nuevo)
+    recordar(nuevo)
+  }
+  const cerrarSinRecordar = useCallback(() => setColapsadoSinRecordar(true), [])
+  const angosta = useAngosta(cerrarSinRecordar)
   const [ancho, setAncho] = useState(ANCHO_INICIAL)
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
   const [busqueda, setBusqueda] = useState('')
@@ -283,8 +362,8 @@ export default function PanelLateral(props: {
   // columna. Por eso el ancho viaja hacia arriba, a quien arma la grilla, y el panel
   // solo la llena.
   useEffect(() => {
-    alCambiarAncho(colapsado ? ANCHO_COLAPSADO : ancho)
-  }, [colapsado, ancho, alCambiarAncho])
+    alCambiarAncho(colapsado || angosta ? ANCHO_COLAPSADO : ancho)
+  }, [colapsado, angosta, ancho, alCambiarAncho])
 
   // Arrastrando el borde, el ancho tiene que seguir al dedo sin transicion: con ella
   // iria siempre unas centesimas atras y se sentiria pegajoso.
@@ -298,7 +377,7 @@ export default function PanelLateral(props: {
       if (evento.key !== '/' || evento.metaKey || evento.ctrlKey || evento.altKey) return
       if ((evento.target as Element).closest('input, textarea, select, [contenteditable="true"]')) return
       evento.preventDefault()
-      setColapsado(false)
+      setColapsadoSinRecordar(false)
       setFlotante(null)
       setIrAlBuscador((veces) => veces + 1)
     }
@@ -338,7 +417,7 @@ export default function PanelLateral(props: {
   // el clic porque una rama tambien se abre sola: mientras se busca, todas las que
   // coinciden quedan abiertas.
   const codigosAbiertos = indicadores
-    .filter((i) => estaAbierta(`indicador:${i.codigo}`))
+    .filter((i) => !i.sinCifra && estaAbierta(`indicador:${i.codigo}`))
     .map((i) => i.codigo)
     .join('|')
   useEffect(() => {
@@ -394,12 +473,10 @@ export default function PanelLateral(props: {
     }
   }
 
-  function indicadoresDe(familia: string): [string, string][] {
-    const unicos: [string, string][] = indicadores
-      .filter((i) => i.familia === familia)
-      .map((i) => [i.codigo, i.enunciado])
+  function indicadoresDe(familia: string): IndicadorDelArbol[] {
+    const unicos = indicadores.filter((i) => i.familia === familia)
     if (!buscando || normalizar(familia).includes(consulta)) return unicos
-    return unicos.filter(([codigo, enunciado]) => normalizar(`${codigo} ${enunciado}`).includes(consulta))
+    return unicos.filter((i) => normalizar(`${i.codigo} ${i.enunciado}`).includes(consulta))
   }
 
   const familiasVisibles = familias.filter(
@@ -422,7 +499,33 @@ export default function PanelLateral(props: {
     const indicadores = indicadoresDe(familia.nombre)
     if (indicadores.length === 0) return <li className="vacio">Sin indicadores todavía</li>
     // La rama muestra el codigo del indicador; el enunciado completo queda en el titulo.
-    return indicadores.map(([codigo, enunciado]) => (
+    return indicadores.map(({ codigo, enunciado, sinCifra }) =>
+      sinCifra ? (
+        <li key={codigo}>
+          <div
+            className={
+              vista === 'indicador' && codigoAbierto === codigo
+                ? 'rama-fila nivel-2 sin-cifra activa'
+                : 'rama-fila nivel-2 sin-cifra'
+            }
+          >
+            <span className="rama-glifo" aria-hidden="true" />
+            <button
+              className="rama"
+              aria-current={vista === 'indicador' && codigoAbierto === codigo ? 'page' : undefined}
+              title={`${enunciado} · todavía sin cifras`}
+              onClick={() => {
+                alAbrirIndicador(codigo)
+                setFlotante(null)
+              }}
+            >
+              <Icono nombre="indicador" color={familia.color} />
+              <span className="rama-texto">{codigo}</span>
+              <span className="contador sin-cifra">sin cifras</span>
+            </button>
+          </div>
+        </li>
+      ) : (
       <Rama
         key={codigo}
         etiqueta={codigo}
@@ -467,7 +570,8 @@ export default function PanelLateral(props: {
           </Rama>
         ))}
       </Rama>
-    ))
+      ),
+    )
   }
 
   // Las familias con su arbol, que van dentro de Indicadores en el panel y en el menu flotante.
@@ -546,16 +650,15 @@ export default function PanelLateral(props: {
           <Icono nombre="buscar" />
         </button>
         <div className="riel-separador" />
-        {veLibros && (
+        {veSintesis && (
           <button
             className="boton-riel"
-            aria-current={vista === 'carga' ? 'page' : undefined}
-            onClick={() => alCambiarVista('carga')}
-            title={porProcesarTexto}
-            aria-label={porProcesarTexto}
+            aria-current={vista === 'sintesis' ? 'page' : undefined}
+            onClick={() => alCambiarVista('sintesis')}
+            title="Cuadro síntesis"
+            aria-label="Cuadro síntesis"
           >
-            <Icono nombre="subir" />
-            {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
+            <Icono nombre="sintesis" />
           </button>
         )}
         <button
@@ -581,6 +684,18 @@ export default function PanelLateral(props: {
             aria-label="Índice IAAPS"
           >
             <Icono nombre="indice" />
+          </button>
+        )}
+        {veLibros && (
+          <button
+            className="boton-riel"
+            aria-current={vista === 'carga' ? 'page' : undefined}
+            onClick={() => alCambiarVista('carga')}
+            title={porProcesarTexto}
+            aria-label={porProcesarTexto}
+          >
+            <Icono nombre="subir" />
+            {props.librosPorProcesar > 0 && <span className="riel-cuenta">{props.librosPorProcesar}</span>}
           </button>
         )}
         <button
@@ -645,7 +760,11 @@ export default function PanelLateral(props: {
   }
 
   return (
-    <aside className="lateral">
+    <>
+    {angosta && (
+      <button className="lateral-fondo" aria-label="Cerrar el panel" onClick={() => setColapsado(true)} />
+    )}
+    <aside className={angosta ? 'lateral sobrepuesto' : 'lateral'}>
       {/* Este logotipo esta dibujado para fondo oscuro —trazo claro y resplandor—, asi
           que va directo sobre el panel: no necesita la banda clara que necesitaba el de
           tinta azul. */}
@@ -674,6 +793,21 @@ export default function PanelLateral(props: {
 
       <nav className="arbol" aria-label="Navegacion" onKeyDown={navegarConTeclado}>
         <ul>
+          {veSintesis && (
+            <li>
+              <div className={vista === 'sintesis' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+                <span className="rama-glifo" aria-hidden="true" />
+                <button
+                  className="rama"
+                  aria-current={vista === 'sintesis' ? 'page' : undefined}
+                  onClick={() => alCambiarVista('sintesis')}
+                >
+                  <Icono nombre="sintesis" />
+                  <span className="rama-texto">Cuadro síntesis</span>
+                </button>
+              </div>
+            </li>
+          )}
           <Rama
             etiqueta="Indicadores"
             nivel={0}
@@ -797,5 +931,6 @@ export default function PanelLateral(props: {
         onKeyDown={ajustarConTeclado}
       />
     </aside>
+    </>
   )
 }

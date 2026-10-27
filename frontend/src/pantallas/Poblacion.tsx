@@ -13,7 +13,7 @@
 // la pantalla lo dice.
 
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ClipboardEvent, FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
 import { usePuede } from '../datos/sesion'
@@ -22,6 +22,7 @@ import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePoblacion } from '../datos/usePoblacion'
 import { entero, fechaCorta } from '../formatos'
 import '../estilos/poblacion.css'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 
 const SEXOS: Sexo[] = ['hombres', 'mujeres']
 
@@ -53,6 +54,21 @@ function leerCantidad(texto: string): number | null | 'mal' {
   if (limpio === '') return null
   if (!/^(\d{1,3}(\.\d{3})+|\d+)$/.test(limpio)) return 'mal'
   return Number(limpio.replaceAll('.', ''))
+}
+
+// Lo que se pega desde una planilla: una linea por tramo, con las celdas separadas por
+// tabulador. De cada linea se toman las celdas que son cantidades —la de la edad, como
+// «20 a 24», no lo es—. Con tres, si la tercera es la suma de las dos primeras, es la
+// columna del total y se descarta. Con una sola cantidad por linea, se pego una columna.
+function leerPegado(texto: string): number[][] {
+  return texto
+    .split(/\r?\n/)
+    .map((linea) => linea.split('\t').map((celda) => leerCantidad(celda)))
+    .map((celdas) => celdas.filter((c): c is number => typeof c === 'number'))
+    .filter((cantidades) => cantidades.length > 0)
+    .map((cantidades) =>
+      cantidades.length === 3 && cantidades[0] + cantidades[1] === cantidades[2] ? cantidades.slice(0, 2) : cantidades,
+    )
 }
 
 function sumar(tramos: TramoDePoblacion[], sexo?: Sexo) {
@@ -157,6 +173,30 @@ function Formulario(props: {
     typeof l.leida === 'number' ? [{ sexo: l.sexo, desde: l.desde, hasta: l.hasta, cantidad: l.leida }] : [],
   )
   const listo = fuente.trim() !== '' && tramos.length > 0 && malEscritas === 0 && !enviando
+  const [pegadas, setPegadas] = useState<number | null>(null)
+
+  // Pegar un bloque copiado de la planilla de FONASA llena los tramos de una vez, desde
+  // la casilla donde se pego hacia abajo. Pegar una sola cifra es pegar nomas.
+  function pegar(evento: ClipboardEvent<HTMLInputElement>, sexo: Sexo, desdeTramo: number) {
+    const filas = leerPegado(evento.clipboardData.getData('text'))
+    if (filas.length < 2 && (filas[0]?.length ?? 0) < 2) return
+    evento.preventDefault()
+    const columna = SEXOS.indexOf(sexo)
+    setCantidades((antes) => {
+      const despues = { ...antes }
+      filas.forEach((cantidades, fila) => {
+        const tramo = TRAMOS_DE_SIEMPRE[desdeTramo + fila]
+        if (!tramo) return
+        // Una sola cifra por linea va a la columna donde se pego; dos, a hombres y mujeres.
+        const primera = cantidades.length === 1 ? columna : 0
+        cantidades.slice(0, SEXOS.length - primera).forEach((cantidad, salto) => {
+          despues[`${SEXOS[primera + salto]}:${clave(tramo.desde, tramo.hasta)}`] = String(cantidad)
+        })
+      })
+      return despues
+    })
+    setPegadas(Math.min(filas.length, TRAMOS_DE_SIEMPRE.length - desdeTramo))
+  }
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
@@ -181,11 +221,25 @@ function Formulario(props: {
 
   return (
     <form className="formulario-poblacion" onSubmit={guardar}>
-      <p className="formulario-nota">
-        Escribe cada tramo como viene en el documento de FONASA. Si un tramo no viene, déjalo vacío: los
-        indicadores que lo necesiten quedarán sin calcular y dirán por qué. No escribas un cero por un dato
-        que no tienes.
+      <p className="formulario-guia">
+        Escribe o pega las cantidades de cada tramo
+        <Ayuda sobre="Cómo llenar la población">
+          <Parrafo>
+            Escribe cada tramo como viene en el documento de FONASA. Si un tramo no viene, déjalo vacío: los indicadores
+            que lo necesiten quedarán sin calcular y dirán por qué. No escribas un cero por un dato que no tienes.
+          </Parrafo>
+          <Parrafo>
+            Para no escribir uno por uno: copia en la planilla las columnas de hombres y mujeres —o una sola—, haz clic
+            en la casilla del primer tramo y pega. Se llenan hacia abajo.
+          </Parrafo>
+        </Ayuda>
       </p>
+      {pegadas !== null && (
+        <p className="nota" role="status">
+          Se pegaron {pegadas === 1 ? '1 tramo' : `${pegadas} tramos`}. Revisa que calcen con el documento antes de
+          guardar.
+        </p>
+      )}
       {otrosTramos && (
         <p className="formulario-nota">
           La población que rige usa otros tramos, que aquí no se pueden mostrar: se escribe de nuevo con
@@ -203,7 +257,7 @@ function Formulario(props: {
             </tr>
           </thead>
           <tbody>
-            {TRAMOS_DE_SIEMPRE.map(({ desde, hasta }) => (
+            {TRAMOS_DE_SIEMPRE.map(({ desde, hasta }, posicion) => (
               <tr key={clave(desde, hasta)}>
                 <td>{edad(desde, hasta)}</td>
                 {SEXOS.map((sexo) => {
@@ -218,6 +272,7 @@ function Formulario(props: {
                         aria-label={`${sexo === 'hombres' ? 'Hombres' : 'Mujeres'} de ${edad(desde, hasta)}`}
                         aria-invalid={leerCantidad(texto) === 'mal'}
                         value={texto}
+                        onPaste={(evento) => pegar(evento, sexo, posicion)}
                         onChange={(evento) =>
                           setCantidades((antes) => ({ ...antes, [nombre]: evento.target.value }))
                         }
@@ -289,12 +344,19 @@ export default function Poblacion() {
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-poblacion">
-      <h1 className="titulo" id="titulo-poblacion">Población por sexo y edad</h1>
-      <p className="subtitulo">
-        La población inscrita validada {establecimiento ? `de ${establecimiento.nombre} ` : ''}repartida por
-        sexo y edad. Varios indicadores dividen por una parte de ella, como los hombres de 20 a 64 años.
-        Cambiarla no borra la anterior: queda en el historial.
-      </p>
+      <h1 className="titulo" id="titulo-poblacion">
+        Población por sexo y edad
+        <Ayuda sobre="Qué es esta población">
+          <Parrafo>
+            La población inscrita validada {establecimiento ? `de ${establecimiento.nombre} ` : ''}repartida por sexo y
+            edad. Varios indicadores dividen por una parte de ella, como los hombres de 20 a 64 años.
+          </Parrafo>
+          <Parrafo>
+            La validada en el corte de un año rige los indicadores del año siguiente. Cambiarla no borra la anterior:
+            queda en el historial.
+          </Parrafo>
+        </Ayuda>
+      </h1>
 
       <div className="elecciones-poblacion">
         {establecimientos && establecimientos.length > 1 && (
@@ -363,8 +425,10 @@ export default function Poblacion() {
             </>
           ) : (
             <p className="sin-nada">
-              Todavía no hay población por sexo y edad de {poblacion.anio}. Los indicadores que la necesitan no
-              se calculan hasta que se escriba.
+              Todavía no hay población por sexo y edad de {poblacion.anio}.
+              <Ayuda sobre="Qué pasa si falta">
+                Los indicadores que la necesitan no se calculan hasta que se escriba.
+              </Ayuda>
             </p>
           )}
 

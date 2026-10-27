@@ -3,8 +3,9 @@
 // indicador, la familia— y no al mes anterior.
 
 // Los pisos del recorrido, los mismos del arbol: las familias, los indicadores de una
-// familia, un indicador con sus meses, y el detalle de un mes. Aparte, el indice, los
-// libros REM, las metas, la poblacion y las plantillas, que no son pisos de nada.
+// familia, un indicador con sus meses, y el detalle de un mes. Aparte, el cuadro
+// sintesis, el indice, los libros REM, las metas, la poblacion y las plantillas, que no
+// son pisos de nada.
 export type Vista =
   | 'indicadores'
   | 'familia'
@@ -15,6 +16,7 @@ export type Vista =
   | 'poblacion'
   | 'plantillas'
   | 'indice'
+  | 'sintesis'
 
 export type Ruta = { vista: Vista; familia?: string; codigo?: string; medicion?: number }
 
@@ -28,6 +30,7 @@ export function rutaDeLaDireccion(): Ruta | null {
   if (partes[0] === 'poblacion') return { vista: 'poblacion' }
   if (partes[0] === 'plantillas') return { vista: 'plantillas' }
   if (partes[0] === 'indice') return { vista: 'indice' }
+  if (partes[0] === 'sintesis') return { vista: 'sintesis' }
   if (partes[0] === 'familia' && que) return { vista: 'familia', familia: que }
   if (partes[0] === 'indicador' && que) return { vista: 'indicador', codigo: que }
   if (partes[0] === 'medicion' && que && /^\d+$/.test(que)) {
@@ -43,6 +46,7 @@ export function direccionDe(ruta: Ruta): string | null {
   if (ruta.vista === 'poblacion') return '#/poblacion'
   if (ruta.vista === 'plantillas') return '#/plantillas'
   if (ruta.vista === 'indice') return '#/indice'
+  if (ruta.vista === 'sintesis') return '#/sintesis'
   if (ruta.vista === 'familia' && ruta.familia) return `#/familia/${encodeURIComponent(ruta.familia)}`
   if (ruta.vista === 'indicador' && ruta.codigo) return `#/indicador/${encodeURIComponent(ruta.codigo)}`
   if (ruta.vista === 'mes' && ruta.medicion) return `#/medicion/${ruta.medicion}`

@@ -84,3 +84,13 @@
     text-align: left;
   }
 }
+
+/* Lo que falta anotar en un corte, en su pestaña. */
+.pestana-pendiente {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sin-dato-bg);
+  color: var(--texto);
+  font-size: 11.5px;
+  font-weight: 600;
+}

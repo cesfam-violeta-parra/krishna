@@ -14,7 +14,7 @@ from krishna.dominio.plantilla import (
     problemas_de_la_plantilla,
     sin_responder,
 )
-from krishna.servicio import plantillas
+from krishna.comun import tiempo
 
 FARMACOS = PlantillaDeclarada(LISTA, "¿Estaba disponible en la visita?", (
     PuntoDePlantilla("losartan-50", "Losartán 50 mg", "Hipertensión arterial", True),
@@ -63,6 +63,6 @@ def test_una_plantilla_mal_escrita_dice_por_que():
 def test_hoy_es_el_dia_de_chile_y_no_el_del_servidor():
     """A las 23:30 del 19 de octubre en Chile, en UTC ya es 20: hoy sigue siendo 19."""
     noche_en_utc = datetime(2026, 10, 20, 2, 30, tzinfo=UTC)
-    with mock.patch.object(plantillas, "datetime") as reloj:
+    with mock.patch.object(tiempo, "datetime") as reloj:
         reloj.now.side_effect = lambda zona: noche_en_utc.astimezone(zona)
-        assert plantillas.hoy_en_chile().isoformat() == "2026-10-19"
+        assert tiempo.hoy_en_chile().isoformat() == "2026-10-19"

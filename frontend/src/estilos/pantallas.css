@@ -356,8 +356,10 @@
 }
 
 .fila-indicador {
+  position: relative;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 84px 150px 150px 20px;
+  grid-template-areas: 'codigo enunciado cifra estado periodo flecha';
+  grid-template-columns: 96px minmax(0, 1fr) 110px 190px 120px 20px;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -368,6 +370,90 @@
 
 .fila-indicador:hover {
   background: var(--superficie-2);
+}
+
+.fila-indicador:focus-within {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+/* El boton del codigo se estira por encima de toda la fila: tocar cualquier parte la
+   abre. La «i» del estado queda por encima de el, y se toca aparte. */
+.fila-abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fila-abrir:focus-visible {
+  outline: none;
+}
+
+.fila-abrir::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.fila-indicador .ayuda {
+  z-index: 1;
+}
+
+.fila-codigo {
+  grid-area: codigo;
+}
+
+.fila-enunciado {
+  grid-area: enunciado;
+}
+
+.fila-cifra {
+  grid-area: cifra;
+}
+
+.fila-estado {
+  grid-area: estado;
+}
+
+.fila-periodo {
+  grid-area: periodo;
+}
+
+.fila-flecha {
+  grid-area: flecha;
+}
+
+/* Los nombres de las columnas, alineados con las filas de abajo. */
+.cabecera-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 190px 120px 20px;
+  gap: 16px;
+  padding: 0 21px 8px;
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cabecera-cifra {
+  text-align: right;
+}
+
+.pie-lista {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.estado-en-su-corte {
+  display: inline-flex;
+  align-items: center;
 }
 
 .fila-estado {
@@ -423,18 +509,30 @@
   transform: translateX(3px);
 }
 
-/* Angosto: la fila se apila y deja de ser una grilla. */
+/* Angosto: la fila se reparte en tres lineas —codigo y cifra, el nombre entero, estado
+   y ultimo mes— y los nombres de las columnas sobran. */
 @media (max-width: 860px) {
   .fila-indicador {
-    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'codigo cifra'
+      'enunciado enunciado'
+      'estado periodo';
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 12px;
+    padding: 14px 16px;
   }
 
-  .fila-cifra {
-    text-align: left;
+  .fila-enunciado {
+    white-space: normal;
   }
 
-  .fila-flecha {
+  .fila-periodo {
+    justify-items: end;
+    text-align: right;
+  }
+
+  .fila-flecha,
+  .cabecera-lista {
     display: none;
   }
 }
@@ -1665,4 +1763,208 @@ button.mini-celda:hover {
 
 .fila-indicador:disabled:hover {
   background: transparent;
+}
+
+/* Volver a la seccion desde donde se llego, arriba de las migas. */
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--azul-borde);
+  border-radius: 999px;
+  background: var(--azul-claro);
+  color: var(--azul-oscuro);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.volver:hover {
+  border-color: var(--azul);
+}
+
+/* La «i» de un titulo se alinea con la letra, no con la caja del titulo. */
+.titulo-pagina .ayuda,
+.titulo .ayuda {
+  position: relative;
+  top: -2px;
+  margin-left: 8px;
+}
+
+/* Lo que pide atencion, arriba de las familias en la portada. */
+.atencion {
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  box-shadow: 0 1px 2px #16232e0a;
+}
+
+.atencion-titulo {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  color: var(--azul-oscuro);
+  font-size: 15px;
+}
+
+.atencion-nada {
+  color: var(--texto-medio);
+  font-size: 13.5px;
+}
+
+.atencion-lista {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.atencion-item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.atencion-item:hover {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+.atencion-item.sin-codigo {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.atencion-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atencion-accion {
+  color: var(--azul);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.atencion-cifra {
+  font-weight: 650;
+}
+
+/* Las familias que todavia no tienen indicadores, en una linea. */
+.familias-pendientes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+.familia-chica {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto-medio);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .atencion-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .atencion-texto {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+}
+
+/* El ultimo mes, en la fila de datos del resumen, con su propio tono frio. */
+.resumen-dato.ultimo {
+  --luz-color: #9cc9f5;
+}
+
+/* La cifra del corte manda; no es un boton, y su resplandor queda quieto. */
+div.resumen-principal::before {
+  opacity: 0.32;
+}
+
+/* Un indicador que todavia no tiene cifras dice que le falta. */
+.sin-cifras {
+  display: grid;
+  gap: 8px;
+}
+
+.sin-cifras-por-que {
+  color: var(--texto);
+  font-size: 14px;
+}
+
+.sin-cifras-meta {
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+/* Los graficos de detalle, plegados para no cargar la ficha. */
+.mas-graficos {
+  margin-top: 18px;
+}
+
+.mas-graficos > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  width: fit-content;
+  padding: 10px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--azul-oscuro);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mas-graficos > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mas-graficos > summary::before {
+  content: '▸';
+  color: var(--azul);
+}
+
+.mas-graficos[open] > summary::before {
+  content: '▾';
+}
+
+.mas-graficos-cuenta {
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.mas-graficos[open] > summary {
+  margin-bottom: 18px;
 }

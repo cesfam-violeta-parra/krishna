@@ -14,14 +14,15 @@ import { useState } from 'react'
 import type { IndicadorEnElIndice, NotaDeCorte } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useIndice } from '../datos/useIndice'
-import { CORTES, HASTA_QUE_MES, corteDeHoy, dosDecimales, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, ultimoCorteCerrado, dosDecimales, porCodigo } from '../formatos'
+import Ayuda, { Parrafo } from '../partes/Ayuda'
 import '../estilos/indice.css'
 
 // Hasta un decimal y hacia abajo: un 99,96 % no se muestra como 100 %, que diria que
 // alcanza.
-const porcentaje = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 })
+const unDecimal = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 })
 function cuantoCumple(parte: number) {
-  return porcentaje.format(Math.floor(parte * 1000) / 1000)
+  return `${unDecimal.format(Math.floor(parte * 1000) / 10)} %`
 }
 
 const AVANCE: Record<number, string> = { 1: '30 %', 2: '50 %', 3: '70 %', 4: '100 %' }
@@ -147,20 +148,37 @@ function Resumen({ nota }: { nota: NotaDeCorte }) {
         <span className="leyenda-item">
           <span className="leyenda-por-saber" aria-hidden="true" /> Puntos que faltan por saber
         </span>
-        <span className="leyenda-tramos">Más de 90: sin rebaja · 80 a 90: 4 % · 70 a 80: 8 % · bajo 70: 12 %</span>
+        <Ayuda sobre="Los tramos de rebaja">
+          <Parrafo>Más de 90 puntos: sin rebaja. De 80 a 90: 4 %. De 70 a 80: 8 %. Bajo 70: 12 %.</Parrafo>
+          <Parrafo>En un borde se baja de tramo: 90 justo es el tramo 2.</Parrafo>
+        </Ayuda>
       </p>
     </div>
   )
 }
 
-function Fila({ indicador, corte }: { indicador: IndicadorEnElIndice; corte: number }) {
+function Fila({
+  indicador,
+  corte,
+  alAbrir,
+}: {
+  indicador: IndicadorEnElIndice
+  corte: number
+  alAbrir: (codigo: string) => void
+}) {
   const chip = chipDe(indicador)
   const esperado = loEsperado(indicador, corte)
   const falta = queLeFalta(indicador, corte)
   return (
     <li className="fila-indice">
       <span className="indice-indicador">
-        <span className="meta-codigo">{indicador.codigo}</span>
+        <button
+          className="meta-codigo indice-abrir"
+          onClick={() => alAbrir(indicador.codigo)}
+          aria-label={`Abrir ${indicador.codigo}`}
+        >
+          {indicador.codigo}
+        </button>
         <span className="meta-enunciado">{indicador.enunciado}</span>
       </span>
       <span className="indice-resultado">
@@ -186,11 +204,11 @@ function Fila({ indicador, corte }: { indicador: IndicadorEnElIndice; corte: num
   )
 }
 
-export default function Indice() {
+export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo: string) => void }) {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
-  const [corte, setCorte] = useState(corteDeHoy)
+  const [corte, setCorte] = useState(ultimoCorteCerrado)
   const { indice, error } = useIndice(elegido, anio)
 
   const falla = errorDeEstablecimientos ?? error
@@ -200,11 +218,16 @@ export default function Indice() {
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-indice">
-      <h1 className="titulo" id="titulo-indice">Índice IAAPS</h1>
-      <p className="subtitulo">
-        La nota de cada corte: cada indicador aporta lo que cumple de lo esperado, por lo que pesa. De esa nota
-        depende la rebaja del aporte estatal a la comuna. IAAPS-10, las garantías GES, se evalúa aparte.
-      </p>
+      <h1 className="titulo" id="titulo-indice">
+        Índice IAAPS
+        <Ayuda sobre="Qué es el índice">
+          <Parrafo>
+            La nota de cada corte: cada indicador aporta lo que cumple de lo esperado, por lo que pesa. De esa nota
+            depende la rebaja del aporte estatal a la comuna.
+          </Parrafo>
+          <Parrafo>IAAPS-10, las garantías GES, se evalúa aparte.</Parrafo>
+        </Ayuda>
+      </h1>
 
       <div className="elecciones-poblacion">
         {establecimientos && establecimientos.length > 1 && (
@@ -251,11 +274,19 @@ export default function Indice() {
           <Resumen nota={nota} />
 
           {entran.length > 0 && (
-            <ul className="lista-indice">
-              {entran.map((indicador) => (
-                <Fila key={indicador.codigo} indicador={indicador} corte={corte} />
-              ))}
-            </ul>
+            <>
+              <div className="cabecera-indice" aria-hidden="true">
+                <span>Indicador</span>
+                <span>Cifra del corte</span>
+                <span>Estado</span>
+                <span className="cabecera-puntos">Puntos</span>
+              </div>
+              <ul className="lista-indice">
+                {entran.map((indicador) => (
+                  <Fila key={indicador.codigo} indicador={indicador} corte={corte} alAbrir={alAbrirIndicador} />
+                ))}
+              </ul>
+            </>
           )}
 
           {fuera.length > 0 && (
@@ -274,13 +305,20 @@ export default function Indice() {
             </details>
           )}
 
-          <div className="nota">
-            <strong>Cómo se calcula.</strong> Los pesos de los indicadores que entran al corte se reparten para que
-            sumen 100. Un indicador progresivo espera el 30 % de su meta a mayo, el 50 % a julio, el 70 % a
-            septiembre y el 100 % a diciembre; los demás, la meta entera en cada corte. Pasarse no suma más de lo que
-            pesa. IAAPS-4 se cumple hacia abajo: quedarse en la meta o bajo ella es cumplir, y pasarse se lee como la
-            meta dividida por el resultado; esto último falta confirmarlo con el referente IAAPS.
-          </div>
+          <p className="pie-lista">
+            Cómo se calcula
+            <Ayuda sobre="Cómo se calcula el índice">
+              <Parrafo>
+                Los pesos de los indicadores que entran al corte se reparten para que sumen 100. Un indicador progresivo
+                espera el 30 % de su meta a mayo, el 50 % a julio, el 70 % a septiembre y el 100 % a diciembre; los
+                demás, la meta entera en cada corte. Pasarse no suma más de lo que pesa.
+              </Parrafo>
+              <Parrafo>
+                IAAPS-4 se cumple hacia abajo: quedarse en la meta o bajo ella es cumplir, y pasarse se lee como la meta
+                dividida por el resultado. Esto último falta confirmarlo con el referente IAAPS.
+              </Parrafo>
+            </Ayuda>
+          </p>
         </div>
       )}
     </section>
