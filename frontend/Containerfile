@@ -10,4 +10,5 @@ RUN npm run build
 FROM docker.io/library/nginx:1.29-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY cabeceras-de-seguridad.conf /etc/nginx/cabeceras-de-seguridad.conf
 COPY --from=armado /app/dist /usr/share/nginx/html

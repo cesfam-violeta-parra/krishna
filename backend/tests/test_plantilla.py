@@ -1,5 +1,8 @@
 # Las plantillas de estructura y proceso, sin base de datos.
 
+from datetime import UTC, datetime
+from unittest import mock
+
 from krishna.dominio.plantilla import (
     LA_RESPUESTA,
     LISTA,
@@ -11,6 +14,7 @@ from krishna.dominio.plantilla import (
     problemas_de_la_plantilla,
     sin_responder,
 )
+from krishna.servicio import plantillas
 
 FARMACOS = PlantillaDeclarada(LISTA, "¿Estaba disponible en la visita?", (
     PuntoDePlantilla("losartan-50", "Losartán 50 mg", "Hipertensión arterial", True),
@@ -54,3 +58,11 @@ def test_una_plantilla_mal_escrita_dice_por_que():
     assert any("no lleva puntos" in p for p in problemas_de_la_plantilla(
         PlantillaDeclarada(SI_O_NO, "¿?", FARMACOS.puntos)
     ))
+
+
+def test_hoy_es_el_dia_de_chile_y_no_el_del_servidor():
+    """A las 23:30 del 19 de octubre en Chile, en UTC ya es 20: hoy sigue siendo 19."""
+    noche_en_utc = datetime(2026, 10, 20, 2, 30, tzinfo=UTC)
+    with mock.patch.object(plantillas, "datetime") as reloj:
+        reloj.now.side_effect = lambda zona: noche_en_utc.astimezone(zona)
+        assert plantillas.hoy_en_chile().isoformat() == "2026-10-19"

@@ -21,11 +21,7 @@
 // que algo salió mal cuando lo que pasa es que no hay nada que juzgar.
 
 import type { EstadoDeMedicion, Meta } from '../datos/tipos'
-
-const dosDecimales = new Intl.NumberFormat('es-CL', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+import { dosDecimales } from '../formatos'
 
 const COMO_SE_VE: Record<EstadoDeMedicion, { clase: string; glifo: string; texto: string }> = {
   en_rango: { clase: 'en-rango', glifo: '●', texto: 'En rango' },

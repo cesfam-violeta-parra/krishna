@@ -240,3 +240,12 @@ def test_un_libro_subido_queda_a_nombre_de_quien_lo_subio(
         text("SELECT cargado_por FROM cruda.carga WHERE id = :id"), {"id": respuesta.json()["carga"]}
     ).scalar()
     assert cargado_por == "informacion-para-la-gestion"
+
+
+def test_la_documentacion_de_la_api_no_esta_abierta(principal):
+    """Sin KRISHNA_DOCUMENTACION=1, /docs y /openapi.json no existen: no se reparte el mapa."""
+    cliente = TestClient(principal.app)
+
+    assert cliente.get("/docs").status_code == 404
+    assert cliente.get("/redoc").status_code == 404
+    assert cliente.get("/openapi.json").status_code == 404

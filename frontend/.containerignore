@@ -1,2 +1,6 @@
 node_modules
 dist
+
+# Pruebas y demostraciones que viven solo en el computador de quien programa; no estan
+# en git y no tienen por que viajar a la imagen.
+demo-*

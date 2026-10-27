@@ -18,15 +18,8 @@ import { usePuede } from '../datos/sesion'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
-import { CORTES, HASTA_QUE_MES, corteDeHoy, dosDecimales, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, corteDeHoy, dosDecimales, fechaCorta, porCodigo } from '../formatos'
 import '../estilos/plantillas.css'
-
-const fechaCorta = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'America/Santiago',
-})
 
 // Una fecha de documento, que viene como 2026-05-20, sin correrse un dia por la zona.
 function fechaDelDocumento(iso: string) {

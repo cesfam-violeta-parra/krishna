@@ -100,6 +100,14 @@ def test_sin_documento_no_se_guarda(conexion, cesfam):
         poner(conexion, cesfam, fuente="  ")
 
 
+def test_un_año_imposible_dice_eso_y_no_que_otro_la_cambio(conexion, cesfam):
+    """Antes la base lo rechazaba y se respondia «la población cambió mientras la editabas»."""
+    with pytest.raises(PoblacionRechazada, match="entre 2000 y 2100") as rechazo:
+        poner_poblacion(conexion, cesfam, 1800, TRAMOS, "FONASA", None, registrado_por="prueba")
+
+    assert not isinstance(rechazo.value, PoblacionQueCambio)
+
+
 def test_unos_tramos_que_se_pisan_no_se_guardan(conexion, cesfam):
     pisados = TRAMOS + [Tramo(HOMBRES, 30, 39, 10)]
 

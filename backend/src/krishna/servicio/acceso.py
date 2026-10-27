@@ -24,6 +24,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from krishna.almacen import acceso as almacen
 from krishna.dominio.acceso import (
     DURACION_DE_LA_SESION,
+    RETENCION_DE_SESIONES,
     NOMBRE_DEL_ROL,
     PERMISOS_DEL_ROL,
     ROLES,
@@ -111,12 +112,18 @@ def _usuario_existente(conexion, usuario):
     return fila
 
 
-def cambiar_clave(conexion, usuario, clave):
+def cambiar_clave(conexion, usuario, clave, ahora=None):
+    """Cambia la contraseña y cierra las sesiones abiertas.
+
+    Se cambia una contraseña, muchas veces, porque alguien mas la supo. Si esa persona
+    ya tenia una sesion abierta, cambiarla no serviria de nada si la sesion siguiera.
+    """
     fila = _usuario_existente(conexion, usuario)
     problemas = problemas_de_la_clave(clave, fila["usuario"])
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
     almacen.cambiar_clave(conexion, fila["id"], _procesador.hash(clave))
+    almacen.cerrar_sesiones_de(conexion, fila["id"], ahora or _ahora())
 
 
 def desactivar(conexion, usuario, ahora=None):
@@ -152,6 +159,9 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
 
     token = secrets.token_urlsafe(32)
     almacen.abrir_sesion(conexion, fila["id"], huella(token), ahora, ahora + DURACION_DE_LA_SESION)
+    # Cada entrada aprovecha de borrar las sesiones que terminaron hace mucho: asi la
+    # tabla no crece para siempre sin necesitar una tarea programada.
+    almacen.borrar_sesiones_terminadas(conexion, ahora - RETENCION_DE_SESIONES)
     return Entrada(token=token, usuario=Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"]))
 
 

@@ -219,6 +219,9 @@ export type MetaVigente = Meta & {
   id: number
   origen: OrigenDeMeta
   registrada_en: string
+  // El usuario que la puso en la pantalla; null si vino del catalogo, o si se puso antes
+  // de que hubiera inicio de sesion.
+  registrada_por: string | null
 }
 
 // GET /establecimientos/{id}/metas. Parte del catalogo, asi que trae tambien los
@@ -240,6 +243,7 @@ export type MetaDelHistorial = Meta & {
   id: number
   origen: OrigenDeMeta
   registrado_en: string
+  registrado_por: string | null
   reemplaza_a: number | null
   vigente: boolean
 }

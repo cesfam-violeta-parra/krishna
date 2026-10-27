@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest", "httpx", "ruff"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -32,3 +32,23 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
+
+# El linter del backend, que corre en el CI. Se eligen las reglas que encuentran errores
+# —nombres sin usar o sin definir, sintaxis, trampas conocidas de Python— y no las de
+# estilo: el orden de los imports o la forma de escribir un Decimal no rompen nada.
+[tool.ruff]
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+# Depends() como valor por defecto es como FastAPI declara lo que pide una ruta.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# El servicio carga el .env antes de importar lo demas, para que los modulos que leen
+# variables de entorno al importarse ya las encuentren.
+"src/krishna/servicio/principal.py" = ["E402"]
+# Las pruebas importan fixtures de otros archivos y las reciben como parametro con el
+# mismo nombre: asi las encuentra pytest.
+"tests/*" = ["F811"]

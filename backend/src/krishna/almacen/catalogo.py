@@ -148,7 +148,11 @@ def indicador_vigente(conexion, codigo, anio_normativo):
 
 
 def indicadores_vigentes(conexion, anio_normativo):
-    """La version mas nueva de cada indicador de un año, armada como en indicador_vigente."""
+    """La version mas nueva de cada indicador de un año, armada como en indicador_vigente.
+
+    Las partes de todas las recetas se traen en una sola consulta: una por indicador
+    serian decenas por cada pedido del indice, y mas con cada familia que se agregue.
+    """
     filas = conexion.execute(
         text(
             "SELECT DISTINCT ON (codigo) * FROM (" + _COLUMNAS_DE_LA_DEFINICION + ") d"
@@ -156,7 +160,8 @@ def indicadores_vigentes(conexion, anio_normativo):
         ),
         {"anio": anio_normativo},
     ).mappings().all()
-    return [_armar_indicador(conexion, fila) for fila in filas]
+    partes = _partes_de(conexion, [fila["id"] for fila in filas])
+    return [_armar_indicador(conexion, fila, partes.get(fila["id"], [])) for fila in filas]
 
 
 def indicador_de_la_version(conexion, definicion_id):
@@ -171,19 +176,32 @@ def indicador_de_la_version(conexion, definicion_id):
     return None if fila is None else _armar_indicador(conexion, fila)
 
 
-def _armar_indicador(conexion, fila):
-    """Una fila de definicion_indicador vuelta receta, con sus partes. Devuelve (id, receta)."""
-
-    partes = conexion.execute(
+def _partes_de(conexion, definiciones):
+    """Las partes de varias recetas a la vez, por id de definicion, en el orden escrito."""
+    filas = conexion.execute(
         text(
-            "SELECT s.hoja, s.codigo, k.rol, k.selector, k.filas, k.selector_fila, k.operador"
+            "SELECT k.definicion_id, s.hoja, s.codigo, k.rol, k.selector, k.filas,"
+            "       k.selector_fila, k.operador"
             "  FROM indicadores.componente_definicion k"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE k.definicion_id = :id"
+            " WHERE k.definicion_id = ANY(:ids)"
             " ORDER BY k.id"
         ),
-        {"id": fila["id"]},
+        {"ids": list(definiciones)},
     ).mappings().all()
+    partes = {}
+    for fila in filas:
+        partes.setdefault(fila["definicion_id"], []).append(fila)
+    return partes
+
+
+def _armar_indicador(conexion, fila, partes=None):
+    """Una fila de definicion_indicador vuelta receta, con sus partes. Devuelve (id, receta).
+
+    partes son las de esa receta si ya se trajeron; si no, se piden aqui.
+    """
+    if partes is None:
+        partes = _partes_de(conexion, [fila["id"]]).get(fila["id"], [])
 
     def armar(rol):
         return tuple(
@@ -427,13 +445,13 @@ def establecimiento_existe(conexion, establecimiento_id):
 
 
 def indicador_de_la_meta(conexion, codigo, anio_normativo):
-    """El indicador al que apunta una meta, con hacia donde se cumple, o None.
+    """El indicador al que apunta una meta, con hacia donde se cumple y su factor, o None.
 
     Va la version mas nueva de la receta, que es la que dice el sentido vigente.
     """
     return conexion.execute(
         text(
-            "SELECT codigo, especificacion->>'sentido' AS sentido"
+            "SELECT codigo, especificacion->>'sentido' AS sentido, factor"
             "  FROM indicadores.definicion_indicador"
             " WHERE codigo = :codigo AND anio_normativo = :anio"
             " ORDER BY version DESC LIMIT 1"
@@ -470,8 +488,11 @@ def metas_guardadas(conexion, establecimiento_id, anio_normativo):
     return {f["codigo"]: f for f in filas}
 
 
-def guardar_meta(conexion, meta, establecimiento_id, origen, anterior):
+def guardar_meta(conexion, meta, establecimiento_id, origen, anterior, registrado_por=None):
     """Guarda una meta nueva y devuelve su id.
+
+    registrado_por es el usuario que la puso en la pantalla; las del catalogo no lo
+    llevan, porque las puso un oficio y no una persona.
 
     anterior es el id de la meta que la nueva reemplaza: la que quien guarda vio como
     vigente, o None si vio que no habia ninguna. La anterior no se toca, queda en el
@@ -488,8 +509,9 @@ def guardar_meta(conexion, meta, establecimiento_id, origen, anterior):
         text(
             "INSERT INTO indicadores.meta_indicador"
             "  (codigo, anio_normativo, establecimiento_id, clase, valor, fuente, origen,"
-            "   reemplaza_a)"
+            "   registrado_por, reemplaza_a)"
             " VALUES (:codigo, :anio, :establecimiento, :clase, :valor, :fuente, :origen,"
+            "   :registrado_por,"
             "   (SELECT id FROM indicadores.meta_indicador"
             "     WHERE id = :anterior AND codigo = :codigo AND anio_normativo = :anio"
             "       AND establecimiento_id = :establecimiento))"
@@ -503,6 +525,7 @@ def guardar_meta(conexion, meta, establecimiento_id, origen, anterior):
             "valor": meta.valor,
             "fuente": meta.fuente,
             "origen": origen,
+            "registrado_por": registrado_por,
             "anterior": anterior,
         },
     ).scalar()

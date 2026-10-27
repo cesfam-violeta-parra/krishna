@@ -16,14 +16,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import BackgroundTasks, Body, Cookie, Depends, FastAPI, HTTPException, Response, UploadFile
+from fastapi import BackgroundTasks, Body, Cookie, Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
+from sqlalchemy.exc import DataError
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
 from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
+from krishna.comun.errores import FuenteNoDisponible
 from krishna.dominio.acceso import (
     ANOTAR_PLANTILLAS,
     DURACION_DE_LA_SESION,
@@ -85,7 +88,10 @@ from krishna.servicio.poblacion import (
 
 log = logging.getLogger(__name__)
 
-motor = create_engine(os.environ["KRISHNA_BD_URL"])
+# Si la base se reinicia, las conexiones guardadas quedan muertas, y sin pre_ping los
+# primeros pedidos responderian 500 hasta que se renovaran. Con pre_ping cada conexion
+# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas.
+motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800)
 
 
 def abrir_libro_guardado(ruta):
@@ -121,7 +127,26 @@ CARPETA_DE_LIBROS = Path(os.environ.get("KRISHNA_LIBROS", "/libros"))
 EXTENSIONES_DE_LIBRO = {".xlsm", ".xlsx"}
 TAMANO_MAXIMO = 25 * 1024 * 1024
 
-app = FastAPI(title="KRISHNA", lifespan=al_arrancar)
+# La documentacion automatica de la API (/docs, /redoc y /openapi.json) responde sin
+# sesion: entrega el mapa de todas las rutas a cualquiera que llegue a la pantalla. Solo
+# se abre si se pide, en el computador de quien programa.
+DOCUMENTACION = os.environ.get("KRISHNA_DOCUMENTACION") == "1"
+
+app = FastAPI(
+    title="KRISHNA",
+    lifespan=al_arrancar,
+    docs_url="/docs" if DOCUMENTACION else None,
+    redoc_url="/redoc" if DOCUMENTACION else None,
+    openapi_url="/openapi.json" if DOCUMENTACION else None,
+)
+
+
+@app.exception_handler(DataError)
+def dato_que_la_base_no_admite(_pedido: Request, _error: DataError):
+    """Un numero que no cabe en su columna, o un dato de otro tipo: es un pedido mal
+    hecho, no una falla del servidor. Las reglas de cada pantalla los atajan antes; esto
+    es la red por si alguno se escapa."""
+    return JSONResponse(status_code=422, content={"detail": "Un dato del pedido está fuera de lo que se puede guardar."})
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +187,6 @@ def exigir(permiso):
 PARA_VER = [Depends(exigir(VER_INDICADORES))]
 PARA_EL_INDICE = [Depends(exigir(VER_INDICE))]
 PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
-PARA_LAS_METAS = [Depends(exigir(PONER_METAS))]
 
 
 class EntradaPedida(BaseModel):
@@ -357,7 +381,8 @@ async def subir_libro(
 
     try:
         carga = guardar_libro(motor, LibroREM(ruta), quien.usuario, nombre_archivo=nombre)
-    except LibroRechazado as motivo:
+    except (LibroRechazado, FuenteNoDisponible) as motivo:
+        # FuenteNoDisponible: no es un libro de Excel, o descomprimido pesa demasiado.
         ruta.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     except Exception:
@@ -525,14 +550,20 @@ def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int):
     return [dict(fila) for fila in filas]
 
 
-@app.post("/establecimientos/{establecimiento_id}/metas/{codigo}", status_code=201, dependencies=PARA_LAS_METAS)
-def poner_una_meta(establecimiento_id: int, codigo: str, pedido: MetaPedida):
+@app.post("/establecimientos/{establecimiento_id}/metas/{codigo}", status_code=201)
+def poner_una_meta(
+    establecimiento_id: int,
+    codigo: str,
+    pedido: MetaPedida,
+    quien: Usuario = Depends(exigir(PONER_METAS)),
+):
     """Pone una meta a mano. No pisa la anterior: la reemplaza, y la anterior queda."""
     try:
         with motor.begin() as conexion:
             nueva = poner_meta(
                 conexion, establecimiento_id, codigo, pedido.anio_normativo,
                 pedido.clase, pedido.valor, pedido.fuente, pedido.en_lugar_de,
+                registrado_por=quien.usuario,
             )
     except NoExiste as motivo:
         raise HTTPException(status_code=404, detail=str(motivo)) from motivo

@@ -50,11 +50,16 @@ export default function AccionesDelMes(props: {
     }
   }, [pidiendoMotivo, menuAbierto])
 
-  // El aviso dura dos segundos y dice la verdad: si no se pudo copiar, lo dice.
+  // El aviso dura dos segundos y dice la verdad: si no se pudo copiar, lo dice. Si se
+  // vuelve a copiar antes, el reloj parte de nuevo; y si la pantalla se cierra, se apaga.
+  const relojDelAviso = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(relojDelAviso.current), [])
+
   function copiarEnlace() {
     copiarAlPortapapeles(window.location.href).then((pudo) => {
       setCopiado(pudo ? 'si' : 'no')
-      setTimeout(() => setCopiado(null), 2000)
+      window.clearTimeout(relojDelAviso.current)
+      relojDelAviso.current = window.setTimeout(() => setCopiado(null), 2000)
     })
   }
 

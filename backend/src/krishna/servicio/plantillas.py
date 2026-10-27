@@ -10,8 +10,9 @@
 # todo punto que cuenta tiene que estar respondido: un punto sin respuesta no es un no,
 # es no saber, y entonces no hay cifra (RN5).
 
-from datetime import date
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import IntegrityError
 
@@ -19,8 +20,19 @@ from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas as almacen_consultas
 from krishna.almacen import plantilla as almacen
 from krishna.almacen import repositorios
+from krishna.almacen.errores import es_por_unicidad
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
 from krishna.dominio.plantilla import ajenas, contar, sin_responder
+
+# El dia de hoy es el de Chile, no el del servidor. El contenedor corre en UTC, que va
+# tres o cuatro horas adelante: con date.today(), desde las nueve de la noche se
+# aceptaba un documento fechado mañana.
+ZONA_DEL_ESTABLECIMIENTO = ZoneInfo("America/Santiago")
+
+
+def hoy_en_chile():
+    return datetime.now(ZONA_DEL_ESTABLECIMIENTO).date()
+
 
 class PlantillaRechazada(Exception):
     """La anotacion no se puede guardar como viene."""
@@ -67,7 +79,7 @@ def anotar(conexion, establecimiento_id, codigo, anio, corte, respuestas, fuente
     que las pruebas pasen por aqui.
     """
     fuente = (fuente or "").strip()
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_en_chile()
 
     if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
         raise NoExiste("No existe ese establecimiento.")
@@ -102,7 +114,9 @@ def anotar(conexion, establecimiento_id, codigo, anio, corte, respuestas, fuente
                 fecha_del_documento, registrado_por, respuestas, en_lugar_de,
             )
     except IntegrityError as choque:
-        raise PlantillaQueCambio() from choque
+        if es_por_unicidad(choque):
+            raise PlantillaQueCambio() from choque
+        raise PlantillaRechazada("No se pudo guardar: un dato está fuera de lo que la base admite.") from choque
 
     medicion_id = _medir(conexion, establecimiento_id, definicion_id, receta, anio, corte,
                          respuestas, registro_id, fuente)

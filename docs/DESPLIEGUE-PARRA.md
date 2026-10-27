@@ -206,7 +206,8 @@ podman compose run --rm servicio python -m krishna.comandos.usuarios desactivar 
 seguidos queda bloqueado quince minutos. `desactivar` no deja entrar más y cierra las
 sesiones que tenga abiertas. Un usuario no se borra: su nombre queda en lo que registró.
 
-La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
+Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
+holgura; pasado eso, nginx responde «demasiados intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
 el día que parra tenga HTTPS hay que agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para
 que además viaje solo cifrada.
 
@@ -251,12 +252,33 @@ entrar y correr `cd ~/krishna && podman compose up -d`.
 
 ## 7 · Respaldos
 
+**Cada despliegue respalda la base antes de tocarla.** El CD corre `pg_dump` antes de las
+migraciones y de la carga del catálogo, y guarda el resultado en `~/respaldos/`, con la
+fecha y el commit en el nombre: `krishna-2026-10-22-0915-1a2b3c4.sql.gz`. Quedan los
+últimos treinta. Si el respaldo falla, el despliegue se detiene antes de migrar.
+
+Para volver a uno, **en parra**, con el servicio detenido para que nadie escriba mientras:
+
 ```bash
-podman exec krishna_base_1 pg_dump -U krishna krishna > ~/krishna-respaldo-$(date +%F).sql
+cd ~/krishna && podman compose stop servicio
 ```
 
-Hoy se hace a mano antes de cada cambio grande del catálogo. Los archivos que ya
-existen son `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2.sql`.
+```bash
+gunzip -c ~/respaldos/krishna-2026-10-22-0915-1a2b3c4.sql.gz | podman exec -i krishna_base_1 psql -U krishna -d krishna
+```
+
+El archivo se restaura sobre una base vacía: antes de correrlo hay que borrar y volver a
+crear la base, o restaurarlo en una base nueva y cambiar a ella.
+
+Un respaldo a mano, cuando haga falta fuera de un despliegue:
+
+```bash
+podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > ~/respaldos/krishna-a-mano-$(date +%F-%H%M).sql.gz
+```
+
+Los respaldos de antes de esto siguen en `~/krishna-respaldo-parra.sql` y
+`~/krishna-respaldo-antes-iaaps3-v2.sql`. Todos viven en parra: si se pierde el
+servidor, se pierden con él.
 
 ---
 
@@ -269,7 +291,7 @@ existen son `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2
   indicadores de todos los programas. Para que vea solo los suyos, el catálogo tiene que
   decir de qué unidad es cada indicador (RN7).
 - **La pantalla de usuarios** para el administrador, en vez del comando.
-- **Respaldos automáticos**, en vez de un `pg_dump` a mano.
+- **Respaldos fuera de parra.** Los de cada despliegue se guardan en el mismo servidor.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
   infraestructura de la Unidad TIC del establecimiento, no en un servidor de la

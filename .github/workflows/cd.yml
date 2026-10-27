@@ -23,7 +23,8 @@ jobs:
 
     steps:
       - name: Desplegar en parra
-        uses: appleboy/ssh-action@v1.0.3
+        # Por el commit exacto, no por la etiqueta: es v1.0.3.
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         env:
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         with:
@@ -34,6 +35,9 @@ jobs:
           command_timeout: 30m
           script: |
             set -e
+            # Sin esto, un pg_dump que falla dentro de la tuberia pasaria por bueno: solo
+            # contaria si gzip termino bien.
+            set -o pipefail
             cd ~/krishna
 
             # El commit exacto que paso el CI. El .env con la clave de la base no esta
@@ -42,6 +46,19 @@ jobs:
             git reset --hard "$COMMIT"
 
             podman compose build servicio pantalla
+
+            # Un respaldo de la base antes de tocarla. Las migraciones y la carga del
+            # catalogo cambian la base, y una que salga mal no tiene vuelta atras sin
+            # esto. Si el respaldo falla, el despliegue se detiene antes de migrar, y lo
+            # que alcanzo a escribirse queda como .parcial, que no se confunde con un
+            # respaldo entero. Se guardan los ultimos treinta.
+            mkdir -p ~/respaldos
+            respaldo=~/respaldos/krishna-$(date +%F-%H%M)-${COMMIT:0:7}.sql.gz
+            podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > "$respaldo.parcial"
+            mv "$respaldo.parcial" "$respaldo"
+            echo "Respaldo: $respaldo"
+            ls -1t ~/respaldos/krishna-*.sql.gz | tail -n +31 | xargs -r rm --
+
             podman compose run --rm servicio alembic upgrade head
 
             # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.

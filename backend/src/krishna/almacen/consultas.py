@@ -295,7 +295,10 @@ def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hast
             "SELECT d.codigo, count(*) AS meses,"
             "       coalesce(sum(m.numerador), 0) AS numerador,"
             "       sum(m.denominador) AS suma_denominadores,"
-            "       max(m.denominador) AS mayor_denominador,"
+            # La poblacion no se suma: se usa la del mes mas reciente del corte, que es
+            # la que rige. Si a mitad de año se corrigio a la baja, la mayor seria la
+            # vieja.
+            "       (array_agg(m.denominador ORDER BY p.mes DESC))[1] AS denominador_del_ultimo_mes,"
             "       max(p.mes) AS ultimo_mes"
             "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
@@ -341,7 +344,7 @@ def metas_del_establecimiento(conexion, establecimiento_id):
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       mt.id AS meta_id, mt.clase AS meta_clase, mt.valor AS meta_valor,"
             "       mt.fuente AS meta_fuente, mt.origen AS meta_origen,"
-            "       mt.registrado_en AS meta_registrada_en,"
+            "       mt.registrado_en AS meta_registrada_en, mt.registrado_por AS meta_registrada_por,"
             "       (SELECT greatest(count(*) - 1, 0) FROM indicadores.meta_indicador a"
             "         WHERE a.codigo = d.codigo AND a.anio_normativo = d.anio_normativo"
             "           AND a.establecimiento_id = :establecimiento) AS anteriores"
@@ -364,7 +367,7 @@ def historial_de_meta(conexion, establecimiento_id, codigo, anio_normativo):
     """
     return conexion.execute(
         text(
-            "SELECT mt.id, mt.clase, mt.valor, mt.fuente, mt.origen, mt.registrado_en,"
+            "SELECT mt.id, mt.clase, mt.valor, mt.fuente, mt.origen, mt.registrado_en, mt.registrado_por,"
             "       mt.reemplaza_a,"
             "       NOT EXISTS (SELECT 1 FROM indicadores.meta_indicador r"
             "                    WHERE r.reemplaza_a = mt.id) AS vigente"

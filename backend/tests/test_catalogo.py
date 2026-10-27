@@ -427,6 +427,15 @@ def test_una_meta_mal_puesta_dice_por_que(puesta, sentido, se_reclama):
     assert se_reclama in problema_de_la_meta(puesta, sentido)
 
 
+def test_un_porcentaje_no_pasa_de_cien_y_una_tasa_no_es_absurda():
+    """Un 1e30 escrito por error dejaria el indicador «bajo lo esperado» para siempre."""
+    assert "no puede pasar de 100" in problema_de_la_meta(meta(Decimal("101")), HACIA_ARRIBA, Decimal(100))
+    assert problema_de_la_meta(meta(Decimal("100")), HACIA_ARRIBA, Decimal(100)) is None
+    # Una tasa por habitante puede pasar de 100; 1e30, no.
+    assert problema_de_la_meta(meta(Decimal("150")), HACIA_ARRIBA, Decimal(1)) is None
+    assert "más grande" in problema_de_la_meta(meta(Decimal("1e30")), HACIA_ARRIBA, Decimal(1))
+
+
 def test_una_meta_con_clase_inventada_se_rechaza(escribir, tmp_path):
     (tmp_path / "metas").mkdir(exist_ok=True)
     (tmp_path / "metas" / "x.yaml").write_text(yaml.safe_dump({

@@ -77,6 +77,10 @@ def test_un_padron_bien_armado_no_tiene_problemas():
     ([Tramo("ambos", 20, 24, 5)], "sexo"),
     ([Tramo(HOMBRES, 30, 20, 5)], "no tiene sentido"),
     ([Tramo(MUJERES, 20, 24, -1)], "negativa"),
+    # Lo que no puede ser verdad, y que la base ademas no podria guardar.
+    ([Tramo(MUJERES, 20, 24, 99_999_999_999_999)], "más de lo que puede ser"),
+    ([Tramo(HOMBRES, 0, 2_147_483_648, 5)], "van de 0 a 120"),
+    ([Tramo(HOMBRES, 130, None, 5)], "van de 0 a 120"),
 ])
 def test_un_padron_mal_armado_dice_por_que(tramos, se_reclama):
     assert any(se_reclama in problema for problema in problemas_de_los_tramos(tramos))

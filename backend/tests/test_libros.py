@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
-from krishna.almacen import consultas
+from krishna.almacen import consultas, repositorios
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
@@ -466,6 +467,28 @@ def test_eliminar_borra_todo_lo_del_libro_y_anota_que_se_borro(conexion, motor, 
     guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
 
 
+def revisar_que_haya_una_vigente(conexion):
+    """Pide a la base revisar ahora la restriccion que eliminar deja para el final."""
+    conexion.execute(text("SET CONSTRAINTS indicadores.medicion_una_primera IMMEDIATE"))
+
+
+def test_la_base_no_deja_dos_mediciones_vigentes_del_mismo_mes(conexion, motor, libro_de_prueba):
+    """Si dos procesadores calcularan a la vez el mismo mes, el segundo choca."""
+    carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    procesar_carga(motor, carga["id"], abrir)
+    [vigente] = consultas.mediciones_vigentes(conexion, "IAAPS-3")
+    otra = dict(conexion.execute(text(
+        "SELECT definicion_id AS definicion, version_definicion AS version,"
+        "       establecimiento_id AS establecimiento, periodo_id AS periodo, corte,"
+        "       numerador, denominador, valor, no_calculable, causa_no_calculable AS causa"
+        "  FROM indicadores.medicion WHERE id = :id"
+    ), {"id": vigente["id"]}).mappings().one())
+
+    with pytest.raises(IntegrityError, match="medicion_una_primera"):
+        with conexion.begin_nested():
+            repositorios.anotar_medicion(conexion, {**otra, "reemplaza_a": None, "motivo_reemplazo": None})
+
+
 def test_al_eliminar_el_libro_viejo_el_nuevo_queda_reemplazando_a_nada(
     conexion, motor, libro_de_prueba, tmp_path
 ):
@@ -477,6 +500,9 @@ def test_al_eliminar_el_libro_viejo_el_nuevo_queda_reemplazando_a_nada(
     archivar_libro(motor, viejo["id"])
 
     eliminar_libro(motor, viejo["id"], tmp_path)
+    # La prueba nunca confirma la transaccion, y la base revisa al confirmar que quede
+    # una sola medicion vigente por mes: aqui se le pide que lo revise ya.
+    revisar_que_haya_una_vigente(conexion)
 
     [vigente] = consultas.mediciones_vigentes(conexion, "IAAPS-3")
     fila = conexion.execute(text(
@@ -497,6 +523,7 @@ def test_al_eliminar_el_del_medio_la_cadena_se_reengancha(conexion, motor, libro
     archivar_libro(motor, segundo)
 
     eliminar_libro(motor, segundo, tmp_path)
+    revisar_que_haya_una_vigente(conexion)
 
     de = lambda carga_id: conexion.execute(text(  # noqa: E731
         "SELECT m.id, m.reemplaza_a FROM indicadores.medicion m"

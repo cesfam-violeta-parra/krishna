@@ -21,7 +21,10 @@ def casilla(valor):
 
 @pytest.mark.parametrize(
     "valor, regla",
-    [("12a", "cifra"), (True, "cifra"), (-3, "no_negativa"), (2.5, "entera")],
+    [
+        ("12a", "cifra"), (True, "cifra"), (-3, "no_negativa"), (2.5, "entera"),
+        (float("nan"), "cifra"), (float("inf"), "cifra"),
+    ],
 )
 def test_cada_regla_marca_su_casilla(valor, regla):
     [observacion] = validar_casillas([casilla(1), casilla(valor)])

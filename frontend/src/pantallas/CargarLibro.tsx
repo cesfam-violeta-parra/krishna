@@ -21,17 +21,8 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../datos/api'
 import type { DetalleDeLibro, EstadoDeLibro, LibroGuardado } from '../datos/tipos'
 import type { Subida } from '../datos/useLibros'
-import { MESES } from '../formatos'
+import { MESES, diaYHora, dosDecimales, entero } from '../formatos'
 import '../estilos/carga.css'
-
-const entero = new Intl.NumberFormat('es-CL')
-const dosDecimales = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fechaCorta = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 const COMO_SE_VE: Record<EstadoDeLibro, { clase: string; glifo: string; texto: string }> = {
   recibida: { clase: 'neutro', glifo: '◷', texto: 'En espera' },
@@ -352,8 +343,8 @@ export default function CargarLibro(props: {
                       {resumen(libro)}
                       <span className="libro-cuando">
                         {libro.archivada_en
-                          ? `archivado el ${fechaCorta.format(new Date(libro.archivada_en))}`
-                          : `subido el ${fechaCorta.format(new Date(libro.cargado_en))}`}
+                          ? `archivado el ${diaYHora.format(new Date(libro.archivada_en))}`
+                          : `subido el ${diaYHora.format(new Date(libro.cargado_en))}`}
                       </span>
                     </span>
                     <span className="libro-estado">

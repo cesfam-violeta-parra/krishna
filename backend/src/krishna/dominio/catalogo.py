@@ -238,7 +238,7 @@ def mismo_indicador(definiciones):
     for codigo in por_anio[anios[0]]:
         identidad[(anios[0], codigo)] = (anios[0], codigo)
 
-    for nuevo, viejo in zip(anios, anios[1:]):
+    for nuevo, viejo in zip(anios, anios[1:], strict=False):
         quien_lo_es = {}
         for codigo, anteriores in sorted(por_anio[nuevo].items()):
             antes = anteriores.get(viejo, codigo)
@@ -381,12 +381,21 @@ def estado(valor: Decimal | None, meta: MetaDeclarada | None, sentido: str | Non
     return EN_RANGO if valor >= meta.valor else BAJO_LO_ESPERADO
 
 
-def problema_de_la_meta(meta: MetaDeclarada, sentido: str | None) -> str | None:
+# La meta mas grande que se acepta en un indicador que no es un porcentaje. Ninguna tasa
+# de la atencion primaria se acerca; es el tope de lo que no puede ser, para que un
+# 1e30 escrito por error no deje el indicador «bajo lo esperado» para siempre.
+META_MAXIMA = Decimal(1_000_000)
+
+
+def problema_de_la_meta(
+    meta: MetaDeclarada, sentido: str | None, factor: Decimal | None = None
+) -> str | None:
     """Lo que impide guardar una meta puesta a mano, o None si se puede guardar.
 
-    Son las reglas que el lector del catalogo le pone al archivo, mas una que en el
-    archivo no hace falta porque lo revisa un pull request: el numero no puede ser
-    negativo. La respuesta llega tal cual a la pantalla, por eso va con tildes.
+    Son las reglas que el lector del catalogo le pone al archivo, mas las que en el
+    archivo no hacen falta porque lo revisa un pull request: el numero no puede ser
+    negativo, ni pasar de 100 en un porcentaje —factor 100—, ni ser absurdo en una tasa.
+    La respuesta llega tal cual a la pantalla, por eso va con tildes.
     """
     if meta.clase not in CLASES_DE_META:
         return "La meta es un número, «no aplica» o «línea base»."
@@ -396,6 +405,10 @@ def problema_de_la_meta(meta: MetaDeclarada, sentido: str | None) -> str | None:
         return "Una meta «no aplica» o «línea base» no lleva número."
     if meta.valor is not None and (not meta.valor.is_finite() or meta.valor < 0):
         return "La meta tiene que ser un número igual o mayor que cero."
+    if meta.valor is not None and factor is not None and Decimal(factor) == 100 and meta.valor > 100:
+        return "Es un porcentaje: la meta no puede pasar de 100."
+    if meta.valor is not None and meta.valor > META_MAXIMA:
+        return "La meta es más grande de lo que puede ser."
     if not (meta.fuente or "").strip():
         return "Falta el documento que fija la meta, por ejemplo «Ord. N°255»."
     # Sin saber hacia donde se cumple, un numero no se puede leer: el sistema no

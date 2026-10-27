@@ -2,9 +2,10 @@ FROM docker.io/library/python:3.14-slim
 
 WORKDIR /app
 
-COPY backend/pyproject.toml .
+COPY backend/pyproject.toml backend/requisitos.lock ./
 COPY backend/src ./src
-RUN pip install --no-cache-dir .
+# Con las versiones exactas con que pasaron las pruebas, no con las ultimas del dia.
+RUN pip install --no-cache-dir -c requisitos.lock .
 
 # Las migraciones van en la imagen para que el despliegue pueda aplicarlas en parra.
 COPY backend/alembic.ini .

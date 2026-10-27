@@ -41,8 +41,14 @@ el servidor corran exactamente lo mismo.
   claves foráneas y `NOT NULL`, no validaciones dispersas en la aplicación.
 - **Recalcular un período pasado con la norma que regía entonces** (RN2) es una unión temporal
   entre medición y versión de definición. Trivial en SQL.
-- **La inmutabilidad se garantiza en la base**, no por convención: tablas que solo admiten
-  inserción, con restricciones que impiden actualizar una medición publicada (RN3).
+- **La historia de cada medición la protege la base** (RN3). Una medición nueva no pisa a la
+  anterior: la reemplaza apuntándola con `reemplaza_a`, que es `UNIQUE`, así que una versión
+  no puede tener dos sucesoras y la reemplazada queda. Lo que la base no prohíbe es un
+  `UPDATE` directo: que una medición publicada no se modifique lo cumple el sistema, que
+  nunca la modifica, con una excepción deliberada. Eliminar definitivamente un libro
+  archivado borra sus mediciones, reengancha la cadena de versiones y deja anotado en
+  `cruda.carga_eliminada` qué libro era. Un disparador que prohibiera toda modificación
+  impediría justo ese caso.
 - **No hay argumento de escala para lo contrario.** Un establecimiento, carga mensual. Aunque se
   acumulen diez años de celdas, son pocos millones de filas.
 
