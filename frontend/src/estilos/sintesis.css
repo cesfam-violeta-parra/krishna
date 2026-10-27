@@ -247,3 +247,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Exportar, arriba a la derecha del cuadro. */
+.sintesis-acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 0 10px;
+}

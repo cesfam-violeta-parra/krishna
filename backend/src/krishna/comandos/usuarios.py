@@ -24,6 +24,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
 from krishna.almacen import acceso as almacen
+from krishna.comandos.firma import quien_en_la_terminal
 from krishna.dominio.acceso import NOMBRE_DEL_ROL, ROLES
 from krishna.servicio.acceso import UsuarioRechazado, cambiar_clave, crear_usuario, desactivar
 
@@ -71,15 +72,17 @@ def ejecutar(motor, argv, pedir=getpass):
 
     if argumentos.orden == "desactivar":
         with motor.begin() as conexion:
-            desactivar(conexion, argumentos.usuario, datetime.now(UTC))
+            desactivar(conexion, argumentos.usuario, datetime.now(UTC), quien=quien_en_la_terminal())
         return [f"Usuario {argumentos.usuario} desactivado. Sus sesiones abiertas se cerraron."]
 
     clave = pedir_clave_dos_veces(pedir)
     with motor.begin() as conexion:
         if argumentos.orden == "crear":
-            crear_usuario(conexion, argumentos.usuario, argumentos.nombre, argumentos.rol, clave)
+            crear_usuario(
+                conexion, argumentos.usuario, argumentos.nombre, argumentos.rol, clave, quien=quien_en_la_terminal()
+            )
             return [f"Usuario {argumentos.usuario.strip().lower()} creado como {NOMBRE_DEL_ROL[argumentos.rol]}."]
-        cambiar_clave(conexion, argumentos.usuario, clave)
+        cambiar_clave(conexion, argumentos.usuario, clave, quien=quien_en_la_terminal())
         return [f"Contraseña de {argumentos.usuario} cambiada."]
 
 

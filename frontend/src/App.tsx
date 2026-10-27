@@ -28,6 +28,7 @@ import Plantillas from './pantallas/Plantillas'
 import Poblacion from './pantallas/Poblacion'
 import Portada from './pantallas/Portada'
 import Sintesis from './pantallas/Sintesis'
+import Auditoria from './pantallas/Auditoria'
 
 // El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
 // la columna de la grilla.
@@ -55,6 +56,7 @@ const NOMBRE_DE_LA_SECCION: Partial<Record<Vista, string>> = {
 const PERMISO_DE_LA_VISTA: Partial<Record<Vista, Permiso>> = {
   indice: 'ver_indice',
   sintesis: 'ver_sintesis',
+  auditoria: 'ver_auditoria',
   carga: 'manejar_libros',
 }
 
@@ -154,6 +156,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     else if (cual === 'plantillas') nav.irAPlantillas()
     else if (cual === 'indice') nav.irAIndice()
     else if (cual === 'sintesis') nav.irASintesis()
+    else if (cual === 'auditoria') nav.irAAuditoria()
     else nav.irAIndicadores()
   }
 
@@ -237,6 +240,8 @@ function Sistema({ sesion }: { sesion: Sesion }) {
 
           {nav.vista === 'sintesis' && !vedada && <Sintesis catalogo={catalogo} alAbrirIndicador={nav.irAIndicador} />}
 
+          {nav.vista === 'auditoria' && !vedada && <Auditoria />}
+
           {nav.vista === 'indicadores' && (
             <Portada
               catalogo={catalogo}
@@ -273,6 +278,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               enSuCorte={enSuCorte(nav.codigoAbierto)}
               corte={corte}
               volver={volver}
+              establecimiento={establecimiento}
               alAbrirMes={nav.irAMes}
               alVolverAIndicadores={nav.irAIndicadores}
               alVolverALaFamilia={nav.irAFamilia}

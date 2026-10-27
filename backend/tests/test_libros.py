@@ -278,7 +278,7 @@ def test_reintentar_vuelve_a_poner_en_la_cola_un_libro_rechazado(conexion, motor
     with pytest.raises(ProcesadoRechazado):
         procesar_carga(motor, carga["id"], lambda _ruta: (_ for _ in ()).throw(OSError("disco")))
 
-    reintentar_carga(motor, carga["id"])
+    reintentar_carga(motor, carga["id"], quien="prueba")
     devuelta = estado_de(conexion, carga["id"])
     assert devuelta["estado"] == "recibida"
     assert devuelta["motivo_rechazo"] is None
@@ -316,7 +316,7 @@ def test_una_carga_sin_validar_no_se_procesa_ni_se_reintenta(conexion, motor, li
     with pytest.raises(LibroRechazado, match="ya se procesó"):
         procesar_carga(motor, carga_id, abrir)
     with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
-        reintentar_carga(motor, carga_id)
+        reintentar_carga(motor, carga_id, quien="prueba")
 
     assert estado_de(conexion, carga_id)["estado"] == "sin_validar"
     assert casillas_de(conexion, carga_id) > 0
@@ -326,7 +326,7 @@ def test_solo_se_puede_reintentar_un_libro_rechazado(motor, libro_de_prueba):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
 
     with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
-        reintentar_carga(motor, carga["id"])
+        reintentar_carga(motor, carga["id"], quien="prueba")
 
 
 def test_lo_que_quedo_procesando_vuelve_a_la_cola_al_arrancar(conexion, motor, libro_de_prueba):
@@ -389,7 +389,7 @@ def test_un_libro_archivado_no_se_procesa_ni_se_reintenta(conexion, motor, libro
         "UPDATE cruda.carga SET estado = 'rechazada', motivo_rechazo = 'una prueba' WHERE id = :id"
     ), {"id": esperando["id"]})
     with pytest.raises(LibroRechazado, match="Solo se puede reintentar"):
-        reintentar_carga(motor, esperando["id"])
+        reintentar_carga(motor, esperando["id"], quien="prueba")
 
 
 def test_un_libro_nuevo_del_mes_reemplaza_al_archivado_y_se_muestra(conexion, motor, libro_de_prueba):
@@ -416,12 +416,12 @@ def test_archivar_y_sacar_del_archivo_no_pierde_nada(conexion, motor, libro_de_p
     procesar_carga(motor, carga["id"], abrir)
     casillas = casillas_de(conexion, carga["id"])
 
-    archivar_libro(motor, carga["id"])
+    archivar_libro(motor, carga["id"], quien="prueba")
     assert consultas.mediciones_vigentes(conexion, "IAAPS-3") == []
     with pytest.raises(LibroRechazado, match="ya está archivado"):
-        archivar_libro(motor, carga["id"])
+        archivar_libro(motor, carga["id"], quien="prueba")
 
-    sacar_libro_del_archivo(motor, carga["id"])
+    sacar_libro_del_archivo(motor, carga["id"], quien="prueba")
     assert len(consultas.mediciones_vigentes(conexion, "IAAPS-3")) == 1
     assert casillas_de(conexion, carga["id"]) == casillas
 
@@ -433,24 +433,24 @@ def test_un_libro_que_se_esta_procesando_no_se_archiva(conexion, motor, libro_de
     )
 
     with pytest.raises(LibroRechazado, match="se está procesando"):
-        archivar_libro(motor, carga["id"])
-    assert archivar_todos(motor) == 0
+        archivar_libro(motor, carga["id"], quien="prueba")
+    assert archivar_todos(motor, quien="prueba") == 0
 
 
 def test_solo_se_elimina_un_libro_archivado(conexion, motor, libro_de_prueba, tmp_path):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
 
     with pytest.raises(LibroRechazado, match="Solo se puede eliminar un libro archivado"):
-        eliminar_libro(motor, carga["id"], tmp_path)
+        eliminar_libro(motor, carga["id"], tmp_path, quien="prueba")
     assert estado_de(conexion, carga["id"])["estado"] == "recibida"
 
 
 def test_eliminar_borra_todo_lo_del_libro_y_anota_que_se_borro(conexion, motor, libro_de_prueba, tmp_path):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest", "marzo.xlsm")
     procesar_carga(motor, carga["id"], abrir)
-    archivar_libro(motor, carga["id"])
+    archivar_libro(motor, carga["id"], quien="prueba")
 
-    eliminar_libro(motor, carga["id"], tmp_path)
+    eliminar_libro(motor, carga["id"], tmp_path, quien="prueba")
 
     queda = lambda tabla, columna="carga_id": conexion.execute(  # noqa: E731
         text(f"SELECT count(*) FROM {tabla} WHERE {columna} = :id"), {"id": carga["id"]}
@@ -497,9 +497,9 @@ def test_al_eliminar_el_libro_viejo_el_nuevo_queda_reemplazando_a_nada(
     procesar_carga(motor, viejo["id"], abrir)
     nuevo = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO", variante="B")), "pytest")
     procesar_carga(motor, nuevo["id"], abrir)
-    archivar_libro(motor, viejo["id"])
+    archivar_libro(motor, viejo["id"], quien="prueba")
 
-    eliminar_libro(motor, viejo["id"], tmp_path)
+    eliminar_libro(motor, viejo["id"], tmp_path, quien="prueba")
     # La prueba nunca confirma la transaccion, y la base revisa al confirmar que quede
     # una sola medicion vigente por mes: aqui se le pide que lo revise ya.
     revisar_que_haya_una_vigente(conexion)
@@ -520,9 +520,9 @@ def test_al_eliminar_el_del_medio_la_cadena_se_reengancha(conexion, motor, libro
         procesar_carga(motor, carga["id"], abrir)
         cargas.append(carga["id"])
     primero, segundo, tercero = cargas
-    archivar_libro(motor, segundo)
+    archivar_libro(motor, segundo, quien="prueba")
 
-    eliminar_libro(motor, segundo, tmp_path)
+    eliminar_libro(motor, segundo, tmp_path, quien="prueba")
     revisar_que_haya_una_vigente(conexion)
 
     de = lambda carga_id: conexion.execute(text(  # noqa: E731
@@ -539,9 +539,9 @@ def test_eliminar_borra_el_archivo_solo_si_esta_en_la_carpeta_de_libros(
     """El libro de prueba vive fuera de la carpeta: es como uno cargado por terminal."""
     ruta = libro_de_prueba("MARZO")
     carga = guardar_libro(motor, LibroREM(ruta), "pytest")
-    archivar_libro(motor, carga["id"])
+    archivar_libro(motor, carga["id"], quien="prueba")
 
-    eliminar_libro(motor, carga["id"], tmp_path / "libros")
+    eliminar_libro(motor, carga["id"], tmp_path / "libros", quien="prueba")
 
     assert ruta.exists()
 
@@ -549,8 +549,8 @@ def test_eliminar_borra_el_archivo_solo_si_esta_en_la_carpeta_de_libros(
 def test_eliminar_los_archivados_deja_los_demas(conexion, motor, libro_de_prueba, tmp_path):
     uno = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
     otro = guardar_libro(motor, LibroREM(libro_de_prueba("ABRIL")), "pytest")
-    archivar_libro(motor, uno["id"])
+    archivar_libro(motor, uno["id"], quien="prueba")
 
-    assert eliminar_archivados(motor, tmp_path) == 1
+    assert eliminar_archivados(motor, tmp_path, quien="prueba") == 1
 
     assert estado_de(conexion, otro["id"])["estado"] == "recibida"

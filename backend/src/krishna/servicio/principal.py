@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Literal
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -35,6 +36,7 @@ from krishna.dominio.acceso import (
     PONER_METAS,
     PONER_POBLACION,
     VER_INDICADORES,
+    VER_AUDITORIA,
     VER_INDICE,
     VER_SINTESIS,
     puede,
@@ -87,6 +89,8 @@ from krishna.servicio.poblacion import (
     PoblacionRechazada,
     poner_poblacion,
 )
+from krishna.servicio.auditoria import bitacora, integridad
+from krishna.servicio.exportaciones import NadaQueExportar, exportar_indicador, exportar_sintesis
 from krishna.servicio.sintesis import estado_en_el_corte, sintesis
 
 log = logging.getLogger(__name__)
@@ -191,6 +195,7 @@ PARA_VER = [Depends(exigir(VER_INDICADORES))]
 PARA_EL_INDICE = [Depends(exigir(VER_INDICE))]
 PARA_LA_SINTESIS = [Depends(exigir(VER_SINTESIS))]
 PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
+PARA_LA_AUDITORIA = [Depends(exigir(VER_AUDITORIA))]
 
 
 class EntradaPedida(BaseModel):
@@ -407,16 +412,16 @@ def libros():
 # Las rutas de todos van antes que las de uno: si no, «archivados» se leeria como el
 # numero de un libro.
 
-@app.post("/libros/archivar-todos", dependencies=PARA_LOS_LIBROS)
-def archivar_todos_los_libros():
+@app.post("/libros/archivar-todos")
+def archivar_todos_los_libros(quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Archiva todos los libros de la lista, salvo los que se estan procesando."""
-    return {"archivados": archivar_todos(motor)}
+    return {"archivados": archivar_todos(motor, quien=quien.usuario)}
 
 
-@app.delete("/libros/archivados", dependencies=PARA_LOS_LIBROS)
-def eliminar_los_archivados():
+@app.delete("/libros/archivados")
+def eliminar_los_archivados(quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Elimina definitivamente todos los libros archivados, con sus cifras y sus archivos."""
-    return {"eliminados": eliminar_archivados(motor, CARPETA_DE_LIBROS)}
+    return {"eliminados": eliminar_archivados(motor, CARPETA_DE_LIBROS, quien=quien.usuario)}
 
 
 @app.get("/libros/{carga_id}", dependencies=PARA_LOS_LIBROS)
@@ -441,50 +446,50 @@ def libro(carga_id: int):
     return respuesta
 
 
-@app.post("/libros/{carga_id}/reintentar", dependencies=PARA_LOS_LIBROS)
-def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks):
+@app.post("/libros/{carga_id}/reintentar")
+def reintentar(carga_id: int, en_segundo_plano: BackgroundTasks, quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Vuelve a poner en la cola un libro rechazado, sin tener que subirlo de nuevo."""
     try:
-        reintentar_carga(motor, carga_id)
+        reintentar_carga(motor, carga_id, quien=quien.usuario)
     except LibroRechazado as motivo:
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     en_segundo_plano.add_task(procesar_lo_pendiente)
     return {"carga": carga_id, "estado": "recibida"}
 
 
-@app.post("/libros/{carga_id}/archivar", dependencies=PARA_LOS_LIBROS)
-def archivar(carga_id: int):
+@app.post("/libros/{carga_id}/archivar")
+def archivar(carga_id: int, quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Saca un libro de la lista sin borrar nada: no se procesa y sus cifras no cuentan."""
     try:
-        archivar_libro(motor, carga_id)
+        archivar_libro(motor, carga_id, quien=quien.usuario)
     except LibroRechazado as motivo:
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     return {"carga": carga_id, "archivada": True}
 
 
-@app.post("/libros/{carga_id}/sacar-del-archivo", dependencies=PARA_LOS_LIBROS)
-def sacar_del_archivo(carga_id: int, en_segundo_plano: BackgroundTasks):
+@app.post("/libros/{carga_id}/sacar-del-archivo")
+def sacar_del_archivo(carga_id: int, en_segundo_plano: BackgroundTasks, quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Devuelve un libro archivado a la lista. Si no se habia procesado, se procesa."""
     try:
-        sacar_libro_del_archivo(motor, carga_id)
+        sacar_libro_del_archivo(motor, carga_id, quien=quien.usuario)
     except LibroRechazado as motivo:
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     en_segundo_plano.add_task(procesar_lo_pendiente)
     return {"carga": carga_id, "archivada": False}
 
 
-@app.delete("/libros/{carga_id}", dependencies=PARA_LOS_LIBROS)
-def eliminar(carga_id: int):
+@app.delete("/libros/{carga_id}")
+def eliminar(carga_id: int, quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Elimina definitivamente un libro archivado: sus cifras, sus casillas y su archivo."""
     try:
-        eliminar_libro(motor, carga_id, CARPETA_DE_LIBROS)
+        eliminar_libro(motor, carga_id, CARPETA_DE_LIBROS, quien=quien.usuario)
     except LibroRechazado as motivo:
         raise HTTPException(status_code=409, detail=str(motivo)) from motivo
     return {"eliminada": carga_id}
 
 
-@app.post("/cargas/{carga_id}/recalcular", dependencies=PARA_LOS_LIBROS)
-def recalcular(carga_id: int, motivo: str = Body(embed=True)):
+@app.post("/cargas/{carga_id}/recalcular")
+def recalcular(carga_id: int, motivo: str = Body(embed=True), quien: Usuario = Depends(exigir(MANEJAR_LIBROS))):
     """Vuelve a calcular los indicadores de una carga, sin leer de nuevo el libro.
 
     Sirve cuando cambia la definicion o llega el denominador que faltaba. La medicion
@@ -495,7 +500,7 @@ def recalcular(carga_id: int, motivo: str = Body(embed=True)):
         raise HTTPException(status_code=400, detail="Hay que decir por qué se recalcula")
 
     try:
-        resultados = recalcular_carga(motor, carga_id, motivo.strip())
+        resultados = recalcular_carga(motor, carga_id, motivo.strip(), quien=quien.usuario)
     except LibroRechazado as rechazo:
         raise HTTPException(status_code=409, detail=str(rechazo)) from rechazo
 
@@ -772,3 +777,68 @@ def plantilla_de_la_medicion(medicion_id: int):
             for clave, respuesta in registro["respuestas"].items()
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Exportaciones (RF13) y bitacora de auditoria (RF15, HU-30).
+# ---------------------------------------------------------------------------
+
+def _como_descarga(exportacion):
+    return Response(
+        content=exportacion.contenido,
+        media_type=exportacion.tipo,
+        headers={"Content-Disposition": f'attachment; filename="{exportacion.nombre}"'},
+    )
+
+
+@app.get("/establecimientos/{establecimiento_id}/sintesis/exportar")
+def exportar_el_cuadro_sintesis(
+    establecimiento_id: int,
+    formato: Literal["xlsx", "csv"] = "xlsx",
+    quien: Usuario = Depends(exigir(VER_SINTESIS)),
+):
+    """El cuadro sintesis como planilla. Queda en la bitacora quien lo exporto (RN9)."""
+    try:
+        with motor.begin() as conexion:
+            exportacion = exportar_sintesis(conexion, establecimiento_id, hoy_en_chile(), formato, quien=quien.usuario)
+    except NadaQueExportar as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    return _como_descarga(exportacion)
+
+
+@app.get("/indicadores/{codigo}/exportar")
+def exportar_un_indicador(
+    codigo: str,
+    establecimiento: int,
+    formato: Literal["xlsx", "csv"] = "xlsx",
+    quien: Usuario = Depends(exigir(VER_INDICADORES)),
+):
+    """Un indicador con su definicion, su estado en el corte y sus meses, como planilla."""
+    try:
+        with motor.begin() as conexion:
+            exportacion = exportar_indicador(
+                conexion, codigo, establecimiento, hoy_en_chile(), formato, quien=quien.usuario
+            )
+    except NadaQueExportar as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    return _como_descarga(exportacion)
+
+
+@app.get("/auditoria", dependencies=PARA_LA_AUDITORIA)
+def la_bitacora(
+    accion: str | None = None,
+    usuario: str | None = None,
+    desde: date | None = None,
+    hasta: date | None = None,
+    antes_de: int | None = None,
+):
+    """Una pagina de la bitacora de auditoria, de lo mas nuevo a lo mas viejo."""
+    with motor.connect() as conexion:
+        return bitacora(conexion, accion, usuario, desde, hasta, antes_de)
+
+
+@app.get("/auditoria/integridad", dependencies=PARA_LA_AUDITORIA)
+def integridad_de_la_bitacora():
+    """Si la bitacora sigue como se escribio: cuantos registros y el primero alterado."""
+    with motor.connect() as conexion:
+        return integridad(conexion)

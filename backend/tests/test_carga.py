@@ -186,7 +186,7 @@ def test_recalcular_una_carga_entera_reemplaza_con_su_motivo(conexion, catalogo,
     carga, _ = cargar(conexion, libro_de_prueba("JUNIO"))
     [primera] = calcular_mediciones(conexion, carga)
 
-    [nueva] = recalcular_carga(MotorPrestado(conexion), carga["id"], "llego el denominador")
+    [nueva] = recalcular_carga(MotorPrestado(conexion), carga["id"], "llego el denominador", quien="prueba")
 
     assert nueva["reemplaza_a"] == primera["medicion"]
     motivo = conexion.execute(
@@ -198,7 +198,7 @@ def test_recalcular_una_carga_entera_reemplaza_con_su_motivo(conexion, catalogo,
 
 def test_recalcular_una_carga_que_no_existe_se_rechaza(conexion, catalogo):
     with pytest.raises(LibroRechazado, match="No existe la carga"):
-        recalcular_carga(MotorPrestado(conexion), 9999, "da lo mismo")
+        recalcular_carga(MotorPrestado(conexion), 9999, "da lo mismo", quien="prueba")
 
 
 def test_la_base_no_deja_reemplazar_sin_motivo(conexion, catalogo, libro_de_prueba):

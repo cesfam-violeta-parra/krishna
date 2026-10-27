@@ -16,8 +16,10 @@
 
 from dataclasses import dataclass, field
 
+from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen
 from krishna.almacen import consultas as almacen_consultas
+from krishna.dominio.auditoria import CATALOGO_CAMBIADO
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     META_DEL_CATALOGO,
@@ -294,15 +296,34 @@ def aplicar_catalogo(conexion, series, indicadores, metas=()):
     return resultado
 
 
-def cargar_catalogo(motor, carpeta):
+def cargar_catalogo(motor, carpeta, *, quien):
     """Carga el catalogo entero y devuelve lo que cambio.
 
     Todo va en una transaccion: si una receta esta mal escrita, no queda media cargada.
+    Si algo cambio, queda en la bitacora de auditoria con cada cambio (RF15); cargar el
+    mismo catalogo otra vez, como hace cada despliegue, no anota nada.
     """
     series, indicadores, metas = leer_catalogo(carpeta)
 
     with motor.begin() as conexion:
-        return aplicar_catalogo(conexion, series, indicadores, metas)
+        resultado = aplicar_catalogo(conexion, series, indicadores, metas)
+        if resultado.cambios:
+            auditoria.anotar(
+                conexion, quien, CATALOGO_CAMBIADO, "catalogo",
+                {
+                    "cambios": [
+                        {
+                            "que": cambio.que,
+                            "nombre": cambio.nombre,
+                            "accion": cambio.accion,
+                            "detalle": cambio.detalle,
+                            "version": cambio.version,
+                        }
+                        for cambio in resultado.cambios
+                    ]
+                },
+            )
+        return resultado
 
 
 ACCIONES = {

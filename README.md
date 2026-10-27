@@ -170,6 +170,7 @@ backend/
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
+    salida/     las planillas que se exportan, en Excel y en CSV
     comandos/   los comandos de terminal: cargar, recalcular, catálogo y usuarios
   migraciones/  Alembic
   tests/
@@ -182,7 +183,7 @@ frontend/
   src/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
-    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más el índice, libros, metas, población y plantillas
+    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más el cuadro síntesis, el índice, libros, metas, población, plantillas y auditoría
     partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
     estilos/    una hoja por pantalla, más la de los gráficos
 docs/           documentación del proyecto

@@ -13,9 +13,11 @@
 
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import poblacion as almacen
 from krishna.almacen.errores import es_por_unicidad
+from krishna.dominio.auditoria import POBLACION_PUESTA
 from krishna.dominio.poblacion import ANIOS_POSIBLES, problemas_de_los_tramos
 
 class PoblacionRechazada(Exception):
@@ -76,10 +78,23 @@ def poner_poblacion(conexion, establecimiento_id, anio, tramos, fuente, en_lugar
     # punto de guardado deja la conexion usable para responder.
     try:
         with conexion.begin_nested():
-            return almacen.guardar(
+            guardada = almacen.guardar(
                 conexion, establecimiento_id, anio, tramos, fuente, registrado_por, en_lugar_de
             )
     except IntegrityError as choque:
         if es_por_unicidad(choque):
             raise PoblacionQueCambio() from choque
         raise PoblacionRechazada("No se pudo guardar: un dato está fuera de lo que la base admite.") from choque
+
+    auditoria.anotar(
+        conexion, registrado_por, POBLACION_PUESTA, f"poblacion:{anio}",
+        {
+            "anio": anio,
+            "establecimiento_id": establecimiento_id,
+            "total": sum(tramo.cantidad for tramo in tramos),
+            "tramos": len(tramos),
+            "fuente": fuente,
+            "en_lugar_de": en_lugar_de,
+        },
+    )
+    return guardada

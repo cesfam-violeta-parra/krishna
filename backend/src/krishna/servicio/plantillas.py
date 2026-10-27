@@ -14,12 +14,14 @@ from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas as almacen_consultas
 from krishna.almacen import plantilla as almacen
 from krishna.almacen import repositorios
 from krishna.almacen.errores import es_por_unicidad
 from krishna.comun.tiempo import hoy_en_chile
+from krishna.dominio.auditoria import PLANTILLA_ANOTADA
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
 from krishna.dominio.plantilla import ajenas, contar, sin_responder
 
@@ -109,6 +111,19 @@ def anotar(conexion, establecimiento_id, codigo, anio, corte, respuestas, fuente
 
     medicion_id = _medir(conexion, establecimiento_id, definicion_id, receta, anio, corte,
                          respuestas, registro_id, fuente)
+    auditoria.anotar(
+        conexion, registrado_por, PLANTILLA_ANOTADA, f"plantilla:{codigo}/{anio}/{corte}",
+        {
+            "codigo": codigo,
+            "anio": anio,
+            "corte": corte,
+            "establecimiento_id": establecimiento_id,
+            "fuente": fuente,
+            "fecha_del_documento": fecha_del_documento,
+            "registro": registro_id,
+            "medicion": medicion_id,
+        },
+    )
     return {"registro": registro_id, "medicion": medicion_id}
 
 

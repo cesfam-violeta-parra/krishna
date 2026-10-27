@@ -9,6 +9,7 @@ import sys
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
+from krishna.comandos.firma import quien_en_la_terminal
 from krishna.servicio.cargas import LibroRechazado, describir, recalcular_carga
 
 
@@ -23,7 +24,7 @@ def main():
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
 
     try:
-        resultados = recalcular_carga(motor, carga_id, motivo)
+        resultados = recalcular_carga(motor, carga_id, motivo, quien=quien_en_la_terminal())
     except LibroRechazado as rechazo:
         sys.exit(f"No se recalculo nada: {rechazo}")
 
