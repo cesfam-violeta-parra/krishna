@@ -10,9 +10,10 @@
 // ultimo libro procesado —sus cifras reemplazan a las del anterior— y los demas quedan
 // plegados debajo. Un mes que ya deberia estar y no tiene libro se muestra como falta.
 //
-// Primero va la serie y despues el año: la serie A, mes a mes, y la serie P aparte, que
-// se informa solo a junio y a diciembre. El libro P de junio no reemplaza al libro A de
-// junio: son dos libros distintos del mismo mes.
+// Los libros van en pestañas, para no tener una lista de años hacia abajo: primero la
+// serie —la A, que se informa cada mes, o la P, a junio y a diciembre—, despues el año, y
+// abajo solo los meses de ese año. El libro P de junio no reemplaza al libro A de junio:
+// son dos libros distintos del mismo mes.
 //
 // Archivar saca un libro de la lista sin borrar nada: no se procesa y sus cifras dejan
 // de contar, y se puede devolver. Archivar uno no pregunta; archivar todos si, porque
@@ -240,7 +241,7 @@ function porSerieYAnio(libros: LibroGuardado[], hoy: Date) {
   })
 }
 
-// Como se dice cada cuanto se informa una serie, debajo de su nombre.
+// Como se dice cada cuanto se informa una serie.
 function cadaCuanto(informa: number[]) {
   return informa.length === 12 ? 'se informa cada mes' : `se informa en ${enPalabras(informa)}`
 }
@@ -274,6 +275,10 @@ export default function CargarLibro(props: {
   const [abierto, setAbierto] = useState<number | null>(null)
   const [conAnteriores, setConAnteriores] = useState<Set<string>>(new Set())
   const [pestana, setPestana] = useState<'guardados' | 'archivados'>('guardados')
+  // La serie y el año que se estan mirando. Sin elegir, la A y su año mas nuevo; cada
+  // serie recuerda el año que se eligio en ella.
+  const [serieElegida, setSerieElegida] = useState<string | null>(null)
+  const [anioElegido, setAnioElegido] = useState<Record<string, number>>({})
   const [pregunta, setPregunta] = useState<Pregunta | null>(null)
   const selector = useRef<HTMLInputElement>(null)
 
@@ -282,6 +287,10 @@ export default function CargarLibro(props: {
   // Los que se estan procesando no se archivan: el servicio los deja donde estan.
   const archivables = guardados.filter((l) => l.estado !== 'procesando').length
   const series = porSerieYAnio(guardados, new Date())
+  const serieVista = series.find((s) => s.serie === serieElegida) ?? series[0] ?? null
+  const anioVisto = serieVista
+    ? (serieVista.anios.find((a) => a.anio === anioElegido[serieVista.serie]) ?? serieVista.anios[0])
+    : null
 
   function cambiarDePestana(nueva: 'guardados' | 'archivados') {
     setPestana(nueva)
@@ -583,82 +592,114 @@ export default function CargarLibro(props: {
         ) : guardados.length === 0 ? (
           <p className="sin-nada">Todavía no hay libros. Sube el primero arrastrándolo al recuadro de arriba.</p>
         ) : (
-          series.map(({ serie, informa, anios }) => (
-            <section key={serie} className="libros-de-la-serie" aria-label={`Libros de la serie ${serie}`}>
-              <h2 className="libros-serie">
-                Serie {serie}
-                <span className="libros-serie-cada">{cadaCuanto(informa)}</span>
-              </h2>
-              {anios.map(({ anio, meses, conLibro, esperados }) => {
-                // La A se cuenta en meses; la P, que son dos al año, en libros.
-                const [una, varias] = serie === 'A' ? ['mes', 'meses'] : ['libro', 'libros']
-                return (
-                  <div key={anio} className="libros-del-anio">
-                    <h3 className="libros-anio">
-                      {anio}
-                      <span className="libros-anio-cuenta">
-                        {esperados === 0 ? 'todavía no corresponde ninguno' : cuantosFaltan(conLibro, esperados, una, varias)}
-                      </span>
-                    </h3>
-                    <ul className="lista-libros" aria-live="polite">
-                      {meses.map((m) => {
-                        const clave = `${serie}-${m.anio}-${m.mes}`
-                        const principal = m.rige ?? m.libros[0]
-                        if (!principal) {
-                          return (
-                            <li key={clave} className="libro falta">
-                              <div className="libro-fila">
-                                <IconoDeLibro />
-                                <span className="libro-nombre">{nombreDelLibro({ anio: m.anio, mes: m.mes, serie })}</span>
-                                <span className="libro-resumen">
-                                  {serie === 'A'
-                                    ? 'Todavía no se sube el libro de este mes.'
-                                    : `Todavía no se sube el libro ${serie} de este mes.`}
-                                </span>
-                                <span className="libro-estado">
-                                  <span className="chip sin-dato">
-                                    <span className="glifo" aria-hidden="true">○</span>
-                                    Falta
-                                  </span>
-                                </span>
-                                <span className="libro-acciones" />
-                              </div>
-                            </li>
-                          )
-                        }
-                        const otros = m.libros.filter((l) => l.id !== principal.id)
-                        const abiertos = conAnteriores.has(clave)
-                        return (
-                          <li key={clave} className="libro">
-                            {fila(principal)}
-                            {otros.length > 0 && (
-                              <button
-                                className="libro-anteriores-boton"
-                                aria-expanded={abiertos}
-                                onClick={() => alternarAnteriores(clave)}
-                              >
-                                {abiertos ? '▾' : '▸'}{' '}
-                                {cuantas(otros.length, 'libro anterior de este mes', 'libros anteriores de este mes')}
-                              </button>
-                            )}
-                            {abiertos && (
-                              <ul className="libro-anteriores">
-                                {otros.map((l) => (
-                                  <li key={l.id} className="libro archivado">
-                                    {fila(l, m.rige !== null && PROCESADOS.includes(l.estado))}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )
-              })}
-            </section>
-          ))
+          serieVista &&
+          anioVisto && (
+            <>
+              <div className="pestanas pestanas-libros" role="tablist" aria-label="Series del REM">
+                {series.map((s) => {
+                  const faltan = s.anios.reduce((n, a) => n + a.esperados - a.conLibro, 0)
+                  return (
+                    <button
+                      key={s.serie}
+                      role="tab"
+                      className="pestana"
+                      aria-selected={s.serie === serieVista.serie}
+                      onClick={() => setSerieElegida(s.serie)}
+                    >
+                      Serie {s.serie}
+                      {faltan > 0 && <span className="pestana-cuenta falta">faltan {faltan}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+              <div
+                className="pestanas pestanas-libros pestanas-anios"
+                role="tablist"
+                aria-label={`Años de la serie ${serieVista.serie}`}
+              >
+                {serieVista.anios.map((a) => (
+                  <button
+                    key={a.anio}
+                    role="tab"
+                    className="pestana"
+                    aria-selected={a.anio === anioVisto.anio}
+                    onClick={() => setAnioElegido((antes) => ({ ...antes, [serieVista.serie]: a.anio }))}
+                  >
+                    {a.anio}
+                    {a.esperados > a.conLibro && (
+                      <span className="pestana-cuenta falta">faltan {a.esperados - a.conLibro}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div role="tabpanel" aria-label={`Serie ${serieVista.serie}, ${anioVisto.anio}`}>
+                <p className="libros-anio-cuenta">
+                  Serie {serieVista.serie}, {cadaCuanto(serieVista.informa)} ·{' '}
+                  {anioVisto.esperados === 0
+                    ? 'todavía no corresponde ninguno'
+                    : serieVista.serie === 'A'
+                      ? cuantosFaltan(anioVisto.conLibro, anioVisto.esperados)
+                      : cuantosFaltan(anioVisto.conLibro, anioVisto.esperados, 'libro', 'libros')}
+                </p>
+                <ul className="lista-libros" aria-live="polite">
+                  {anioVisto.meses.map((m) => {
+                    const serie = serieVista.serie
+                    const clave = `${serie}-${m.anio}-${m.mes}`
+                    const principal = m.rige ?? m.libros[0]
+                    if (!principal) {
+                      return (
+                        <li key={clave} className="libro falta">
+                          <div className="libro-fila">
+                            <IconoDeLibro />
+                            <span className="libro-nombre">{nombreDelLibro({ anio: m.anio, mes: m.mes, serie })}</span>
+                            <span className="libro-resumen">
+                              {serie === 'A'
+                                ? 'Todavía no se sube el libro de este mes.'
+                                : `Todavía no se sube el libro ${serie} de este mes.`}
+                            </span>
+                            <span className="libro-estado">
+                              <span className="chip sin-dato">
+                                <span className="glifo" aria-hidden="true">○</span>
+                                Falta
+                              </span>
+                            </span>
+                            <span className="libro-acciones" />
+                          </div>
+                        </li>
+                      )
+                    }
+                    const otros = m.libros.filter((l) => l.id !== principal.id)
+                    const abiertos = conAnteriores.has(clave)
+                    return (
+                      <li key={clave} className="libro">
+                        {fila(principal)}
+                        {otros.length > 0 && (
+                          <button
+                            className="libro-anteriores-boton"
+                            aria-expanded={abiertos}
+                            onClick={() => alternarAnteriores(clave)}
+                          >
+                            {abiertos ? '▾' : '▸'}{' '}
+                            {cuantas(otros.length, 'libro anterior de este mes', 'libros anteriores de este mes')}
+                          </button>
+                        )}
+                        {abiertos && (
+                          <ul className="libro-anteriores">
+                            {otros.map((l) => (
+                              <li key={l.id} className="libro archivado">
+                                {fila(l, m.rige !== null && PROCESADOS.includes(l.estado))}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </>
+          )
         )}
       </div>
     </section>

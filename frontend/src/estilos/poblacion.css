@@ -1,4 +1,4 @@
-/* La pantalla de la poblacion por sexo y edad. Elegir el establecimiento, los campos,
+/* La pantalla de la poblacion: la total y la de sexo y edad. Elegir el establecimiento, los campos,
    las notas del formulario y el historial son los de la pantalla de metas (metas.css),
    y los botones chicos los de la de libros (carga.css): son el mismo gesto. */
 
@@ -99,3 +99,33 @@
   font-size: 13.5px;
   font-weight: 600;
 }
+
+/* La poblacion total: un numero grande con su documento al lado, y debajo su formulario. */
+.poblacion-cifra {
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.formulario-total {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+.formulario-total .cantidad {
+  max-width: 180px;
+}
+
+.poblacion-historial-total {
+  margin-top: 10px;
+}
+
+.poblacion-historial-total summary {
+  color: var(--azul);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+

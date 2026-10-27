@@ -1,20 +1,17 @@
 # El estado de cada indicador en su ultimo corte, y el cuadro sintesis que lo resume.
 #
-# Las reglas estan en dominio/sintesis.py. El estado de los que entran al indice sale
-# del indice mismo, con el mismo calculo que muestra su pantalla: si se calculara por
-# separado, tarde o temprano dos pantallas dirian cosas distintas del mismo indicador.
-# El de los que no entran —IAAPS-10, el GES— sale de su ultima cifra hasta ese corte.
+# Las reglas estan en dominio/sintesis.py, y como se arma el estado de cada indicador en
+# un corte, en servicio/en_el_corte.py. Aqui se elige que corte mirar y se lo pide como se
+# ve: cerrado, si alguien lo cerro, o con lo de hoy.
 #
 # Es el unico veredicto del sistema. La lista de una familia, la ficha de un indicador y
 # el cuadro sintesis lo piden aqui; la cifra de un mes no lleva veredicto, porque una
 # tasa al año comparada con un mes siempre quedaria corta.
 
-from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
 from krishna.dominio import sintesis as reglas
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE
-from krishna.servicio.catalogo import con_su_estado
-from krishna.servicio.indice import corte_del_indice
+from krishna.servicio.cierres import como_se_ve
 
 
 def anio_a_mirar(conexion, hoy):
@@ -25,78 +22,25 @@ def anio_a_mirar(conexion, hoy):
 
 
 def estado_en_el_corte(conexion, establecimiento_id, hoy, anio=None):
-    """Cada indicador del año con su estado en el ultimo corte cerrado, o None si el
+    """Cada indicador del año con su estado en el ultimo corte terminado, o None si el
     catalogo no tiene ningun año que mirar.
 
     De los que entran al indice va tambien su cifra del corte y lo que se esperaba; de
-    los demas, su ultima cifra hasta ese corte.
+    los demas, su ultima cifra hasta ese corte. Si el corte esta cerrado, todo es como
+    quedo al cerrarlo, y cierre dice cuando, quien y que cambio desde entonces.
     """
     anio = anio or anio_a_mirar(conexion, hoy)
     if anio is None:
         return None
     corte = reglas.corte_a_mirar(hoy, anio)
-    hasta = ULTIMO_MES_DEL_CORTE[corte]
-
-    del_indice = {
-        fila["codigo"]: fila
-        for fila in corte_del_indice(conexion, establecimiento_id, anio, corte)["indicadores"]
-    }
-    fuera_del_indice = {
-        fila["codigo"]: con_su_estado(fila)
-        for fila in consultas.ultima_cifra_del_anio(conexion, establecimiento_id, anio, hasta)
-    }
-
-    indicadores = []
-    for _, receta in almacen_catalogo.indicadores_vigentes(conexion, anio):
-        indicador = {
-            "codigo": receta.codigo,
-            "enunciado": receta.enunciado,
-            "familia": receta.familia,
-            "no_calculable_porque": receta.no_calculable_porque,
-            "de_plantilla": receta.plantilla is not None,
-            # Con factor 100 la cifra es un porcentaje, y la pantalla le pone «%».
-            "factor": receta.factor,
-        }
-        if receta.codigo in del_indice:
-            fila = del_indice[receta.codigo]
-            indicador.update(
-                estado=reglas.estado_desde_el_indice(fila["estado"], fila["cumplido"]),
-                en_el_indice=True,
-                valor=fila["valor"],
-                esperado=fila["esperado"],
-                cumplido=fila["cumplido"],
-                sentido=fila["sentido"],
-                meta=fila["meta"],
-                meses=fila["meses"],
-                meses_del_corte=fila["meses_del_corte"],
-                a_la_fecha=fila["a_la_fecha"],
-                peso_del_corte=fila["peso_del_corte"],
-                por_que_no_se_evalua=fila["por_que_no_se_evalua"],
-            )
-        else:
-            cifra = fuera_del_indice.get(receta.codigo)
-            indicador.update(
-                estado=reglas.estado_desde_la_medicion(cifra["estado"] if cifra else None),
-                en_el_indice=False,
-                valor=cifra["valor"] if cifra else None,
-                esperado=None,
-                cumplido=None,
-                sentido=receta.sentido,
-                meta=cifra["meta"] if cifra else None,
-                meses=None,
-                meses_del_corte=hasta,
-                a_la_fecha=None,
-                peso_del_corte=None,
-                por_que_no_se_evalua=None,
-            )
-        indicadores.append(indicador)
-
+    visto = como_se_ve(conexion, establecimiento_id, anio, corte)
     return {
         "anio": anio,
         "corte": corte,
-        "hasta_mes": hasta,
-        "cerrado": reglas.esta_cerrado(hoy, anio, corte),
-        "indicadores": indicadores,
+        "hasta_mes": ULTIMO_MES_DEL_CORTE[corte],
+        "terminado": reglas.termino(hoy, anio, corte),
+        "cierre": visto["cierre"],
+        "indicadores": visto["indicadores"],
     }
 
 
@@ -113,7 +57,8 @@ def sintesis(conexion, establecimiento_id, hoy, anio=None):
         "anio": estado["anio"],
         "corte": estado["corte"],
         "hasta_mes": estado["hasta_mes"],
-        "cerrado": estado["cerrado"],
+        "terminado": estado["terminado"],
+        "cierre": estado["cierre"],
         "proximo_corte": None if proximo is None else {
             "corte": proximo.corte,
             "cierra_el": proximo.cierra_el,

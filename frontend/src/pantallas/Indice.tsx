@@ -14,8 +14,9 @@ import { useState } from 'react'
 import type { IndicadorEnElIndice, NotaDeCorte } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useIndice } from '../datos/useIndice'
-import { CORTES, HASTA_QUE_MES, MESES, ultimoCorteCerrado, dosDecimales, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, MESES, ultimoCorteTerminado, dosDecimales, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
+import CierreDelCorte from '../partes/CierreDelCorte'
 import '../estilos/indice.css'
 
 // Hasta un decimal y hacia abajo: un 99,96 % no se muestra como 100 %, que diria que
@@ -209,8 +210,8 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
-  const [corte, setCorte] = useState(ultimoCorteCerrado)
-  const { indice, error } = useIndice(elegido, anio)
+  const [corte, setCorte] = useState(ultimoCorteTerminado)
+  const { indice, error, recargar } = useIndice(elegido, anio)
 
   const falla = errorDeEstablecimientos ?? error
   const nota = indice?.cortes.find((c) => c.corte === corte) ?? null
@@ -272,6 +273,9 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
 
       {nota && (
         <div role="tabpanel" aria-label={`Corte ${corte}`}>
+          {elegido !== null && (
+            <CierreDelCorte establecimiento={elegido} anio={anio} nota={nota} alCerrar={recargar} />
+          )}
           <Resumen nota={nota} />
 
           {entran.length > 0 && (

@@ -46,17 +46,21 @@ MANEJAR_LIBROS = "manejar_libros"
 PONER_METAS = "poner_metas"
 PONER_POBLACION = "poner_poblacion"
 ANOTAR_PLANTILLAS = "anotar_plantillas"
+# Cerrar un corte deja fijo lo que se informa de el: la cifra, la meta y la poblacion con
+# que se juzgo cada indicador. Lo hace quien lleva las metas y le informa a Dirección.
+CERRAR_CORTES = "cerrar_cortes"
 
 PERMISOS_DEL_ROL = {
     DIRECCION: frozenset({VER_INDICADORES, VER_INDICE, VER_SINTESIS}),
     REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS}),
     INFORMACION_PARA_LA_GESTION: frozenset({VER_INDICADORES, MANEJAR_LIBROS, PONER_POBLACION}),
-    GESTION_ESTRATEGICA: frozenset(
-        {VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS}
-    ),
+    GESTION_ESTRATEGICA: frozenset({
+        VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS,
+        CERRAR_CORTES,
+    }),
     ADMINISTRADOR: frozenset({
         VER_INDICADORES, VER_INDICE, VER_SINTESIS, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION,
-        ANOTAR_PLANTILLAS, VER_AUDITORIA,
+        ANOTAR_PLANTILLAS, VER_AUDITORIA, CERRAR_CORTES,
     }),
 }
 

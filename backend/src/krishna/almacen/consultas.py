@@ -67,6 +67,7 @@ def ficha_de_medicion(conexion, medicion_id):
             "       d.especificacion->>'denominador' AS denominador_descripcion,"
             "       COALESCE(pob.fuente, ptr.fuente) AS fuente_denominador,"
             "       COALESCE(pob.anio, ptr.anio) AS anio_poblacion,"
+            "       COALESCE(pob.id, ptr.id) AS documento_de_poblacion,"
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
@@ -104,16 +105,21 @@ def ficha_de_medicion(conexion, medicion_id):
             # La poblacion se pega solo cuando el denominador sale de ella. IAAPS-4
             # divide por consultas del mismo libro, y pegarle la poblacion hacia que la
             # pantalla dijera que su denominador era la poblacion inscrita de FONASA.
-            "  LEFT JOIN nucleo.poblacion_inscrita_validada pob"
-            "         ON m.denominador IS NOT NULL"
-            "        AND d.especificacion->>'denominador_fuente' = :de_la_poblacion"
-            "        AND pob.establecimiento_id = m.establecimiento_id"
-            "        AND pob.anio = p.anio - 1"
+            # Tiene historial: se nombra la que regia cuando se calculo la medicion, no la
+            # de hoy, que pudo llegar despues y dar otro numero.
+            "  LEFT JOIN LATERAL ("
+            "      SELECT t.id, t.fuente, t.anio FROM nucleo.poblacion_inscrita_validada t"
+            "       WHERE t.establecimiento_id = m.establecimiento_id"
+            "         AND t.anio = p.anio - 1"
+            "         AND t.registrado_en <= m.calculado_en"
+            "       ORDER BY t.id DESC LIMIT 1"
+            "  ) pob ON m.denominador IS NOT NULL"
+            "       AND d.especificacion->>'denominador_fuente' = :de_la_poblacion"
             # La poblacion por sexo y edad tiene historial: se nombra el documento que
             # regia cuando se calculo la medicion, no el de hoy, que pudo llegar despues
             # y dar otro numero.
             "  LEFT JOIN LATERAL ("
-            "      SELECT t.fuente, t.anio FROM nucleo.poblacion_por_tramos t"
+            "      SELECT t.id, t.fuente, t.anio FROM nucleo.poblacion_por_tramos t"
             "       WHERE t.establecimiento_id = m.establecimiento_id"
             "         AND t.anio = p.anio - 1"
             "         AND t.registrado_en <= m.calculado_en"
@@ -313,7 +319,10 @@ def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hast
             # la que rige. Si a mitad de año se corrigio a la baja, la mayor seria la
             # vieja.
             "       (array_agg(m.denominador ORDER BY p.mes DESC))[1] AS denominador_del_ultimo_mes,"
-            "       max(p.mes) AS ultimo_mes"
+            "       max(p.mes) AS ultimo_mes,"
+            # La medicion mas nueva del corte: la que dice con que receta y que poblacion
+            # se armo la cifra, para cuando el corte se cierra.
+            "       (array_agg(m.id ORDER BY p.mes DESC, m.id DESC))[1] AS ultima_medicion"
             "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"
@@ -345,9 +354,9 @@ def ultima_cifra_del_anio(conexion, establecimiento_id, anio, hasta_mes):
     return conexion.execute(
         text(
             "SELECT DISTINCT ON (d.codigo)"
-            "       d.codigo, p.mes, m.valor,"
+            "       d.codigo, p.mes, m.id AS medicion, m.valor, m.numerador, m.denominador,"
             "       d.especificacion->>'sentido' AS sentido,"
-            "       mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
+            "       mt.id AS meta_id, mt.clase AS meta_clase, mt.valor AS meta_valor, mt.fuente AS meta_fuente"
             "  FROM indicadores.medicion_a_la_vista m"
             "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
             "  JOIN nucleo.periodo p ON p.id = m.periodo_id"

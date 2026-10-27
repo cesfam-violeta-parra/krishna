@@ -725,8 +725,8 @@ export default function PanelLateral(props: {
           className="boton-riel"
           aria-current={vista === 'poblacion' ? 'page' : undefined}
           onClick={() => alCambiarVista('poblacion')}
-          title="Población por sexo y edad"
-          aria-label="Población por sexo y edad"
+          title="Población"
+          aria-label="Población"
         >
           <Icono nombre="poblacion" />
         </button>

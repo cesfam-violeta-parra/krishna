@@ -6,12 +6,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from krishna.almacen import poblacion as almacen
+from krishna.almacen import repositorios
 from krishna.dominio.poblacion import HOMBRES, MUJERES, Tramo
 from krishna.servicio.poblacion import (
     NoExiste,
     PoblacionQueCambio,
     PoblacionRechazada,
     poner_poblacion,
+    poner_poblacion_total,
 )
 
 TRAMOS = [
@@ -136,3 +138,52 @@ def test_lo_que_ya_rige_no_se_guarda_otra_vez(conexion, cesfam):
 def test_no_hay_poblacion_para_un_establecimiento_que_no_existe(conexion, cesfam):
     with pytest.raises(NoExiste):
         poner_poblacion(conexion, cesfam + 1000, 2025, TRAMOS, "FONASA", None, registrado_por="prueba")
+
+
+# ---------------------------------------------------------------------------
+# La poblacion total: el numero que divide a IAAPS-3. Antes se escribia a mano en la base
+# y corregirlo lo pisaba; ahora tiene el mismo historial que los tramos.
+# ---------------------------------------------------------------------------
+
+def test_la_poblacion_total_se_reemplaza_y_la_anterior_queda(conexion, cesfam):
+    primera = poner_poblacion_total(conexion, cesfam, 2025, 7200, "FONASA, corte 2025", None, registrado_por="uig")
+    segunda = poner_poblacion_total(conexion, cesfam, 2025, 7350, "FONASA, corte 2025 corregido", primera,
+                                    registrado_por="uig")
+
+    assert almacen.total_vigente(conexion, cesfam, 2025)["cantidad"] == 7350
+    historial = almacen.historial_del_total(conexion, cesfam, 2025)
+    assert [(h["id"], h["cantidad"], h["vigente"], h["reemplaza_a"]) for h in historial] == [
+        (segunda, 7350, True, primera), (primera, 7200, False, None),
+    ]
+    # Lo que leen los indicadores es la que rige.
+    assert repositorios.poblacion_inscrita_validada(conexion, cesfam, 2025) == 7350
+
+
+def test_la_poblacion_total_no_reemplaza_una_que_no_se_vio(conexion, cesfam):
+    poner_poblacion_total(conexion, cesfam, 2025, 7200, "FONASA, corte 2025", None, registrado_por="uig")
+
+    with pytest.raises(PoblacionQueCambio):
+        poner_poblacion_total(conexion, cesfam, 2025, 7350, "otro documento", None, registrado_por="gestion")
+
+
+@pytest.mark.parametrize("cantidad, fuente, se_reclama", [
+    (0, "FONASA", "entre 1 y 1.000.000"),
+    (2_000_000, "FONASA", "entre 1 y 1.000.000"),
+    (True, "FONASA", "entre 1 y 1.000.000"),
+    (7200, "  ", "Falta el documento"),
+])
+def test_la_poblacion_total_mal_puesta_dice_por_que(conexion, cesfam, cantidad, fuente, se_reclama):
+    with pytest.raises(PoblacionRechazada, match=se_reclama):
+        poner_poblacion_total(conexion, cesfam, 2025, cantidad, fuente, None, registrado_por="uig")
+
+
+def test_la_misma_poblacion_total_otra_vez_no_se_guarda(conexion, cesfam):
+    primera = poner_poblacion_total(conexion, cesfam, 2025, 7200, "FONASA, corte 2025", None, registrado_por="uig")
+    with pytest.raises(PoblacionRechazada, match="Es igual a la que ya rige"):
+        poner_poblacion_total(conexion, cesfam, 2025, 7200, "FONASA, corte 2025", primera, registrado_por="uig")
+
+
+def test_la_poblacion_total_de_un_establecimiento_que_no_existe(conexion):
+    with pytest.raises(NoExiste):
+        poner_poblacion_total(conexion, 999_999, 2025, 7200, "FONASA", None, registrado_por="uig")
+

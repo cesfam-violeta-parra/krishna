@@ -28,8 +28,8 @@ def test_antes_del_primer_corte_se_mira_el_que_corre():
     assert corte_a_mirar(date(2026, 3, 10), 2026) == 1
 
 
-def test_el_dia_del_corte_todavia_no_esta_cerrado():
-    """El 31 de mayo el corte 1 sigue abierto: cierra al terminar el dia."""
+def test_el_dia_del_corte_todavia_no_termina():
+    """El 31 de mayo el corte 1 sigue corriendo: termina al terminar el dia."""
     assert corte_a_mirar(date(2026, 5, 31), 2026) == 1
     assert corte_a_mirar(date(2026, 6, 1), 2026) == 1
     assert corte_a_mirar(date(2026, 8, 1), 2026) == 2

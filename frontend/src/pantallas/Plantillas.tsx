@@ -18,7 +18,7 @@ import { usePuede } from '../datos/sesion'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
-import { CORTES, HASTA_QUE_MES, ultimoCorteCerrado, dosDecimales, fechaCorta, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, ultimoCorteTerminado, dosDecimales, fechaCorta, porCodigo } from '../formatos'
 import '../estilos/plantillas.css'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 
@@ -224,7 +224,7 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
   const puedeAnotar = usePuede('anotar_plantillas')
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
-  const [corte, setCorte] = useState(ultimoCorteCerrado)
+  const [corte, setCorte] = useState(ultimoCorteTerminado)
   const { plantillas, error, recargar } = usePlantillas(elegido, anio)
   const [abierto, setAbierto] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ codigo: string; tipo: 'guardada' | 'cambio' } | null>(null)

@@ -1,9 +1,11 @@
-// La poblacion inscrita validada por sexo y edad, la que FONASA valida cada año.
+// La poblacion inscrita validada, la que FONASA valida cada año: la total y la repartida
+// por sexo y edad.
 //
-// Varios indicadores no dividen por toda la poblacion sino por una parte: los hombres
-// de 20 a 64 años, las personas de 65 y mas, los niños menores de 3. Esa parte sale de
-// aqui. La escribe el referente con el documento de FONASA al lado, igual que las metas,
-// y cambiarla no borra la anterior.
+// La total divide a IAAPS-3 y a los demas indicadores que miran a toda la poblacion.
+// Varios no dividen por toda sino por una parte: los hombres de 20 a 64 años, las
+// personas de 65 y mas, los niños menores de 3. Esa parte sale de los tramos. Las dos las
+// escribe el referente con el documento de FONASA al lado, igual que las metas, y
+// cambiarlas no borra la anterior.
 //
 // Un tramo que no viene en el documento se deja vacio. Los indicadores que lo necesiten
 // quedan sin calcular y dicen por que; un cero diria que no hay nadie (RN5).
@@ -17,7 +19,7 @@ import type { ClipboardEvent, FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
 import { usePuede } from '../datos/sesion'
-import type { PoblacionDelAnio, Sexo, TramoDePoblacion } from '../datos/tipos'
+import type { PoblacionDelAnio, PoblacionTotal, Sexo, TramoDePoblacion } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePoblacion } from '../datos/usePoblacion'
 import { entero, fechaCorta } from '../formatos'
@@ -322,6 +324,89 @@ function Formulario(props: {
   )
 }
 
+// La poblacion total: un numero y su documento. Parte vacio, porque escribir la misma
+// cifra con el mismo documento no cambia nada y el servicio lo rechaza.
+function FormularioDelTotal(props: {
+  establecimiento: number
+  anio: number
+  vigente: PoblacionTotal | null
+  alGuardar: () => void
+  alCambiarEntreMedio: () => void
+  alCancelar: () => void
+}) {
+  const { establecimiento, anio, vigente, alGuardar, alCambiarEntreMedio, alCancelar } = props
+  const [cantidad, setCantidad] = useState('')
+  const [fuente, setFuente] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [rechazo, setRechazo] = useState<string | null>(null)
+  const leida = leerCantidad(cantidad)
+  const listo = typeof leida === 'number' && leida > 0 && fuente.trim() !== '' && !enviando
+
+  function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!listo || typeof leida !== 'number') return
+    setEnviando(true)
+    setRechazo(null)
+    api
+      .ponerPoblacionTotal(establecimiento, {
+        anio,
+        cantidad: leida,
+        fuente: fuente.trim(),
+        en_lugar_de: vigente?.id ?? null,
+      })
+      .then(alGuardar)
+      .catch((e: Error) => {
+        if (e instanceof RechazoDelServicio && e.codigo === 409) alCambiarEntreMedio()
+        else setRechazo(e.message)
+      })
+      .finally(() => setEnviando(false))
+  }
+
+  return (
+    <form className="formulario-total" onSubmit={guardar}>
+      <div className="campo">
+        <label htmlFor="cantidad-total">Personas inscritas validadas</label>
+        <input
+          id="cantidad-total"
+          className="cantidad"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-invalid={leida === 'mal'}
+          value={cantidad}
+          onChange={(evento) => setCantidad(evento.target.value)}
+          placeholder={vigente ? entero.format(vigente.cantidad) : 'Por ejemplo, 18.540'}
+          autoFocus
+        />
+        {leida === 'mal' && <span className="formulario-nota">Va como 1234 o 1.234.</span>}
+      </div>
+      <div className="campo">
+        <label htmlFor="fuente-del-total">El documento del que sale</label>
+        <input
+          id="fuente-del-total"
+          autoComplete="off"
+          maxLength={300}
+          value={fuente}
+          onChange={(evento) => setFuente(evento.target.value)}
+          placeholder={`FONASA, población inscrita validada, corte ${anio}`}
+        />
+      </div>
+      {rechazo && (
+        <div className="nota nota-rechazo" role="alert">
+          No se guardó: {rechazo}
+        </div>
+      )}
+      <div className="panel-botones">
+        <button type="button" className="boton-suave" onClick={alCancelar}>
+          Cancelar
+        </button>
+        <button type="submit" className="boton" disabled={!listo}>
+          {enviando ? 'Guardando…' : 'Guardar la población total'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function Poblacion() {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
   const puedePoner = usePuede('poner_poblacion')
@@ -331,6 +416,7 @@ export default function Poblacion() {
   const [anio, setAnio] = useState(anioActual - 1)
   const { poblacion, error, recargar } = usePoblacion(elegido, anio)
   const [editando, setEditando] = useState(false)
+  const [editandoElTotal, setEditandoElTotal] = useState(false)
   const [aviso, setAviso] = useState<{ tipo: 'guardada' | 'cambio'; texto: string } | null>(null)
 
   const establecimiento = establecimientos?.find((e) => e.id === elegido) ?? null
@@ -339,17 +425,40 @@ export default function Poblacion() {
   function cambiarDeAnio(nuevo: number) {
     setAnio(nuevo)
     setEditando(false)
+    setEditandoElTotal(false)
     setAviso(null)
+  }
+
+  // Lo mismo para la total y para los tramos: las cifras ya calculadas no cambian solas.
+  function guardada() {
+    setAviso({
+      tipo: 'guardada',
+      texto:
+        'Quedó guardada. Las mediciones ya calculadas no cambian solas: para que usen esta población ' +
+        'hay que recalcular sus libros.',
+    })
+    recargar()
+  }
+
+  function cambioEntreMedio() {
+    setAviso({
+      tipo: 'cambio',
+      texto:
+        'No se guardó: alguien cambió esta población mientras la editabas. Ahora se ve la que rige; ' +
+        'revísala antes de volver a guardar.',
+    })
+    recargar()
   }
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-poblacion">
       <h1 className="titulo" id="titulo-poblacion">
-        Población por sexo y edad
+        Población
         <Ayuda sobre="Qué es esta población">
           <Parrafo>
-            La población inscrita validada {establecimiento ? `de ${establecimiento.nombre} ` : ''}repartida por sexo y
-            edad. Varios indicadores dividen por una parte de ella, como los hombres de 20 a 64 años.
+            La población inscrita validada {establecimiento ? `de ${establecimiento.nombre}` : ''}: la total, que divide
+            a los indicadores que miran a toda la población, y la repartida por sexo y edad, para los que dividen por
+            una parte de ella, como los hombres de 20 a 64 años.
           </Parrafo>
           <Parrafo>
             La validada en el corte de un año rige los indicadores del año siguiente. Cambiarla no borra la anterior:
@@ -396,10 +505,75 @@ export default function Poblacion() {
 
       {elegido !== null && poblacion === null && !falla && <p className="cargando">Cargando…</p>}
 
+      {poblacion && (
+        <section className="poblacion-total" aria-labelledby="titulo-poblacion-total">
+          <div className="encabezado-poblacion">
+            <h2 className="titulo-seccion" id="titulo-poblacion-total">
+              Total {poblacion.anio}
+            </h2>
+            {puedePoner && !editandoElTotal && (
+              <button
+                className="boton-chico"
+                onClick={() => {
+                  setAviso(null)
+                  setEditandoElTotal(true)
+                }}
+              >
+                {poblacion.total ? 'Cambiar' : 'Escribir la población total'}
+              </button>
+            )}
+          </div>
+          {poblacion.total ? (
+            <p className="poblacion-de-donde">
+              <span className="poblacion-cifra cifra">{entero.format(poblacion.total.cantidad)} personas</span> ·{' '}
+              {poblacion.total.fuente} · registrada el {fechaCorta.format(new Date(poblacion.total.registrado_en))}
+            </p>
+          ) : (
+            <p className="sin-nada">
+              Todavía no hay población total de {poblacion.anio}.
+              <Ayuda sobre="Qué pasa si falta la total">
+                IAAPS-3 y los demás indicadores que dividen por toda la población no se calculan hasta que se escriba.
+              </Ayuda>
+            </p>
+          )}
+          {editandoElTotal && elegido !== null && (
+            <FormularioDelTotal
+              key={poblacion.total?.id ?? 'sin-total'}
+              establecimiento={elegido}
+              anio={poblacion.anio}
+              vigente={poblacion.total}
+              alGuardar={() => {
+                setEditandoElTotal(false)
+                guardada()
+              }}
+              alCambiarEntreMedio={cambioEntreMedio}
+              alCancelar={() => setEditandoElTotal(false)}
+            />
+          )}
+          {poblacion.historial_del_total.length > 1 && (
+            <details className="poblacion-historial-total">
+              <summary>Las {poblacion.historial_del_total.length} poblaciones totales que tuvo {poblacion.anio}</summary>
+              <ol className="meta-historial">
+                {poblacion.historial_del_total.map((h) => (
+                  <li key={h.id} className={h.vigente ? 'rige' : undefined}>
+                    <span className="historial-valor cifra">{entero.format(h.cantidad)}</span>
+                    <span className="historial-fuente">{h.fuente}</span>
+                    <span className="historial-cuando">
+                      {fechaCorta.format(new Date(h.registrado_en))} · {h.registrado_por}
+                      {h.vigente && ' · rige'}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </section>
+      )}
+
       {poblacion && !editando && (
         <>
           <div className="encabezado-poblacion">
-            <h2 className="titulo-seccion">{poblacion.anio}</h2>
+            <h2 className="titulo-seccion">Por sexo y edad {poblacion.anio}</h2>
             {puedePoner && (
               <button
                 className="boton-chico"
@@ -460,23 +634,9 @@ export default function Poblacion() {
           poblacion={poblacion}
           alGuardar={() => {
             setEditando(false)
-            setAviso({
-              tipo: 'guardada',
-              texto:
-                'Quedó guardada. Las mediciones ya calculadas no cambian solas: para que usen esta población ' +
-                'hay que recalcular sus libros.',
-            })
-            recargar()
+            guardada()
           }}
-          alCambiarEntreMedio={() => {
-            setAviso({
-              tipo: 'cambio',
-              texto:
-                'No se guardó: alguien cambió esta población mientras la editabas. El formulario ahora parte ' +
-                'de la que rige; revísala antes de volver a guardar.',
-            })
-            recargar()
-          }}
+          alCambiarEntreMedio={cambioEntreMedio}
           alCancelar={() => setEditando(false)}
         />
       )}

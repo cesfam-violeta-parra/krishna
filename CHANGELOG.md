@@ -4,6 +4,47 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.31 — 27 de octubre de 2026
+
+**Cierre de corte y población total con historial**, para que lo informado no cambie solo.
+
+Hasta ahora el veredicto de un corte —alcanza, bajo lo esperado— no se guardaba: se calculaba
+cada vez con la meta de hoy. Corregir la meta en noviembre cambiaba lo que decía el corte de
+mayo, y no quedaba cómo se había visto lo que se informó.
+
+- **Cerrar un corte.** En el índice IAAPS, cada corte terminado tiene el botón «Cerrar el
+  corte». Al cerrarlo queda fija la ficha de cada indicador del año: la cifra con su numerador
+  y denominador, la meta y el documento que la fijó, la población y su documento, la versión de
+  la receta, lo esperado, los puntos y el veredicto. Lo cierra quien lleva las metas: la U.
+  Gestión Estratégica y el administrador (permiso nuevo `cerrar_cortes`).
+- **Lo cerrado no cambia.** Desde ese momento el índice, el cuadro síntesis, la familia, la
+  ficha de cada indicador y las exportaciones muestran lo cerrado. Si después llega un libro
+  atrasado o se corrige una meta, se avisa: «Desde el cierre cambió un dato · IAAPS-12: la meta
+  era 94,50 y hoy es 90,00». La ficha del indicador lo dice al lado de su cifra: «Cerrado el 27
+  oct 2026 · hoy la meta es 90,00 %».
+- **Cerrar de nuevo**, solo si algo cambió y diciendo por qué. El cierre nuevo reemplaza al
+  anterior, que queda guardado y se puede ver. La base no deja cambiar ni borrar un cierre.
+- Un corte que todavía corre no se cierra: el de julio se puede cerrar desde el 1 de agosto.
+- Cada cierre queda en la bitácora de auditoría, con quién, qué corte y por qué.
+- El Excel exportado dice si sus cifras son las de un cierre o las de hoy.
+- **La población total tiene historial y pantalla.** Era un número por año que se escribía a
+  mano en la base, y corregirlo lo pisaba. Ahora se pone en «Población» con su documento, una
+  nueva reemplaza a la anterior sin borrarla, y cada cifra nombra la población que regía cuando
+  se calculó, no la de hoy.
+- «Corte cerrado» quería decir «corte que ya terminó». Ahora se dice «terminado», y «cerrado»
+  es solo lo que cerró una persona.
+- **Libros REM en pestañas**, en vez de una lista larga hacia abajo: primero la serie —A o P—,
+  después el año, y abajo solo los meses de ese año. Cada pestaña dice cuántos faltan.
+
+Migraciones `a3d5f7b9c104` y `f7a1c3e5b902`. 37 pruebas nuevas.
+
+Lo que cambia en pantalla: el índice IAAPS suma, arriba de la nota de cada corte, si está
+cerrado o no y el botón para cerrarlo. El cuadro síntesis dice si el corte que se mira está
+cerrado. La ficha del indicador dice cuándo se cerró su corte y si hoy algo es distinto.
+«Población» suma la población total, con su documento y su historial, y el panel la nombra
+«Población». «Libros REM» pasa a pestañas de serie y año. Las demás pantallas quedan igual, y
+la ficha sigue comparando años.
+
 ## v0.1.30 — 27 de octubre de 2026
 
 **La serie P del REM** (A16): KRISHNA lee los libros de la serie P y calcula IAAPS-18 con

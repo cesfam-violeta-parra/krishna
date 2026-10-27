@@ -522,10 +522,10 @@ def valores_de_la_parte(conexion, carga_id, parte):
 
 
 def poblacion_inscrita_validada(conexion, establecimiento_id, anio):
-    """La poblacion inscrita validada de un año, o None si no esta registrada."""
+    """La poblacion inscrita validada que rige para un año, o None si no esta registrada."""
     return conexion.execute(
         text(
-            "SELECT cantidad FROM nucleo.poblacion_inscrita_validada"
+            "SELECT cantidad FROM nucleo.poblacion_inscrita_vigente"
             " WHERE establecimiento_id = :establecimiento AND anio = :anio"
         ),
         {"establecimiento": establecimiento_id, "anio": anio},

@@ -45,6 +45,20 @@ function diaDelCorte(fecha: string) {
   return `${dia} de ${MESES[mes - 1]}`
 }
 
+// Si el corte que se mira esta cerrado, o terminado y sin cerrar, o todavia en curso.
+// Cerrado quiere decir que lo que se ve es lo que quedo fijo al cerrarlo.
+function comoEstaElCorte(cuadro: CuadroSintesis) {
+  const cierre = cuadro.cierre
+  if (cierre) {
+    const cambios = cierre.cambios.length
+    return (
+      `cerrado el ${fechaYHora.format(new Date(cierre.cerrado_en))} por ${cierre.cerrado_por}` +
+      (cambios === 0 ? '' : ` · ${plural(cambios, 'dato cambió', 'datos cambiaron')} después: se ven en el Índice IAAPS`)
+    )
+  }
+  return cuadro.terminado ? 'terminado, sin cerrar: son las cifras de hoy' : 'en curso: todavía no termina'
+}
+
 function Contexto({ cuadro }: { cuadro: CuadroSintesis }) {
   const proximo = cuadro.proximo_corte
   return (
@@ -53,7 +67,7 @@ function Contexto({ cuadro }: { cuadro: CuadroSintesis }) {
         <dt>Período</dt>
         <dd>
           {cuadro.anio} · corte {cuadro.corte}, de enero a {HASTA_QUE_MES[cuadro.corte]}
-          <span className="sintesis-detalle">{cuadro.cerrado ? 'cerrado' : 'en curso: todavía no termina'}</span>
+          <span className="sintesis-detalle">{comoEstaElCorte(cuadro)}</span>
         </dd>
       </div>
       <div>
@@ -65,7 +79,7 @@ function Contexto({ cuadro }: { cuadro: CuadroSintesis }) {
             <>
               {diaDelCorte(proximo.cierra_el)}
               <span className="sintesis-detalle">
-                {proximo.faltan_dias === 0 ? 'cierra hoy' : `faltan ${plural(proximo.faltan_dias, 'día', 'días')}`}
+                {proximo.faltan_dias === 0 ? 'termina hoy' : `faltan ${plural(proximo.faltan_dias, 'día', 'días')}`}
               </span>
             </>
           )}
@@ -224,7 +238,7 @@ export default function Sintesis(props: Props) {
         Cuadro síntesis
         <Ayuda sobre="Qué es el cuadro síntesis">
           <Parrafo>
-            Cómo está cada familia de indicadores en el último corte cerrado: lo acumulado desde enero contra lo que se
+            Cómo está cada familia de indicadores en el último corte terminado: lo acumulado desde enero contra lo que se
             esperaba a esa fecha.
           </Parrafo>
           <Parrafo>

@@ -14,6 +14,7 @@ from sqlalchemy import text
 
 from krishna.dominio.acceso import (
     ANOTAR_PLANTILLAS,
+    CERRAR_CORTES,
     INFORMACION_PARA_LA_GESTION,
     MANEJAR_LIBROS,
     NOMBRE_DEL_ROL,
@@ -60,6 +61,7 @@ PERMISO_DE_LA_RUTA = {
     ("GET", "/establecimientos/{establecimiento_id}/plantillas"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/indice"): VER_INDICE,
+    ("GET", "/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierres"): VER_INDICE,
     ("GET", "/establecimientos/{establecimiento_id}/sintesis"): VER_SINTESIS,
     ("GET", "/establecimientos/{establecimiento_id}/estado-del-corte"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/sintesis/exportar"): VER_SINTESIS,
@@ -78,6 +80,8 @@ PERMISO_DE_LA_RUTA = {
     ("POST", "/cargas/{carga_id}/recalcular"): MANEJAR_LIBROS,
     ("POST", "/establecimientos/{establecimiento_id}/metas/{codigo}"): PONER_METAS,
     ("POST", "/establecimientos/{establecimiento_id}/poblacion"): PONER_POBLACION,
+    ("POST", "/establecimientos/{establecimiento_id}/poblacion-total"): PONER_POBLACION,
+    ("POST", "/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierre"): CERRAR_CORTES,
     ("POST", "/establecimientos/{establecimiento_id}/plantillas/{codigo}"): ANOTAR_PLANTILLAS,
 }
 

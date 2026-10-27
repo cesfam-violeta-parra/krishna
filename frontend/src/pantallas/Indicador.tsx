@@ -21,11 +21,11 @@
 
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { IndicadorDelCatalogo, IndicadorEnSuCorte, Medicion, Resumen } from '../datos/tipos'
-import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe } from '../formatos'
+import type { CierreDelCorte, IndicadorDelCatalogo, IndicadorEnSuCorte, Medicion, Resumen } from '../datos/tipos'
+import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe, fechaCorta } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import BotonExportar from '../partes/BotonExportar'
-import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
+import EstadoEnSuCorte, { ASPECTO_DEL_ESTADO } from '../partes/EstadoEnSuCorte'
 import LineasEncimadas from '../partes/LineasEncimadas'
 import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
@@ -53,6 +53,14 @@ function enOrden(meses: Resumen[]) {
   return [...meses].sort((a, b) => a.anio - b.anio || a.mes - b.mes)
 }
 
+// Lo que hoy es distinto de lo cerrado, en una frase: primero la cifra, que es lo que se
+// informa; si no cambio, la meta; si tampoco, el estado.
+function loDeHoy(hoy: NonNullable<IndicadorEnSuCorte['hoy']>, factor: number | null) {
+  if (hoy.que_cambio.includes('cifra')) return `hoy los libros dan ${cifraCon(hoy.valor, factor)}`
+  if (hoy.que_cambio.includes('meta')) return `hoy la meta es ${cifraCon(hoy.meta, factor)}`
+  return `hoy está «${ASPECTO_DEL_ESTADO[hoy.estado].texto}»`
+}
+
 export default function Indicador(props: {
   entradas: Resumen[]
   codigo: string
@@ -63,7 +71,8 @@ export default function Indicador(props: {
   delCatalogo: IndicadorDelCatalogo | null
   // Su estado en el ultimo corte, y cual es ese corte.
   enSuCorte: IndicadorEnSuCorte | null
-  corte: { numero: number; anio: number } | null
+  // Con su cierre, si alguien lo cerro: lo que se ve entonces es lo que quedo fijo.
+  corte: { numero: number; anio: number; cierre: CierreDelCorte | null } | null
   volver: { texto: string; alIr: () => void } | null
   // El establecimiento que se esta mirando, para exportar su detalle.
   establecimiento: number | null
@@ -227,6 +236,14 @@ export default function Indicador(props: {
               {enSuCorte?.meses != null && `${enSuCorte.meses} de ${enSuCorte.meses_del_corte} meses`}
               {enSuCorte?.a_la_fecha && `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`}
             </span>
+            {/* Un corte cerrado muestra lo que quedo fijo. Si hoy los libros dicen otra
+                cosa, se dice al lado: para que cuente hay que cerrarlo de nuevo. */}
+            {corte?.cierre && (
+              <span className="dato-pie">
+                Cerrado el {fechaCorta.format(new Date(corte.cierre.cerrado_en))}
+                {enSuCorte?.hoy && ` · ${loDeHoy(enSuCorte.hoy, factor)}`}
+              </span>
+            )}
           </div>
 
           {/* Las tres primeras abren el mes del que hablan: no tiene sentido decir «el

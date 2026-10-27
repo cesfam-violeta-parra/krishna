@@ -5,12 +5,12 @@
 # problema—, sino cuantos indicadores de cada familia estan en cada estado, y una lista
 # corta de las brechas mayores.
 #
-# El estado de un indicador es el de su ultimo corte cerrado, medido como lo mide la
+# El estado de un indicador es el de su ultimo corte terminado, medido como lo mide la
 # orientacion tecnica: el acumulado del corte contra lo esperado a esa fecha. Comparar la
 # cifra de un mes con una meta anual diria «bajo lo esperado» de cualquier tasa: una
 # consulta por habitante al año son 0,08 al mes. Por eso el corte, y no el mes.
 #
-# Mientras corre el año, el ultimo corte cerrado es el de la ultima fecha de corte que ya
+# Mientras corre el año, el ultimo corte terminado es el de la ultima fecha de corte que ya
 # paso: a fines de octubre, el de septiembre. Antes del primero —de enero a mayo— no hay
 # ninguno cerrado, y se mira el que corre, que va a estar a medio cargar.
 
@@ -43,14 +43,18 @@ BRECHAS_A_MOSTRAR = 5
 
 
 def corte_a_mirar(hoy: date, anio: int) -> int:
-    """El ultimo corte cerrado de ese año, o el primero si todavia no cierra ninguno."""
+    """El ultimo corte terminado de ese año, o el primero si todavia no termina ninguno.
+
+    Terminado no es cerrado: un corte termina solo, cuando pasa su ultimo mes, y lo
+    cierra una persona, cuando deja fijo lo que se informa de el (servicio/cierres.py).
+    """
     if anio < hoy.year:
         return 4
-    cerrados = [corte for corte, mes in ULTIMO_MES_DEL_CORTE.items() if anio == hoy.year and mes < hoy.month]
-    return max(cerrados, default=1)
+    terminados = [corte for corte, mes in ULTIMO_MES_DEL_CORTE.items() if anio == hoy.year and mes < hoy.month]
+    return max(terminados, default=1)
 
 
-def esta_cerrado(hoy: date, anio: int, corte: int) -> bool:
+def termino(hoy: date, anio: int, corte: int) -> bool:
     """Si ese corte ya termino: su ultimo mes ya paso entero."""
     return anio < hoy.year or (anio == hoy.year and ULTIMO_MES_DEL_CORTE[corte] < hoy.month)
 
