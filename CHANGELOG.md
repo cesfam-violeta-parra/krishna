@@ -55,6 +55,10 @@ Más fácil de usar:
   y lo mismo sin red. El libro cuyo archivo se perdió dice «Súbelo de nuevo».
 - En un teléfono los campos tienen letra de 16 px, para que la página no se acerque sola al
   tocarlos, y la lista de una familia se lee en tres líneas.
+- **El despliegue borra las imágenes viejas.** Cada build dejaba la anterior sin nombre, y el
+  27 de octubre llenaron la cuota de la cuenta en parra: 9,4 GB de imágenes contra 35 MB de
+  base. Con la cuota llena podman no arranca y KRISHNA se cae. Ahora el CD corre
+  `podman image prune -f` después de levantar y deja en el log cuánto espacio queda.
 
 Lo que cambia en pantalla: todas las pantallas cambian su forma de explicar —las notas pasan a
 la «i»—. La lista de la familia, la ficha y el detalle del mes cambian el veredicto: ahora es el

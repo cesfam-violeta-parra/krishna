@@ -248,6 +248,22 @@ Un `200` significa que la pantalla alcanza al servicio y el servicio a la base.
 **Si parra se reinicia**, las cajas sin root no se levantan solas. Hay que volver a
 entrar y correr `cd ~/krishna && podman compose up -d`.
 
+**Si podman dice `disk quota exceeded`**, la cuenta se quedó sin espacio. La cuota es de
+8 GB blandos y 10 GB duros; pasado el blando hay un plazo de gracia, y cuando se vence no
+se puede escribir nada, así que podman no arranca y KRISHNA se cae. Pasó el 27 de octubre
+de 2026: 9,4 GB eran imágenes viejas que cada despliegue dejaba sin nombre, y la base
+pesaba 35 MB. Desde entonces el CD borra las imágenes que ya no usa ningún contenedor
+(`podman image prune -f`) y deja en el log cuánto espacio queda.
+
+```bash
+quota -s
+```
+
+Si ya se pasó y podman no arranca, no se arregla a mano: borrar capas dentro de
+`~/.local/share/containers/storage/overlay` deja inconsistente a podman, y `podman system
+reset` borra también el volumen de la base. Hay que pedirle al administrador de parra que
+suba la cuota un rato, y entonces correr `podman image prune -f`.
+
 ---
 
 ## 7 · Respaldos
