@@ -87,7 +87,7 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'salir'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'auditoria' | 'salir'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -177,6 +177,19 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <rect x="2" y="6.8" width="9.5" height="2.4" rx="1.2" fill="currentColor" />
         <rect x="2" y="10.6" width="12" height="2.4" rx="1.2" fill="currentColor" opacity="0.45" />
         <rect x="2" y="10.6" width="4.5" height="2.4" rx="1.2" fill="currentColor" />
+      </>
+    ),
+    // Un escudo con un visto: lo que resguarda que nada se cambie sin quedar anotado.
+    auditoria: (
+      <>
+        <path
+          d="M8 1.8l5 2v4.1c0 3.1-2.1 5.4-5 6.3-2.9-.9-5-3.2-5-6.3V3.8l5-2z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path d="M5.8 8.1l1.5 1.5 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </>
     ),
     salir: (
@@ -329,6 +342,7 @@ export default function PanelLateral(props: {
   const veLibros = usePuede('manejar_libros')
   const veIndice = usePuede('ver_indice')
   const veSintesis = usePuede('ver_sintesis')
+  const veAuditoria = usePuede('ver_auditoria')
 
   // Al desplegarse el arbol parte con todo cerrado.
   const [colapsado, setColapsadoSinRecordar] = useState(partirColapsado)
@@ -725,6 +739,17 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="plantilla" />
         </button>
+        {veAuditoria && (
+          <button
+            className="boton-riel"
+            aria-current={vista === 'auditoria' ? 'page' : undefined}
+            onClick={() => alCambiarVista('auditoria')}
+            title="Auditoría"
+            aria-label="Auditoría"
+          >
+            <Icono nombre="auditoria" />
+          </button>
+        )}
 
         {/* Desplegar no es una seccion mas del arbol: es lo que manda sobre el panel.
             Arriba, metido entre el logotipo y el buscador, se leia como un icono de
@@ -896,6 +921,21 @@ export default function PanelLateral(props: {
               </button>
             </div>
           </li>
+          {veAuditoria && (
+            <li>
+              <div className={vista === 'auditoria' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+                <span className="rama-glifo" aria-hidden="true" />
+                <button
+                  className="rama"
+                  aria-current={vista === 'auditoria' ? 'page' : undefined}
+                  onClick={() => alCambiarVista('auditoria')}
+                >
+                  <Icono nombre="auditoria" />
+                  <span className="rama-texto">Auditoría</span>
+                </button>
+              </div>
+            </li>
+          )}
         </ul>
       </nav>
 

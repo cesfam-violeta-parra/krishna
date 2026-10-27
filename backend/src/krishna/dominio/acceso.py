@@ -40,6 +40,8 @@ ROLES = frozenset(NOMBRE_DEL_ROL)
 VER_INDICADORES = "ver_indicadores"
 VER_INDICE = "ver_indice"
 VER_SINTESIS = "ver_sintesis"
+# La bitacora de auditoria la consulta quien administra el sistema (HU-30).
+VER_AUDITORIA = "ver_auditoria"
 MANEJAR_LIBROS = "manejar_libros"
 PONER_METAS = "poner_metas"
 PONER_POBLACION = "poner_poblacion"
@@ -54,7 +56,7 @@ PERMISOS_DEL_ROL = {
     ),
     ADMINISTRADOR: frozenset({
         VER_INDICADORES, VER_INDICE, VER_SINTESIS, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION,
-        ANOTAR_PLANTILLAS,
+        ANOTAR_PLANTILLAS, VER_AUDITORIA,
     }),
 }
 
@@ -71,9 +73,9 @@ BLOQUEO = timedelta(minutes=15)
 # Una jornada: quien entra en la mañana no tiene que volver a entrar en la tarde, y una
 # sesion olvidada abierta no sirve al dia siguiente.
 DURACION_DE_LA_SESION = timedelta(hours=10)
-# Cuanto se guarda una sesion que ya termino. Hasta que exista la bitacora de auditoria,
-# las sesiones son lo unico que dice quien entro y cuando; despues de tres meses ya no
-# sirven y solo ocupan lugar.
+# Cuanto se guarda una sesion que ya termino. Quien entro y cuando queda para siempre en
+# la bitacora de auditoria; la sesion solo sirve mientras esta abierta, y despues de tres
+# meses solo ocupa lugar.
 RETENCION_DE_SESIONES = timedelta(days=90)
 
 CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")

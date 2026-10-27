@@ -4,6 +4,53 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.29 — 27 de octubre de 2026
+
+**Bitácora de auditoría y exportaciones** (A18): RF13, RF15, RNF09 y RN9.
+
+La bitácora:
+
+- **Todo lo que cambia algo queda anotado**, con quién, cuándo y sobre qué: los libros que se
+  suben, se procesan, se rechazan, vuelven a la cola, se archivan, se devuelven o se eliminan;
+  las cifras que se publican y las que se recalculan; los cambios del catálogo; las metas, la
+  población y las plantillas; las entradas y salidas del sistema, también los intentos
+  rechazados; los usuarios que se crean, cambian su contraseña o se desactivan; y cada
+  exportación.
+- **Quién firma.** Lo que hace una persona, con su usuario. Lo que KRISHNA hace solo, como
+  procesar un libro de la cola, «sistema». Lo que carga el despliegue, «despliegue». Los
+  comandos de terminal, «terminal (usuario de la máquina)».
+- **No se cambia ni se borra.** La base rechaza cualquier cambio, borrado o vaciado de la
+  tabla. Además, cada registro guarda una huella hecha con su contenido y con la huella del
+  anterior: si alguien con acceso directo a la base alterara un registro, la cadena se rompe
+  desde ahí y la pantalla dice desde cuál.
+- Un intento de entrada con un usuario que no existe se anota como «(desconocido)», sin lo
+  escrito: podría ser una contraseña tecleada en el campo equivocado.
+- **Pantalla «Auditoría»**, solo para el administrador (permiso nuevo `ver_auditoria`, HU-30):
+  arriba si la bitácora está íntegra; debajo los registros, de lo más nuevo a lo más viejo, de
+  a cien, con filtros por acción, persona y fechas. Cada registro dice en una frase lo que pasó
+  y guarda el detalle completo en «Ver detalle».
+
+Las exportaciones:
+
+- **«Exportar» en el cuadro síntesis y en la ficha de cada indicador**, en Excel para leerlo o
+  llevarlo a un acta, o en CSV para cargarlo en otro sistema.
+- El Excel dice de qué establecimiento y qué corte es, quién lo exportó y cuándo. El del cuadro
+  síntesis trae las familias, cada indicador con su estado y las brechas mayores, y tampoco
+  tiene una cifra que resuma al establecimiento. El de un indicador trae su definición, su
+  estado en el corte y la cifra de cada mes con su numerador y denominador.
+- Las cifras van con dos decimales, como en la pantalla.
+- Un texto que empieza con `=`, `+`, `-` o `@` se guarda como texto: Excel no lo ejecuta como
+  fórmula al abrir la planilla.
+- Cada exportación queda en la bitácora con quién la hizo, qué se exportó y en qué formato
+  (RN9).
+
+Rutas nuevas: `/establecimientos/{id}/sintesis/exportar`, `/indicadores/{codigo}/exportar`,
+`/auditoria` y `/auditoria/integridad`. Migración `d2f8b6a4c917`. 26 pruebas nuevas.
+
+Lo que cambia en pantalla: el panel lateral suma «Auditoría», después de Plantillas, solo para
+el administrador. El cuadro síntesis y la ficha del indicador suman el botón «Exportar» arriba.
+Las demás pantallas quedan igual.
+
 ## v0.1.28 — 25 de octubre de 2026
 
 **Uso más fácil**, a partir de dos revisiones de todo el sistema como lo usaría alguien del

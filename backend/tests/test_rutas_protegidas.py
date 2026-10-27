@@ -22,6 +22,7 @@ from krishna.dominio.acceso import (
     REFERENTE,
     ROLES,
     VER_INDICADORES,
+    VER_AUDITORIA,
     VER_INDICE,
     VER_SINTESIS,
     puede,
@@ -61,6 +62,10 @@ PERMISO_DE_LA_RUTA = {
     ("GET", "/establecimientos/{establecimiento_id}/indice"): VER_INDICE,
     ("GET", "/establecimientos/{establecimiento_id}/sintesis"): VER_SINTESIS,
     ("GET", "/establecimientos/{establecimiento_id}/estado-del-corte"): VER_INDICADORES,
+    ("GET", "/establecimientos/{establecimiento_id}/sintesis/exportar"): VER_SINTESIS,
+    ("GET", "/indicadores/{codigo}/exportar"): VER_INDICADORES,
+    ("GET", "/auditoria"): VER_AUDITORIA,
+    ("GET", "/auditoria/integridad"): VER_AUDITORIA,
     ("POST", "/libros"): MANEJAR_LIBROS,
     ("GET", "/libros"): MANEJAR_LIBROS,
     ("POST", "/libros/archivar-todos"): MANEJAR_LIBROS,
@@ -129,7 +134,7 @@ def con_sesion(principal, rol):
 def usuarios(conexion):
     """Un usuario de cada rol, que se llama como su rol."""
     for rol in ROLES:
-        crear_usuario(conexion, rol.replace("_", "-"), NOMBRE_DEL_ROL[rol], rol, CLAVE)
+        crear_usuario(conexion, rol.replace("_", "-"), NOMBRE_DEL_ROL[rol], rol, CLAVE, quien="prueba")
 
 
 def test_cada_ruta_pide_el_permiso_que_le_toca(principal):

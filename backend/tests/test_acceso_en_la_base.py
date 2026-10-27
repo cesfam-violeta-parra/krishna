@@ -25,7 +25,7 @@ CLAVE = "una clave de prueba"
 
 @pytest.fixture
 def directora(conexion):
-    crear_usuario(conexion, "Directora", "Directora de prueba", DIRECCION, CLAVE)
+    crear_usuario(conexion, "Directora", "Directora de prueba", DIRECCION, CLAVE, quien="prueba")
     return "directora"
 
 
@@ -95,7 +95,7 @@ def test_cerrar_sesion_la_corta(conexion, directora):
 def test_desactivar_corta_la_sesion_y_no_deja_volver_a_entrar(conexion, directora):
     token = iniciar_sesion(conexion, directora, CLAVE, AHORA).token
 
-    desactivar(conexion, directora, AHORA)
+    desactivar(conexion, directora, AHORA, quien="prueba")
 
     assert usuario_de_la_sesion(conexion, token, AHORA) is None
     assert iniciar_sesion(conexion, directora, CLAVE, AHORA).rechazo == ENTRADA_RECHAZADA
@@ -110,7 +110,7 @@ def test_cambiar_la_clave_desbloquea(conexion, directora):
     for _ in range(5):
         iniciar_sesion(conexion, directora, "otra clave cualquiera", AHORA)
 
-    cambiar_clave(conexion, directora, "la clave nueva de hoy")
+    cambiar_clave(conexion, directora, "la clave nueva de hoy", quien="prueba")
 
     assert iniciar_sesion(conexion, directora, "la clave nueva de hoy", AHORA).rechazo is None
 
@@ -119,7 +119,7 @@ def test_cambiar_la_clave_cierra_las_sesiones_abiertas(conexion, directora):
     """Si alguien supo la contraseña y entro, cambiarla tiene que sacarlo."""
     token = iniciar_sesion(conexion, directora, CLAVE, AHORA).token
 
-    cambiar_clave(conexion, directora, "la clave nueva de hoy", AHORA)
+    cambiar_clave(conexion, directora, "la clave nueva de hoy", AHORA, quien="prueba")
 
     assert usuario_de_la_sesion(conexion, token, AHORA) is None
 
@@ -137,8 +137,8 @@ def test_las_sesiones_que_terminaron_hace_mas_de_tres_meses_se_borran(conexion, 
 
 def test_no_se_crea_un_usuario_repetido_ni_con_clave_corta_ni_rol_inventado(conexion, directora):
     with pytest.raises(UsuarioRechazado, match="Ya existe"):
-        crear_usuario(conexion, "DIRECTORA", "Otra", ADMINISTRADOR, CLAVE)
+        crear_usuario(conexion, "DIRECTORA", "Otra", ADMINISTRADOR, CLAVE, quien="prueba")
     with pytest.raises(UsuarioRechazado, match="al menos 10"):
-        crear_usuario(conexion, "admin", "Admin", ADMINISTRADOR, "corta")
+        crear_usuario(conexion, "admin", "Admin", ADMINISTRADOR, "corta", quien="prueba")
     with pytest.raises(UsuarioRechazado, match="No existe el rol"):
-        crear_usuario(conexion, "admin", "Admin", "superusuario", CLAVE)
+        crear_usuario(conexion, "admin", "Admin", "superusuario", CLAVE, quien="prueba")

@@ -20,8 +20,10 @@
 
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen
 from krishna.almacen.errores import es_por_unicidad
+from krishna.dominio.auditoria import META_PUESTA
 from krishna.dominio.catalogo import META_PUESTA_A_MANO, MetaDeclarada, problema_de_la_meta
 
 
@@ -86,7 +88,7 @@ def poner_meta(conexion, establecimiento_id, codigo, anio_normativo, clase, valo
     # conexion usable para responder.
     try:
         with conexion.begin_nested():
-            return almacen.guardar_meta(
+            guardada = almacen.guardar_meta(
                 conexion, meta, establecimiento_id, META_PUESTA_A_MANO, en_lugar_de,
                 registrado_por=registrado_por,
             )
@@ -94,6 +96,20 @@ def poner_meta(conexion, establecimiento_id, codigo, anio_normativo, clase, valo
         if es_por_unicidad(choque):
             raise MetaQueCambio() from choque
         raise MetaRechazada("No se pudo guardar: un dato está fuera de lo que la base admite.") from choque
+
+    auditoria.anotar(
+        conexion, registrado_por, META_PUESTA, f"meta:{codigo}/{anio_normativo}",
+        {
+            "codigo": codigo,
+            "anio_normativo": anio_normativo,
+            "establecimiento_id": establecimiento_id,
+            "clase": meta.clase,
+            "valor": meta.valor,
+            "fuente": meta.fuente,
+            "en_lugar_de": en_lugar_de,
+        },
+    )
+    return guardada
 
 
 def como_se_responde(fila):

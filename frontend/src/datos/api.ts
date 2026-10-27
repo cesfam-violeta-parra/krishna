@@ -8,8 +8,11 @@ import type {
   Carga,
   CuadroSintesis,
   DetalleDeLibro,
+  Bitacora,
   Establecimiento,
   EstadoDelCorte,
+  FiltrosDeLaBitacora,
+  IntegridadDeLaBitacora,
   Sesion,
   AnotacionPedida,
   IndicadorConSuMeta,
@@ -185,6 +188,29 @@ export const api = {
   sintesis: (establecimiento: number) => pedir<CuadroSintesis>(`/api/establecimientos/${establecimiento}/sintesis`),
   estadoDelCorte: (establecimiento: number) =>
     pedir<EstadoDelCorte>(`/api/establecimientos/${establecimiento}/estado-del-corte`),
+
+  // La bitacora de auditoria: los filtros y la pagina van en la direccion.
+  bitacora(filtros: FiltrosDeLaBitacora, antesDe?: number) {
+    const parametros = new URLSearchParams()
+    for (const [clave, valor] of Object.entries(filtros)) if (valor) parametros.set(clave, valor)
+    if (antesDe !== undefined) parametros.set('antes_de', String(antesDe))
+    return pedir<Bitacora>(`/api/auditoria?${parametros}`)
+  },
+  integridadDeLaBitacora: () => pedir<IntegridadDeLaBitacora>('/api/auditoria/integridad'),
+
+  // Baja un archivo que arma el servicio. Va por fetch y no por un enlace: asi un rechazo
+  // se dice en palabras, en vez de bajar un archivo que adentro trae el error.
+  async descargar(direccion: string) {
+    const respuesta = await llamar(direccion)
+    if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+    const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+    const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? 'krishna'
+    const enlace = document.createElement('a')
+    enlace.href = URL.createObjectURL(await respuesta.blob())
+    enlace.download = nombre
+    enlace.click()
+    URL.revokeObjectURL(enlace.href)
+  },
   plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {

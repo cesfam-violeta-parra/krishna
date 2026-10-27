@@ -24,6 +24,7 @@ import type { CSSProperties } from 'react'
 import type { IndicadorDelCatalogo, IndicadorEnSuCorte, Medicion, Resumen } from '../datos/tipos'
 import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
+import BotonExportar from '../partes/BotonExportar'
 import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
 import LineasEncimadas from '../partes/LineasEncimadas'
 import Comparador from '../partes/Comparador'
@@ -64,6 +65,8 @@ export default function Indicador(props: {
   enSuCorte: IndicadorEnSuCorte | null
   corte: { numero: number; anio: number } | null
   volver: { texto: string; alIr: () => void } | null
+  // El establecimiento que se esta mirando, para exportar su detalle.
+  establecimiento: number | null
   alAbrirMes: (id: number) => void
   alVolverAIndicadores: () => void
   alVolverALaFamilia: (familia: string) => void
@@ -163,6 +166,14 @@ export default function Indicador(props: {
         titulo={codigo}
         bajada={enunciado}
         volver={props.volver}
+        acciones={
+          props.establecimiento !== null && (
+            <BotonExportar
+              direccion={`/api/indicadores/${encodeURIComponent(codigo)}/exportar?establecimiento=${props.establecimiento}`}
+              que={`el detalle de ${codigo}`}
+            />
+          )
+        }
         ayuda={
           otrosCodigos.length > 0 || advertencia ? (
             <>

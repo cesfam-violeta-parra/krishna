@@ -29,6 +29,14 @@ SIN_DATO = "sin_dato"
 SIN_META = "sin_meta"
 NO_SE_EVALUA = "no_se_evalua"
 ESTADOS = (ALCANZA, BAJO, A_MEDIO_CARGAR, SIN_DATO, SIN_META, NO_SE_EVALUA)
+NOMBRE_DEL_ESTADO = {
+    ALCANZA: "Alcanza",
+    BAJO: "Bajo lo esperado",
+    A_MEDIO_CARGAR: "A medio cargar",
+    SIN_DATO: "Sin dato",
+    SIN_META: "Sin meta",
+    NO_SE_EVALUA: "No se evalúa",
+}
 
 # Cuantas brechas se muestran. Es una lista corta a proposito: lo que pide atencion.
 BRECHAS_A_MOSTRAR = 5

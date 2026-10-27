@@ -22,6 +22,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
 from krishna.almacen import acceso as almacen
+from krishna.almacen import auditoria
+from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
     DURACION_DE_LA_SESION,
     RETENCION_DE_SESIONES,
@@ -90,8 +92,8 @@ def _clave_coincide(guardada, escrita):
         return False
 
 
-def crear_usuario(conexion, usuario, nombre, rol, clave):
-    """Guarda un usuario nuevo y devuelve su id."""
+def crear_usuario(conexion, usuario, nombre, rol, clave, *, quien):
+    """Guarda un usuario nuevo y devuelve su id. quien es el que lo crea."""
     usuario = usuario_escrito(usuario)
     problemas = problemas_del_usuario(usuario) + problemas_de_la_clave(clave, usuario)
     if rol not in ROLES:
@@ -102,7 +104,11 @@ def crear_usuario(conexion, usuario, nombre, rol, clave):
         problemas.append(f"Ya existe el usuario {usuario}.")
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
-    return almacen.crear(conexion, usuario, nombre.strip(), rol, _procesador.hash(clave))
+    usuario_id = almacen.crear(conexion, usuario, nombre.strip(), rol, _procesador.hash(clave))
+    auditoria.anotar(
+        conexion, quien, acciones.USUARIO_CREADO, f"usuario:{usuario}", {"nombre": nombre.strip(), "rol": rol}
+    )
+    return usuario_id
 
 
 def _usuario_existente(conexion, usuario):
@@ -112,7 +118,7 @@ def _usuario_existente(conexion, usuario):
     return fila
 
 
-def cambiar_clave(conexion, usuario, clave, ahora=None):
+def cambiar_clave(conexion, usuario, clave, ahora=None, *, quien):
     """Cambia la contraseña y cierra las sesiones abiertas.
 
     Se cambia una contraseña, muchas veces, porque alguien mas la supo. Si esa persona
@@ -124,11 +130,13 @@ def cambiar_clave(conexion, usuario, clave, ahora=None):
         raise UsuarioRechazado(" ".join(problemas))
     almacen.cambiar_clave(conexion, fila["id"], _procesador.hash(clave))
     almacen.cerrar_sesiones_de(conexion, fila["id"], ahora or _ahora())
+    auditoria.anotar(conexion, quien, acciones.CLAVE_CAMBIADA, f"usuario:{fila['usuario']}")
 
 
-def desactivar(conexion, usuario, ahora=None):
+def desactivar(conexion, usuario, ahora=None, *, quien):
     fila = _usuario_existente(conexion, usuario)
     almacen.desactivar(conexion, fila["id"], ahora or _ahora())
+    auditoria.anotar(conexion, quien, acciones.USUARIO_DESACTIVADO, f"usuario:{fila['usuario']}")
 
 
 def iniciar_sesion(conexion, usuario, clave, ahora=None):
@@ -136,21 +144,30 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
 
     No lanza excepcion al rechazar: devuelve el motivo. Asi quien llama puede confirmar la
     transaccion igual, y el intento fallido queda anotado aunque no se haya entrado.
+
+    Cada intento queda en la bitacora de auditoria. El de un usuario que no existe se
+    anota como desconocido y sin lo escrito: a veces lo que se escribe en «usuario» es la
+    contraseña, y no puede quedar guardada en ninguna parte.
     """
     ahora = ahora or _ahora()
     fila = almacen.usuario(conexion, usuario_escrito(usuario))
     if fila is None or not fila["activo"]:
         _clave_coincide(_CLAVE_DE_NADIE, clave)
+        _rechazada(conexion, fila["usuario"] if fila else acciones.DESCONOCIDO,
+                   "usuario inactivo" if fila else "usuario que no existe")
         return Entrada(rechazo=ENTRADA_RECHAZADA)
 
     intentos = Intentos(fila["intentos_fallidos"], fila["bloqueado_hasta"])
     if intentos.bloqueado(ahora):
+        _rechazada(conexion, fila["usuario"], "cuenta bloqueada por intentos fallidos")
         return Entrada(rechazo=BLOQUEADO)
 
     if not _clave_coincide(fila["clave"], clave):
         despues = intentos.tras_un_fallo(ahora)
         almacen.anotar_intentos(conexion, fila["id"], despues)
-        return Entrada(rechazo=BLOQUEADO if despues.bloqueado(ahora) else ENTRADA_RECHAZADA)
+        bloqueada = despues.bloqueado(ahora)
+        _rechazada(conexion, fila["usuario"], "contraseña incorrecta" + ("; la cuenta se bloqueó" if bloqueada else ""))
+        return Entrada(rechazo=BLOQUEADO if bloqueada else ENTRADA_RECHAZADA)
 
     if intentos.fallidos or intentos.bloqueado_hasta:
         almacen.anotar_intentos(conexion, fila["id"], Intentos(0, None))
@@ -162,7 +179,12 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
     # Cada entrada aprovecha de borrar las sesiones que terminaron hace mucho: asi la
     # tabla no crece para siempre sin necesitar una tarea programada.
     almacen.borrar_sesiones_terminadas(conexion, ahora - RETENCION_DE_SESIONES)
+    auditoria.anotar(conexion, fila["usuario"], acciones.SESION_INICIADA, f"usuario:{fila['usuario']}")
     return Entrada(token=token, usuario=Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"]))
+
+
+def _rechazada(conexion, usuario, motivo):
+    auditoria.anotar(conexion, usuario, acciones.SESION_RECHAZADA, f"usuario:{usuario}", {"motivo": motivo})
 
 
 def usuario_de_la_sesion(conexion, token, ahora=None):
@@ -174,5 +196,11 @@ def usuario_de_la_sesion(conexion, token, ahora=None):
 
 
 def cerrar_sesion(conexion, token, ahora=None):
-    if token:
-        almacen.cerrar_sesion(conexion, huella(token), ahora or _ahora())
+    if not token:
+        return
+    ahora = ahora or _ahora()
+    fila = almacen.usuario_de_la_sesion(conexion, huella(token), ahora)
+    almacen.cerrar_sesion(conexion, huella(token), ahora)
+    # Una sesion que ya habia vencido o se habia cerrado no se cierra de nuevo: no se anota.
+    if fila is not None:
+        auditoria.anotar(conexion, fila["usuario"], acciones.SESION_CERRADA, f"usuario:{fila['usuario']}")

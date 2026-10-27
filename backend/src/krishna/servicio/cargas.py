@@ -4,6 +4,10 @@
 # Aqui se abre la transaccion y se ordenan los pasos. La regla del indicador vive en
 # dominio, el SQL en almacen y la lectura del Excel en ingesta. Lo llama el comando de
 # terminal y lo va a llamar la pantalla: los dos hacen exactamente lo mismo.
+#
+# Cada paso queda en la bitacora de auditoria (RF15), al final de su misma transaccion:
+# si el paso se deshace, su registro tambien. quien es el usuario que lo pidio; lo que
+# hace la cola sola —procesar, rechazar— lo firma «sistema».
 
 import itertools
 import json
@@ -14,9 +18,11 @@ from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
 
+from krishna.almacen import auditoria
 from krishna.almacen import poblacion as almacen_poblacion
 from krishna.almacen import repositorios
 from krishna.comun.errores import FuenteNoDisponible
+from krishna.dominio import auditoria as acciones
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
@@ -460,7 +466,12 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
     """
     try:
         with motor.begin() as conexion:
-            return registrar_carga(conexion, fuente, usuario, nombre_archivo)
+            carga = registrar_carga(conexion, fuente, usuario, nombre_archivo)
+            auditoria.anotar(
+                conexion, usuario, acciones.LIBRO_SUBIDO, f"carga:{carga['id']}",
+                {"anio": carga["anio"], "mes": carga["mes"], "archivo": nombre_archivo},
+            )
+            return carga
     except IntegrityError as choque:
         # La base tiene una huella unica por carga. Si dos cargas del mismo archivo
         # llegan a la vez, la consulta previa no alcanza a ver a la otra y es la base
@@ -468,9 +479,30 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
         raise LibroRechazado("Este mismo archivo se está cargando o ya se cargó.") from choque
 
 
+def _del_mes(carga):
+    """El año y el mes de una carga, para el detalle de la bitacora."""
+    return {"anio": carga["anio"], "mes": carga["mes"]} if carga else {}
+
+
+def _publicadas(resultados):
+    """Las cifras que dejo publicadas un calculo, y las que no se calcularon."""
+    return {
+        "publicadas": [
+            {"codigo": r["codigo"], "medicion": r["medicion"], "valor": r["valor"]}
+            for r in resultados
+            if not r.get("omitida")
+        ],
+        "omitidas": [r["codigo"] for r in resultados if r.get("omitida")],
+    }
+
+
 def _rechazar(motor, carga_id, motivo):
     with motor.begin() as conexion:
         repositorios.marcar_rechazada(conexion, carga_id, motivo)
+        auditoria.anotar(
+            conexion, acciones.SISTEMA, acciones.LIBRO_RECHAZADO, f"carga:{carga_id}",
+            {**_del_mes(repositorios.carga(conexion, carga_id)), "motivo": motivo},
+        )
 
 
 def procesar_carga(motor, carga_id, abrir_fuente):
@@ -499,6 +531,10 @@ def procesar_carga(motor, carga_id, abrir_fuente):
             casillas = guardar_casillas(conexion, fuente, carga)
             informe = informe_de_validacion(conexion, carga_id)
             mediciones = calcular_mediciones(conexion, carga)
+            auditoria.anotar(
+                conexion, acciones.SISTEMA, acciones.LIBRO_PROCESADO, f"carga:{carga_id}",
+                {**_del_mes(carga), "casillas": casillas, **_publicadas(mediciones)},
+            )
     except (LibroRechazado, FuenteNoDisponible) as motivo:
         _rechazar(motor, carga_id, str(motivo))
         raise ProcesadoRechazado(carga_id, str(motivo)) from motivo
@@ -540,7 +576,7 @@ def procesar_pendientes(motor, abrir_fuente):
             repositorios.soltar_candado(candado, CANDADO_DEL_PROCESADOR)
 
 
-def reintentar_carga(motor, carga_id):
+def reintentar_carga(motor, carga_id, *, quien):
     """Devuelve una carga rechazada a la cola, para volver a procesarla.
 
     Sirve cuando la falla era del catalogo —una seccion que faltaba declarar— y ya se
@@ -549,6 +585,10 @@ def reintentar_carga(motor, carga_id):
     with motor.begin() as conexion:
         if not repositorios.volver_a_recibida(conexion, carga_id):
             raise LibroRechazado("Solo se puede reintentar un libro rechazado.")
+        auditoria.anotar(
+            conexion, quien, acciones.LIBRO_REINTENTADO, f"carga:{carga_id}",
+            _del_mes(repositorios.carga(conexion, carga_id)),
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -560,7 +600,7 @@ def reintentar_carga(motor, carga_id):
 # dos pasos a proposito, para que nadie borre un mes de un solo clic.
 # ---------------------------------------------------------------------------
 
-def archivar_libro(motor, carga_id):
+def archivar_libro(motor, carga_id, *, quien):
     with motor.begin() as conexion:
         carga = repositorios.carga(conexion, carga_id)
         if carga is None:
@@ -569,22 +609,30 @@ def archivar_libro(motor, carga_id):
             raise LibroRechazado("Ese libro ya está archivado.")
         if not repositorios.archivar(conexion, carga_id):
             raise LibroRechazado("Ese libro se está procesando: se puede archivar cuando termine.")
+        auditoria.anotar(conexion, quien, acciones.LIBRO_ARCHIVADO, f"carga:{carga_id}", _del_mes(carga))
 
 
-def archivar_todos(motor):
+def archivar_todos(motor, *, quien):
     """Archiva todos los libros de la lista. Devuelve cuantos.
 
     Los que se estan procesando se quedan: se pueden archivar cuando terminen.
     """
     with motor.begin() as conexion:
-        return repositorios.archivar_todas(conexion)
+        cuantos = repositorios.archivar_todas(conexion)
+        if cuantos:
+            auditoria.anotar(conexion, quien, acciones.LIBROS_ARCHIVADOS, "libros", {"cuantos": cuantos})
+        return cuantos
 
 
-def sacar_libro_del_archivo(motor, carga_id):
+def sacar_libro_del_archivo(motor, carga_id, *, quien):
     """Devuelve un libro archivado a la lista. Si no se habia procesado, vuelve a la cola."""
     with motor.begin() as conexion:
         if not repositorios.sacar_del_archivo(conexion, carga_id):
             raise LibroRechazado("Solo se puede sacar del archivo un libro archivado.")
+        auditoria.anotar(
+            conexion, quien, acciones.LIBRO_DEVUELTO, f"carga:{carga_id}",
+            _del_mes(repositorios.carga(conexion, carga_id)),
+        )
 
 
 def _borrar_archivo(ruta, carpeta):
@@ -599,22 +647,36 @@ def _borrar_archivo(ruta, carpeta):
         archivo.unlink()
 
 
-def eliminar_libro(motor, carga_id, carpeta):
+def _eliminar(conexion, carga_id):
+    """Elimina una carga archivada. Devuelve la ruta de su archivo y su mes, o None si no
+    estaba archivada."""
+    del_mes = _del_mes(repositorios.carga(conexion, carga_id))
+    ruta = repositorios.eliminar(conexion, carga_id)
+    return None if ruta is None else (ruta, del_mes)
+
+
+def eliminar_libro(motor, carga_id, carpeta, *, quien):
     """Elimina definitivamente un libro archivado: sus cifras, sus casillas y su archivo."""
     with motor.begin() as conexion:
-        ruta = repositorios.eliminar(conexion, carga_id)
-    if ruta is None:
+        eliminada = _eliminar(conexion, carga_id)
+        if eliminada is not None:
+            auditoria.anotar(conexion, quien, acciones.LIBRO_ELIMINADO, f"carga:{carga_id}", eliminada[1])
+    if eliminada is None:
         raise LibroRechazado("Solo se puede eliminar un libro archivado.")
-    _borrar_archivo(ruta, carpeta)
+    _borrar_archivo(eliminada[0], carpeta)
 
 
-def eliminar_archivados(motor, carpeta):
+def eliminar_archivados(motor, carpeta, *, quien):
     """Elimina definitivamente todos los libros archivados. Devuelve cuantos."""
     with motor.begin() as conexion:
-        rutas = [repositorios.eliminar(conexion, carga_id) for carga_id in repositorios.archivadas(conexion)]
-    for ruta in rutas:
+        eliminadas = {carga_id: _eliminar(conexion, carga_id) for carga_id in repositorios.archivadas(conexion)}
+        # La bitacora va despues de borrar todo: su candado queda tomado hasta el final
+        # de la transaccion, y asi no lo retiene mientras todavia se esta borrando.
+        for carga_id, (_ruta, del_mes) in eliminadas.items():
+            auditoria.anotar(conexion, quien, acciones.LIBRO_ELIMINADO, f"carga:{carga_id}", del_mes)
+    for ruta, _del_mes in eliminadas.values():
         _borrar_archivo(ruta, carpeta)
-    return len(rutas)
+    return len(eliminadas)
 
 
 def soltar_al_arrancar(motor):
@@ -633,7 +695,7 @@ def cargar_libro(motor, fuente, usuario):
     return procesar_carga(motor, carga["id"], lambda _ruta: fuente)
 
 
-def recalcular_carga(motor, carga_id, motivo):
+def recalcular_carga(motor, carga_id, motivo, *, quien):
     """Vuelve a calcular las mediciones de una carga ya guardada, sin leer el Excel.
 
     La transaccion se abre aqui, igual que en cargar_libro: si algo falla, no queda
@@ -647,7 +709,12 @@ def recalcular_carga(motor, carga_id, motivo):
         # Sus cifras nuevas quedarian tan escondidas como las de ahora.
         if carga["archivada_en"] is not None:
             raise LibroRechazado(f"La carga {carga_id} está archivada: sácala del archivo para recalcularla.")
-        return calcular_mediciones(conexion, dict(carga), motivo)
+        resultados = calcular_mediciones(conexion, dict(carga), motivo)
+        auditoria.anotar(
+            conexion, quien, acciones.MEDICIONES_RECALCULADAS, f"carga:{carga_id}",
+            {**_del_mes(carga), "motivo": motivo, **_publicadas(resultados)},
+        )
+        return resultados
 
 
 def describir(resultado):

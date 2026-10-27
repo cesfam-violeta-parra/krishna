@@ -64,8 +64,9 @@ jobs:
             # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.
             # Va despues de las migraciones porque necesita las tablas al dia, y antes
             # de levantar el servicio para que nadie alcance a pedir un indicador con
-            # media receta guardada.
-            podman compose run --rm servicio python -m krishna.comandos.catalogo
+            # media receta guardada. Lo que cambie queda en la bitacora de auditoria
+            # firmado por «despliegue».
+            podman compose run --rm -e KRISHNA_QUIEN=despliegue servicio python -m krishna.comandos.catalogo
 
             podman compose up -d --force-recreate servicio pantalla
 

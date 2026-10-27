@@ -15,6 +15,7 @@ import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useSintesis } from '../datos/useSintesis'
 import { HASTA_QUE_MES, MESES, dosDecimales, familiasDe, fechaYHora, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
+import BotonExportar from '../partes/BotonExportar'
 import '../estilos/sintesis.css'
 
 // Hasta un decimal y hacia abajo, como en el indice: un 99,96 % no se muestra como 100 %.
@@ -244,6 +245,12 @@ export default function Sintesis(props: Props) {
             ))}
           </select>
         </label>
+      )}
+
+      {elegido !== null && (
+        <div className="sintesis-acciones">
+          <BotonExportar direccion={`/api/establecimientos/${elegido}/sintesis/exportar`} que="el cuadro síntesis" />
+        </div>
       )}
 
       {falla && (

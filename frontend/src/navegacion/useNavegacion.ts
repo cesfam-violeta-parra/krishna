@@ -164,5 +164,8 @@ export function useNavegacion(
     irASintesis() {
       irA('sintesis')
     },
+    irAAuditoria() {
+      irA('auditoria')
+    },
   }
 }

@@ -17,6 +17,7 @@ export type Vista =
   | 'plantillas'
   | 'indice'
   | 'sintesis'
+  | 'auditoria'
 
 export type Ruta = { vista: Vista; familia?: string; codigo?: string; medicion?: number }
 
@@ -31,6 +32,7 @@ export function rutaDeLaDireccion(): Ruta | null {
   if (partes[0] === 'plantillas') return { vista: 'plantillas' }
   if (partes[0] === 'indice') return { vista: 'indice' }
   if (partes[0] === 'sintesis') return { vista: 'sintesis' }
+  if (partes[0] === 'auditoria') return { vista: 'auditoria' }
   if (partes[0] === 'familia' && que) return { vista: 'familia', familia: que }
   if (partes[0] === 'indicador' && que) return { vista: 'indicador', codigo: que }
   if (partes[0] === 'medicion' && que && /^\d+$/.test(que)) {
@@ -47,6 +49,7 @@ export function direccionDe(ruta: Ruta): string | null {
   if (ruta.vista === 'plantillas') return '#/plantillas'
   if (ruta.vista === 'indice') return '#/indice'
   if (ruta.vista === 'sintesis') return '#/sintesis'
+  if (ruta.vista === 'auditoria') return '#/auditoria'
   if (ruta.vista === 'familia' && ruta.familia) return `#/familia/${encodeURIComponent(ruta.familia)}`
   if (ruta.vista === 'indicador' && ruta.codigo) return `#/indicador/${encodeURIComponent(ruta.codigo)}`
   if (ruta.vista === 'mes' && ruta.medicion) return `#/medicion/${ruta.medicion}`

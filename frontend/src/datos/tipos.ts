@@ -459,12 +459,38 @@ export type CuadroSintesis = {
   brechas: Brecha[]
 }
 
+// GET /auditoria: una pagina de la bitacora, de lo mas nuevo a lo mas viejo (RF15, HU-30).
+export type RegistroDeAuditoria = {
+  id: number
+  posicion: number
+  ocurrido_en: string
+  usuario: string
+  accion: string
+  nombre_de_la_accion: string
+  objeto: string | null
+  detalle: Record<string, unknown>
+  resumen: string
+}
+
+export type Bitacora = {
+  registros: RegistroDeAuditoria[]
+  hay_mas: boolean
+  usuarios: string[]
+  acciones: { accion: string; nombre: string }[]
+}
+
+// GET /auditoria/integridad: si la cadena de huellas sigue entera.
+export type IntegridadDeLaBitacora = { registros: number; primero_alterado: number | null }
+
+export type FiltrosDeLaBitacora = { accion?: string; usuario?: string; desde?: string; hasta?: string }
+
 // GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
 // usa solo para no ofrecer lo que despues se rechazaria.
 export type Permiso =
   | 'ver_indicadores'
   | 'ver_indice'
   | 'ver_sintesis'
+  | 'ver_auditoria'
   | 'manejar_libros'
   | 'poner_metas'
   | 'poner_poblacion'
