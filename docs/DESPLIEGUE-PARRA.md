@@ -252,8 +252,11 @@ entrar y correr `cd ~/krishna && podman compose up -d`.
 8 GB blandos y 10 GB duros; pasado el blando hay un plazo de gracia, y cuando se vence no
 se puede escribir nada, así que podman no arranca y KRISHNA se cae. Pasó el 27 de octubre
 de 2026: 9,4 GB eran imágenes viejas que cada despliegue dejaba sin nombre, y la base
-pesaba 35 MB. Desde entonces el CD borra las imágenes que ya no usa ningún contenedor
-(`podman image prune -f`) y deja en el log cuánto espacio queda.
+pesaba 35 MB. La receta del servicio copiaba el código antes de instalar las librerías, así
+que cada cambio de código las reinstalaba enteras: 272 MB por despliegue. Desde entonces
+la receta instala las librerías primero —se reutilizan mientras no cambien `pyproject.toml`
+ni `requisitos.lock`, y cada despliegue suma unos 3 MB—, y el CD borra las imágenes que ya
+no usa ningún contenedor (`podman image prune -f`) y deja en el log cuánto espacio queda.
 
 ```bash
 quota -s

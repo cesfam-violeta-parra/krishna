@@ -2,10 +2,21 @@ FROM docker.io/library/python:3.14-slim
 
 WORKDIR /app
 
+# Primero las librerias, solas, y el codigo despues. Podman reutiliza un paso si nada de
+# lo anterior cambio: mientras no cambien pyproject.toml ni requisitos.lock, los 270 MB
+# de librerias se reutilizan y cada despliegue suma solo lo que pesa el codigo. Con el
+# codigo antes, cualquier cambio de una linea las volvia a instalar enteras, y las
+# copias viejas llenaron la cuota de la cuenta en parra el 27 de octubre de 2026.
+#
+# La lista sale de pyproject.toml, que es la unica fuente, y se instala con las
+# versiones exactas con que pasaron las pruebas, no con las ultimas del dia.
 COPY backend/pyproject.toml backend/requisitos.lock ./
+RUN python -c "import tomllib; print(*tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies'], sep=chr(10))" > dependencias.txt \
+    && pip install --no-cache-dir -c requisitos.lock -r dependencias.txt
+
+# El codigo, sin volver a mirar las dependencias: ya estan instaladas arriba.
 COPY backend/src ./src
-# Con las versiones exactas con que pasaron las pruebas, no con las ultimas del dia.
-RUN pip install --no-cache-dir -c requisitos.lock .
+RUN pip install --no-cache-dir --no-deps .
 
 # Las migraciones van en la imagen para que el despliegue pueda aplicarlas en parra.
 COPY backend/alembic.ini .

@@ -59,6 +59,12 @@ Más fácil de usar:
   27 de octubre llenaron la cuota de la cuenta en parra: 9,4 GB de imágenes contra 35 MB de
   base. Con la cuota llena podman no arranca y KRISHNA se cae. Ahora el CD corre
   `podman image prune -f` después de levantar y deja en el log cuánto espacio queda.
+- **La imagen del servicio instala las librerías antes de copiar el código.** Con el código
+  antes, cualquier cambio de una línea volvía a instalar las librerías enteras: 272 MB nuevos
+  en cada despliegue, medido. Ahora las librerías se reutilizan mientras no cambien
+  `pyproject.toml` ni `requisitos.lock`, y cada despliegue suma unos 3 MB. Probado
+  construyendo dos veces con un cambio de código entre medio, aplicando las migraciones,
+  cargando el catálogo y levantando el servicio desde la imagen.
 
 Lo que cambia en pantalla: todas las pantallas cambian su forma de explicar —las notas pasan a
 la «i»—. La lista de la familia, la ficha y el detalle del mes cambian el veredicto: ahora es el
