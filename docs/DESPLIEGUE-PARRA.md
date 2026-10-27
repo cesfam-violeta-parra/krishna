@@ -172,11 +172,11 @@ qué ve y qué puede hacer:
 
 | Rol | Al entrar llega a | Además de ver los indicadores, puede |
 |---|---|---|
-| `direccion` | Índice IAAPS | ver el índice |
-| `referente` | Indicadores | anotar plantillas |
+| `direccion` | Cuadro síntesis | ver el índice y el cuadro síntesis |
+| `referente` | Indicadores | anotar plantillas. Ve solo los indicadores de su unidad |
 | `informacion_para_la_gestion` | Libros REM | subir, archivar, eliminar y recalcular libros; poner la población |
-| `gestion_estrategica` | Indicadores | ver el índice; poner metas y población; anotar plantillas |
-| `administrador` | Indicadores | todo lo anterior |
+| `gestion_estrategica` | Indicadores | ver el índice y el cuadro síntesis; poner metas y población; anotar plantillas; cerrar cortes |
+| `administrador` | Indicadores | todo lo anterior, y ver la bitácora de auditoría |
 
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
 
@@ -187,6 +187,18 @@ cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usua
 La contraseña la pide después, dos veces y sin mostrarla. Tiene que tener al menos 10
 caracteres y no puede contener el nombre de usuario. Nunca se escribe en la línea del
 comando, donde quedaría en el historial de la terminal.
+
+Un referente ve solo los indicadores de su unidad, y **sin unidad no ve ninguno**. Después
+de crearlo se le asigna, escrita como la escribe el catálogo:
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios unidad referente1 "Curso de Vida"
+```
+
+Las unidades que tienen indicadores son Gestión Estratégica, Farmacia, Cuidados
+Integrales, Curso de Vida, Condiciones de Salud y Vacunatorio. Qué indicador es de cuál es
+una propuesta del catálogo que falta confirmar con el CESFAM. El mismo comando sin nombre
+de unidad se la quita.
 
 Los otros usos del mismo comando:
 
@@ -325,9 +337,8 @@ servidor, se pierden con él.
 - **HTTPS.** La pantalla viaja sin cifrar, y con ella la contraseña al iniciar sesión.
   Con datos sintéticos y contraseñas que no se usan en otra parte es tolerable; con datos
   del establecimiento no.
-- **Alcance por unidad.** Hoy el rol decide qué se puede hacer, pero un referente ve los
-  indicadores de todos los programas. Para que vea solo los suyos, el catálogo tiene que
-  decir de qué unidad es cada indicador (RN7).
+- **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de
+  qué unidad lo propuso el equipo: falta que el CESFAM lo confirme.
 - **La pantalla de usuarios** para el administrador, en vez del comando.
 - **Respaldos fuera de parra.** Los de cada despliegue se guardan en el mismo servidor.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.

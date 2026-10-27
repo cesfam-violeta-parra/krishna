@@ -61,6 +61,7 @@ PERMISO_DE_LA_RUTA = {
     ("GET", "/establecimientos/{establecimiento_id}/plantillas"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/indice"): VER_INDICE,
+    ("GET", "/establecimientos/{establecimiento_id}/proyeccion"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierres"): VER_INDICE,
     ("GET", "/establecimientos/{establecimiento_id}/sintesis"): VER_SINTESIS,
     ("GET", "/establecimientos/{establecimiento_id}/estado-del-corte"): VER_INDICADORES,

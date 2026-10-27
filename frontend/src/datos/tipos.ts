@@ -520,6 +520,32 @@ export type IndicadorEnSuCorte = {
   } | null
 }
 
+// GET /establecimientos/{id}/proyeccion: hacia donde va el año que corre. Es una
+// estimacion, con el supuesto de que cada indicador sigue al ritmo que lleva; el veredicto
+// sigue siendo el del ultimo corte terminado.
+export type EstadoDeLaProyeccion = 'cumplido' | 'en_trayectoria' | 'en_riesgo' | 'sin_meta' | 'no_calculable'
+
+export type ProyeccionDeIndicador = {
+  codigo: string
+  // acumula: crece mes a mes y se lleva a los doce meses; proporcion y foto quedan como estan.
+  clase: 'acumula' | 'proporcion' | 'foto'
+  valor_hoy: number | null
+  meses: number
+  ultimo_mes: number | null
+  al_cierre: number | null
+  meta: number | null
+  brecha: number | null
+  estado: EstadoDeLaProyeccion
+}
+
+export type ProyeccionDelAnio = {
+  anio: number
+  // Un año terminado no se proyecta: su cierre ya esta medido.
+  termino: boolean
+  hasta_mes: number | null
+  indicadores: ProyeccionDeIndicador[]
+}
+
 export type EstadoDelCorte = {
   anio: number
   corte: number
@@ -584,6 +610,10 @@ export type Sesion = {
   usuario: string
   nombre: string
   rol: string
+  // La unidad de la estructura interna. Un referente ve solo los indicadores de la suya,
+  // y sin unidad no ve ninguno hasta que se la asignen.
+  unidad: string | null
+  ve_solo_su_unidad: boolean
   nombre_del_rol: string
   permisos: Permiso[]
   entra_en: 'sintesis' | 'libros' | 'indicadores'

@@ -23,6 +23,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 from krishna.almacen import acceso as almacen
 from krishna.almacen import auditoria
+from krishna.almacen import catalogo as almacen_catalogo
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
     DURACION_DE_LA_SESION,
@@ -35,6 +36,7 @@ from krishna.dominio.acceso import (
     problemas_de_la_clave,
     problemas_del_usuario,
     usuario_escrito,
+    ve_solo_su_unidad,
 )
 
 ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos."
@@ -56,12 +58,16 @@ class Usuario:
     usuario: str
     nombre: str
     rol: str
+    # La unidad de la estructura interna, para quien ve solo lo de la suya.
+    unidad: str | None = None
 
     def como_se_responde(self):
         return {
             "usuario": self.usuario,
             "nombre": self.nombre,
             "rol": self.rol,
+            "unidad": self.unidad,
+            "ve_solo_su_unidad": ve_solo_su_unidad(self.rol),
             "nombre_del_rol": NOMBRE_DEL_ROL[self.rol],
             "permisos": sorted(PERMISOS_DEL_ROL[self.rol]),
             "entra_en": donde_entra(self.rol),
@@ -133,6 +139,28 @@ def cambiar_clave(conexion, usuario, clave, ahora=None, *, quien):
     auditoria.anotar(conexion, quien, acciones.CLAVE_CAMBIADA, f"usuario:{fila['usuario']}")
 
 
+def asignar_unidad(conexion, usuario, unidad, *, quien):
+    """Deja a una persona en una unidad, o sin unidad con None.
+
+    La unidad tiene que ser una de las que el catalogo le atribuye algun indicador,
+    escrita igual: una con un error de tipeo no mostraria nada, sin que nadie supiera
+    por que.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    unidad = (unidad or "").strip() or None
+    if unidad is not None:
+        conocidas = almacen_catalogo.unidades_con_indicadores(conexion)
+        if unidad not in conocidas:
+            raise UsuarioRechazado(
+                f"No hay indicadores de la unidad «{unidad}». Las que tienen son: {', '.join(conocidas) or 'ninguna'}."
+            )
+    almacen.cambiar_unidad(conexion, fila["id"], unidad)
+    auditoria.anotar(
+        conexion, quien, acciones.UNIDAD_ASIGNADA, f"usuario:{fila['usuario']}",
+        {"unidad": unidad, "antes": fila["unidad"]},
+    )
+
+
 def desactivar(conexion, usuario, ahora=None, *, quien):
     fila = _usuario_existente(conexion, usuario)
     almacen.desactivar(conexion, fila["id"], ahora or _ahora())
@@ -180,7 +208,9 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
     # tabla no crece para siempre sin necesitar una tarea programada.
     almacen.borrar_sesiones_terminadas(conexion, ahora - RETENCION_DE_SESIONES)
     auditoria.anotar(conexion, fila["usuario"], acciones.SESION_INICIADA, f"usuario:{fila['usuario']}")
-    return Entrada(token=token, usuario=Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"]))
+    return Entrada(
+        token=token, usuario=Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"], fila["unidad"])
+    )
 
 
 def _rechazada(conexion, usuario, motivo):
@@ -192,7 +222,7 @@ def usuario_de_la_sesion(conexion, token, ahora=None):
     if not token:
         return None
     fila = almacen.usuario_de_la_sesion(conexion, huella(token), ahora or _ahora())
-    return None if fila is None else Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"])
+    return None if fila is None else Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"], fila["unidad"])
 
 
 def cerrar_sesion(conexion, token, ahora=None):

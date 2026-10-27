@@ -4,7 +4,7 @@
 from sqlalchemy import text
 
 _COLUMNAS_DEL_USUARIO = (
-    "SELECT id, usuario, nombre, rol, clave, activo, intentos_fallidos, bloqueado_hasta, creado_en"
+    "SELECT id, usuario, nombre, rol, unidad, clave, activo, intentos_fallidos, bloqueado_hasta, creado_en"
     "  FROM nucleo.usuario"
 )
 
@@ -33,6 +33,14 @@ def crear(conexion, nombre_de_usuario, nombre, rol, clave):
         ),
         {"usuario": nombre_de_usuario, "nombre": nombre, "rol": rol, "clave": clave},
     ).scalar()
+
+
+def cambiar_unidad(conexion, usuario_id, unidad):
+    """Deja al usuario en esa unidad, o sin unidad con None."""
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET unidad = :unidad WHERE id = :id"),
+        {"unidad": unidad, "id": usuario_id},
+    )
 
 
 def cambiar_clave(conexion, usuario_id, clave):
@@ -85,7 +93,7 @@ def usuario_de_la_sesion(conexion, huella, ahora):
     """El usuario de una sesion abierta, vigente y de alguien activo; si no, None."""
     return conexion.execute(
         text(
-            "SELECT u.id, u.usuario, u.nombre, u.rol"
+            "SELECT u.id, u.usuario, u.nombre, u.rol, u.unidad"
             "  FROM nucleo.sesion s JOIN nucleo.usuario u ON u.id = s.usuario_id"
             " WHERE s.huella = :huella AND s.cerrada_en IS NULL"
             "   AND s.expira_en > :ahora AND u.activo"

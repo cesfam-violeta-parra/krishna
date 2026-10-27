@@ -4,6 +4,44 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.32 — 27 de octubre de 2026
+
+**Proyección al cierre del año y alcance por unidad**: lo que faltaba de software del
+incremento 2.
+
+- **La proyección** (A13). La ficha de cada indicador dice dónde cerraría el año si sigue
+  como va: «~12,07 · meta 1,30». Lo que se cuenta mes a mes contra la población se estira a
+  los doce meses; una proporción del mismo libro y una foto de la serie P quedan como están,
+  porque no crecen con el año. Dice «en trayectoria», «en riesgo» o «ya cumplió la meta del
+  año». Va en gris y con «~», sin verde ni rojo: es una estimación, no un veredicto. Un año
+  terminado no se proyecta.
+- **Un referente ve solo su unidad** (A10). La lista, las cifras, las casillas de origen,
+  las metas, las plantillas, la proyección y las exportaciones de otra unidad no le llegan.
+  Si pide una, responde «Ese indicador es de otra unidad: no está en tu alcance». Un
+  referente sin unidad no ve ninguno, y la portada le dice por qué. Los demás roles siguen
+  viendo todo el establecimiento.
+- **De qué unidad es cada indicador** lo dice el catálogo, en `unidad_responsable`. Es una
+  propuesta del equipo: falta que el CESFAM la confirme.
+- **La unidad de cada usuario** se asigna por terminal, como la escribe el catálogo:
+  `usuarios unidad USUARIO "Curso de Vida"`. Una unidad que no tiene indicadores se
+  rechaza, y cada cambio queda en la bitácora.
+- **El diccionario IAAPS** para validar con el referente (A9). `herramientas/diccionario.py`
+  arma una planilla con cada indicador como lo define la orientación técnica, de qué
+  casillas lo calcula KRISHNA, su unidad propuesta y las tres dudas abiertas —IAAPS-4, 12
+  y 17—, con columnas para que el referente marque si está conforme. Sale del catálogo: lo
+  que se valida es lo que el sistema calcula.
+- **El guion y el acta de la demostración ante Dirección** (A15), en
+  `docs/DEMOSTRACION-I2.md`.
+- Una prueba fallaba según el orden: dos libros de prueba del mismo mes se guardaban en el
+  mismo archivo y el segundo pisaba al primero. Ahora cada uno tiene el suyo.
+
+Migración `b2d4f6a8c013`. 26 pruebas nuevas; pasan las 485.
+
+Lo que cambia en pantalla: la ficha del indicador suma la proyección al cierre del año, y
+la familia la muestra corta bajo el estado de cada indicador. La portada y el panel dicen la
+unidad del referente. Un referente ve solo los indicadores de su unidad en todas las
+pantallas. Las demás quedan igual, y la ficha sigue comparando años.
+
 ## v0.1.31 — 27 de octubre de 2026
 
 **Cierre de corte y población total con historial**, para que lo informado no cambie solo.

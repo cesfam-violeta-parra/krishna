@@ -9,7 +9,7 @@
 // que ocupen la pantalla.
 
 import type { CSSProperties } from 'react'
-import { usePuede } from '../datos/sesion'
+import { usePuede, useSesionActual } from '../datos/sesion'
 import type { EstadoDelCorte, IndicadorDelCatalogo } from '../datos/tipos'
 import { HASTA_QUE_MES, cifraCon, familiasDe, porCodigo } from '../formatos'
 import Ayuda from '../partes/Ayuda'
@@ -38,6 +38,7 @@ export default function Portada(props: {
   alIrAMetas: () => void
 }) {
   const { catalogo, estadoDelCorte } = props
+  const { sesion } = useSesionActual()
   const anotaPlantillas = usePuede('anotar_plantillas')
   const poneMetas = usePuede('poner_metas')
   const familias = familiasDe(catalogo.map((e) => e.familia))
@@ -63,6 +64,18 @@ export default function Portada(props: {
         titulo="Indicadores"
         ayuda="Cuatro familias, cada una con sus reglas y su calendario. Entra a una para ver sus indicadores."
       />
+
+      {/* Un referente ve los indicadores de su unidad. Sin unidad no ve ninguno, y la
+          pantalla vacia sin explicacion parecia una falla. */}
+      {sesion.ve_solo_su_unidad && sesion.unidad === null && (
+        <div className="nota" role="status">
+          Tu usuario todavía no tiene una unidad asignada, así que no ves ningún indicador. Pídele al administrador
+          de KRISHNA que te asigne la tuya.
+        </div>
+      )}
+      {sesion.ve_solo_su_unidad && sesion.unidad !== null && (
+        <p className="formulario-nota">Ves los indicadores de la unidad {sesion.unidad}.</p>
+      )}
 
       {corte !== null && (
         <section className="atencion" aria-labelledby="titulo-atencion">

@@ -162,7 +162,9 @@ def libro_de_prueba(tmp_path_factory):
             for i, digito in enumerate("123456"):
                 nombre.cell(row=3, column=3 + i).value = digito
 
-            ruta = carpeta / f"SA_2026_{mes}{variante}.xlsm"
+            # Cada variante con su propio archivo: con el mismo nombre, el libro con
+            # cambios pisaba al de siempre, y la prueba siguiente recibia el cambiado.
+            ruta = carpeta / f"SA_2026_{mes}{variante}_{len(armados)}.xlsm"
             libro.save(ruta)
             armados[clave] = ruta
 

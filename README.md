@@ -19,6 +19,7 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/STACK-Y-ARQUITECTURA.md`](docs/STACK-Y-ARQUITECTURA.md) | Stack, base de datos, warehouse y arquitectura |
 | [`docs/DISENO-INTERFAZ-brief.md`](docs/DISENO-INTERFAZ-brief.md) | Brief de diseño de la interfaz |
 | [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
+| [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
 | [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
 
@@ -157,6 +158,16 @@ corre siempre. Cambiar lo que altera el número —el factor, de dónde sale el
 denominador, las partes del numerador— guarda una **versión nueva** y deja intacta la
 anterior, porque las mediciones ya calculadas apuntan a ella (RN2). Arreglar cómo está
 escrito un enunciado se corrige donde está: el número es el mismo.
+
+Para validar una familia con su referente, el diccionario sale del mismo catálogo: una
+planilla con cada indicador, de qué casillas lo calcula KRISHNA, su unidad propuesta y
+las dudas abiertas, con columnas para marcar si está conforme. Sin nada, arma el de IAAPS
+2026, y queda en `backend/datos/`:
+
+```bash
+cd backend
+.venv/bin/python herramientas/diccionario.py
+```
 
 Las metas de cada establecimiento están en `catalogo/metas/`, copiadas del oficio que
 las fija, pero también se pueden poner desde la pantalla «Metas» cuando llega un oficio

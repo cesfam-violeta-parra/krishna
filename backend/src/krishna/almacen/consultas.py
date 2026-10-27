@@ -28,6 +28,7 @@ def mediciones_vigentes(conexion, codigo=None, pares=None):
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.familia, d.anio_normativo, d.enunciado, e.nombre AS establecimiento,"
+            "       d.unidad_responsable AS unidad,"
             "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
             # El numerador y el denominador van en la lista porque la pantalla del
             # indicador dibuja la serie de las consultas, no solo la de la tasa.
@@ -54,11 +55,25 @@ def mediciones_vigentes(conexion, codigo=None, pares=None):
     ).mappings().all()
 
 
+def unidad_de_la_medicion(conexion, medicion_id):
+    """La unidad del indicador de una medicion, o None si la medicion no existe."""
+    return conexion.execute(
+        text(
+            "SELECT d.unidad_responsable AS unidad"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            " WHERE m.id = :id"
+        ),
+        {"id": medicion_id},
+    ).mappings().one_or_none()
+
+
 def ficha_de_medicion(conexion, medicion_id):
     """Una medicion con su indicador, su establecimiento, su periodo y su denominador."""
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.enunciado, m.version_definicion,"
+            "       d.unidad_responsable AS unidad,"
             "       e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
             "       m.numerador, m.denominador, m.valor,"
             "       m.no_calculable, m.causa_no_calculable, m.calculado_en,"
@@ -253,6 +268,7 @@ def catalogo_con_su_ultima_medicion(conexion, anio_normativo, miembros):
             ")"
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version, d.factor,"
+            "       d.unidad_responsable AS unidad,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
             "       (d.especificacion ? 'plantilla') AS de_plantilla,"
             "       d.especificacion->>'sentido' AS sentido,"
@@ -402,6 +418,7 @@ def metas_del_establecimiento(conexion, establecimiento_id):
         text(
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado,"
+            "       d.unidad_responsable AS unidad,"
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       mt.id AS meta_id, mt.clase AS meta_clase, mt.valor AS meta_valor,"

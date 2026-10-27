@@ -276,7 +276,9 @@ function iniciales(nombre: string) {
 // sus iniciales, y al tocarlas el panel se despliega y muestra el resto.
 function PieDeUsuario({ colapsado, alDesplegar }: { colapsado: boolean; alDesplegar: () => void }) {
   const { sesion, salir } = useSesionActual()
-  const quien = `${sesion.nombre} · ${sesion.nombre_del_rol}`
+  // Quien ve solo lo de su unidad la lleva al lado del rol: dice por que ve lo que ve.
+  const rol = sesion.unidad ? `${sesion.nombre_del_rol} · ${sesion.unidad}` : sesion.nombre_del_rol
+  const quien = `${sesion.nombre} · ${rol}`
 
   if (colapsado) {
     return (
@@ -294,7 +296,7 @@ function PieDeUsuario({ colapsado, alDesplegar }: { colapsado: boolean; alDesple
       </span>
       <span className="pie-quien">
         <span className="pie-nombre">{sesion.nombre}</span>
-        <span className="pie-rol">{sesion.nombre_del_rol}</span>
+        <span className="pie-rol">{rol}</span>
       </span>
       <button className="boton-riel" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
         <Icono nombre="salir" />

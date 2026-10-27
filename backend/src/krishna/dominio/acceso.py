@@ -14,8 +14,10 @@
 # Son dos permisos aunque hoy los tengan los mismos roles: el cuadro sintesis no da una
 # nota, y alguien podria necesitar uno sin el otro.
 #
-# Lo que todavia no esta aqui es el alcance por unidad —que un referente vea solo los
-# indicadores de su programa—: el catalogo todavia no dice de que unidad es cada uno.
+# Ademas del rol esta el alcance por unidad (RN7, HU-02): un referente de programa ve los
+# indicadores de su unidad y no los de otras. El catalogo dice de que unidad es cada
+# indicador, y el usuario, de cual es la persona. Los demas roles miran al establecimiento
+# entero.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -87,6 +89,26 @@ CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
 
 def puede(rol: str, permiso: str) -> bool:
     return permiso in PERMISOS_DEL_ROL.get(rol, frozenset())
+
+
+# Los roles que ven solo lo de su unidad. Un referente sin unidad asignada no ve ningun
+# indicador: es mas seguro que mostrarle todos mientras alguien se la asigna.
+ROLES_POR_UNIDAD = frozenset({REFERENTE})
+
+
+def ve_solo_su_unidad(rol: str) -> bool:
+    return rol in ROLES_POR_UNIDAD
+
+
+def ve_el_indicador(rol: str, su_unidad: str | None, unidad_del_indicador: str | None) -> bool:
+    """Si alguien de ese rol y esa unidad puede ver un indicador de esa unidad.
+
+    Un indicador que no dice de que unidad es no lo ve ningun referente: no se le puede
+    atribuir a nadie.
+    """
+    if not ve_solo_su_unidad(rol):
+        return True
+    return su_unidad is not None and unidad_del_indicador is not None and su_unidad == unidad_del_indicador
 
 
 def donde_entra(rol: str) -> str:

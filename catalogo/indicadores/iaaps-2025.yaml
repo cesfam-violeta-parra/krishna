@@ -21,6 +21,13 @@
 # La fuente normativa es la orientacion tecnica IAAPS 2025 v2, de agosto de 2025, que
 # vive en «Indicadores CESFAM Violeta Parra/IAAPS/». Cada indicador cita ahi su meta.
 
+# De que unidad es cada indicador (unidad_responsable): de ahi sale que referente lo ve.
+# Las unidades son las de la estructura interna del CESFAM (RE 206 de 2026), escritas
+# igual. La asignacion es una PROPUESTA, por confirmar con el CESFAM: la estructura dice
+# que unidades hay, pero no de cual es cada indicador. Los de programa van a Curso de
+# Vida y Condiciones de Salud, donde estan los referentes; los que miran al centro
+# entero, a Gestión Estratégica.
+
 familia: IAAPS
 anio_normativo: 2025
 vigente_desde: 2025-01-01
@@ -48,6 +55,7 @@ indicadores:
 
   # Meta 1. Solo se evalua en los cortes 3 y 4.
   - codigo: IAAPS-1
+    unidad_responsable: Gestión Estratégica
     enunciado: >-
       Porcentaje de centros de salud autoevaluados mediante instrumento para la evaluación y certificación de desarrollo en el modelo de atención integral de salud familiar y comunitaria vigente
     factor: 100
@@ -75,6 +83,7 @@ indicadores:
   # supervision, en cada corte. Funcionar es otorgar al menos el 90 % de las
   # prestaciones programadas en el horario extendido.
   - codigo: IAAPS-2.1
+    unidad_responsable: Gestión Estratégica
     enunciado: >-
       Brindar acceso a la atención de salud desde las 8:00 hasta las 20:00 horas de lunes a viernes y sábados de 9:00 a 13:00 horas
     factor: 100
@@ -105,6 +114,7 @@ indicadores:
   # tres meses anteriores a la visita. En el anexo, la fila de la fluticasona cae en el
   # salto de pagina entre epilepsia y enfermedad respiratoria; va con la respiratoria.
   - codigo: IAAPS-2.2
+    unidad_responsable: Farmacia
     enunciado: Disponibilidad de fármacos trazadores
     factor: 100
     sentido: hacia_arriba
@@ -225,6 +235,7 @@ indicadores:
   # y sexo. La receta suma esas casillas y no la celda del total, porque el total no se
   # puede rastrear hasta su origen y las casillas si.
   - codigo: IAAPS-3
+    unidad_responsable: Gestión Estratégica
     enunciado: Tasa de consultas médicas de morbilidad
     factor: 1
     sentido: hacia_arriba
@@ -285,6 +296,7 @@ indicadores:
   #
   # La receta es la de 2026, que escribio Antonia Merino.
   - codigo: IAAPS-4
+    unidad_responsable: Gestión Estratégica
     enunciado: Porcentaje de derivación al nivel secundario
     factor: 100
     sentido: hacia_abajo
@@ -531,6 +543,7 @@ indicadores:
   #   A33 seccion B     las visitas domiciliarias integrales de ingreso y de
   #                     seguimiento, por edad y sexo.
   - codigo: IAAPS-5
+    unidad_responsable: Cuidados Integrales
     enunciado: Tasa de visita domiciliaria integral
     factor: 3.3
     sentido: hacia_arriba
@@ -627,6 +640,7 @@ indicadores:
   # Su par, 6.1.A, sigue sin calcularse: el denominador de las mujeres descuenta a las
   # embarazadas bajo control, que vienen de la serie P.
   - codigo: IAAPS-6.1.B
+    unidad_responsable: Curso de Vida
     enunciado: Cobertura de examen de medicina preventiva en hombres de 20 a 64 años
     factor: 100
     sentido: hacia_arriba
@@ -708,6 +722,7 @@ indicadores:
   # dos sexos. Cada parte toma las cuatro filas de estado nutricional; la del total es
   # una formula y no entra.
   - codigo: IAAPS-6.2
+    unidad_responsable: Curso de Vida
     enunciado: Cobertura de examen de medicina preventiva del adulto de 65 años y más
     factor: 100
     sentido: hacia_arriba
@@ -750,6 +765,7 @@ indicadores:
   # adolescentes inscritos de esa edad, de los dos sexos. El numerador es la seccion D
   # de A01, los dos tramos de edad y las cuatro filas de lugar.
   - codigo: IAAPS-8
+    unidad_responsable: Curso de Vida
     enunciado: Cobertura de control de salud integral a adolescentes de 10 a 19 años
     factor: 100
     sentido: hacia_arriba
@@ -789,6 +805,7 @@ indicadores:
   # semanas con el carne de un ingreso precoz hecho en el sector privado. En el
   # formato se digita en la fila de las ingresadas antes de las 14 semanas.
   - codigo: IAAPS-12
+    unidad_responsable: Curso de Vida
     enunciado: Ingreso precoz de mujeres a control de embarazo
     factor: 100
     sentido: hacia_arriba
@@ -839,6 +856,7 @@ indicadores:
   # 2 años. El denominador necesita la poblacion de 0, 1 y 2 años sueltos: si la
   # poblacion viene en un tramo de 0 a 4, el indicador no se puede calcular y lo dice.
   - codigo: IAAPS-16
+    unidad_responsable: Curso de Vida
     enunciado: >-
       Proporción de niñas y niños menores de 3 años libres de caries en población inscrita
     factor: 100
@@ -903,6 +921,7 @@ indicadores:
   # ---------------------------------------------------------------------------
 
   - codigo: IAAPS-6.1.A
+    unidad_responsable: Curso de Vida
     enunciado: Cobertura de examen de medicina preventiva en mujeres de 20 a 64 años
     factor: 100
     sentido: hacia_arriba
@@ -921,6 +940,7 @@ indicadores:
       control, que vienen de la serie P del REM, y el formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-7
+    unidad_responsable: Curso de Vida
     enunciado: >-
       Cobertura de evaluación del desarrollo psicomotor de niños y niñas de 12 a 23 meses bajo control
     factor: 100
@@ -938,6 +958,7 @@ indicadores:
       formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-9.1
+    unidad_responsable: Condiciones de Salud
     enunciado: >-
       Cobertura de atención integral a personas con factores de riesgo, condicionantes de salud mental y trastornos mentales
     factor: 100
@@ -959,6 +980,7 @@ indicadores:
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-9.2
+    unidad_responsable: Condiciones de Salud
     enunciado: >-
       Tasa de controles de atención integral a personas con factores de riesgo, condicionantes de salud mental y trastornos mentales
     factor: 1
@@ -976,6 +998,7 @@ indicadores:
       formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-9.3
+    unidad_responsable: Condiciones de Salud
     enunciado: Personas egresadas por alta clínica de 0 y más años
     factor: 100
     sentido: hacia_arriba
@@ -992,6 +1015,7 @@ indicadores:
       formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-10
+    unidad_responsable: Gestión Estratégica
     enunciado: >-
       Cumplimiento de garantías explícitas en salud cuyas acciones son de ejecución en Atención Primaria
     factor: 100
@@ -1007,6 +1031,7 @@ indicadores:
       fuente y todavía no está conectada
 
   - codigo: IAAPS-11
+    unidad_responsable: Vacunatorio
     enunciado: >-
       Cobertura de vacunación anti-influenza en población objetivo definida para el año en curso
     factor: 100
@@ -1029,6 +1054,7 @@ indicadores:
       que es otra fuente y todavía no está conectada
 
   - codigo: IAAPS-13
+    unidad_responsable: Curso de Vida
     enunciado: >-
       Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de regulación de la fertilidad
     factor: 100
@@ -1048,6 +1074,7 @@ indicadores:
       formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-14
+    unidad_responsable: Condiciones de Salud
     enunciado: Cobertura de diabetes mellitus 2 en personas de 15 y más años
     factor: 100
     sentido: hacia_arriba
@@ -1065,6 +1092,7 @@ indicadores:
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-15
+    unidad_responsable: Condiciones de Salud
     enunciado: Cobertura de hipertensión arterial en personas de 15 años y más
     factor: 100
     sentido: hacia_arriba
@@ -1082,6 +1110,7 @@ indicadores:
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-17
+    unidad_responsable: Curso de Vida
     enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
     factor: 100
     sentido: hacia_arriba

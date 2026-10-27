@@ -175,6 +175,20 @@ def indicador_vigente(conexion, codigo, anio_normativo):
     return None if fila is None else _armar_indicador(conexion, fila)
 
 
+def unidades_con_indicadores(conexion):
+    """Las unidades a las que el catalogo les atribuye algun indicador, por nombre.
+
+    Son las que se le pueden asignar a una persona: una unidad sin indicadores no le
+    mostraria nada.
+    """
+    return list(conexion.execute(
+        text(
+            "SELECT DISTINCT unidad_responsable FROM indicadores.definicion_indicador"
+            " WHERE unidad_responsable IS NOT NULL ORDER BY unidad_responsable"
+        )
+    ).scalars())
+
+
 def meses_de_las_fotos(conexion, anio_normativo):
     """De cada indicador de un año cuyo numerador es una foto, los meses de su serie.
 
