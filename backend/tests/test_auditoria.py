@@ -7,11 +7,13 @@ from decimal import Decimal
 from openpyxl import load_workbook
 
 from krishna.dominio.auditoria import (
+    CORTE_CERRADO,
     EXPORTACION,
     LIBRO_PROCESADO,
     LIBRO_SUBIDO,
     META_PUESTA,
     NOMBRE_DE_LA_ACCION,
+    POBLACION_TOTAL_PUESTA,
     SESION_RECHAZADA,
     resumir,
 )
@@ -28,6 +30,21 @@ def test_la_frase_de_un_libro_dice_su_mes():
     )
     assert resumir(LIBRO_PROCESADO, "carga:3", {"anio": 2026, "mes": 3, "publicadas": [{}, {}]}) == (
         "Libro de marzo 2026: 2 cifras publicadas"
+    )
+
+
+def test_la_frase_de_un_cierre_dice_que_corte_y_si_fue_de_nuevo():
+    assert resumir(CORTE_CERRADO, "corte:1/2026/2", {"anio": 2026, "corte": 2, "indicadores": 24}) == (
+        "Corte 2 de 2026: 24 indicadores"
+    )
+    de_nuevo = {"anio": 2026, "corte": 2, "indicadores": 24, "motivo": "Llegó el libro de julio"}
+    assert resumir(CORTE_CERRADO, "corte:1/2026/2", de_nuevo) == "Corte 2 de 2026, de nuevo: Llegó el libro de julio"
+
+
+def test_la_frase_de_la_poblacion_total_dice_cuanta_y_de_donde():
+    detalle = {"anio": 2025, "cantidad": 7350, "fuente": "FONASA, corte 2025"}
+    assert resumir(POBLACION_TOTAL_PUESTA, "poblacion-total:2025", detalle) == (
+        "Población total 2025: 7350 personas (FONASA, corte 2025)"
     )
 
 

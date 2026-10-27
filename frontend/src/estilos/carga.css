@@ -362,46 +362,28 @@
   }
 }
 
-/* Los libros van por serie y, dentro de cada una, por año: la serie con cada cuanto se
-   informa, y el año con cuantos libros hay y cuantos faltan. Entre una serie y la
-   siguiente, una raya y mas aire, para que no se lean como una sola lista. */
-.libros-de-la-serie + .libros-de-la-serie {
-  margin-top: 30px;
-  padding-top: 18px;
-  border-top: 1px solid var(--borde);
-}
-
-.libros-serie {
-  display: flex;
+/* Los libros van en pestañas: la serie y, debajo, sus años. Mas juntas que las de
+   Guardados y Archivados, porque van una debajo de la otra. */
+.pestanas-libros {
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin-top: 16px;
-  color: var(--azul-oscuro);
-  font-size: 17px;
+  margin-top: 14px;
 }
 
-.libros-serie-cada {
-  color: var(--texto-medio);
-  font-size: 13px;
-  font-weight: 400;
+.pestanas-anios .pestana {
+  padding: 7px 12px;
+  font-size: 13.5px;
 }
 
-.libros-del-anio + .libros-del-anio {
-  margin-top: 18px;
+/* Lo que falta no es un error: va en el gris de lo que no se sabe, no en rojo. */
+.pestana-cuenta.falta,
+.pestana[aria-selected='true'] .pestana-cuenta.falta {
+  background: var(--sin-dato-bg);
+  color: var(--texto);
 }
 
-.libros-anio {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 12px 0 8px;
-  color: var(--azul-oscuro);
-  font-size: 15px;
-}
-
+/* Debajo de las pestañas, de que serie y año es la lista y cuantos faltan. */
 .libros-anio-cuenta {
+  margin: 12px 0 0;
   color: var(--texto-medio);
   font-size: 13px;
   font-weight: 400;

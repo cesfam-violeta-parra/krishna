@@ -27,6 +27,7 @@ MEDICIONES_RECALCULADAS = "mediciones_recalculadas"
 CATALOGO_CAMBIADO = "catalogo_cambiado"
 META_PUESTA = "meta_puesta"
 POBLACION_PUESTA = "poblacion_puesta"
+POBLACION_TOTAL_PUESTA = "poblacion_total_puesta"
 PLANTILLA_ANOTADA = "plantilla_anotada"
 SESION_INICIADA = "sesion_iniciada"
 SESION_RECHAZADA = "sesion_rechazada"
@@ -35,6 +36,7 @@ USUARIO_CREADO = "usuario_creado"
 CLAVE_CAMBIADA = "clave_cambiada"
 USUARIO_DESACTIVADO = "usuario_desactivado"
 EXPORTACION = "exportacion"
+CORTE_CERRADO = "corte_cerrado"
 
 # Como se nombra cada accion en la pantalla.
 NOMBRE_DE_LA_ACCION = {
@@ -49,7 +51,8 @@ NOMBRE_DE_LA_ACCION = {
     MEDICIONES_RECALCULADAS: "Recalculó las cifras de un libro",
     CATALOGO_CAMBIADO: "Cambió el catálogo de definiciones",
     META_PUESTA: "Puso una meta",
-    POBLACION_PUESTA: "Puso la población",
+    POBLACION_PUESTA: "Puso la población por sexo y edad",
+    POBLACION_TOTAL_PUESTA: "Puso la población total",
     PLANTILLA_ANOTADA: "Anotó una plantilla",
     SESION_INICIADA: "Entró al sistema",
     SESION_RECHAZADA: "Intento de entrada rechazado",
@@ -58,6 +61,7 @@ NOMBRE_DE_LA_ACCION = {
     CLAVE_CAMBIADA: "Cambió una contraseña",
     USUARIO_DESACTIVADO: "Desactivó un usuario",
     EXPORTACION: "Exportó",
+    CORTE_CERRADO: "Cerró un corte",
 }
 
 
@@ -101,6 +105,11 @@ def resumir(accion, objeto, detalle):
         return f"{detalle.get('codigo')} {detalle.get('anio_normativo')}: {cifra} ({detalle.get('fuente', '')})"
     if accion == POBLACION_PUESTA:
         return f"Población {detalle.get('anio')}: {detalle.get('total')} personas ({detalle.get('fuente', '')})"
+    if accion == POBLACION_TOTAL_PUESTA:
+        return (
+            f"Población total {detalle.get('anio')}: {detalle.get('cantidad')} personas"
+            f" ({detalle.get('fuente', '')})"
+        )
     if accion == PLANTILLA_ANOTADA:
         return (
             f"{detalle.get('codigo')}, corte {detalle.get('corte')} de {detalle.get('anio')}"
@@ -110,6 +119,11 @@ def resumir(accion, objeto, detalle):
         return detalle.get("motivo", "")
     if accion in (USUARIO_CREADO, CLAVE_CAMBIADA, USUARIO_DESACTIVADO):
         return str(objeto or "").removeprefix("usuario:")
+    if accion == CORTE_CERRADO:
+        corte = f"Corte {detalle.get('corte')} de {detalle.get('anio')}"
+        if detalle.get("motivo"):
+            return f"{corte}, de nuevo: {detalle['motivo']}"
+        return f"{corte}: {_cuantos(detalle.get('indicadores', 0), 'indicador', 'indicadores')}"
     if accion == EXPORTACION:
         que = "Cuadro síntesis" if detalle.get("que") == "sintesis" else f"Indicador {detalle.get('codigo', '')}"
         formato = "Excel" if detalle.get("formato") == "xlsx" else "CSV"

@@ -46,6 +46,17 @@ def _establecimiento(conexion, establecimiento_id):
     raise NadaQueExportar("No existe ese establecimiento.")
 
 
+def _como_esta_el_corte(cierre):
+    """Si lo exportado es lo cerrado o lo de hoy: un acta tiene que poder decirlo."""
+    if cierre is None:
+        return "Corte sin cerrar: son las cifras de hoy, y cambian si llega un libro o se corrige una meta."
+    cerrado = cierre["cerrado_en"].astimezone(ZONA_DEL_ESTABLECIMIENTO)
+    linea = f"Corte cerrado el {cerrado:%d-%m-%Y a las %H:%M} por {cierre['cerrado_por']}: son las cifras de ese cierre."
+    if cierre["cambios"]:
+        linea += f" Desde entonces cambiaron {len(cierre['cambios'])} datos; se ven en el índice IAAPS."
+    return linea
+
+
 def _exportado(quien):
     return f"Exportado el {datetime.now(ZONA_DEL_ESTABLECIMIENTO):%d-%m-%Y a las %H:%M} por {quien}."
 
@@ -120,7 +131,8 @@ def exportar_sintesis(conexion, establecimiento_id, hoy, formato, *, quien):
             "KRISHNA — Cuadro síntesis",
             f"{establecimiento['nombre']} (DEIS {establecimiento['codigo_deis']})",
             f"Año {anio}, corte de {hasta}: lo acumulado de enero a {hasta}"
-            + ("." if cuadro["cerrado"] else ", todavía en curso."),
+            + ("." if cuadro["terminado"] else ", todavía en curso."),
+            _como_esta_el_corte(cuadro["cierre"]),
             "Sin una cifra que resuma al establecimiento: cada familia se mira por separado.",
             _exportado(quien),
         ],
@@ -140,6 +152,8 @@ def exportar_sintesis(conexion, establecimiento_id, hoy, formato, *, quien):
             "corte": corte,
             "formato": formato,
             "filas": len(indicadores.filas),
+            # De que cierre son las cifras, o None si son las de hoy.
+            "cierre": cuadro["cierre"]["id"] if cuadro["cierre"] else None,
         },
     )
     return _archivo(f"krishna-sintesis-{anio}-corte-{corte}", formato, [hoja], para_csv)
@@ -176,6 +190,7 @@ def exportar_indicador(conexion, codigo, establecimiento_id, hoy, formato, *, qu
             ["Cifra del corte", _dos(en_su_corte["valor"])],
             ["Esperado al corte", _dos(en_su_corte["esperado"])],
             ["Meses del corte", _meses_del_corte(en_su_corte)],
+            ["El corte", _como_esta_el_corte(estado["cierre"])],
         ]
     meses_tabla = Tabla(
         ["Año", "Mes", "Código ese año", "Corte", "Valor", "Numerador", "Denominador"],

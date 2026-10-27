@@ -285,3 +285,87 @@
     display: none;
   }
 }
+
+/* El cierre del corte, arriba de la nota: si esta cerrado, quien lo cerro y que cambio;
+   si no, el boton para cerrarlo. Es gris y azul, no verde ni rojo: cerrar no es cumplir. */
+.cierre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  font-size: 13.5px;
+}
+
+.cierre.cerrado {
+  border-color: var(--azul-borde);
+  background: var(--azul-claro);
+}
+
+.cierre-texto {
+  color: var(--texto);
+}
+
+.cierre-motivo {
+  color: var(--texto-medio);
+}
+
+.cierre-boton {
+  margin-left: auto;
+}
+
+.cierre-sin-cambios {
+  color: var(--texto-medio);
+}
+
+.cierre-cambios,
+.cierre-historial,
+.cierre-confirmar,
+.cierre-falla {
+  flex-basis: 100%;
+}
+
+.cierre-cambios summary {
+  color: var(--azul);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cierre-cambios ul,
+.cierre-historial {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--texto);
+}
+
+.cierre-confirmar {
+  margin: 4px 0 0;
+}
+
+.cierre-motivo-campo {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.cierre-motivo-campo textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.cierre-falla {
+  color: var(--texto);
+}
+

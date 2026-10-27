@@ -95,3 +95,64 @@ def historial(conexion, establecimiento_id, anio):
         ),
         {"establecimiento": establecimiento_id, "anio": anio},
     ).mappings().all()
+
+
+# ---------------------------------------------------------------------------
+# La poblacion total: el numero que FONASA valida para el año, sin tramos. Tiene el mismo
+# historial que los tramos: un documento nuevo reemplaza al anterior, y el anterior queda.
+# ---------------------------------------------------------------------------
+
+def total_vigente(conexion, establecimiento_id, anio):
+    """La poblacion total que rige para ese establecimiento y año, o None."""
+    return conexion.execute(
+        text(
+            "SELECT id, cantidad, fuente, registrado_por, registrado_en"
+            "  FROM nucleo.poblacion_inscrita_vigente"
+            " WHERE establecimiento_id = :establecimiento AND anio = :anio"
+        ),
+        {"establecimiento": establecimiento_id, "anio": anio},
+    ).mappings().one_or_none()
+
+
+def historial_del_total(conexion, establecimiento_id, anio):
+    """Todas las poblaciones totales de ese establecimiento y año, de la vigente a la primera."""
+    return conexion.execute(
+        text(
+            "SELECT p.id, p.cantidad, p.fuente, p.registrado_por, p.registrado_en, p.reemplaza_a,"
+            "       NOT EXISTS (SELECT 1 FROM nucleo.poblacion_inscrita_validada r"
+            "                    WHERE r.reemplaza_a = p.id) AS vigente"
+            "  FROM nucleo.poblacion_inscrita_validada p"
+            " WHERE p.establecimiento_id = :establecimiento AND p.anio = :anio"
+            " ORDER BY p.id DESC"
+        ),
+        {"establecimiento": establecimiento_id, "anio": anio},
+    ).mappings().all()
+
+
+def guardar_total(conexion, establecimiento_id, anio, cantidad, fuente, registrado_por, anterior):
+    """Guarda una poblacion total y devuelve su id.
+
+    anterior es la que quien guarda vio como vigente, o None si vio que no habia. Igual
+    que con los tramos: si otro guardo una entre medio, las dos dicen reemplazar a la
+    misma y la base rechaza a la segunda. Solo se acepta una anterior del mismo
+    establecimiento y año.
+    """
+    return conexion.execute(
+        text(
+            "INSERT INTO nucleo.poblacion_inscrita_validada"
+            "  (establecimiento_id, anio, cantidad, fuente, registrado_por, reemplaza_a)"
+            " VALUES (:establecimiento, :anio, :cantidad, :fuente, :registrado_por,"
+            "   (SELECT id FROM nucleo.poblacion_inscrita_validada"
+            "     WHERE id = :anterior AND establecimiento_id = :establecimiento"
+            "       AND anio = :anio))"
+            " RETURNING id"
+        ),
+        {
+            "establecimiento": establecimiento_id,
+            "anio": anio,
+            "cantidad": cantidad,
+            "fuente": fuente,
+            "registrado_por": registrado_por,
+            "anterior": anterior,
+        },
+    ).scalar()

@@ -56,7 +56,7 @@ export function corteDeHoy() {
 // El ultimo corte que ya termino este año: a fines de octubre, el de septiembre. De enero
 // a mayo todavia no termina ninguno, y es el primero. Es el que se mira por omision, igual
 // que en el cuadro sintesis: el que corre esta a medio cargar y no dice nada todavia.
-export function ultimoCorteCerrado() {
+export function ultimoCorteTerminado() {
   const mes = new Date().getMonth() + 1
   return mes > 9 ? 3 : mes > 7 ? 2 : 1
 }

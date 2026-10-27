@@ -69,7 +69,7 @@ export default function Portada(props: {
           <h2 className="atencion-titulo" id="titulo-atencion">
             Lo que pide atención · corte de {HASTA_QUE_MES[corte]} {estadoDelCorte?.anio}
             <Ayuda sobre="De dónde sale esta lista">
-              Sale del último corte cerrado: lo acumulado desde enero hasta {HASTA_QUE_MES[corte]}, contra lo que se
+              Sale del último corte terminado: lo acumulado desde enero hasta {HASTA_QUE_MES[corte]}, contra lo que se
               esperaba a esa fecha.
             </Ayuda>
           </h2>

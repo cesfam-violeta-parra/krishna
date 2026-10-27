@@ -93,7 +93,9 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   }, [recargarCatalogo, vaciarMeses])
   const { elegido: establecimiento } = useEstablecimientos()
   const estadoDelCorte = useEstadoDelCorte(establecimiento, vuelta)
-  const corte = estadoDelCorte ? { numero: estadoDelCorte.corte, anio: estadoDelCorte.anio } : null
+  const corte = estadoDelCorte
+    ? { numero: estadoDelCorte.corte, anio: estadoDelCorte.anio, cierre: estadoDelCorte.cierre }
+    : null
   const enSuCorte = (codigo: string | null) =>
     estadoDelCorte?.indicadores.find((i) => i.codigo === codigo) ?? null
 

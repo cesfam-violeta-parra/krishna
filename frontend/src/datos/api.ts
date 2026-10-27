@@ -6,6 +6,7 @@
 
 import type {
   Carga,
+  CierreGuardado,
   CuadroSintesis,
   DetalleDeLibro,
   Bitacora,
@@ -28,6 +29,7 @@ import type {
   OrigenDePlantilla,
   PoblacionDelAnio,
   PoblacionPedida,
+  PoblacionTotalPedida,
   Recalculo,
   Resumen,
   Version,
@@ -240,6 +242,38 @@ export const api = {
       throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
     }
   },
+
+  async ponerPoblacionTotal(establecimiento: number, pedido: PoblacionTotalPedida): Promise<void> {
+    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/poblacion-total`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido),
+    })
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
+
+  // Cerrar un corte deja fija la ficha de cada indicador. Cerrarlo de nuevo pide motivo y
+  // el cierre que se veia, para no pisar uno que otra persona hizo mientras tanto.
+  async cerrarCorte(
+    establecimiento: number,
+    anio: number,
+    corte: number,
+    pedido: { motivo: string | null; en_lugar_de: number | null },
+  ): Promise<void> {
+    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierre`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido),
+    })
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
+
+  cierresDelCorte: (establecimiento: number, anio: number, corte: number) =>
+    pedir<CierreGuardado[]>(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),
 
   // El recalculo es el unico que escribe, y el unico que puede volver con un motivo
   // de rechazo que hay que mostrar tal cual lo dijo el servicio.

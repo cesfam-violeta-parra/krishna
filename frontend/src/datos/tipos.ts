@@ -288,9 +288,20 @@ export type TramoDePoblacion = {
 }
 
 // GET /establecimientos/{id}/poblacion?anio=. La total va al lado para comparar sumas.
+// La poblacion total del año —la que divide a IAAPS-3— con su documento, y las que hubo antes.
+export type PoblacionTotal = {
+  id: number
+  cantidad: number
+  fuente: string
+  registrado_por: string
+  registrado_en: string
+}
+
 export type PoblacionDelAnio = {
   anio: number
   total_registrado: number | null
+  total: PoblacionTotal | null
+  historial_del_total: (PoblacionTotal & { reemplaza_a: number | null; vigente: boolean })[]
   vigente: {
     id: number
     fuente: string
@@ -307,6 +318,15 @@ export type PoblacionDelAnio = {
     vigente: boolean
     total: number | null
   }[]
+}
+
+// POST /establecimientos/{id}/poblacion-total. Igual que los tramos: en_lugar_de es la
+// que se veia como vigente, y si otro guardo una mientras tanto el servicio responde 409.
+export type PoblacionTotalPedida = {
+  anio: number
+  cantidad: number
+  fuente: string
+  en_lugar_de: number | null
 }
 
 // POST /establecimientos/{id}/poblacion. en_lugar_de es el documento que se veia como
@@ -400,9 +420,47 @@ export type IndicadorEnElIndice = {
   puntos: number | null
 }
 
+// Algo que hoy es distinto de como quedo al cerrar el corte.
+export type CambioDesdeElCierre = {
+  codigo: string
+  que: 'cifra' | 'estado' | 'meta' | 'nuevo' | 'quitado'
+  al_cerrar: number | string | null
+  hoy: number | string | null
+}
+
+// Quien cerro un corte y cuando: desde entonces lo que se muestra de el es lo cerrado.
+// cierres dice cuantas veces se cerro, y cambios, lo que hoy es distinto.
+export type CierreDelCorte = {
+  id: number
+  cerrado_en: string
+  cerrado_por: string
+  motivo: string | null
+  cierres: number
+  cambios: CambioDesdeElCierre[]
+}
+
+// GET .../cortes/{corte}/cierres: los cierres de un corte, del vigente al primero.
+export type CierreGuardado = {
+  id: number
+  cerrado_en: string
+  cerrado_por: string
+  motivo: string | null
+  reemplaza_a: number | null
+  nota_minima: number
+  nota_maxima: number
+  tramo: number | null
+  rebaja: number | null
+  vigente: boolean
+  indicadores: number
+}
+
 export type NotaDeCorte = {
   corte: number
   hasta_mes: number
+  // Si su ultimo mes ya paso: solo un corte terminado se puede cerrar.
+  terminado: boolean
+  // Su cierre, o null si nadie lo ha cerrado y lo que se ve es lo de hoy.
+  cierre: CierreDelCorte | null
   minima: number
   maxima: number
   tramo: number | null
@@ -414,7 +472,7 @@ export type NotaDeCorte = {
 export type IndiceDelAnio = { anio: number; cortes: NotaDeCorte[] }
 
 // GET /establecimientos/{id}/sintesis: cuantos indicadores de cada familia hay en cada
-// estado en el ultimo corte cerrado, y las brechas que mas puntos cuestan. A proposito no
+// estado en el ultimo corte terminado, y las brechas que mas puntos cuestan. A proposito no
 // trae ninguna cifra que resuma al establecimiento.
 export type EstadoEnLaSintesis = 'alcanza' | 'bajo' | 'a_medio_cargar' | 'sin_dato' | 'sin_meta' | 'no_se_evalua'
 
@@ -431,7 +489,7 @@ export type Brecha = {
 }
 
 // GET /establecimientos/{id}/estado-del-corte: el unico veredicto de cada indicador, el
-// de su ultimo corte cerrado. Lo muestran la familia, la ficha y el cuadro sintesis.
+// de su ultimo corte terminado. Lo muestran la familia, la ficha y el cuadro sintesis.
 export type IndicadorEnSuCorte = {
   codigo: string
   enunciado: string
@@ -453,13 +511,21 @@ export type IndicadorEnSuCorte = {
   a_la_fecha: number | null
   peso_del_corte: number | null
   por_que_no_se_evalua: string | null
+  // Si el corte esta cerrado y hoy algo es distinto, lo de hoy y que cambio.
+  hoy?: {
+    valor: number | null
+    estado: EstadoEnLaSintesis
+    meta: number | null
+    que_cambio: ('cifra' | 'estado' | 'meta')[]
+  } | null
 }
 
 export type EstadoDelCorte = {
   anio: number
   corte: number
   hasta_mes: number
-  cerrado: boolean
+  terminado: boolean
+  cierre: CierreDelCorte | null
   indicadores: IndicadorEnSuCorte[]
 }
 
@@ -467,7 +533,8 @@ export type CuadroSintesis = {
   anio: number
   corte: number
   hasta_mes: number
-  cerrado: boolean
+  terminado: boolean
+  cierre: CierreDelCorte | null
   proximo_corte: { corte: number; cierra_el: string; faltan_dias: number } | null
   ultimo_calculo: string | null
   familias: { familia: string; estados: Record<EstadoEnLaSintesis, number> }[]
@@ -511,6 +578,7 @@ export type Permiso =
   | 'poner_metas'
   | 'poner_poblacion'
   | 'anotar_plantillas'
+  | 'cerrar_cortes'
 
 export type Sesion = {
   usuario: string

@@ -14,7 +14,7 @@
 // ese corte es el ultimo cerrado. Lo que explica cada bloque va en su «i».
 
 import type { ReactNode } from 'react'
-import type { Carga, Casilla, IndicadorEnSuCorte, Linaje, Medicion, Version } from '../datos/tipos'
+import type { Carga, Casilla, CierreDelCorte, IndicadorEnSuCorte, Linaje, Medicion, Version } from '../datos/tipos'
 import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, fechaYHora } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
@@ -87,9 +87,9 @@ export default function Mes(props: {
   linaje: Linaje | null
   carga: Carga | null
   historial: Version[]
-  // El estado del ultimo corte cerrado: si este mes es de ese corte, se muestra.
+  // El estado del ultimo corte terminado: si este mes es de ese corte, se muestra.
   enSuCorte: IndicadorEnSuCorte | null
-  corte: { numero: number; anio: number } | null
+  corte: { numero: number; anio: number; cierre: CierreDelCorte | null } | null
   volver: { texto: string; alIr: () => void } | null
   alVerCasillas: () => void
   alElegirVersion: (id: number) => void

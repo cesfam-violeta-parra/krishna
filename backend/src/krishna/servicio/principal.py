@@ -31,6 +31,7 @@ from krishna.comun.errores import FuenteNoDisponible
 from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.acceso import (
     ANOTAR_PLANTILLAS,
+    CERRAR_CORTES,
     DURACION_DE_LA_SESION,
     MANEJAR_LIBROS,
     PONER_METAS,
@@ -68,7 +69,14 @@ from krishna.servicio.catalogo import (
     con_su_estado,
     historia,
 )
-from krishna.servicio.indice import indice_del_anio
+from krishna.servicio.cierres import (
+    CierreQueCambio,
+    CierreRechazado,
+    cerrar_corte,
+    historial_de_cierres,
+    indice_como_se_ve,
+)
+from krishna.servicio.cierres import NoExiste as NoExisteParaCerrar
 from krishna.servicio.metas import (
     MetaQueCambio,
     MetaRechazada,
@@ -88,6 +96,7 @@ from krishna.servicio.poblacion import (
     PoblacionQueCambio,
     PoblacionRechazada,
     poner_poblacion,
+    poner_poblacion_total,
 )
 from krishna.servicio.auditoria import bitacora, integridad
 from krishna.servicio.exportaciones import NadaQueExportar, exportar_indicador, exportar_sintesis
@@ -636,12 +645,16 @@ def poblacion(establecimiento_id: int, anio: int):
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
         vigente = almacen_poblacion.vigente(conexion, establecimiento_id, anio)
-        total = repositorios.poblacion_inscrita_validada(conexion, establecimiento_id, anio)
+        total = almacen_poblacion.total_vigente(conexion, establecimiento_id, anio)
         historial = almacen_poblacion.historial(conexion, establecimiento_id, anio)
+        historial_del_total = almacen_poblacion.historial_del_total(conexion, establecimiento_id, anio)
 
     return {
         "anio": anio,
-        "total_registrado": total,
+        "total_registrado": total["cantidad"] if total else None,
+        # La total con su documento y su historial, que se pone aparte de los tramos.
+        "total": None if total is None else dict(total),
+        "historial_del_total": [dict(fila) for fila in historial_del_total],
         "vigente": None if vigente is None else {
             "id": vigente["id"],
             "fuente": vigente["fuente"],
@@ -677,6 +690,37 @@ def poner_una_poblacion(
     return {"poblacion": nuevo}
 
 
+class PoblacionTotalPedida(BaseModel):
+    anio: int
+    cantidad: int
+    fuente: str = Field(max_length=300)
+    # La que quien la pone veia como vigente, o nada si no habia ninguna.
+    en_lugar_de: int | None = None
+
+
+@app.post("/establecimientos/{establecimiento_id}/poblacion-total", status_code=201)
+def poner_la_poblacion_total(
+    establecimiento_id: int,
+    pedido: PoblacionTotalPedida,
+    quien: Usuario = Depends(exigir(PONER_POBLACION)),
+):
+    """Guarda la poblacion total de un año. No pisa la anterior: la reemplaza."""
+    try:
+        with motor.begin() as conexion:
+            nueva = poner_poblacion_total(
+                conexion, establecimiento_id, pedido.anio, pedido.cantidad, pedido.fuente,
+                pedido.en_lugar_de, registrado_por=quien.usuario,
+            )
+    except NoExisteElEstablecimiento as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except PoblacionQueCambio as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except PoblacionRechazada as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+
+    return {"poblacion_total": nueva}
+
+
 # ---------------------------------------------------------------------------
 # Las plantillas de estructura y proceso: IAAPS-1, 2.1 y 2.2, anotadas por corte.
 # ---------------------------------------------------------------------------
@@ -702,16 +746,61 @@ def plantillas(establecimiento_id: int, anio: int):
 
 @app.get("/establecimientos/{establecimiento_id}/indice", dependencies=PARA_EL_INDICE)
 def indice(establecimiento_id: int, anio: int):
-    """La nota IAAPS de cada corte del año, con lo que aporto cada indicador."""
+    """La nota IAAPS de cada corte del año, con lo que aporto cada indicador.
+
+    Un corte cerrado viene como quedo al cerrarlo, con lo que cambio desde entonces; uno
+    sin cerrar, con lo de hoy.
+    """
     with motor.connect() as conexion:
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
-        return indice_del_anio(conexion, establecimiento_id, anio)
+        return indice_como_se_ve(conexion, establecimiento_id, anio, hoy_en_chile())
+
+
+class CierrePedido(BaseModel):
+    # Por que se cierra de nuevo. El primer cierre no lo lleva.
+    motivo: str | None = Field(default=None, max_length=500)
+    # El cierre que quien cierra veia como vigente, o nada si nadie lo habia cerrado.
+    en_lugar_de: int | None = None
+
+
+@app.post("/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierre", status_code=201)
+def cerrar_un_corte(
+    establecimiento_id: int,
+    anio: int,
+    corte: int,
+    pedido: CierrePedido,
+    quien: Usuario = Depends(exigir(CERRAR_CORTES)),
+):
+    """Cierra un corte: deja fija la ficha de cada indicador con lo que se uso para juzgarlo."""
+    try:
+        with motor.begin() as conexion:
+            cierre = cerrar_corte(
+                conexion, establecimiento_id, anio, corte, hoy_en_chile(),
+                quien=quien.usuario, motivo=pedido.motivo, en_lugar_de=pedido.en_lugar_de,
+            )
+    except NoExisteParaCerrar as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except CierreQueCambio as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except CierreRechazado as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+    return {"cierre": cierre}
+
+
+@app.get("/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierres",
+         dependencies=PARA_EL_INDICE)
+def cierres_de_un_corte(establecimiento_id: int, anio: int, corte: int):
+    """Los cierres de un corte, del vigente al primero."""
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        return historial_de_cierres(conexion, establecimiento_id, anio, corte)
 
 
 @app.get("/establecimientos/{establecimiento_id}/estado-del-corte", dependencies=PARA_VER)
 def estado_del_corte(establecimiento_id: int, anio: int | None = None):
-    """Cada indicador del año con su estado en el ultimo corte cerrado.
+    """Cada indicador del año con su estado en el ultimo corte terminado.
 
     Es el veredicto que muestran la lista de una familia y la ficha de un indicador, el
     mismo del cuadro sintesis y del indice. Sin anio, el año que corre.

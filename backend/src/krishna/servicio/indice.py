@@ -125,7 +125,10 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
             "sentido": receta.sentido,
             "peso": receta.peso_en_el_indice,
             "de_plantilla": receta.plantilla is not None,
-            "meta": None if meta is None else {"clase": meta["meta_clase"], "valor": meta["meta_valor"]},
+            "meta": None if meta is None else {
+                "clase": meta["meta_clase"], "valor": meta["meta_valor"],
+                "fuente": meta["meta_fuente"], "id": meta["meta_id"],
+            },
             "valor": cifra.valor if cifra else None,
             "numerador": cifra.numerador if cifra else None,
             "denominador": cifra.denominador if cifra else None,
@@ -133,6 +136,7 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
             "meses_del_corte": hasta,
             # De una foto, el mes de su libro: la cifra del corte de julio es la de junio.
             "a_la_fecha": a_la_fecha,
+            "ultima_medicion": sumado["ultima_medicion"] if sumado else None,
             "no_calculable_porque": receta.no_calculable_porque,
             "estado": NO_SE_EVALUA,
             "por_que_no_se_evalua": por_que_no,

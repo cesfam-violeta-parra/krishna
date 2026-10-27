@@ -18,7 +18,7 @@ def estado_de(cuadro, codigo):
 def test_sin_cifras_todos_estan_sin_dato_y_no_hay_brechas(conexion, cesfam):  # noqa: F811
     cuadro = sintesis(conexion, cesfam, FINES_DE_OCTUBRE)
 
-    assert (cuadro["anio"], cuadro["corte"], cuadro["hasta_mes"], cuadro["cerrado"]) == (2026, 3, 9, True)
+    assert (cuadro["anio"], cuadro["corte"], cuadro["hasta_mes"], cuadro["terminado"]) == (2026, 3, 9, True)
     assert cuadro["proximo_corte"] == {"corte": 4, "cierra_el": date(2026, 12, 31), "faltan_dias": 67}
     assert cuadro["ultimo_calculo"] is None
     assert cuadro["brechas"] == []
@@ -61,7 +61,7 @@ def test_antes_del_primer_corte_se_ve_a_medio_cargar(conexion, cesfam):  # noqa:
 
     cuadro = sintesis(conexion, cesfam, date(2026, 3, 10))
 
-    assert (cuadro["corte"], cuadro["cerrado"]) == (1, False)
+    assert (cuadro["corte"], cuadro["terminado"]) == (1, False)
     assert cuadro["proximo_corte"]["corte"] == 1
     assert estado_de(cuadro, "IAAPS-12") == A_MEDIO_CARGAR
 
@@ -69,7 +69,7 @@ def test_antes_del_primer_corte_se_ve_a_medio_cargar(conexion, cesfam):  # noqa:
 def test_en_enero_sin_catalogo_nuevo_se_mira_el_año_que_termino(conexion, cesfam):  # noqa: F811
     cuadro = sintesis(conexion, cesfam, date(2027, 1, 15))
 
-    assert (cuadro["anio"], cuadro["corte"], cuadro["cerrado"]) == (2026, 4, True)
+    assert (cuadro["anio"], cuadro["corte"], cuadro["terminado"]) == (2026, 4, True)
     assert cuadro["proximo_corte"] is None
 
 
