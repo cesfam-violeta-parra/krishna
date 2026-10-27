@@ -14,6 +14,7 @@ from krishna.ingesta.excel import (
     es_casilla_de_dato,
     mapa_de_combinadas,
     revisar_que_sea_un_libro,
+    serie_del_libro,
 )
 
 
@@ -355,3 +356,25 @@ def test_un_archivo_que_no_es_excel_lo_dice(tmp_path):
 
     with pytest.raises(FuenteNoDisponible, match="no es un libro de Excel"):
         LibroREM(falso)
+
+
+# La serie de un libro no esta escrita en ninguna parte: se sabe por sus hojas.
+
+def test_un_libro_de_la_serie_a_se_reconoce_por_sus_hojas():
+    assert serie_del_libro(["NOMBRE", "A01", "A19a", "A30AR", "Control", "MACROS"]) == "A"
+
+
+def test_un_libro_de_la_serie_p_se_reconoce_por_sus_hojas():
+    assert serie_del_libro(["NOMBRE", "P1", "P2", "P13", "Control", "MACROS"]) == "P"
+
+
+@pytest.mark.parametrize("hojas", [["NOMBRE", "Control"], ["NOMBRE", "A01", "P2"], []])
+def test_un_libro_sin_hojas_de_una_sola_serie_no_se_reconoce(hojas):
+    assert serie_del_libro(hojas) is None
+
+
+def test_los_formatos_en_blanco_dicen_su_serie():
+    formatos = Path(__file__).parents[2] / "formatos-rem" / "2026"
+    assert LibroREM(REM_SERIE_A).identidad()["serie"] == "A"
+    assert LibroREM(formatos / "SP_26_V1.2.xlsm").identidad()["serie"] == "P"
+

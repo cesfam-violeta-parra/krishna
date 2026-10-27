@@ -19,16 +19,44 @@ from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla
 from krishna.dominio.poblacion import TramoPedido
 
 
-def guardar_serie(conexion, codigo, nombre, anio_normativo):
-    """Registra el formato de una serie para un año, o actualiza su nombre. Devuelve su id."""
+def serie_guardada(conexion, codigo, anio_normativo):
+    """Lo que la base tiene de una serie de un año —nombre, meses y si se suma—, o None."""
+    fila = conexion.execute(
+        text(
+            "SELECT nombre, meses, se_suma FROM curada.serie_rem"
+            " WHERE codigo = :codigo AND anio_normativo = :anio"
+        ),
+        {"codigo": codigo, "anio": anio_normativo},
+    ).mappings().one_or_none()
+    if fila is None:
+        return None
+    return {
+        "nombre": fila["nombre"],
+        "meses": tuple(fila["meses"]) if fila["meses"] else None,
+        "se_suma": fila["se_suma"],
+    }
+
+
+def guardar_serie(conexion, serie):
+    """Registra el formato de una serie para un año, o lo deja como lo declara el archivo.
+
+    Devuelve su id.
+    """
     return conexion.execute(
         text(
-            "INSERT INTO curada.serie_rem (codigo, nombre, anio_normativo)"
-            " VALUES (:codigo, :nombre, :anio)"
-            " ON CONFLICT (codigo, anio_normativo) DO UPDATE SET nombre = EXCLUDED.nombre"
+            "INSERT INTO curada.serie_rem (codigo, nombre, anio_normativo, meses, se_suma)"
+            " VALUES (:codigo, :nombre, :anio, CAST(:meses AS smallint[]), :se_suma)"
+            " ON CONFLICT (codigo, anio_normativo) DO UPDATE"
+            "   SET nombre = EXCLUDED.nombre, meses = EXCLUDED.meses, se_suma = EXCLUDED.se_suma"
             " RETURNING id"
         ),
-        {"codigo": codigo, "nombre": nombre, "anio": anio_normativo},
+        {
+            "codigo": serie.codigo,
+            "nombre": serie.nombre,
+            "anio": serie.anio_normativo,
+            "meses": list(serie.meses) if serie.meses else None,
+            "se_suma": serie.se_suma,
+        },
     ).scalar()
 
 
@@ -145,6 +173,34 @@ def indicador_vigente(conexion, codigo, anio_normativo):
         {"codigo": codigo, "anio": anio_normativo},
     ).mappings().one_or_none()
     return None if fila is None else _armar_indicador(conexion, fila)
+
+
+def meses_de_las_fotos(conexion, anio_normativo):
+    """De cada indicador de un año cuyo numerador es una foto, los meses de su serie.
+
+    Una foto es lo que sale de una serie que no se suma, como la P: cuenta cuantas
+    personas hay en control a una fecha. Un indicador lo es cuando todo su numerador sale
+    de series asi; si una parte sale de la serie A, son acciones y se acumulan. Mira la
+    version mas nueva de cada indicador.
+    """
+    filas = conexion.execute(
+        text(
+            "WITH vigentes AS ("
+            "    SELECT DISTINCT ON (codigo) id, codigo FROM indicadores.definicion_indicador"
+            "     WHERE anio_normativo = :anio ORDER BY codigo, version DESC"
+            ")"
+            "SELECT v.codigo, min(sr.meses) AS meses"
+            "  FROM vigentes v"
+            "  JOIN indicadores.componente_definicion k ON k.definicion_id = v.id AND k.rol = 'numerador'"
+            "  JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
+            "  JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
+            " GROUP BY v.codigo"
+            " HAVING bool_and(NOT sr.se_suma)"
+        ),
+        {"anio": anio_normativo},
+    ).mappings().all()
+    # Una foto de una serie que se informa todos los meses mira el ultimo mes del corte.
+    return {f["codigo"]: tuple(f["meses"] or range(1, 13)) for f in filas}
 
 
 def indicadores_vigentes(conexion, anio_normativo):

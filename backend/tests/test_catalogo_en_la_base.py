@@ -8,6 +8,7 @@
 # que volver a cargarlo no invente cambios. Sin esa segunda propiedad el comando no se
 # podria correr en cada despliegue.
 
+import shutil
 from dataclasses import replace
 from decimal import Decimal
 
@@ -169,7 +170,11 @@ def test_una_medicion_ya_calculada_deja_aviso_al_cambiar_la_receta(
     catalogo = yaml.safe_load((CATALOGO / "indicadores" / "iaaps-2026.yaml").read_text("utf-8"))
     [iaaps_3] = [i for i in catalogo["indicadores"] if i["codigo"] == "IAAPS-3"]
     iaaps_3["factor"] = 1000
-    resultado = cargar(conexion, escribir(serie=serie_del_proyecto(), indicadores=catalogo))
+    carpeta = escribir(serie=serie_del_proyecto(), indicadores=catalogo)
+    # El archivo de 2026 entero trae IAAPS-18, que sale de la serie P: sin su formato al
+    # lado, el catalogo no se podria leer.
+    shutil.copy(CATALOGO / "series" / "p-2026.yaml", carpeta / "series")
+    resultado = cargar(conexion, carpeta)
 
     [aviso] = resultado.avisos
     assert "IAAPS-3 tiene 1 mediciones calculadas con la version 1" in aviso

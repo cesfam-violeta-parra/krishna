@@ -49,7 +49,8 @@ class FuenteDeCasillas(Protocol):
     """
 
     def identidad(self) -> dict:
-        """De quien es y de que mes: codigo_deis, establecimiento, mes, anio, version."""
+        """De quien es, de que mes y de que serie: codigo_deis, establecimiento, mes, anio,
+        version y serie —A, P—, o None en serie si no se reconoce."""
 
     def huella(self) -> str:
         """Una huella que distingue esta fuente de cualquier otra, para no cargar dos veces lo mismo."""

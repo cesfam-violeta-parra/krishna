@@ -69,7 +69,7 @@ function Casillas({ titulo, casillas }: { titulo: string; casillas: Casilla[] })
                 <td>
                   {casilla.hoja} · {casilla.seccion}
                 </td>
-                <td>{casilla.etiqueta_fila}</td>
+                <td>{casilla.nombre_de_la_fila}</td>
                 <td>{columnaDe(casilla) || '—'}</td>
                 <td className="numero">{casilla.valor}</td>
               </tr>
@@ -264,6 +264,30 @@ export default function Mes(props: {
         </section>
       )}
 
+      {/* Lo de la serie P es una foto: cuantas personas habia en control a esa fecha. No
+          se acumula, asi que la cifra de arriba ya es la del corte. */}
+      {medicion.a_una_fecha && (
+        <section className="tarjeta" aria-labelledby="titulo-corte">
+          <h2 className="titulo-seccion" id="titulo-corte">
+            El corte de {HASTA_QUE_MES[medicion.corte]}
+            <Ayuda sobre="Por qué la cifra ya es la del corte">
+              <Parrafo>
+                Este indicador sale de la serie P, que dice cuántas personas hay en control a una fecha. Se informa a
+                junio y a diciembre.
+              </Parrafo>
+              <Parrafo>
+                No se suma de un libro a otro: sumar junio y diciembre contaría dos veces a las mismas personas. La
+                cifra de arriba ya es la del corte: el de julio y el de septiembre miran el libro de junio, y el de
+                diciembre, el de diciembre.
+              </Parrafo>
+            </Ayuda>
+          </h2>
+          {esDelUltimoCorte && props.enSuCorte && (
+            <EstadoEnSuCorte indicador={props.enSuCorte} corte={medicion.corte} />
+          )}
+        </section>
+      )}
+
       {historial.length > 1 && (
         <section className="tarjeta" aria-labelledby="titulo-historial">
           <h2 className="titulo-seccion" id="titulo-historial">Historial</h2>
@@ -340,7 +364,7 @@ export default function Mes(props: {
               <div className="bloque" id="libro-de-origen">
                 <div className="bloque-rotulo">Libro de origen</div>
                 <p className="casillas-resumen">
-                  Libro de {MESES[carga.mes - 1]} {carga.anio} · subido el{' '}
+                  Libro {carga.serie === 'A' ? '' : `${carga.serie} `}de {MESES[carga.mes - 1]} {carga.anio} · subido el{' '}
                   {fechaYHora.format(new Date(carga.cargado_en))} por {carga.cargado_por}
                 </p>
                 <span className={carga.estado === 'validada' ? 'chip neutro' : 'chip sin-dato'}>

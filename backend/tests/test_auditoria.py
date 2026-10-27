@@ -31,6 +31,12 @@ def test_la_frase_de_un_libro_dice_su_mes():
     )
 
 
+def test_la_frase_de_un_libro_p_dice_su_serie():
+    """El libro P de junio es otro que el A de junio: la frase tiene que distinguirlos."""
+    assert resumir(LIBRO_SUBIDO, "carga:4", {"anio": 2026, "mes": 6, "serie": "P"}) == "Libro de junio 2026, serie P"
+    assert resumir(LIBRO_SUBIDO, "carga:5", {"anio": 2026, "mes": 6, "serie": "A"}) == "Libro de junio 2026"
+
+
 def test_la_frase_de_una_meta_dice_cifra_y_documento():
     detalle = {"codigo": "IAAPS-3", "anio_normativo": 2026, "valor": "1.3", "fuente": "Ord. N°255"}
 

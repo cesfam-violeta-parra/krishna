@@ -116,6 +116,20 @@ def calcular(
 ULTIMO_MES_DEL_CORTE = {1: 5, 2: 7, 3: 9, 4: 12}
 
 
+def mes_de_la_foto(meses_que_informa, corte):
+    """El mes cuyo libro mira un corte cuando el indicador es una foto, o None.
+
+    Lo que sale de la serie P no se acumula: cada libro dice cuantas personas hay en
+    control a su fecha, y sumar junio con diciembre contaria dos veces a las mismas. Un
+    corte mira la foto mas reciente hasta su ultimo mes, que es como lo pide la
+    orientacion tecnica: el de julio y el de septiembre miran junio, el de diciembre
+    mira diciembre. El de mayo no tiene foto en el año y queda sin cifra; la orientacion
+    tecnica le hace mirar la de diciembre del año anterior.
+    """
+    hasta = ULTIMO_MES_DEL_CORTE[corte]
+    return max((mes for mes in meses_que_informa if mes <= hasta), default=None)
+
+
 @dataclass(frozen=True)
 class Acumulado:
     """Lo que un indicador lleva en un corte, que es lo que la norma evalua.

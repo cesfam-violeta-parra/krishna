@@ -13,7 +13,7 @@ from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
 from krishna.dominio.catalogo import META_NO_APLICA, META_NUMERO
 from krishna.dominio.indice import EnElCorte, nota_del_corte
-from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion
+from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, mes_de_la_foto
 from krishna.servicio.catalogo import cifra_del_corte
 
 # En el cuarto corte se mide igual, pero la orientacion tecnica no rebaja: la rebaja del
@@ -46,22 +46,25 @@ def _recetas_y_metas(conexion, establecimiento_id, anio):
         for fila in consultas.metas_del_establecimiento(conexion, establecimiento_id)
         if fila["anio_normativo"] == anio and fila["meta_clase"] is not None
     }
-    return recetas, metas
+    fotos = almacen_catalogo.meses_de_las_fotos(conexion, anio)
+    return recetas, metas, fotos
 
 
 def indice_del_anio(conexion, establecimiento_id, anio):
     """La nota de cada corte del año, con lo que aporto cada indicador."""
-    recetas, metas = _recetas_y_metas(conexion, establecimiento_id, anio)
+    recetas, metas, fotos = _recetas_y_metas(conexion, establecimiento_id, anio)
     return {
         "anio": anio,
-        "cortes": [_corte(conexion, establecimiento_id, anio, corte, recetas, metas) for corte in (1, 2, 3, 4)],
+        "cortes": [
+            _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos) for corte in (1, 2, 3, 4)
+        ],
     }
 
 
 def corte_del_indice(conexion, establecimiento_id, anio, corte):
     """Un solo corte del indice, igual que en indice_del_anio. El cuadro sintesis mira uno."""
-    recetas, metas = _recetas_y_metas(conexion, establecimiento_id, anio)
-    return _corte(conexion, establecimiento_id, anio, corte, recetas, metas)
+    recetas, metas, fotos = _recetas_y_metas(conexion, establecimiento_id, anio)
+    return _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos)
 
 
 def _sumas(conexion, establecimiento_id, anio, desde, hasta):
@@ -69,17 +72,26 @@ def _sumas(conexion, establecimiento_id, anio, desde, hasta):
     return {fila["codigo"]: fila for fila in filas}
 
 
-def _corte(conexion, establecimiento_id, anio, corte, recetas, metas):
+def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
     hasta = ULTIMO_MES_DEL_CORTE[corte]
     # Lo del REM se acumula desde enero; una plantilla se anota en el ultimo mes del
-    # corte y su cifra ya es la del corte.
+    # corte y su cifra ya es la del corte; una foto de la serie P no se suma, y el corte
+    # mira la del mes que le toca.
     del_rem = _sumas(conexion, establecimiento_id, anio, 1, hasta)
     de_plantilla = _sumas(conexion, establecimiento_id, anio, hasta, hasta)
+    de_la_foto = {}
 
     en_el_corte, filas = [], {}
     for receta in recetas:
         meta = metas.get(receta.codigo)
-        sumado = (de_plantilla if receta.plantilla else del_rem).get(receta.codigo)
+        a_la_fecha = None
+        if receta.codigo in fotos:
+            a_la_fecha = mes_de_la_foto(fotos[receta.codigo], corte)
+            if a_la_fecha is not None and a_la_fecha not in de_la_foto:
+                de_la_foto[a_la_fecha] = _sumas(conexion, establecimiento_id, anio, a_la_fecha, a_la_fecha)
+            sumado = de_la_foto.get(a_la_fecha, {}).get(receta.codigo)
+        else:
+            sumado = (de_plantilla if receta.plantilla else del_rem).get(receta.codigo)
         cifra = None
         if sumado is not None:
             cifra = cifra_del_corte(
@@ -100,8 +112,11 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas):
             valor=cifra.valor if cifra else None,
             numerador=cifra.numerador if cifra else None,
             denominador=cifra.denominador if cifra else None,
-            # Una plantilla anotada es el corte entero; lo del REM, si estan todos sus meses.
-            completo=cifra is not None and (receta.plantilla is not None or cifra.completo),
+            # Una plantilla anotada es el corte entero, y una foto tambien; lo del REM, si
+            # estan todos sus meses.
+            completo=cifra is not None and (
+                receta.plantilla is not None or a_la_fecha is not None or cifra.completo
+            ),
         ))
         filas[receta.codigo] = {
             "codigo": receta.codigo,
@@ -114,8 +129,10 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas):
             "valor": cifra.valor if cifra else None,
             "numerador": cifra.numerador if cifra else None,
             "denominador": cifra.denominador if cifra else None,
-            "meses": None if cifra is None or receta.plantilla else cifra.meses,
+            "meses": None if cifra is None or receta.plantilla or a_la_fecha else cifra.meses,
             "meses_del_corte": hasta,
+            # De una foto, el mes de su libro: la cifra del corte de julio es la de junio.
+            "a_la_fecha": a_la_fecha,
             "no_calculable_porque": receta.no_calculable_porque,
             "estado": NO_SE_EVALUA,
             "por_que_no_se_evalua": por_que_no,

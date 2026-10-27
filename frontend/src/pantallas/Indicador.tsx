@@ -223,8 +223,9 @@ export default function Indicador(props: {
             <span className="dato-pie">
               {enSuCorte?.esperado != null &&
                 `${enSuCorte.sentido === 'hacia_abajo' ? 'máximo' : 'esperado'} ${cifraCon(enSuCorte.esperado, factor)}`}
-              {enSuCorte?.esperado != null && enSuCorte?.meses != null && ' · '}
+              {enSuCorte?.esperado != null && (enSuCorte?.meses != null || enSuCorte?.a_la_fecha) && ' · '}
               {enSuCorte?.meses != null && `${enSuCorte.meses} de ${enSuCorte.meses_del_corte} meses`}
+              {enSuCorte?.a_la_fecha && `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`}
             </span>
           </div>
 

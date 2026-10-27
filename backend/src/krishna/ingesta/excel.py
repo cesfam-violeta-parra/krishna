@@ -323,6 +323,26 @@ def casillas_de_seccion(
     return casillas
 
 
+# Como se llaman las hojas de datos del REM: la letra de su serie y un numero, a veces
+# con una letra mas —A01, A19a y A30AR en la serie A; P1 y P13 en la P—. NOMBRE, Control
+# y MACROS no tienen numero y no cuentan.
+_HOJA_DE_DATOS = re.compile(r"^([A-Z]+)\d+[A-Za-z]*$")
+
+
+def serie_del_libro(nombres_de_hojas):
+    """La serie del REM de un libro, por como se llaman sus hojas de datos, o None.
+
+    Un libro de la serie A tiene hojas A01 a A34; uno de la P, P1 a P13. Si no tiene
+    ninguna, o tiene de dos series, no es un libro REM que se pueda reconocer.
+    """
+    letras = {
+        encontrada.group(1)
+        for encontrada in (_HOJA_DE_DATOS.match(nombre) for nombre in nombres_de_hojas)
+        if encontrada
+    }
+    return letras.pop() if len(letras) == 1 else None
+
+
 def identidad_del_libro(libro):
     """Lee de la hoja NOMBRE de quien es el libro y de que mes."""
     hoja = libro["NOMBRE"]

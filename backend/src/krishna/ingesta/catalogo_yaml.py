@@ -30,6 +30,7 @@ import pandera.pandas as pa
 import yaml
 
 from krishna.comun.errores import ErrorDeDominio
+from krishna.comun.tiempo import MESES
 from krishna.dominio.catalogo import (
     CLASES_DE_META,
     DENOMINADOR_DEL_REM,
@@ -394,6 +395,28 @@ def _revisar(esquema, tabla, archivo, nombra):
         raise CatalogoInvalido(archivo, sorted(set(problemas))) from errores
 
 
+def _meses_que_informa(escritos):
+    """Los meses en que se informa una serie, escritos con su nombre, y lo mal escrito.
+
+    Sin meses, la serie se informa todos los meses y vuelve None. Se escriben con su
+    nombre y no con su numero porque quien mantiene el catalogo lee «junio» de una vez.
+    """
+    if escritos is None:
+        return None, []
+    if not isinstance(escritos, list) or not escritos:
+        return None, ["meses es la lista de meses en que se informa la serie: [junio, diciembre]"]
+    meses, problemas = [], []
+    for escrito in escritos:
+        nombre = str(escrito).strip().lower()
+        if nombre not in MESES:
+            problemas.append(f"en meses, {escrito!r} no es un mes: se escriben con su nombre, como junio")
+        elif MESES.index(nombre) + 1 in meses:
+            problemas.append(f"en meses, {nombre} esta dos veces")
+        else:
+            meses.append(MESES.index(nombre) + 1)
+    return tuple(sorted(meses)), problemas
+
+
 def leer_serie(archivo: Path) -> SerieDeclarada:
     """Lee un archivo de catalogo/series/ y devuelve el formato que declara."""
     escrito = yaml.safe_load(archivo.read_text(encoding="utf-8")) or {}
@@ -405,6 +428,16 @@ def leer_serie(archivo: Path) -> SerieDeclarada:
         raise CatalogoInvalido(archivo, [f"la serie no dice {campo}" for campo in faltan])
     if not secciones:
         raise CatalogoInvalido(archivo, ["la serie no declara ninguna seccion"])
+
+    meses, problemas = _meses_que_informa(cabecera.get("meses"))
+    se_suma = cabecera.get("se_suma", True)
+    if not isinstance(se_suma, bool):
+        problemas.append(
+            "se_suma va true, si las cifras de la serie se suman de un mes a otro, o false si"
+            " cada libro dice cuantas personas hay en control a su fecha"
+        )
+    if problemas:
+        raise CatalogoInvalido(archivo, problemas)
 
     tabla = pd.DataFrame({
         "hoja": [str(s.get("hoja") or "") for s in secciones],
@@ -432,6 +465,8 @@ def leer_serie(archivo: Path) -> SerieDeclarada:
         nombre=str(cabecera["nombre"]),
         anio_normativo=int(cabecera["anio_normativo"]),
         formato=_texto(cabecera.get("formato")),
+        meses=meses,
+        se_suma=se_suma,
         secciones=tuple(
             SeccionDeclarada(
                 hoja=str(s["hoja"]),

@@ -283,8 +283,9 @@ def medicion(medicion_id: int):
             raise HTTPException(status_code=404, detail="No existe esa medición")
         # La cifra del corte se arma con la misma conexion: son varias mediciones del
         # mismo año y no tiene sentido abrir otra.
-        # La cifra de una plantilla ya es la de su corte: no hay acumulado desde enero.
-        corte = None if fila["de_plantilla"] else acumulado_del_corte(conexion, fila)
+        # La cifra de una plantilla ya es la de su corte: no hay acumulado desde enero. La
+        # de una foto de la serie P, tambien.
+        corte = None if fila["de_plantilla"] or fila["a_una_fecha"] else acumulado_del_corte(conexion, fila)
         # Con que codigo se lo conoce hoy: la caries de 2025 era IAAPS-16 y hoy es
         # IAAPS-17, y la pantalla la busca por el de hoy.
         de_hoy = codigo_de_hoy(conexion, fila["anio_normativo"], fila["codigo"])
@@ -315,6 +316,24 @@ def historial(medicion_id: int):
     return [dict(fila) for fila in filas]
 
 
+def _nombre_de_la_fila(casilla):
+    """Lo que identifica la fila de una casilla, en el orden de sus columnas.
+
+    En P2 la fila no es «Estado nutricional» sino «Estado nutricional · Normal», y en
+    A01 no es «Preconcepcional» sino «Preconcepcional · Médico/a». Una fila que se nombra
+    de una sola manera queda con su etiqueta.
+    """
+    ruta, dimensiones = casilla["ruta_fila"], casilla["dimensiones_de_fila"]
+    if not ruta or not dimensiones:
+        return casilla["etiqueta_fila"]
+    partes = []
+    for nivel in sorted(dimensiones, key=dimensiones.get):
+        texto = ruta.get(nivel)
+        if texto and texto not in partes:
+            partes.append(texto)
+    return " · ".join(partes) or casilla["etiqueta_fila"]
+
+
 @app.get("/mediciones/{medicion_id}/linaje", dependencies=PARA_VER)
 def linaje(medicion_id: int):
     """Las casillas de origen de una medicion: de donde salio cada numero."""
@@ -328,6 +347,8 @@ def linaje(medicion_id: int):
     for fila in filas:
         casilla = dict(fila)
         casilla["celda"] = nombre_de_celda(fila["fila"], fila["columna"])
+        casilla["nombre_de_la_fila"] = _nombre_de_la_fila(casilla)
+        del casilla["ruta_fila"], casilla["dimensiones_de_fila"]
         casillas.append(casilla)
 
     return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}

@@ -918,7 +918,7 @@ indicadores:
     medio_de_verificacion: REM A02 y REM P01 (orientación técnica IAAPS 2025 v2, meta 6.1.A)
     no_calculable_porque: >-
       su numerador sale de la serie A, pero el denominador descuenta las embarazadas bajo
-      control, que vienen de la serie P del REM y esa serie todavía no se lee
+      control, que vienen de la serie P del REM, y el formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-7
     enunciado: >-
@@ -934,8 +934,8 @@ indicadores:
     denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
     medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2025 v2, meta 7)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P del REM, y el
+      formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-9.1
     enunciado: >-
@@ -955,7 +955,7 @@ indicadores:
       años esperados según prevalencia
     medio_de_verificacion: REM P06 y REM A05 (orientación técnica IAAPS 2025 v2, meta 9.1)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      su numerador viene de la serie P del REM, cuyo formato de 2025 no está en el catálogo, y su denominador es
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-9.2
@@ -972,8 +972,8 @@ indicadores:
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2025 v2, meta 9.2)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P del REM, y el
+      formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-9.3
     enunciado: Personas egresadas por alta clínica de 0 y más años
@@ -988,8 +988,8 @@ indicadores:
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2025 v2, meta 9.3)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P del REM, y el
+      formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-10
     enunciado: >-
@@ -1044,8 +1044,8 @@ indicadores:
     denominador: Total adolescentes de 15 a 19 años inscritos
     medio_de_verificacion: REM P01 (orientación técnica IAAPS 2025 v2, meta 13)
     no_calculable_porque: >-
-      su numerador es la población bajo control, que viene de la serie P del REM y esa serie
-      todavía no se lee
+      su numerador es la población bajo control, que viene de la serie P del REM, y el
+      formato de la serie P de 2025 no está en el catálogo
 
   - codigo: IAAPS-14
     enunciado: Cobertura de diabetes mellitus 2 en personas de 15 y más años
@@ -1061,7 +1061,7 @@ indicadores:
       N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
     medio_de_verificacion: REM P4 (orientación técnica IAAPS 2025 v2, meta 14)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      su numerador viene de la serie P del REM, cuyo formato de 2025 no está en el catálogo, y su denominador es
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-15
@@ -1078,7 +1078,7 @@ indicadores:
       N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
     medio_de_verificacion: REM P4 (orientación técnica IAAPS 2025 v2, meta 15)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
+      su numerador viene de la serie P del REM, cuyo formato de 2025 no está en el catálogo, y su denominador es
       una estimación de prevalencia que no viene de ningún REM
 
   - codigo: IAAPS-17
@@ -1094,4 +1094,4 @@ indicadores:
     denominador: N° de niñas y niños menores de dos años bajo control
     medio_de_verificacion: REM P2 (orientación técnica IAAPS 2025 v2, meta 17)
     no_calculable_porque: >-
-      es población bajo control, que viene de la serie P del REM y esa serie todavía no se lee
+      es población bajo control, que viene de la serie P del REM, y el formato de la serie P de 2025 no está en el catálogo

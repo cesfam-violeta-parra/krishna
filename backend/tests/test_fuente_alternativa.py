@@ -32,6 +32,7 @@ class FuenteEnMemoria:
             "mes": "MARZO",
             "anio": 2026,
             "version": "fuente en memoria",
+            "serie": "A",
         }
 
     def huella(self):

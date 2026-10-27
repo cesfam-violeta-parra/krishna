@@ -13,6 +13,7 @@ from krishna.ingesta.excel import (
     casillas_de_seccion,
     identidad_del_libro,
     mapa_de_combinadas,
+    serie_del_libro,
 )
 
 
@@ -35,6 +36,8 @@ class LibroREM:
         datos = identidad_del_libro(self.libro)
         # La version del formato la escribe el MINSAL en la hoja NOMBRE.
         datos["version"] = str(self.libro["NOMBRE"]["A9"].value)
+        # La serie no la escribe en ninguna parte: se sabe por como se llaman las hojas.
+        datos["serie"] = serie_del_libro(self.libro.sheetnames)
         return datos
 
     def huella(self) -> str:

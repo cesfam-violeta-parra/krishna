@@ -1,0 +1,39 @@
+# El formato de la serie P del REM para el año 2026: donde esta cada tabla dentro del
+# libro.
+#
+# La serie P no cuenta lo que se hizo en un mes, como la A: cuenta cuantas personas hay
+# en control a una fecha —los niños del control de salud infantil, las personas del
+# programa cardiovascular—. Se informa dos veces al año, con lo que hay a junio y a
+# diciembre. Por eso sus cifras no se suman de un libro a otro: sumar junio y diciembre
+# contaria dos veces a los mismos niños. Cada corte mira el ultimo libro que le
+# corresponde: el de julio y el de septiembre, junio; el de diciembre, diciembre.
+#
+# Un libro P de cualquier otro mes se rechaza al subirlo.
+#
+# Todo lo que dice aqui esta verificado contra SP_26_V1.2.xlsm, que vive en
+# formatos-rem/2026/. Los nombres de las secciones estan copiados del formato, sin el
+# «SECCION A:» del principio.
+
+serie:
+  codigo: P
+  nombre: Serie P
+  anio_normativo: 2026
+  formato: SP_26_V1.2.xlsm
+  meses: [junio, diciembre]
+  se_suma: false
+
+secciones:
+  # La de IAAPS-18. Cada fila se identifica por dos columnas: el indicador nutricional y
+  # su parametro. Los parametros se repiten —«+ 2 D.S.» esta en peso para la edad, en
+  # peso para la talla y en talla para la edad— y solo los dos juntos dicen que fila es.
+  - hoja: P2
+    codigo: A
+    nombre: POBLACIÓN EN CONTROL, SEGÚN ESTADO NUTRICIONAL PARA NIÑOS MENOR DE UN MES- 59 MESES
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+    dimensiones_de_fila:
+      indicador: 1
+      parametro: 2

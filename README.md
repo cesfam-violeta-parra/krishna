@@ -110,12 +110,15 @@ archivo mismo dice cómo regenerarlo.
 ## Datos para probar
 
 El generador arma un libro REM de un mes con cifras inventadas, sobre el formato en
-blanco de su año. Sin año, 2026; también hay formato de 2025:
+blanco de su año. Sin año, 2026; también hay formato de 2025. Sin serie, arma uno de la
+serie A; con `P`, uno de la serie P, que se informa solo a junio y a diciembre y hoy
+tiene formato de 2026:
 
 ```bash
 cd backend
 .venv/bin/python herramientas/datos_sinteticos.py junio
 .venv/bin/python herramientas/datos_sinteticos.py junio 2025
+.venv/bin/python herramientas/datos_sinteticos.py junio 2026 P
 ```
 
 El archivo queda en `backend/datos/` y se sube arrastrándolo en la pantalla

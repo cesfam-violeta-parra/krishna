@@ -4,6 +4,48 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.30 — 27 de octubre de 2026
+
+**La serie P del REM** (A16): KRISHNA lee los libros de la serie P y calcula IAAPS-18 con
+sus casillas de origen.
+
+- **Se reconoce sola.** De qué serie es un libro se sabe por cómo se llaman sus hojas
+  —A01, A02… o P1, P2…—, así que en «Libros REM» se sube igual que uno de la serie A, sin
+  elegir nada. Un libro cuyas hojas no son de una sola serie se rechaza diciéndolo.
+- **Se informa a junio y a diciembre.** Un libro P de otro mes se rechaza al subirlo: «La
+  serie P se informa en junio y diciembre, y este libro dice marzo».
+- **Sus cifras no se suman.** La serie P no cuenta lo que se hizo en el mes: cuenta
+  cuántas personas hay en control a una fecha, y sumar junio con diciembre contaría dos
+  veces a los mismos niños. Cada corte mira la foto que le toca, como dice la orientación
+  técnica: el de julio y el de septiembre, junio; el de diciembre, diciembre. Si falta esa
+  foto, el corte queda sin cifra y no toma la anterior. El de mayo no tiene foto en el
+  año: la orientación técnica le hace mirar la de diciembre anterior, y eso todavía no se
+  hace.
+- **IAAPS-18**, la prevalencia de normalidad nutricional en menores de 2 años, se calcula
+  con la sección A de P2: la fila «Normal» sobre la de niños en control, de 1 a 23 meses,
+  hombres y mujeres. Son las casillas H a Y que nombra el anexo de la orientación técnica.
+- Los ocho indicadores que decían «la serie P todavía no se lee» dicen ahora lo que de
+  verdad les falta: juntar la serie A con la P en un mismo indicador (IAAPS-6.1.A, 7, 9.2
+  y 9.3), su receta (IAAPS-13), o además una estimación de prevalencia (IAAPS-9.1, 14 y
+  15). Los de 2025 dicen que el formato de la serie P de 2025 no está en el catálogo.
+- Cada serie del catálogo declara en qué meses se informa y si sus cifras se suman
+  (`meses` y `se_suma`). Formato nuevo: `catalogo/series/p-2026.yaml`, verificado contra
+  `SP_26_V1.2.xlsm`.
+- En las casillas de origen, la fila se nombra entera: «Estado nutricional · Normal», y en
+  A01, «Preconcepcional · Médico/a». Antes decía solo la primera parte.
+- La bitácora distingue el libro P del A del mismo mes: «Libro de junio 2026, serie P».
+- El generador de datos sintéticos arma libros P de junio y diciembre
+  (`datos_sinteticos.py junio 2026 P`), con cifras coherentes: los niños con estado
+  normal nunca son más que los niños en control.
+
+Migración `e5c3a7b1d904`. 29 pruebas nuevas.
+
+Lo que cambia en pantalla: «Libros REM» va primero por serie y después por año: la serie
+A, que se informa cada mes, y debajo la serie P, con junio y diciembre de cada año. El
+libro P de junio no reemplaza al A de junio. La ficha de IAAPS-18 deja de decir que no se puede calcular y muestra su cifra con
+«libro P de junio». El índice y el cuadro síntesis cuentan IAAPS-18 en los cortes de julio
+y de diciembre. Las demás pantallas quedan igual, y la ficha sigue comparando años.
+
 ## v0.1.29 — 27 de octubre de 2026
 
 **Bitácora de auditoría y exportaciones** (A18): RF13, RF15, RNF09 y RN9.

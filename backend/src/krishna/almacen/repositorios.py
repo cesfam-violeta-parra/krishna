@@ -20,11 +20,12 @@ def establecimiento_por_deis(conexion, codigo_deis):
 
 
 def serie_del_anio(conexion, codigo, anio):
-    """El id del formato de una serie REM para ese año normativo, o None."""
+    """El formato de una serie REM para ese año normativo —su id y los meses en que se
+    informa, o None si es todos—, o None si no esta registrado."""
     return conexion.execute(
-        text("SELECT id FROM curada.serie_rem WHERE codigo = :codigo AND anio_normativo = :anio"),
+        text("SELECT id, meses FROM curada.serie_rem WHERE codigo = :codigo AND anio_normativo = :anio"),
         {"codigo": codigo, "anio": anio},
-    ).scalar()
+    ).mappings().one_or_none()
 
 
 def carga_con_la_misma_huella(conexion, huella):
@@ -87,9 +88,11 @@ def carga(conexion, carga_id):
     """Los datos de una carga ya guardada, o None."""
     return conexion.execute(
         text(
-            "SELECT c.id, c.establecimiento_id, c.serie_id, c.periodo_id, p.anio, p.mes,"
-            "       c.archivo_ruta, c.estado, c.archivada_en"
-            "  FROM cruda.carga c JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            "SELECT c.id, c.establecimiento_id, c.serie_id, s.codigo AS serie, c.periodo_id,"
+            "       p.anio, p.mes, c.archivo_ruta, c.estado, c.archivada_en"
+            "  FROM cruda.carga c"
+            "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            "  JOIN curada.serie_rem s ON s.id = c.serie_id"
             " WHERE c.id = :id"
         ),
         {"id": carga_id},
@@ -323,6 +326,7 @@ def libros_guardados(conexion, carga_id=None):
             "SELECT c.id, c.nombre_archivo, c.estado, c.motivo_rechazo,"
             "       c.cargado_en, c.procesada_en, c.cargado_por, c.archivada_en,"
             "       e.nombre AS establecimiento, p.anio, p.mes,"
+            "       s.codigo AS serie, s.meses AS meses_de_la_serie,"
             "       (SELECT count(*) FROM curada.celda_origen o WHERE o.carga_id = c.id) AS casillas,"
             "       (SELECT count(*) FROM cruda.observacion_validacion v"
             "         WHERE v.carga_id = c.id AND v.severidad = 'bloqueante') AS bloqueantes,"
@@ -331,6 +335,7 @@ def libros_guardados(conexion, carga_id=None):
             "  FROM cruda.carga c"
             "  JOIN nucleo.establecimiento e ON e.id = c.establecimiento_id"
             "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            "  JOIN curada.serie_rem s ON s.id = c.serie_id"
             " WHERE CAST(:carga AS bigint) IS NULL OR c.id = :carga"
             " ORDER BY c.cargado_en DESC, c.id DESC"
         ),

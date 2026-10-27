@@ -892,6 +892,171 @@ indicadores:
             utiliza COPD)
           valor: "0"
 
+  # Meta 18. Los niños menores de 2 años con estado nutricional normal, por los niños
+  # menores de 2 años en control. Las dos cifras salen de la seccion A de P2, de la serie
+  # P: no cuentan atenciones del mes sino cuantos niños hay en control a junio y a
+  # diciembre. Por eso no se acumulan: el corte de julio mira el libro de junio, y el de
+  # diciembre, el de diciembre.
+  #
+  # Las casillas son las que nombra el anexo de la orientacion tecnica, de H a Y: de «1
+  # mes» a «18 a 23 meses», hombres y mujeres. «Menor de 1 mes» queda afuera: a un recien
+  # nacido no se le evalua el estado nutricional, y el formato ni siquiera deja anotarlo.
+  # Las columnas de pueblos originarios y migrantes tampoco entran: el anexo no las nombra.
+  - codigo: IAAPS-18
+    enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "65 %"
+    importancia_relativa: "4 %"
+    peso_en_el_indice: 4
+    cumplimiento: total
+    cortes: [2, 4]
+    # En 2025 era la meta 17, por la misma renumeracion.
+    codigos_anteriores:
+      2025: IAAPS-17
+    numerador: N° de niñas y niños menores de dos años con estado nutricional normal
+    denominador: N° de niñas y niños menores de dos años bajo control
+    denominador_fuente: rem
+    medio_de_verificacion: >-
+      REM P2 sección A, para el numerador y el denominador (orientación técnica IAAPS 2026
+      v1.0, meta 18)
+    partes_del_numerador:
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 1 mes
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 2 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 3 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 4 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 5 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 6 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 7 a 11 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 12 a 17 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 18 a 23 meses
+        filas_por:
+          indicador: Estado nutricional
+          parametro: Normal
+
+    partes_del_denominador:
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 1 mes
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 2 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 3 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 4 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 5 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 6 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 7 a 11 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 12 a 17 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: 18 a 23 meses
+        filas:
+          - TOTAL DE NIÑOS/AS EN CONTROL
+
   # ---------------------------------------------------------------------------
   # De aqui para abajo van los indicadores que todavia no se pueden calcular.
   #
@@ -921,7 +1086,8 @@ indicadores:
     medio_de_verificacion: REM A02 y REM P01 (orientación técnica IAAPS 2026 v1.0, meta 6.1.A)
     no_calculable_porque: >-
       su numerador sale de la serie A, pero el denominador descuenta las embarazadas bajo
-      control, que vienen de la serie P del REM y esa serie todavía no se lee
+      control, que vienen de la serie P, y KRISHNA todavía no junta las dos series en un
+      mismo indicador
 
   - codigo: IAAPS-7
     enunciado: Cobertura de evaluación del desarrollo psicomotor en niños y niñas de 12 a 23 meses bajo control
@@ -936,8 +1102,8 @@ indicadores:
     denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
     medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2026 v1.0, meta 7)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P, y su numerador
+      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
 
   - codigo: IAAPS-9.1
     enunciado: >-
@@ -958,8 +1124,8 @@ indicadores:
       años esperados según prevalencia
     medio_de_verificacion: REM P06 y REM A05 (orientación técnica IAAPS 2026 v1.0, meta 9.1)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
-      una estimación de prevalencia que no viene de ningún REM
+      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
+      numerador, que sale de la serie P, todavía no tiene receta
 
   - codigo: IAAPS-9.2
     enunciado: >-
@@ -976,8 +1142,8 @@ indicadores:
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.2)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P, y su numerador
+      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
 
   - codigo: IAAPS-9.3
     enunciado: Personas bajo control egresadas por alta clínica de 0 y más años
@@ -992,8 +1158,8 @@ indicadores:
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
     medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.3)
     no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P del REM y esa
-      serie todavía no se lee
+      su denominador es la población bajo control, que viene de la serie P, y su numerador
+      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
 
   - codigo: IAAPS-10
     enunciado: Cumplimiento GES cuyas acciones son de ejecución en APS
@@ -1047,8 +1213,8 @@ indicadores:
     denominador: Total adolescentes de 15 a 19 años inscritos
     medio_de_verificacion: REM P01 (orientación técnica IAAPS 2026 v1.0, meta 13)
     no_calculable_porque: >-
-      su numerador es la población bajo control, que viene de la serie P del REM y esa serie
-      todavía no se lee
+      su numerador es la población bajo control, que viene de la serie P, y todavía no
+      tiene receta
 
   - codigo: IAAPS-14
     enunciado: Cobertura de Diabetes Mellitus 2, en personas de 15 años y más
@@ -1064,8 +1230,8 @@ indicadores:
       N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
     medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 14)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
-      una estimación de prevalencia que no viene de ningún REM
+      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
+      numerador, que sale de la serie P, todavía no tiene receta
 
   - codigo: IAAPS-15
     enunciado: Cobertura de Hipertensión Arterial en personas de 15 y más años
@@ -1081,8 +1247,8 @@ indicadores:
       N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
     medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 15)
     no_calculable_porque: >-
-      su numerador viene de la serie P del REM, que todavía no se lee, y su denominador es
-      una estimación de prevalencia que no viene de ningún REM
+      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
+      numerador, que sale de la serie P, todavía no tiene receta
 
   - codigo: IAAPS-16
     enunciado: Utilización de servicios de salud
@@ -1105,24 +1271,6 @@ indicadores:
       cuenta personas y no prestaciones, y el REM cuenta prestaciones; sale de la base del
       registro COMGES, y la propia orientación técnica dice que durante 2026 el Ministerio
       recién va a definir sus medios de verificación
-
-  - codigo: IAAPS-18
-    enunciado: Prevalencia de normalidad en menores de 2 años en población bajo control
-    factor: 100
-    sentido: hacia_arriba
-    meta_nacional: "65 %"
-    importancia_relativa: "4 %"
-    peso_en_el_indice: 4
-    cumplimiento: total
-    cortes: [2, 4]
-    # En 2025 era la meta 17, por la misma renumeracion.
-    codigos_anteriores:
-      2025: IAAPS-17
-    numerador: N° de niñas y niños menores de dos años con estado nutricional normal
-    denominador: N° de niñas y niños menores de dos años bajo control
-    medio_de_verificacion: REM P2 (orientación técnica IAAPS 2026 v1.0, meta 18)
-    no_calculable_porque: >-
-      es población bajo control, que viene de la serie P del REM y esa serie todavía no se lee
 
   - codigo: IAAPS-19
     enunciado: Tasa de hospitalizaciones evitables por condiciones sensibles a la Atención Primaria

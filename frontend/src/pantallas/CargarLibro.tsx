@@ -10,6 +10,10 @@
 // ultimo libro procesado —sus cifras reemplazan a las del anterior— y los demas quedan
 // plegados debajo. Un mes que ya deberia estar y no tiene libro se muestra como falta.
 //
+// Primero va la serie y despues el año: la serie A, mes a mes, y la serie P aparte, que
+// se informa solo a junio y a diciembre. El libro P de junio no reemplaza al libro A de
+// junio: son dos libros distintos del mismo mes.
+//
 // Archivar saca un libro de la lista sin borrar nada: no se procesa y sus cifras dejan
 // de contar, y se puede devolver. Archivar uno no pregunta; archivar todos si, porque
 // deja al sistema sin cifras. Eliminar borra, y solo desde los archivados y despues de
@@ -86,6 +90,17 @@ function resumen(libro: LibroGuardado, reemplazado: boolean) {
 function nombreDelMes(anio: number, mes: number) {
   const nombre = MESES[mes - 1]
   return `${nombre[0].toUpperCase()}${nombre.slice(1)} ${anio}`
+}
+
+// Como se nombra un libro: por su mes, y por su serie si no es la A.
+function nombreDelLibro(libro: { anio: number; mes: number; serie: string }) {
+  const mes = nombreDelMes(libro.anio, libro.mes)
+  return libro.serie === 'A' ? mes : `${mes} · serie ${libro.serie}`
+}
+
+function enPalabras(meses: number[]) {
+  const nombres = meses.map((mes) => MESES[mes - 1])
+  return nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0]
 }
 
 // El detalle se pide recien al abrirlo: el informe y las mediciones de un libro solo
@@ -185,24 +200,56 @@ function Confirmar({ pregunta, alCancelar }: { pregunta: Pregunta; alCancelar: (
 // Un mes del año: su libro que rige, los anteriores, o nada si todavia falta.
 type MesDelAnio = { anio: number; mes: number; libros: LibroGuardado[]; rige: LibroGuardado | null }
 
-// Los meses de cada año con algun libro, del mas nuevo al mas viejo. Un año que ya
-// termino deberia tener los doce; el que corre, hasta el mes pasado, porque el REM de un
-// mes se entrega al mes siguiente.
-function porAnioYMes(libros: LibroGuardado[], hoy: Date) {
-  const anios = Array.from(new Set(libros.map((l) => l.anio))).sort((a, b) => b - a)
-  return anios.map((anio) => {
-    const delAnio = libros.filter((l) => l.anio === anio)
-    const esperados = anio < hoy.getFullYear() ? 12 : anio === hoy.getFullYear() ? hoy.getMonth() : 0
-    const ultimo = Math.max(esperados, ...delAnio.map((l) => l.mes))
-    const meses: MesDelAnio[] = []
-    for (let mes = ultimo; mes >= 1; mes -= 1) {
+const TODO_EL_ANIO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+// Los meses de una serie en un año, del mas nuevo al mas viejo. Un año que ya termino
+// deberia tener todos los meses en que se informa la serie —los doce de la A, junio y
+// diciembre de la P—; el que corre, hasta el mes pasado, porque el REM de un mes se
+// entrega al mes siguiente.
+function mesesDeLaSerie(anio: number, serie: string, libros: LibroGuardado[], hoy: Date) {
+  const informa = libros[0]?.meses_de_la_serie ?? TODO_EL_ANIO
+  const pasados = anio < hoy.getFullYear() ? 12 : anio === hoy.getFullYear() ? hoy.getMonth() : 0
+  const ultimo = Math.max(pasados, ...libros.map((l) => l.mes))
+  const meses: MesDelAnio[] = informa
+    .filter((mes) => mes <= ultimo)
+    .sort((a, b) => b - a)
+    .map((mes) => {
       // Del mas nuevo al mas viejo. Rige el ultimo procesado: sus cifras reemplazaron a
       // las de los anteriores.
-      const libros = delAnio.filter((l) => l.mes === mes).sort((a, b) => b.id - a.id)
-      meses.push({ anio, mes, libros, rige: libros.find((l) => PROCESADOS.includes(l.estado)) ?? null })
+      const delMes = libros.filter((l) => l.mes === mes).sort((a, b) => b.id - a.id)
+      return { anio, mes, libros: delMes, rige: delMes.find((l) => PROCESADOS.includes(l.estado)) ?? null }
+    })
+  return { serie, informa, meses, conLibro: meses.filter((m) => m.rige !== null).length, esperados: meses.length }
+}
+
+// Las series con algun libro, la A primero, y en cada una sus años, del mas nuevo al mas
+// viejo.
+function porSerieYAnio(libros: LibroGuardado[], hoy: Date) {
+  const series = Array.from(new Set(libros.map((l) => l.serie))).sort()
+  return series.map((serie) => {
+    const deLaSerie = libros.filter((l) => l.serie === serie)
+    const anios = Array.from(new Set(deLaSerie.map((l) => l.anio))).sort((a, b) => b - a)
+    return {
+      serie,
+      informa: deLaSerie[0].meses_de_la_serie ?? TODO_EL_ANIO,
+      anios: anios.map((anio) => ({
+        anio,
+        ...mesesDeLaSerie(anio, serie, deLaSerie.filter((l) => l.anio === anio), hoy),
+      })),
     }
-    return { anio, meses, conLibro: meses.filter((m) => m.rige !== null).length, esperados: ultimo }
   })
+}
+
+// Como se dice cada cuanto se informa una serie, debajo de su nombre.
+function cadaCuanto(informa: number[]) {
+  return informa.length === 12 ? 'se informa cada mes' : `se informa en ${enPalabras(informa)}`
+}
+
+// La serie A se cuenta en meses; la P, que son dos al año, en libros.
+function cuantosFaltan(conLibro: number, esperados: number, una = 'mes', varias = 'meses') {
+  return conLibro === esperados
+    ? `${cuantas(conLibro, una, varias)}, ninguno falta`
+    : `${conLibro} de ${cuantas(esperados, una, varias)} · ${cuantas(esperados - conLibro, 'falta', 'faltan')}`
 }
 
 export default function CargarLibro(props: {
@@ -234,7 +281,7 @@ export default function CargarLibro(props: {
   const archivados = libros.filter((l) => l.archivada_en !== null).sort((a, b) => b.anio - a.anio || b.mes - a.mes)
   // Los que se estan procesando no se archivan: el servicio los deja donde estan.
   const archivables = guardados.filter((l) => l.estado !== 'procesando').length
-  const anios = porAnioYMes(guardados, new Date())
+  const series = porSerieYAnio(guardados, new Date())
 
   function cambiarDePestana(nueva: 'guardados' | 'archivados') {
     setPestana(nueva)
@@ -280,7 +327,7 @@ export default function CargarLibro(props: {
   function fila(libro: LibroGuardado, reemplazado = false) {
     const procesado = PROCESADOS.includes(libro.estado)
     const clave = `libro-${libro.id}`
-    const mes = nombreDelMes(libro.anio, libro.mes)
+    const mes = nombreDelLibro(libro)
     return (
       <>
         <div className="libro-fila">
@@ -403,8 +450,11 @@ export default function CargarLibro(props: {
         <p className="zona-texto">
           Arrastra aquí uno o varios libros, o
           <Ayuda sobre="Qué libros se pueden subir">
-            Libros REM de la serie A, en formato .xlsm o .xlsx, de hasta 25 MB cada uno. Se pueden subir varios meses
-            de una vez.
+            <Parrafo>
+              Libros REM de la serie A, de cada mes, y de la serie P, de junio y diciembre, en formato .xlsm o .xlsx,
+              de hasta 25 MB cada uno. Se pueden subir varios de una vez.
+            </Parrafo>
+            <Parrafo>KRISHNA reconoce solo de qué serie es cada libro: no hay que elegirla.</Parrafo>
           </Ayuda>
         </p>
         <button className="boton" onClick={() => selector.current?.click()}>
@@ -533,66 +583,80 @@ export default function CargarLibro(props: {
         ) : guardados.length === 0 ? (
           <p className="sin-nada">Todavía no hay libros. Sube el primero arrastrándolo al recuadro de arriba.</p>
         ) : (
-          anios.map(({ anio, meses, conLibro, esperados }) => (
-            <section key={anio} className="libros-del-anio" aria-label={`Libros de ${anio}`}>
-              <h2 className="libros-anio">
-                {anio}
-                <span className="libros-anio-cuenta">
-                  {conLibro === esperados
-                    ? `${cuantas(conLibro, 'mes', 'meses')}, ninguno falta`
-                    : `${conLibro} de ${cuantas(esperados, 'mes', 'meses')} · ${cuantas(esperados - conLibro, 'falta', 'faltan')}`}
-                </span>
+          series.map(({ serie, informa, anios }) => (
+            <section key={serie} className="libros-de-la-serie" aria-label={`Libros de la serie ${serie}`}>
+              <h2 className="libros-serie">
+                Serie {serie}
+                <span className="libros-serie-cada">{cadaCuanto(informa)}</span>
               </h2>
-              <ul className="lista-libros" aria-live="polite">
-                {meses.map((m) => {
-                  const clave = `${m.anio}-${m.mes}`
-                  const principal = m.rige ?? m.libros[0]
-                  if (!principal) {
-                    return (
-                      <li key={clave} className="libro falta">
-                        <div className="libro-fila">
-                          <IconoDeLibro />
-                          <span className="libro-nombre">{nombreDelMes(m.anio, m.mes)}</span>
-                          <span className="libro-resumen">Todavía no se sube el libro de este mes.</span>
-                          <span className="libro-estado">
-                            <span className="chip sin-dato">
-                              <span className="glifo" aria-hidden="true">○</span>
-                              Falta
-                            </span>
-                          </span>
-                          <span className="libro-acciones" />
-                        </div>
-                      </li>
-                    )
-                  }
-                  const otros = m.libros.filter((l) => l.id !== principal.id)
-                  const abiertos = conAnteriores.has(clave)
-                  return (
-                    <li key={clave} className="libro">
-                      {fila(principal)}
-                      {otros.length > 0 && (
-                        <button
-                          className="libro-anteriores-boton"
-                          aria-expanded={abiertos}
-                          onClick={() => alternarAnteriores(clave)}
-                        >
-                          {abiertos ? '▾' : '▸'}{' '}
-                          {cuantas(otros.length, 'libro anterior de este mes', 'libros anteriores de este mes')}
-                        </button>
-                      )}
-                      {abiertos && (
-                        <ul className="libro-anteriores">
-                          {otros.map((l) => (
-                            <li key={l.id} className="libro archivado">
-                              {fila(l, m.rige !== null && PROCESADOS.includes(l.estado))}
+              {anios.map(({ anio, meses, conLibro, esperados }) => {
+                // La A se cuenta en meses; la P, que son dos al año, en libros.
+                const [una, varias] = serie === 'A' ? ['mes', 'meses'] : ['libro', 'libros']
+                return (
+                  <div key={anio} className="libros-del-anio">
+                    <h3 className="libros-anio">
+                      {anio}
+                      <span className="libros-anio-cuenta">
+                        {esperados === 0 ? 'todavía no corresponde ninguno' : cuantosFaltan(conLibro, esperados, una, varias)}
+                      </span>
+                    </h3>
+                    <ul className="lista-libros" aria-live="polite">
+                      {meses.map((m) => {
+                        const clave = `${serie}-${m.anio}-${m.mes}`
+                        const principal = m.rige ?? m.libros[0]
+                        if (!principal) {
+                          return (
+                            <li key={clave} className="libro falta">
+                              <div className="libro-fila">
+                                <IconoDeLibro />
+                                <span className="libro-nombre">{nombreDelLibro({ anio: m.anio, mes: m.mes, serie })}</span>
+                                <span className="libro-resumen">
+                                  {serie === 'A'
+                                    ? 'Todavía no se sube el libro de este mes.'
+                                    : `Todavía no se sube el libro ${serie} de este mes.`}
+                                </span>
+                                <span className="libro-estado">
+                                  <span className="chip sin-dato">
+                                    <span className="glifo" aria-hidden="true">○</span>
+                                    Falta
+                                  </span>
+                                </span>
+                                <span className="libro-acciones" />
+                              </div>
                             </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
+                          )
+                        }
+                        const otros = m.libros.filter((l) => l.id !== principal.id)
+                        const abiertos = conAnteriores.has(clave)
+                        return (
+                          <li key={clave} className="libro">
+                            {fila(principal)}
+                            {otros.length > 0 && (
+                              <button
+                                className="libro-anteriores-boton"
+                                aria-expanded={abiertos}
+                                onClick={() => alternarAnteriores(clave)}
+                              >
+                                {abiertos ? '▾' : '▸'}{' '}
+                                {cuantas(otros.length, 'libro anterior de este mes', 'libros anteriores de este mes')}
+                              </button>
+                            )}
+                            {abiertos && (
+                              <ul className="libro-anteriores">
+                                {otros.map((l) => (
+                                  <li key={l.id} className="libro archivado">
+                                    {fila(l, m.rige !== null && PROCESADOS.includes(l.estado))}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )
+              })}
             </section>
           ))
         )}

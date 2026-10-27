@@ -14,7 +14,7 @@ import { useState } from 'react'
 import type { IndicadorEnElIndice, NotaDeCorte } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useIndice } from '../datos/useIndice'
-import { CORTES, HASTA_QUE_MES, ultimoCorteCerrado, dosDecimales, porCodigo } from '../formatos'
+import { CORTES, HASTA_QUE_MES, MESES, ultimoCorteCerrado, dosDecimales, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import '../estilos/indice.css'
 
@@ -61,6 +61,7 @@ function loEsperado(indicador: IndicadorEnElIndice, corte: number) {
 // Por que no hay cifra del corte: el indicador todavia no se calcula, o falta el dato.
 function porQueNoHayCifra(indicador: IndicadorEnElIndice) {
   if (indicador.no_calculable_porque) return indicador.no_calculable_porque
+  if (indicador.a_la_fecha) return `Falta subir el libro P de ${MESES[indicador.a_la_fecha - 1]}.`
   return indicador.de_plantilla ? 'Falta anotar este corte en «Plantillas».' : 'No hay meses cargados de este corte.'
 }
 
