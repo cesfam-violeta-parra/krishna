@@ -82,13 +82,21 @@ class SeccionDeclarada:
 
 @dataclass(frozen=True)
 class SerieDeclarada:
-    """Un formato del REM: la serie A del 2026 y donde esta cada una de sus secciones."""
+    """Un formato del REM: la serie A del 2026 y donde esta cada una de sus secciones.
+
+    meses son los meses en que se informa, o None si es todos: la serie P se informa a
+    junio y a diciembre. se_suma dice si sus cifras se suman de un mes a otro, como las
+    atenciones de la serie A, o si cada libro es una foto de cuantas personas hay en
+    control a esa fecha, como en la serie P, y entonces no se suman.
+    """
 
     codigo: str
     nombre: str
     anio_normativo: int
     formato: str | None
     secciones: tuple[SeccionDeclarada, ...]
+    meses: tuple[int, ...] | None = None
+    se_suma: bool = True
 
 
 @dataclass(frozen=True)

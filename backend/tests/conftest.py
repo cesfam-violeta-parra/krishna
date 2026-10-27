@@ -22,6 +22,7 @@ from krishna.ingesta.excel import es_casilla_de_dato
 
 BACKEND = Path(__file__).parents[1]
 FORMATO_SERIE_A = BACKEND.parent / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
+FORMATO_SERIE_P = BACKEND.parent / "formatos-rem" / "2026" / "SP_26_V1.2.xlsm"
 
 load_dotenv(BACKEND / ".env")
 
@@ -165,6 +166,43 @@ def libro_de_prueba(tmp_path_factory):
             libro.save(ruta)
             armados[clave] = ruta
 
+        return armados[clave]
+
+    return armar
+
+
+@pytest.fixture(scope="session")
+def libro_p_de_prueba(tmp_path_factory):
+    """Arma un libro de la serie P con cifras sabidas en la seccion A de P2.
+
+    total es lo que vale cada casilla de la fila de niños en control, y normal cada una de
+    la fila «Normal». IAAPS-18 suma 18 casillas de cada una —de 1 a 23 meses, hombres y
+    mujeres—, asi que con normal=1 y total=2 da 50 %. Las demas casillas de P2 quedan en
+    blanco.
+    """
+    carpeta = tmp_path_factory.mktemp("libros_p")
+    armados = {}
+
+    def armar(mes="JUNIO", normal=1, total=2, variante=""):
+        clave = (mes, normal, total, variante)
+        if clave not in armados:
+            libro = openpyxl.load_workbook(FORMATO_SERIE_P, keep_vba=True)
+            hoja = libro["P2"]
+            for columna in range(1, hoja.max_column + 1):
+                if es_casilla_de_dato(hoja, 12, columna):
+                    hoja.cell(12, columna).value = total
+                if es_casilla_de_dato(hoja, 36, columna):
+                    hoja.cell(36, columna).value = normal
+
+            nombre = libro["NOMBRE"]
+            nombre["B3"] = f"CESFAM DE PRUEBA {variante}".strip()
+            nombre["B6"] = mes
+            for i, digito in enumerate("123456"):
+                nombre.cell(row=3, column=3 + i).value = digito
+
+            ruta = carpeta / f"SP_2026_{mes}_{normal}_{total}{variante}.xlsm"
+            libro.save(ruta)
+            armados[clave] = ruta
         return armados[clave]
 
     return armar

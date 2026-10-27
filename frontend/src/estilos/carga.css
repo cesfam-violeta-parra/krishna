@@ -383,6 +383,18 @@
   font-weight: 400;
 }
 
+/* La serie P, debajo de los meses de la A del mismo año: un titulo mas chico que el del
+   año, para que se lea como parte de el. */
+.libros-serie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 18px 0 8px;
+  color: var(--azul-oscuro);
+  font-size: 14px;
+}
+
 /* Un mes que falta se ve, pero apagado: no hay nada que hacer con el aqui salvo subirlo. */
 .libro.falta .icono-libro {
   opacity: 0.3;

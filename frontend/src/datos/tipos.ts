@@ -96,6 +96,9 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   // la del corte, y su origen es una anotacion.
   de_plantilla: boolean
   registro_de_plantilla_id: number | null
+  // Si sale de la serie P: una foto de cuantas personas habia en control a esa fecha, que
+  // no se acumula y ya es la cifra del corte.
+  a_una_fecha: boolean
   denominador_fuente:
     | 'poblacion_inscrita_validada_anio_anterior'
     | 'poblacion_por_tramo_anio_anterior'
@@ -125,6 +128,8 @@ export type Casilla = {
   seccion: string
   celda: string
   etiqueta_fila: string
+  // La fila entera, cuando la nombran dos columnas: «Estado nutricional · Normal».
+  nombre_de_la_fila: string
   encabezado: Record<string, string>
   niveles: string[]
   valor: number | null
@@ -158,6 +163,8 @@ export type Carga = {
   archivada_en: string | null
   anio: number
   mes: number
+  // La serie del libro: A, P.
+  serie: string
   observaciones: Observacion[]
 }
 
@@ -195,6 +202,10 @@ export type LibroGuardado = {
   establecimiento: string
   anio: number
   mes: number
+  // La serie del REM —A, P— y los meses en que se informa: null es todos, como la A; la
+  // P se informa a junio y a diciembre.
+  serie: string
+  meses_de_la_serie: number[] | null
   casillas: number
   bloqueantes: number
   advertencias: number
@@ -377,6 +388,9 @@ export type IndicadorEnElIndice = {
   denominador: number | null
   meses: number | null
   meses_del_corte: number
+  // De lo que sale de la serie P, el mes de la foto que mira el corte: la cifra del corte
+  // de julio es la de junio. null en todo lo demas.
+  a_la_fecha: number | null
   no_calculable_porque: string | null
   estado: EstadoEnElIndice
   por_que_no_se_evalua: string | null
@@ -435,6 +449,8 @@ export type IndicadorEnSuCorte = {
   meta: { clase: Meta['clase']; valor: number | null } | null
   meses: number | null
   meses_del_corte: number
+  // Como en el indice: el mes de la foto de la serie P que mira el corte, o null.
+  a_la_fecha: number | null
   peso_del_corte: number | null
   por_que_no_se_evalua: string | null
 }

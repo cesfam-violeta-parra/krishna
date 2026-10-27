@@ -11,3 +11,10 @@ ZONA_DEL_ESTABLECIMIENTO = ZoneInfo("America/Santiago")
 
 def hoy_en_chile():
     return datetime.now(ZONA_DEL_ESTABLECIMIENTO).date()
+
+
+# Los meses como se escriben en la pantalla, en el catalogo y en la bitacora.
+MESES = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]

@@ -67,6 +67,9 @@ def _porcentaje(parte):
 
 
 def _meses_del_corte(indicador):
+    # Lo de la serie P no se acumula: es la foto de un mes.
+    if indicador.get("a_la_fecha"):
+        return f"a {MESES[indicador['a_la_fecha'] - 1]}"
     if indicador.get("meses") is None:
         return None
     return f"{indicador['meses']} de {indicador['meses_del_corte']}"

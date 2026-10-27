@@ -8,6 +8,8 @@
 # Aqui solo esta lo que no depende de la base: los nombres de las acciones y la frase con
 # que se muestra un registro. Que la bitacora no se pueda alterar lo resguarda la base.
 
+from krishna.comun.tiempo import MESES
+
 SISTEMA = "sistema"
 # Quien no se pudo identificar: un intento de entrada con un usuario que no existe. No se
 # guarda lo que se escribio, porque a veces lo que se escribe en «usuario» es la clave.
@@ -58,15 +60,15 @@ NOMBRE_DE_LA_ACCION = {
     EXPORTACION: "Exportó",
 }
 
-MESES = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-]
 
 
 def _mes(detalle):
+    """«junio 2026», y la serie si no es la A: el libro P de junio es otro que el A."""
     if detalle.get("mes") and detalle.get("anio"):
-        return f"{MESES[int(detalle['mes']) - 1]} {detalle['anio']}"
+        serie = detalle.get("serie")
+        return f"{MESES[int(detalle['mes']) - 1]} {detalle['anio']}" + (
+            f", serie {serie}" if serie and serie != "A" else ""
+        )
     return ""
 
 

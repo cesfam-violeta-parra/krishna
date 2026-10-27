@@ -218,7 +218,9 @@ def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular()
     indicadores = recetas_del(2026)
     sin_receta = [i for i in indicadores if not i.partes_del_numerador and i.plantilla is None]
 
-    assert len(sin_receta) == 13
+    # Eran 13; IAAPS-18 tiene receta desde que se lee la serie P.
+    assert len(sin_receta) == 12
+    assert "IAAPS-18" not in {i.codigo for i in sin_receta}
     assert all(i.no_calculable_porque for i in sin_receta)
 
     porque = {i.codigo: i.no_calculable_porque for i in sin_receta}
@@ -705,3 +707,65 @@ def test_en_el_catalogo_la_caries_y_la_nutricion_de_2025_son_las_de_2026():
     assert identidad[(2025, "IAAPS-16")] == (2026, "IAAPS-17")
     assert identidad[(2025, "IAAPS-17")] == (2026, "IAAPS-18")
     assert identidad[(2025, "IAAPS-3")] == (2026, "IAAPS-3")
+
+
+# La serie P se informa a junio y a diciembre, y sus cifras no se suman: cada libro es
+# una foto de cuantas personas hay en control. Las dos cosas las dice su archivo.
+
+def con_cabecera(cambios):
+    """Una copia de la serie de prueba con algo distinto en su cabecera."""
+    copia = yaml.safe_load(yaml.safe_dump(SERIE, allow_unicode=True))
+    copia["serie"].update(cambios)
+    return copia
+
+
+def test_la_serie_p_del_proyecto_se_informa_en_junio_y_diciembre_y_no_se_suma():
+    series, _, _ = leer_catalogo(CATALOGO)
+    [serie_p] = [s for s in series if s.codigo == "P" and s.anio_normativo == 2026]
+    [serie_a] = [s for s in series if s.codigo == "A" and s.anio_normativo == 2026]
+
+    assert serie_p.meses == (6, 12)
+    assert serie_p.se_suma is False
+    # La serie A no dice nada, y eso es todos los meses y sumandose.
+    assert serie_a.meses is None
+    assert serie_a.se_suma is True
+
+
+def test_los_meses_de_una_serie_se_escriben_con_su_nombre(escribir):
+    [serie] = leer_catalogo(escribir(serie=con_cabecera({"meses": ["Diciembre", "junio"]})))[0]
+    assert serie.meses == (6, 12)
+
+
+@pytest.mark.parametrize("meses, se_reclama", [
+    (["junio", "juni"], "'juni' no es un mes"),
+    ([6, 12], "6 no es un mes"),
+    (["junio", "junio"], "junio esta dos veces"),
+    ("junio", "es la lista de meses"),
+    ([], "es la lista de meses"),
+])
+def test_un_mes_mal_escrito_se_rechaza(escribir, meses, se_reclama):
+    with pytest.raises(CatalogoInvalido, match=se_reclama):
+        leer_catalogo(escribir(serie=con_cabecera({"meses": meses})))
+
+
+def test_se_suma_va_true_o_false(escribir):
+    with pytest.raises(CatalogoInvalido, match="se_suma va true"):
+        leer_catalogo(escribir(serie=con_cabecera({"se_suma": "no"})))
+
+
+def test_la_receta_de_iaaps_18_sale_entera_de_p2():
+    """Las casillas que nombra el anexo de la orientacion tecnica: de 1 a 23 meses."""
+    [dieciocho] = [i for i in recetas_del(2026) if i.codigo == "IAAPS-18"]
+    edades = ["1 mes", "2 meses", "3 meses", "4 meses", "5 meses", "6 meses",
+              "7 a 11 meses", "12 a 17 meses", "18 a 23 meses"]
+
+    assert dieciocho.no_calculable_porque is None
+    assert dieciocho.denominador_fuente == "rem"
+    assert [p.columnas["rango_etario"] for p in dieciocho.partes_del_numerador] == edades
+    assert [p.columnas["rango_etario"] for p in dieciocho.partes_del_denominador] == edades
+    assert {(p.hoja, p.seccion) for p in dieciocho.partes_del_numerador + dieciocho.partes_del_denominador} == {
+        ("P2", "A")
+    }
+    assert all(p.filas_por == {"indicador": "Estado nutricional", "parametro": "Normal"}
+               for p in dieciocho.partes_del_numerador)
+    assert all(p.filas == ("TOTAL DE NIÑOS/AS EN CONTROL",) for p in dieciocho.partes_del_denominador)

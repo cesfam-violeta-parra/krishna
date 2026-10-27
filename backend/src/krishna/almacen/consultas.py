@@ -73,6 +73,9 @@ def ficha_de_medicion(conexion, medicion_id):
             # Una medicion de plantilla dice de que anotacion salio, y su cifra ya es la
             # del corte: no se acumula desde enero.
             "       (d.especificacion ? 'plantilla') AS de_plantilla, m.registro_de_plantilla_id,"
+            # Una medicion de la serie P es una foto: cuantas personas habia en control a
+            # esa fecha. Tampoco se acumula: su cifra ya es la del corte que la mira.
+            "       coalesce(foto.a_una_fecha, false) AS a_una_fecha,"
             # Lo que hace falta para armar la cifra del corte: de donde sale el
             # denominador decide si se suma o no, y el resto identifica la serie.
             "       d.anio_normativo, d.factor,"
@@ -89,6 +92,15 @@ def ficha_de_medicion(conexion, medicion_id):
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
+            # Es una foto cuando todo su numerador sale de series que no se suman, igual
+            # que en almacen/catalogo.meses_de_las_fotos.
+            "  LEFT JOIN LATERAL ("
+            "      SELECT bool_and(NOT sr.se_suma) AS a_una_fecha"
+            "        FROM indicadores.componente_definicion k"
+            "        JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
+            "        JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
+            "       WHERE k.definicion_id = d.id AND k.rol = 'numerador'"
+            "  ) foto ON true"
             # La poblacion se pega solo cuando el denominador sale de ella. IAAPS-4
             # divide por consultas del mismo libro, y pegarle la poblacion hacia que la
             # pantalla dijera que su denominador era la poblacion inscrita de FONASA.
@@ -152,7 +164,8 @@ def casillas_de_medicion(conexion, medicion_id):
     return conexion.execute(
         text(
             "SELECT l.rol, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
-            "       o.etiqueta_fila, o.ruta_encabezado AS encabezado,"
+            "       o.etiqueta_fila, o.ruta_fila, s.dimensiones_de_fila,"
+            "       o.ruta_encabezado AS encabezado,"
             "       s.niveles_encabezado AS niveles, o.valor"
             "  FROM indicadores.linaje_medicion l"
             "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
@@ -173,11 +186,12 @@ def carga_de_medicion(conexion, medicion_id):
     return conexion.execute(
         text(
             "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, c.archivada_en,"
-            "       p.anio, p.mes"
+            "       p.anio, p.mes, s.codigo AS serie"
             "  FROM indicadores.linaje_medicion l"
             "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
             "  JOIN cruda.carga c ON c.id = o.carga_id"
             "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            "  JOIN curada.serie_rem s ON s.id = c.serie_id"
             " WHERE l.medicion_id = :id"
         ),
         {"id": medicion_id},

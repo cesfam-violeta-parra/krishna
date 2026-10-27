@@ -55,8 +55,8 @@ CAMPOS_QUE_MUEVEN_LA_LECTURA = tuple(c for c in CAMPOS_DE_SECCION if c != "nombr
 class Cambio:
     """Una cosa que el catalogo dejo distinta, contada para poder imprimirla."""
 
-    que: str        # 'seccion' o 'indicador'
-    nombre: str     # 'A04 seccion A', 'IAAPS-3'
+    que: str        # 'serie', 'seccion' o 'indicador'
+    nombre: str     # 'serie P 2026', 'A04 seccion A', 'IAAPS-3'
     accion: str     # 'agregada', 'agregado', 'actualizada', 'version_nueva', 'texto_corregido'
     detalle: str = ""
     version: int | None = None
@@ -96,9 +96,20 @@ def _guardar_series(conexion, series, resultado):
     secciones_por_anio = {}
 
     for serie in series:
-        serie_id = almacen.guardar_serie(conexion, serie.codigo, serie.nombre, serie.anio_normativo)
-        guardadas = almacen.secciones_guardadas(conexion, serie_id)
         nombre_de_la_serie = f"{serie.codigo} {serie.anio_normativo}"
+        antes = almacen.serie_guardada(conexion, serie.codigo, serie.anio_normativo)
+        serie_id = almacen.guardar_serie(conexion, serie)
+        if antes is None:
+            resultado.cambios.append(Cambio("serie", f"serie {nombre_de_la_serie}", "agregada"))
+        else:
+            # Que una serie deje de sumarse, o cambie sus meses, cambia como se arma el
+            # corte de sus indicadores: tiene que quedar dicho.
+            distinto = [campo for campo in ("nombre", "meses", "se_suma") if antes[campo] != getattr(serie, campo)]
+            if distinto:
+                resultado.cambios.append(
+                    Cambio("serie", f"serie {nombre_de_la_serie}", "actualizada", _como_frase(distinto))
+                )
+        guardadas = almacen.secciones_guardadas(conexion, serie_id)
 
         for seccion in serie.secciones:
             clave = (seccion.hoja, seccion.codigo)

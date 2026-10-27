@@ -49,7 +49,7 @@ def test_subir_y_procesar_un_libro(conexion, motor, libro_de_prueba):  # noqa: F
     subido, procesado = ultimos(conexion, 2)
 
     assert (subido["usuario"], subido["accion"], subido["objeto"]) == ("ana", acciones.LIBRO_SUBIDO, f"carga:{carga['id']}")
-    assert subido["detalle"] == {"anio": 2026, "mes": 3, "archivo": "marzo.xlsm"}
+    assert subido["detalle"] == {"anio": 2026, "mes": 3, "serie": "A", "archivo": "marzo.xlsm"}
     # Las cifras las publica la cola sola: firma «sistema», y dice cuales publico.
     assert (procesado["usuario"], procesado["accion"]) == (acciones.SISTEMA, acciones.LIBRO_PROCESADO)
     assert {p["codigo"] for p in procesado["detalle"]["publicadas"]} >= {"IAAPS-3"}
@@ -87,7 +87,7 @@ def test_archivar_devolver_y_eliminar(conexion, motor, libro_de_prueba, tmp_path
         ("carla", acciones.LIBRO_ELIMINADO),
     ]
     # El libro se borro, pero lo que paso con el no: la bitacora no depende de la carga.
-    assert ultimos(conexion, 1)[0]["detalle"] == {"anio": 2026, "mes": 3}
+    assert ultimos(conexion, 1)[0]["detalle"] == {"anio": 2026, "mes": 3, "serie": "A"}
 
 
 def test_poner_una_meta(conexion, motor):  # noqa: F811

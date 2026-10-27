@@ -77,9 +77,24 @@ def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     if establecimiento_id is None:
         raise LibroRechazado(f"No existe un establecimiento con código DEIS {identidad['codigo_deis']!r}")
 
-    serie_id = repositorios.serie_del_anio(conexion, "A", anio)
-    if serie_id is None:
-        raise LibroRechazado(f"No hay formato de la serie A registrado para {anio}")
+    codigo_serie = identidad.get("serie")
+    if codigo_serie is None:
+        raise LibroRechazado(
+            "No se reconoce de qué serie del REM es este libro: sus hojas no se llaman como las"
+            " de la serie A (A01, A02…) ni como las de la P (P1, P2…)."
+        )
+    serie = repositorios.serie_del_anio(conexion, codigo_serie, anio)
+    if serie is None:
+        raise LibroRechazado(f"No hay formato de la serie {codigo_serie} registrado para {anio}")
+    serie_id = serie["id"]
+
+    # La serie P se informa a junio y a diciembre: un libro P de marzo no es un libro que
+    # el Ministerio pida, y sus cifras se tomarian por las de un corte que no existe.
+    if serie["meses"] and mes not in serie["meses"]:
+        cuando = " y ".join(MESES[m - 1].lower() for m in sorted(serie["meses"]))
+        raise LibroRechazado(
+            f"La serie {codigo_serie} se informa en {cuando}, y este libro dice {nombre_mes.lower()}."
+        )
 
     huella = fuente.huella()
     repetida = repositorios.carga_con_la_misma_huella(conexion, huella)
@@ -108,6 +123,7 @@ def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
         "id": carga_id,
         "establecimiento_id": establecimiento_id,
         "serie_id": serie_id,
+        "serie": codigo_serie,
         "periodo_id": periodo_id,
         "anio": anio,
         "mes": mes,
@@ -469,7 +485,7 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
             carga = registrar_carga(conexion, fuente, usuario, nombre_archivo)
             auditoria.anotar(
                 conexion, usuario, acciones.LIBRO_SUBIDO, f"carga:{carga['id']}",
-                {"anio": carga["anio"], "mes": carga["mes"], "archivo": nombre_archivo},
+                {**_del_mes(carga), "archivo": nombre_archivo},
             )
             return carga
     except IntegrityError as choque:
@@ -480,8 +496,8 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
 
 
 def _del_mes(carga):
-    """El año y el mes de una carga, para el detalle de la bitacora."""
-    return {"anio": carga["anio"], "mes": carga["mes"]} if carga else {}
+    """El año, el mes y la serie de una carga, para el detalle de la bitacora."""
+    return {"anio": carga["anio"], "mes": carga["mes"], "serie": carga["serie"]} if carga else {}
 
 
 def _publicadas(resultados):
@@ -674,7 +690,7 @@ def eliminar_archivados(motor, carpeta, *, quien):
         # de la transaccion, y asi no lo retiene mientras todavia se esta borrando.
         for carga_id, (_ruta, del_mes) in eliminadas.items():
             auditoria.anotar(conexion, quien, acciones.LIBRO_ELIMINADO, f"carga:{carga_id}", del_mes)
-    for ruta, _del_mes in eliminadas.values():
+    for ruta, _ in eliminadas.values():
         _borrar_archivo(ruta, carpeta)
     return len(eliminadas)
 

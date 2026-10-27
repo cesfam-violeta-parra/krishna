@@ -6,7 +6,7 @@
 // «i» dice por que.
 
 import type { EstadoEnLaSintesis, IndicadorEnSuCorte } from '../datos/tipos'
-import { HASTA_QUE_MES, cifraCon } from '../formatos'
+import { HASTA_QUE_MES, MESES, cifraCon } from '../formatos'
 import Ayuda, { Parrafo } from './Ayuda'
 
 export const ASPECTO_DEL_ESTADO: Record<EstadoEnLaSintesis, { clase: string; glifo: string; texto: string }> = {
@@ -31,7 +31,10 @@ function conMayuscula(texto: string) {
 
 // Lo que explica el estado, en palabras. Es lo que abre la «i».
 export function porQue(indicador: IndicadorEnSuCorte, corte: number) {
-  const aFecha = `a ${HASTA_QUE_MES[corte]}`
+  // Lo de la serie P es una foto: no «lleva» nada acumulado, tiene lo que habia a junio.
+  const foto = indicador.a_la_fecha
+  const aFecha = foto ? `a ${MESES[foto - 1]}` : `a ${HASTA_QUE_MES[corte]}`
+  const lleva = foto ? 'Tiene' : 'Lleva'
   const cifra = cifraCon(indicador.valor, indicador.factor)
   const esperado = cifraCon(indicador.esperado, indicador.factor)
   const techo = indicador.sentido === 'hacia_abajo'
@@ -42,13 +45,13 @@ export function porQue(indicador: IndicadorEnSuCorte, corte: number) {
     case 'alcanza':
       if (indicador.esperado === null) return `Su última cifra ${aFecha} es ${cifra} y alcanza su meta.`
       return techo
-        ? `Lleva ${cifra} ${aFecha}, y no debía pasar de ${esperado}.`
-        : `Lleva ${cifra} ${aFecha}, y se esperaba ${esperado}.`
+        ? `${lleva} ${cifra} ${aFecha}, y no debía pasar de ${esperado}.`
+        : `${lleva} ${cifra} ${aFecha}, y se esperaba ${esperado}.`
     case 'bajo':
       if (indicador.esperado === null) return `Su última cifra ${aFecha} es ${cifra} y no alcanza su meta.`
       return techo
-        ? `Lleva ${cifra} ${aFecha}, y no debía pasar de ${esperado}. Cumple el ${cuantoCumple(indicador.cumplido ?? 0)} de lo esperado.`
-        : `Lleva ${cifra} ${aFecha}, y se esperaba ${esperado}. Cumple el ${cuantoCumple(indicador.cumplido ?? 0)} de lo esperado.`
+        ? `${lleva} ${cifra} ${aFecha}, y no debía pasar de ${esperado}. Cumple el ${cuantoCumple(indicador.cumplido ?? 0)} de lo esperado.`
+        : `${lleva} ${cifra} ${aFecha}, y se esperaba ${esperado}. Cumple el ${cuantoCumple(indicador.cumplido ?? 0)} de lo esperado.`
     case 'a_medio_cargar':
       return `Tiene ${indicador.meses ?? 0} de los ${indicador.meses_del_corte} meses del corte ${aFecha}: la cifra del corte todavía no se sabe.`
     case 'sin_meta':
@@ -61,6 +64,7 @@ export function porQue(indicador: IndicadorEnSuCorte, corte: number) {
     case 'no_se_evalua':
       return indicador.por_que_no_se_evalua ?? 'No se evalúa en este corte.'
     default:
+      if (foto) return `Falta subir el libro P de ${MESES[foto - 1]}.`
       return indicador.de_plantilla
         ? `Falta anotar el corte ${aFecha} en «Plantillas».`
         : `No hay meses cargados del corte ${aFecha}.`
@@ -82,12 +86,18 @@ export default function EstadoEnSuCorte({ indicador, corte }: { indicador: Indic
       </span>
       <Ayuda sobre={`Por qué ${indicador.codigo} está así`}>
         <Parrafo>{conMayuscula(porQue(indicador, corte))}</Parrafo>
-        {!noCalculable && (
-          <Parrafo>
-            Se mide con el corte {`a ${HASTA_QUE_MES[corte]}`}: lo acumulado desde enero contra lo que se esperaba a
-            esa fecha.
-          </Parrafo>
-        )}
+        {!noCalculable &&
+          (indicador.a_la_fecha ? (
+            <Parrafo>
+              Se mide con el libro P de {MESES[indicador.a_la_fecha - 1]}: cuántas personas había en control a esa
+              fecha, contra lo que se esperaba. No se suma de un libro a otro.
+            </Parrafo>
+          ) : (
+            <Parrafo>
+              Se mide con el corte {`a ${HASTA_QUE_MES[corte]}`}: lo acumulado desde enero contra lo que se esperaba a
+              esa fecha.
+            </Parrafo>
+          ))}
       </Ayuda>
     </span>
   )

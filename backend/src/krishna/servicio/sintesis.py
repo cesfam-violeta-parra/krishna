@@ -69,6 +69,7 @@ def estado_en_el_corte(conexion, establecimiento_id, hoy, anio=None):
                 meta=fila["meta"],
                 meses=fila["meses"],
                 meses_del_corte=fila["meses_del_corte"],
+                a_la_fecha=fila["a_la_fecha"],
                 peso_del_corte=fila["peso_del_corte"],
                 por_que_no_se_evalua=fila["por_que_no_se_evalua"],
             )
@@ -84,6 +85,7 @@ def estado_en_el_corte(conexion, establecimiento_id, hoy, anio=None):
                 meta=cifra["meta"] if cifra else None,
                 meses=None,
                 meses_del_corte=hasta,
+                a_la_fecha=None,
                 peso_del_corte=None,
                 por_que_no_se_evalua=None,
             )

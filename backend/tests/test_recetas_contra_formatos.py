@@ -48,6 +48,10 @@ def test_cada_parte_de_cada_receta_encuentra_sus_casillas(serie):
                             ("denominador", indicador.partes_del_denominador)):
             for parte in partes:
                 clave = (parte.hoja, parte.seccion)
+                # Una parte de otra serie del mismo año se revisa con el formato de esa
+                # serie: IAAPS-18 sale de P2, que no esta en el libro de la serie A.
+                if clave not in secciones:
+                    continue
                 if clave not in casillas:
                     casillas[clave] = libro.casillas_de(secciones[clave])
                 encontradas = [c for c in casillas[clave] if coincide(c, parte)]
@@ -68,3 +72,18 @@ def test_cada_parte_de_cada_receta_encuentra_sus_casillas(serie):
 def test_los_formatos_del_repositorio_estan_declarados():
     """Que la prueba de arriba no pase en silencio por no encontrar ningun formato."""
     assert {s.anio_normativo for s in CON_FORMATO} >= {2025, 2026}
+    assert ("P", 2026) in {(s.codigo, s.anio_normativo) for s in CON_FORMATO}
+
+
+def test_cada_parte_es_de_una_serie_con_formato():
+    """Que saltar las partes de otra serie no deje ninguna sin revisar."""
+    revisables = {
+        (s.anio_normativo, seccion.hoja, seccion.codigo) for s in CON_FORMATO for seccion in s.secciones
+    }
+    sin_revisar = sorted(
+        f"{i.codigo} {i.anio_normativo} {p.hoja} {p.seccion}"
+        for i in INDICADORES
+        for p in i.partes_del_numerador + i.partes_del_denominador
+        if (i.anio_normativo, p.hoja, p.seccion) not in revisables
+    )
+    assert sin_revisar == []
