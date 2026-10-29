@@ -321,6 +321,24 @@ def cambio_de_texto(escrito: IndicadorDeclarado, guardado: IndicadorDeclarado):
     return diferencias(escrito, guardado, CAMPOS_DESCRITOS)
 
 
+# Como era un indicador en otro año, frente a la receta de este. Una cifra de cada año se
+# calcula con la receta de su año (RF16): comparar dos años es comparar dos recetas, y hay
+# que decirlo cuando no son la misma.
+MISMA_RECETA = "misma_receta"
+OTRA_RECETA = "otra_receta"
+NO_SE_CALCULABA = "no_se_calculaba"
+NO_EXISTIA = "no_existia"
+
+
+def como_era(receta: IndicadorDeclarado, la_de_entonces: IndicadorDeclarado | None) -> str:
+    """Si el indicador existia el otro año, si se calculaba, y si con la misma receta."""
+    if la_de_entonces is None:
+        return NO_EXISTIA
+    if la_de_entonces.no_calculable_porque and not receta.no_calculable_porque:
+        return NO_SE_CALCULABA
+    return OTRA_RECETA if cambio_de_receta(receta, la_de_entonces) else MISMA_RECETA
+
+
 def como_version(indicador: IndicadorDeclarado, version: int) -> IndicadorDeclarado:
     """El mismo indicador, numerado."""
     return replace(indicador, version=version)

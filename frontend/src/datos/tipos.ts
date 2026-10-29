@@ -493,6 +493,36 @@ export type NotaDeCorte = {
 
 export type IndiceDelAnio = { anio: number; cortes: NotaDeCorte[] }
 
+// GET /establecimientos/{id}/indice/{anio}/comparacion?con=. El mismo corte de otro año al
+// lado, indicador por indicador. Cada cifra es la de su año, con la receta de su año.
+export type ComoEra = 'misma_receta' | 'otra_receta' | 'no_se_calculaba' | 'no_existia'
+
+export type IndicadorComparado = {
+  codigo: string
+  // Como se llamaba el otro año, o null si no existia.
+  codigo_entonces: string | null
+  valor: number | null
+  valor_entonces: number | null
+  estado: EstadoEnElIndice
+  estado_entonces: EstadoEnElIndice | null
+  como_era: ComoEra | null
+  // Los compromisos que tuvo entre los dos años: las decisiones cuyo efecto se mira.
+  compromisos: { total: number; cumplidos: number; no_cumplidos: number; pendientes: number }
+}
+
+export type CorteComparado = {
+  corte: number
+  minima: number
+  maxima: number
+  minima_entonces: number
+  maxima_entonces: number
+  cerrado: boolean
+  cerrado_entonces: boolean
+  indicadores: IndicadorComparado[]
+}
+
+export type ComparacionDeIndices = { anio: number; con: number; cortes: CorteComparado[] }
+
 // GET /establecimientos/{id}/sintesis: cuantos indicadores de cada familia hay en cada
 // estado en el ultimo corte terminado, y las brechas que mas puntos cuestan. A proposito no
 // trae ninguna cifra que resuma al establecimiento.

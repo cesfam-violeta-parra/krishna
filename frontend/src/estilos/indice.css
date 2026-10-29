@@ -194,6 +194,14 @@
   font-size: 12px;
 }
 
+/* La cifra del otro año, debajo de toda la fila, como lo que falta. Sin color: subir no
+   es bueno ni malo por si solo. */
+.indice-comparacion {
+  grid-column: 1 / -1;
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
 .indice-fuera {
   margin-top: 14px;
   color: var(--texto-medio);
@@ -239,6 +247,10 @@
 
   .indice-falta {
     order: 4;
+  }
+
+  .indice-comparacion {
+    order: 5;
   }
 }
 

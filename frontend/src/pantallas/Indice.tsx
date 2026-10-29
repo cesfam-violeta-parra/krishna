@@ -8,10 +8,16 @@
 //
 // Verde y rojo dicen aqui lo mismo que en el resto del sistema: si la cifra alcanza lo
 // esperado del corte. La barra de la nota es azul: un tramo no es una meta.
+//
+// Con «Comparar con», cada indicador dice tambien su cifra del mismo corte del otro año,
+// cuanto cambio y los compromisos que tuvo entremedio (RF16, HU-07): para ver si lo que se
+// decidio tuvo efecto. El cambio va sin color, como en la ficha: subir no es bueno ni malo
+// por si solo.
 
 import { useState } from 'react'
 
-import type { IndicadorEnElIndice, NotaDeCorte } from '../datos/tipos'
+import type { ComoEra, CorteComparado, IndicadorComparado, IndicadorEnElIndice, NotaDeCorte } from '../datos/tipos'
+import { useComparacion } from '../datos/useComparacion'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useIndice } from '../datos/useIndice'
 import { CORTES, HASTA_QUE_MES, MESES, ultimoCorteTerminado, dosDecimales, porCodigo } from '../formatos'
@@ -88,6 +94,51 @@ function queLeFalta(indicador: IndicadorEnElIndice, corte: number) {
   }
 }
 
+// Lo que hay que saber del otro año antes de comparar las dos cifras.
+const COMO_ERA: Record<ComoEra, string | null> = {
+  misma_receta: null,
+  otra_receta: 'con otra receta',
+  no_se_calculaba: 'no se calculaba',
+  no_existia: 'no existía',
+}
+
+function puntos(minima: number, maxima: number) {
+  return minima === maxima ? dosDecimales.format(minima) : `${dosDecimales.format(minima)} a ${dosDecimales.format(maxima)}`
+}
+
+// Una linea bajo el indicador: su cifra del otro año, cuanto cambio y lo que se decidio.
+function LineaDeComparacion({ comparado, con }: { comparado: IndicadorComparado; con: number }) {
+  const partes: string[] = []
+  const era = comparado.como_era ? COMO_ERA[comparado.como_era] : null
+  const nombre = comparado.codigo_entonces && comparado.codigo_entonces !== comparado.codigo
+    ? ` (era ${comparado.codigo_entonces})`
+    : ''
+  if (comparado.como_era === 'no_existia' || comparado.como_era === 'no_se_calculaba') {
+    partes.push(`${con}: ${era}${nombre}`)
+  } else {
+    partes.push(
+      `${con}${nombre}: ${comparado.valor_entonces === null ? 'sin cifra' : dosDecimales.format(comparado.valor_entonces)}` +
+        (era ? `, ${era}` : ''),
+    )
+    if (comparado.valor !== null && comparado.valor_entonces !== null) {
+      const cambio = comparado.valor - comparado.valor_entonces
+      partes.push(
+        Math.abs(cambio) < 0.005 ? 'igual' : `${cambio > 0 ? 'sube' : 'baja'} ${dosDecimales.format(Math.abs(cambio))}`,
+      )
+    }
+  }
+  const { total, cumplidos, no_cumplidos, pendientes } = comparado.compromisos
+  if (total > 0) {
+    const estados = [
+      cumplidos && `${cumplidos} ${cumplidos === 1 ? 'cumplido' : 'cumplidos'}`,
+      no_cumplidos && `${no_cumplidos} sin cumplir`,
+      pendientes && `${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}`,
+    ].filter(Boolean)
+    partes.push(`${total === 1 ? '1 compromiso' : `${total} compromisos`}: ${estados.join(', ')}`)
+  }
+  return <span className="indice-comparacion">{partes.join(' · ')}</span>
+}
+
 function Barra({ nota }: { nota: NotaDeCorte }) {
   const porSaber = nota.maxima - nota.minima
   const descripcion =
@@ -118,7 +169,7 @@ function Barra({ nota }: { nota: NotaDeCorte }) {
   )
 }
 
-function Resumen({ nota }: { nota: NotaDeCorte }) {
+function Resumen({ nota, comparado, con }: { nota: NotaDeCorte; comparado: CorteComparado | null; con: number | null }) {
   const entran = nota.indicadores.filter((i) => i.estado !== 'no_se_evalua')
   const sinSaber = entran.filter((i) => i.puntos === null)
   const porSaber = nota.maxima - nota.minima
@@ -144,6 +195,12 @@ function Resumen({ nota }: { nota: NotaDeCorte }) {
         </span>
         <span className="indice-unidad">puntos de 100</span>
       </div>
+      {comparado && con !== null && (
+        <p className="indice-tramo">
+          En el mismo corte de {con}: {puntos(comparado.minima_entonces, comparado.maxima_entonces)} puntos
+          {comparado.cerrado_entonces ? ', como quedó al cerrarlo.' : '.'}
+        </p>
+      )}
       <p className="indice-tramo">{tramo}</p>
       <Barra nota={nota} />
       <p className="indice-leyenda">
@@ -166,10 +223,14 @@ function Fila({
   indicador,
   corte,
   alAbrir,
+  comparado,
+  con,
 }: {
   indicador: IndicadorEnElIndice
   corte: number
   alAbrir: (codigo: string) => void
+  comparado: IndicadorComparado | null
+  con: number | null
 }) {
   const chip = chipDe(indicador)
   const esperado = loEsperado(indicador, corte)
@@ -205,6 +266,7 @@ function Fila({
         <span className="indice-de"> de {dosDecimales.format(indicador.peso_del_corte ?? 0)}</span>
       </span>
       {falta && <span className="indice-falta">{falta}</span>}
+      {comparado && con !== null && <LineaDeComparacion comparado={comparado} con={con} />}
     </li>
   )
 }
@@ -215,8 +277,14 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
   const [anio, setAnio] = useState(anioActual)
   const [corte, setCorte] = useState(ultimoCorteTerminado)
   const { indice, error, recargar } = useIndice(elegido, anio)
+  const [con, setCon] = useState<number | null>(null)
+  // Comparar un año consigo mismo no dice nada: si se elige el año que se compara, se deja.
+  const otro = con === anio ? null : con
+  const { comparacion, error: errorDeLaComparacion } = useComparacion(elegido, anio, otro)
+  const comparadoDelCorte = comparacion?.cortes.find((c) => c.corte === corte) ?? null
+  const comparadoDe = (codigo: string) => comparadoDelCorte?.indicadores.find((i) => i.codigo === codigo) ?? null
 
-  const falla = errorDeEstablecimientos ?? error
+  const falla = errorDeEstablecimientos ?? error ?? errorDeLaComparacion
   const nota = indice?.cortes.find((c) => c.corte === corte) ?? null
   const entran = (nota?.indicadores ?? []).filter((i) => i.estado !== 'no_se_evalua').sort(porCodigo)
   const fuera = (nota?.indicadores ?? []).filter((i) => i.estado === 'no_se_evalua').sort(porCodigo)
@@ -257,6 +325,22 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
             ))}
           </select>
         </label>
+        <label className="elegir-establecimiento">
+          Comparar con
+          <select
+            value={otro ?? ''}
+            onChange={(evento) => setCon(evento.target.value ? Number(evento.target.value) : null)}
+          >
+            <option value="">Ningún año</option>
+            {[anioActual - 1, anioActual]
+              .filter((a) => a !== anio)
+              .map((a) => (
+                <option key={a} value={a}>
+                  El mismo corte de {a}
+                </option>
+              ))}
+          </select>
+        </label>
       </div>
 
       <div className="pestanas" role="tablist" aria-label="Cortes">
@@ -279,7 +363,7 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
           {elegido !== null && (
             <CierreDelCorte establecimiento={elegido} anio={anio} nota={nota} alCerrar={recargar} />
           )}
-          <Resumen nota={nota} />
+          <Resumen nota={nota} comparado={comparadoDelCorte} con={otro} />
 
           {entran.length > 0 && (
             <>
@@ -291,7 +375,14 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
               </div>
               <ul className="lista-indice">
                 {entran.map((indicador) => (
-                  <Fila key={indicador.codigo} indicador={indicador} corte={corte} alAbrir={alAbrirIndicador} />
+                  <Fila
+                    key={indicador.codigo}
+                    indicador={indicador}
+                    corte={corte}
+                    alAbrir={alAbrirIndicador}
+                    comparado={comparadoDe(indicador.codigo)}
+                    con={otro}
+                  />
                 ))}
               </ul>
             </>
