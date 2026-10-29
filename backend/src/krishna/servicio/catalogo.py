@@ -424,18 +424,21 @@ def acumulado_del_corte(conexion, ficha):
             denominador="",
         ),
         ficha.get("denominador_fuente"),
+        ficha.get("denominador_a_una_fecha", False),
     )
 
 
-def cifra_del_corte(sumado, corte, definicion, denominador_fuente):
+def cifra_del_corte(sumado, corte, definicion, denominador_fuente, denominador_a_una_fecha=False):
     """La cifra de un corte a partir de lo que suma acumulado_del_corte.
 
     El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
     poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
     el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma. De la
     poblacion va la del mes mas reciente, que es la vigente si se corrigio entre medio.
+    Lo mismo con un denominador del REM que cuenta personas a una fecha —los niños en
+    control de la serie P—: denominador_a_una_fecha lo dice.
     """
-    del_rem = denominador_fuente == DENOMINADOR_DEL_REM
+    del_rem = denominador_fuente == DENOMINADOR_DEL_REM and not denominador_a_una_fecha
     denominador = sumado["suma_denominadores"] if del_rem else sumado["denominador_del_ultimo_mes"]
     return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])
 

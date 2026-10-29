@@ -458,7 +458,10 @@
 
 .fila-estado {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
+  gap: 2px 8px;
 }
 
 .fila-codigo {
@@ -1967,4 +1970,30 @@ div.resumen-principal::before {
 
 .mas-graficos[open] > summary {
   margin-bottom: 18px;
+}
+
+
+/* La proyeccion: una estimacion, mas chica y en gris que la cifra medida, sin verde ni
+   rojo. En riesgo va en negrita para que se note sin parecer un veredicto. */
+.proyeccion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  color: var(--texto-medio);
+  font-size: 12.5px;
+}
+
+.proyeccion .cifra {
+  color: var(--texto);
+}
+
+.proyeccion-corta {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.proyeccion-estado.en_riesgo {
+  color: var(--texto);
+  font-weight: 650;
 }

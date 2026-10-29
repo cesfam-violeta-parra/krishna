@@ -96,7 +96,7 @@ def test_el_estado_del_corte_trae_la_cifra_y_lo_esperado(conexion, cesfam):  # n
 
 def test_un_indicador_que_no_se_puede_calcular_dice_por_que(conexion, cesfam):  # noqa: F811
     estado = estado_en_el_corte(conexion, cesfam, FINES_DE_OCTUBRE)
-    [catorce] = [i for i in estado["indicadores"] if i["codigo"] == "IAAPS-14"]
+    [once] = [i for i in estado["indicadores"] if i["codigo"] == "IAAPS-11"]
 
-    assert catorce["valor"] is None
-    assert "serie P" in catorce["no_calculable_porque"]
+    assert once["valor"] is None
+    assert "Registro Nacional de Inmunizaciones" in once["no_calculable_porque"]

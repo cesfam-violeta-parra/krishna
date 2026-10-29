@@ -62,6 +62,9 @@ function loEsperado(indicador: IndicadorEnElIndice, corte: number) {
 // Por que no hay cifra del corte: el indicador todavia no se calcula, o falta el dato.
 function porQueNoHayCifra(indicador: IndicadorEnElIndice) {
   if (indicador.no_calculable_porque) return indicador.no_calculable_porque
+  if (indicador.a_la_fecha && indicador.desde_la_foto) {
+    return `Falta el libro de ${MESES[indicador.a_la_fecha - 1]}, o alguno de los que llevan la cifra desde el libro P de ${MESES[indicador.desde_la_foto.mes - 1]}.`
+  }
   if (indicador.a_la_fecha) return `Falta subir el libro P de ${MESES[indicador.a_la_fecha - 1]}.`
   return indicador.de_plantilla ? 'Falta anotar este corte en «Plantillas».' : 'No hay meses cargados de este corte.'
 }

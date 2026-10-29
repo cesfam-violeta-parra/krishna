@@ -42,6 +42,7 @@ from krishna.dominio.acceso import (
     VER_SINTESIS,
     puede,
 )
+from krishna.dominio.motor import foto_del_mes
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
@@ -100,7 +101,16 @@ from krishna.servicio.poblacion import (
 )
 from krishna.servicio.auditoria import bitacora, integridad
 from krishna.servicio.exportaciones import NadaQueExportar, exportar_indicador, exportar_sintesis
-from krishna.servicio.sintesis import estado_en_el_corte, sintesis
+from krishna.servicio.alcance import (
+    DE_OTRA_UNIDAD,
+    los_suyos,
+    puede_ver,
+    puede_ver_la_medicion,
+    unidad_de_cada_indicador,
+    ve_todo,
+)
+from krishna.servicio.proyeccion import proyeccion_del_anio
+from krishna.servicio.sintesis import anio_a_mirar, estado_en_el_corte, sintesis
 
 log = logging.getLogger(__name__)
 
@@ -207,6 +217,33 @@ PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
 PARA_LA_AUDITORIA = [Depends(exigir(VER_AUDITORIA))]
 
 
+# El alcance por unidad (RN7, HU-02): un referente ve los indicadores de su unidad. Lo que
+# no existe responde 404 antes de mirar la unidad, para no decir de quien es algo que no
+# hay; lo de otra unidad responde 403.
+
+def _medicion_a_su_alcance(conexion, quien, medicion_id):
+    ve = puede_ver_la_medicion(conexion, quien, medicion_id)
+    if ve is None:
+        raise HTTPException(status_code=404, detail="No existe esa medición")
+    if not ve:
+        raise HTTPException(status_code=403, detail=DE_OTRA_UNIDAD)
+
+
+def _indicador_a_su_alcance(conexion, quien, codigo, anio):
+    unidades = unidad_de_cada_indicador(conexion, anio)
+    if codigo not in unidades:
+        raise HTTPException(status_code=404, detail=f"El catálogo de {anio} no tiene un indicador {codigo}.")
+    if not puede_ver(quien, unidades[codigo]):
+        raise HTTPException(status_code=403, detail=DE_OTRA_UNIDAD)
+
+
+def _codigos_a_su_alcance(conexion, quien, anio):
+    """Los codigos de un año que esa persona ve, o None si ve todos."""
+    if ve_todo(quien):
+        return None
+    return {codigo for codigo, unidad in unidad_de_cada_indicador(conexion, anio).items() if puede_ver(quien, unidad)}
+
+
 class EntradaPedida(BaseModel):
     usuario: str = Field(max_length=100)
     clave: str = Field(max_length=200)
@@ -251,8 +288,8 @@ def estado():
     return {"sistema": "KRISHNA", "estado": "funcionando"}
 
 
-@app.get("/mediciones", dependencies=PARA_VER)
-def mediciones(codigo: str | None = None):
+@app.get("/mediciones")
+def mediciones(codigo: str | None = None, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
     Con ?codigo=IAAPS-17, las de ese indicador del catalogo de hoy en todos los años en
@@ -264,11 +301,11 @@ def mediciones(codigo: str | None = None):
         else:
             filas = historia(conexion, codigo)
 
-    return [con_su_estado(fila) for fila in filas]
+    return [con_su_estado(fila) for fila in los_suyos(quien, filas)]
 
 
-@app.get("/indicadores", dependencies=PARA_VER)
-def indicadores():
+@app.get("/indicadores")
+def indicadores(quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """El catalogo de hoy, con la ultima medicion de cada indicador si la tiene.
 
     /mediciones parte de lo calculado, asi que un indicador que todavia no se puede
@@ -280,16 +317,18 @@ def indicadores():
     with motor.connect() as conexion:
         filas = catalogo_de_hoy(conexion)
 
-    return [con_su_estado(fila) for fila in filas]
+    return [con_su_estado(fila) for fila in los_suyos(quien, filas)]
 
 
-@app.get("/mediciones/{medicion_id}", dependencies=PARA_VER)
-def medicion(medicion_id: int):
+@app.get("/mediciones/{medicion_id}")
+def medicion(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Una medicion con su indicador, su establecimiento y su periodo."""
     with motor.connect() as conexion:
         fila = consultas.ficha_de_medicion(conexion, medicion_id)
         if fila is None:
             raise HTTPException(status_code=404, detail="No existe esa medición")
+        if not puede_ver(quien, fila["unidad"]):
+            raise HTTPException(status_code=403, detail=DE_OTRA_UNIDAD)
         # La cifra del corte se arma con la misma conexion: son varias mediciones del
         # mismo año y no tiene sentido abrir otra.
         # La cifra de una plantilla ya es la de su corte: no hay acumulado desde enero. La
@@ -301,6 +340,10 @@ def medicion(medicion_id: int):
 
     respuesta = con_su_estado(fila)
     respuesta["codigo_actual"] = de_hoy
+    # De una foto que se lleva mes a mes, la foto de la que parte este mes.
+    meses_de_la_foto = respuesta.pop("meses_de_la_foto", None)
+    desde = foto_del_mes(tuple(meses_de_la_foto), fila["anio"], fila["mes"]) if meses_de_la_foto else None
+    respuesta["desde_la_foto"] = None if desde is None else {"anio": desde[0], "mes": desde[1]}
     respuesta["acumulado"] = None if corte is None else {
         "corte": corte.corte,
         "meses": corte.meses,
@@ -313,10 +356,11 @@ def medicion(medicion_id: int):
     return respuesta
 
 
-@app.get("/mediciones/{medicion_id}/historial", dependencies=PARA_VER)
-def historial(medicion_id: int):
+@app.get("/mediciones/{medicion_id}/historial")
+def historial(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Todas las versiones de una medicion, de la mas nueva a la mas antigua."""
     with motor.connect() as conexion:
+        _medicion_a_su_alcance(conexion, quien, medicion_id)
         filas = consultas.versiones_de_medicion(conexion, medicion_id)
 
     if not filas:
@@ -343,10 +387,11 @@ def _nombre_de_la_fila(casilla):
     return " · ".join(partes) or casilla["etiqueta_fila"]
 
 
-@app.get("/mediciones/{medicion_id}/linaje", dependencies=PARA_VER)
-def linaje(medicion_id: int):
+@app.get("/mediciones/{medicion_id}/linaje")
+def linaje(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Las casillas de origen de una medicion: de donde salio cada numero."""
     with motor.connect() as conexion:
+        _medicion_a_su_alcance(conexion, quien, medicion_id)
         filas = consultas.casillas_de_medicion(conexion, medicion_id)
 
     if not filas:
@@ -363,10 +408,11 @@ def linaje(medicion_id: int):
     return {"medicion": medicion_id, "total": len(casillas), "casillas": casillas}
 
 
-@app.get("/mediciones/{medicion_id}/carga", dependencies=PARA_VER)
-def carga_de_la_medicion(medicion_id: int):
+@app.get("/mediciones/{medicion_id}/carga")
+def carga_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """La carga de donde salieron las casillas de una medicion, con sus observaciones."""
     with motor.connect() as conexion:
+        _medicion_a_su_alcance(conexion, quien, medicion_id)
         carga = consultas.carga_de_medicion(conexion, medicion_id)
         if carga is None:
             raise HTTPException(status_code=404, detail="No existe esa medición o no tiene linaje")
@@ -569,21 +615,22 @@ def establecimientos():
         return [dict(fila) for fila in consultas.establecimientos(conexion)]
 
 
-@app.get("/establecimientos/{establecimiento_id}/metas", dependencies=PARA_VER)
-def metas(establecimiento_id: int):
+@app.get("/establecimientos/{establecimiento_id}/metas")
+def metas(establecimiento_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Cada indicador del catalogo con la meta que hoy le rige a ese establecimiento."""
     with motor.connect() as conexion:
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
         filas = consultas.metas_del_establecimiento(conexion, establecimiento_id)
 
-    return [como_se_responde(fila) for fila in filas]
+    return [como_se_responde(fila) for fila in los_suyos(quien, filas)]
 
 
-@app.get("/establecimientos/{establecimiento_id}/metas/{codigo}", dependencies=PARA_VER)
-def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int):
+@app.get("/establecimientos/{establecimiento_id}/metas/{codigo}")
+def historial_de_la_meta(establecimiento_id: int, codigo: str, anio: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Todas las metas que tuvo un indicador, de la que rige a la primera."""
     with motor.connect() as conexion:
+        _indicador_a_su_alcance(conexion, quien, codigo, anio)
         filas = consultas.historial_de_meta(conexion, establecimiento_id, codigo, anio)
 
     return [dict(fila) for fila in filas]
@@ -735,13 +782,15 @@ class AnotacionPedida(BaseModel):
     en_lugar_de: int | None = None
 
 
-@app.get("/establecimientos/{establecimiento_id}/plantillas", dependencies=PARA_VER)
-def plantillas(establecimiento_id: int, anio: int):
+@app.get("/establecimientos/{establecimiento_id}/plantillas")
+def plantillas(establecimiento_id: int, anio: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Cada indicador de plantilla del año, con su plantilla y lo anotado en cada corte."""
     with motor.connect() as conexion:
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
-        return plantillas_del_anio(conexion, establecimiento_id, anio)
+        visibles = _codigos_a_su_alcance(conexion, quien, anio)
+        todas = plantillas_del_anio(conexion, establecimiento_id, anio)
+    return todas if visibles is None else [p for p in todas if p["codigo"] in visibles]
 
 
 @app.get("/establecimientos/{establecimiento_id}/indice", dependencies=PARA_EL_INDICE)
@@ -798,8 +847,27 @@ def cierres_de_un_corte(establecimiento_id: int, anio: int, corte: int):
         return historial_de_cierres(conexion, establecimiento_id, anio, corte)
 
 
-@app.get("/establecimientos/{establecimiento_id}/estado-del-corte", dependencies=PARA_VER)
-def estado_del_corte(establecimiento_id: int, anio: int | None = None):
+@app.get("/establecimientos/{establecimiento_id}/proyeccion")
+def proyeccion(establecimiento_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
+    """Hacia donde va el año que corre: la cifra estimada al cierre de cada indicador.
+
+    Es una estimacion, con el supuesto de que cada indicador sigue al ritmo que lleva. El
+    veredicto sigue siendo el del ultimo corte terminado, en /estado-del-corte.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        proyectada = proyeccion_del_anio(conexion, establecimiento_id, hoy_en_chile())
+        if proyectada is None:
+            return None
+        visibles = _codigos_a_su_alcance(conexion, quien, proyectada["anio"])
+    if visibles is not None:
+        proyectada["indicadores"] = [i for i in proyectada["indicadores"] if i["codigo"] in visibles]
+    return proyectada
+
+
+@app.get("/establecimientos/{establecimiento_id}/estado-del-corte")
+def estado_del_corte(establecimiento_id: int, anio: int | None = None, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Cada indicador del año con su estado en el ultimo corte terminado.
 
     Es el veredicto que muestran la lista de una familia y la ficha de un indicador, el
@@ -811,7 +879,16 @@ def estado_del_corte(establecimiento_id: int, anio: int | None = None):
         estado = estado_en_el_corte(conexion, establecimiento_id, hoy_en_chile(), anio)
         if estado is None:
             raise HTTPException(status_code=404, detail="El catálogo todavía no tiene ningún año cargado")
-        return estado
+        visibles = _codigos_a_su_alcance(conexion, quien, estado["anio"])
+    if visibles is not None:
+        estado["indicadores"] = [i for i in estado["indicadores"] if i["codigo"] in visibles]
+        # Lo que cambio desde el cierre, tambien solo de lo suyo.
+        if estado["cierre"]:
+            estado["cierre"] = {
+                **estado["cierre"],
+                "cambios": [c for c in estado["cierre"]["cambios"] if c["codigo"] in visibles],
+            }
+    return estado
 
 
 @app.get("/establecimientos/{establecimiento_id}/sintesis", dependencies=PARA_LA_SINTESIS)
@@ -830,10 +907,11 @@ def cuadro_sintesis(establecimiento_id: int, anio: int | None = None):
         return cuadro
 
 
-@app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}", dependencies=PARA_VER)
-def historial_de_la_plantilla(establecimiento_id: int, codigo: str, corte: int, anio: int):
+@app.get("/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}")
+def historial_de_la_plantilla(establecimiento_id: int, codigo: str, corte: int, anio: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """Todas las anotaciones de un indicador en un corte, de la que rige a la primera."""
     with motor.connect() as conexion:
+        _indicador_a_su_alcance(conexion, quien, codigo, anio)
         return [dict(fila) for fila in almacen_plantilla.historial(conexion, establecimiento_id, codigo, anio, corte)]
 
 
@@ -847,6 +925,7 @@ def anotar_una_plantilla(
     """Anota lo que dice un documento para un corte. No pisa la anotacion anterior."""
     try:
         with motor.begin() as conexion:
+            _indicador_a_su_alcance(conexion, quien, codigo, pedido.anio)
             return anotar(
                 conexion, establecimiento_id, codigo, pedido.anio, pedido.corte,
                 pedido.respuestas, pedido.fuente, pedido.fecha_del_documento, pedido.en_lugar_de,
@@ -860,13 +939,15 @@ def anotar_una_plantilla(
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
 
 
-@app.get("/mediciones/{medicion_id}/plantilla", dependencies=PARA_VER)
-def plantilla_de_la_medicion(medicion_id: int):
+@app.get("/mediciones/{medicion_id}/plantilla")
+def plantilla_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))):
     """La anotacion de la que salio una medicion de plantilla, con lo que se respondio."""
     with motor.connect() as conexion:
         fila = consultas.ficha_de_medicion(conexion, medicion_id)
         if fila is None or fila["registro_de_plantilla_id"] is None:
             raise HTTPException(status_code=404, detail="Esa medición no sale de una plantilla")
+        if not puede_ver(quien, fila["unidad"]):
+            raise HTTPException(status_code=403, detail=DE_OTRA_UNIDAD)
         registro = almacen_plantilla.registro(conexion, fila["registro_de_plantilla_id"])
         # Con la receta con que se anoto: si la lista cambio despues, se lee con la suya.
         receta = almacen_catalogo.indicador_de_la_version(conexion, registro["definicion_id"])[1]
@@ -926,6 +1007,9 @@ def exportar_un_indicador(
     """Un indicador con su definicion, su estado en el corte y sus meses, como planilla."""
     try:
         with motor.begin() as conexion:
+            anio = anio_a_mirar(conexion, hoy_en_chile())
+            if anio is not None:
+                _indicador_a_su_alcance(conexion, quien, codigo, anio)
             exportacion = exportar_indicador(
                 conexion, codigo, establecimiento, hoy_en_chile(), formato, quien=quien.usuario
             )

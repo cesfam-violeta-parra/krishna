@@ -108,16 +108,17 @@ def test_el_libro_p_y_el_a_del_mismo_mes_no_se_reemplazan(
     assert (libros[de_a["id"]]["serie"], libros[de_a["id"]]["meses_de_la_serie"]) == ("A", None)
     assert (libros[de_p["id"]]["serie"], list(libros[de_p["id"]]["meses_de_la_serie"])) == ("P", [6, 12])
 
-    # Ninguna cifra del libro A de junio quedo reemplazada por el libro P de junio.
-    reemplazadas = conexion.execute(
+    # Ninguna cifra que sale solo del libro A de junio quedo reemplazada por el libro P de
+    # junio. Las que juntan las dos series si: sin la foto de junio no tenian denominador.
+    reemplazadas = set(conexion.execute(
         text(
-            "SELECT count(*) FROM indicadores.medicion m"
+            "SELECT m.codigo FROM indicadores.medicion m"
             " WHERE m.carga_id = :carga"
             "   AND EXISTS (SELECT 1 FROM indicadores.medicion r WHERE r.reemplaza_a = m.id)"
         ),
         {"carga": de_a["id"]},
-    ).scalar()
-    assert reemplazadas == 0
+    ).scalars())
+    assert reemplazadas == {"IAAPS-6.1.A", "IAAPS-7", "IAAPS-9.1", "IAAPS-9.2", "IAAPS-9.3"}
 
 
 def test_cada_corte_mira_la_foto_que_le_toca_y_no_suma(conexion, motor, libro_p_de_prueba):  # noqa: F811

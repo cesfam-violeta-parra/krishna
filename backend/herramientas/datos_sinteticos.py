@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import openpyxl
+from openpyxl.cell.cell import MergedCell
 
 from krishna.servicio.cargas import MESES
 from krishna.ingesta.excel import es_casilla_de_dato
@@ -56,17 +57,46 @@ libro = openpyxl.load_workbook(FORMATO, keep_vba=True)
 # Cada una nueva va al final, para que los numeros de las anteriores sigan siendo los
 # mismos.
 HOJAS = ["A04", "A07", "A08", "A23", "A32", "A05", "A26", "A33", "A02", "A09", "A01"]
+# Las que agregaron los indicadores que juntan la serie A con la P. Se llenan despues de
+# todo lo anterior, ingreso precoz incluido, por la misma razon.
+HOJAS_DE_DOS_SERIES = ["A03", "A06", "A19a"]
+
+# Lo que en un CESFAM pasa pocas veces al mes, y con numeros de hasta 30 por casilla
+# daria coberturas de mil por ciento: las evaluaciones del desarrollo psicomotor, los
+# ingresos y egresos de salud mental, los controles de salud mental. Hoja, filas, el
+# maximo por casilla y que tan seguido una casilla no queda en cero. Con un CESFAM de
+# unos siete mil inscritos, dan cifras cerca de sus metas. Se escriben despues de todo
+# lo demas, para no mover el azar de las hojas anteriores.
+POCO_FRECUENTES = [
+    ("A03", range(20, 42), 2, 0.6),       # evaluaciones del desarrollo psicomotor
+    ("A05", (193,), 1, 0.15),             # ingresos al programa de salud mental
+    ("A05", (245,), 1, 0.12),             # egresos del programa de salud mental
+    ("A06", range(12, 27), 1, 0.3),       # controles de salud mental
+    ("A06", (30, 31), 1, 0.1),            # casos revisados en consultorias
+    ("A32", range(123, 152), 1, 0.03),    # acciones y controles remotos de salud mental
+    ("A04", (24,), 1, 0.5),               # consultas medicas de salud mental
+    ("A19a", range(108, 118), 2, 0.3),    # consejerias familiares
+    ("A26", (30, 31, 38), 2, 0.3),        # visitas por salud mental y demencia
+    ("A02", range(22, 26), 2, 0.8),       # examenes de medicina preventiva
+]
 
 
-def llenar_serie_a():
+def llenar_hojas(nombres):
     llenadas = 0
-    for nombre_hoja in HOJAS:
+    for nombre_hoja in nombres:
         hoja = libro[nombre_hoja]
         for fila in hoja.iter_rows():
             for celda in fila:
-                if es_casilla_de_dato(hoja, celda.row, celda.column):
+                # Una celda que es parte de otra combinada no se escribe: Excel guarda su
+                # valor en la primera. A19a tiene alguna desbloqueada asi.
+                if es_casilla_de_dato(hoja, celda.row, celda.column) and not isinstance(celda, MergedCell):
                     celda.value = random.randint(0, 30)
                     llenadas += 1
+    return llenadas
+
+
+def llenar_serie_a():
+    llenadas = llenar_hojas(HOJAS)
 
     # En la seccion A de A05, las gestantes ingresadas antes de las 14 semanas (fila 13)
     # son parte de las ingresadas (fila 11), y el extrasistema (Q13) no puede superarlas:
@@ -77,6 +107,15 @@ def llenar_serie_a():
         a05.cell(13, columna).value = random.randint(0, a05.cell(11, columna).value)
     precoces = sum(a05.cell(13, columna).value for columna in range(4, 15))
     a05["Q13"] = random.randint(0, min(3, precoces))
+
+    llenadas += llenar_hojas(HOJAS_DE_DOS_SERIES)
+    for nombre_hoja, filas, maximo, seguido in POCO_FRECUENTES:
+        hoja = libro[nombre_hoja]
+        for fila in filas:
+            for columna in range(1, hoja.max_column + 1):
+                celda = hoja.cell(fila, columna)
+                if es_casilla_de_dato(hoja, fila, columna) and not isinstance(celda, MergedCell):
+                    celda.value = random.randint(1, maximo) if random.random() < seguido else 0
     return llenadas
 
 
@@ -87,6 +126,19 @@ def llenar_serie_a():
 ESTADOS_NUTRICIONALES = (32, 33, 34, 35, 36, 38)
 SIN_EVALUACION = 40
 TOTAL_EN_CONTROL = 12
+
+
+# Las personas en control de las otras hojas de la serie P, con cifras de un CESFAM de
+# unos siete mil inscritos: hoja, filas y el rango de cada casilla. Los metodos de
+# regulacion de la fertilidad van de la fila 11 a la 24; debajo del total hay filas que no
+# son metodos. En P4, la hipertension es la fila 16 y la diabetes la 17.
+EN_CONTROL = [
+    ("P1", range(11, 25), (5, 13)),    # metodos de regulacion de la fertilidad
+    ("P1", range(44, 53), (0, 4)),     # gestantes en control
+    ("P4", (16,), (25, 50)),           # hipertension arterial
+    ("P4", (17,), (10, 25)),           # diabetes mellitus tipo 2
+    ("P6", (13,), (5, 14)),            # programa de salud mental
+]
 
 
 def llenar_serie_p():
@@ -107,6 +159,14 @@ def llenar_serie_p():
         p2.cell(SIN_EVALUACION, columna).value = sin_evaluar
         p2.cell(TOTAL_EN_CONTROL, columna).value = total + sin_evaluar
         llenadas += 2
+
+    for nombre_hoja, filas, (minimo, maximo) in EN_CONTROL:
+        hoja = libro[nombre_hoja]
+        for fila in filas:
+            for columna in range(1, hoja.max_column + 1):
+                if es_casilla_de_dato(hoja, fila, columna):
+                    hoja.cell(fila, columna).value = random.randint(minimo, maximo)
+                    llenadas += 1
     return llenadas
 
 

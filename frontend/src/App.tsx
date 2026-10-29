@@ -9,6 +9,7 @@ import { SesionActual } from './datos/sesion'
 import type { Permiso, Sesion } from './datos/tipos'
 import { useEstablecimientos } from './datos/useEstablecimientos'
 import { useEstadoDelCorte } from './datos/useEstadoDelCorte'
+import { useProyeccion } from './datos/useProyeccion'
 import { useLibros } from './datos/useLibros'
 import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
 import type { Vista } from './navegacion/rutas'
@@ -93,6 +94,8 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   }, [recargarCatalogo, vaciarMeses])
   const { elegido: establecimiento } = useEstablecimientos()
   const estadoDelCorte = useEstadoDelCorte(establecimiento, vuelta)
+  // Hacia donde va el año: una estimacion, aparte del veredicto del corte.
+  const proyeccion = useProyeccion(establecimiento, vuelta)
   const corte = estadoDelCorte
     ? { numero: estadoDelCorte.corte, anio: estadoDelCorte.anio, cierre: estadoDelCorte.cierre }
     : null
@@ -260,6 +263,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               entradas={catalogo}
               catalogo={catalogo}
               estadoDelCorte={estadoDelCorte}
+              proyeccion={proyeccion}
               familia={nav.familiaAbierta}
               alAbrirIndicador={nav.irAIndicador}
               alVolverAIndicadores={nav.irAIndicadores}
@@ -278,6 +282,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
               medicion={medicion}
               delCatalogo={catalogo.find((i) => i.codigo === nav.codigoAbierto) ?? null}
               enSuCorte={enSuCorte(nav.codigoAbierto)}
+              proyeccion={proyeccion?.indicadores.find((i) => i.codigo === nav.codigoAbierto) ?? null}
               corte={corte}
               volver={volver}
               establecimiento={establecimiento}

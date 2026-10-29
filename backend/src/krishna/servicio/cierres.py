@@ -75,7 +75,13 @@ def _ficha(conexion, indicador):
         "poblacion_fuente": medicion["fuente_denominador"] if medicion else None,
         "poblacion_anio": medicion["anio_poblacion"] if medicion else None,
         "version_de_la_receta": medicion["version_definicion"] if medicion else None,
+        "foto_anio": indicador["desde_la_foto"]["anio"] if indicador.get("desde_la_foto") else None,
+        "foto_mes": indicador["desde_la_foto"]["mes"] if indicador.get("desde_la_foto") else None,
     }
+
+
+def _desde_la_foto(ficha):
+    return None if ficha["foto_mes"] is None else {"anio": ficha["foto_anio"], "mes": ficha["foto_mes"]}
 
 
 def cerrar_corte(conexion, establecimiento_id, anio, corte, hoy, *, quien, motivo=None, en_lugar_de=None):
@@ -155,6 +161,7 @@ def _como_en_la_sintesis(ficha, hoy):
         "meses": ficha["meses"],
         "meses_del_corte": ficha["meses_del_corte"],
         "a_la_fecha": ficha["a_la_fecha"],
+        "desde_la_foto": _desde_la_foto(ficha),
         "peso_del_corte": ficha["peso_del_corte"],
         "por_que_no_se_evalua": ficha["por_que_no_se_evalua"],
         # Lo de hoy, si es otra cosa que lo cerrado: su cifra, su estado, su meta y que
@@ -182,6 +189,7 @@ def _como_en_el_indice(ficha):
         "meses": ficha["meses"],
         "meses_del_corte": ficha["meses_del_corte"],
         "a_la_fecha": ficha["a_la_fecha"],
+        "desde_la_foto": _desde_la_foto(ficha),
         "ultima_medicion": ficha["ultima_medicion"],
         "no_calculable_porque": ficha["no_calculable_porque"],
         "estado": ficha["estado_en_el_indice"],

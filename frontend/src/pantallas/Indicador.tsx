@@ -21,11 +21,19 @@
 
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { CierreDelCorte, IndicadorDelCatalogo, IndicadorEnSuCorte, Medicion, Resumen } from '../datos/tipos'
+import type {
+  CierreDelCorte,
+  IndicadorDelCatalogo,
+  IndicadorEnSuCorte,
+  Medicion,
+  ProyeccionDeIndicador,
+  Resumen,
+} from '../datos/tipos'
 import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe, fechaCorta } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import BotonExportar from '../partes/BotonExportar'
 import EstadoEnSuCorte, { ASPECTO_DEL_ESTADO } from '../partes/EstadoEnSuCorte'
+import { ProyeccionDelIndicador } from '../partes/Proyeccion'
 import LineasEncimadas from '../partes/LineasEncimadas'
 import Comparador from '../partes/Comparador'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
@@ -71,6 +79,8 @@ export default function Indicador(props: {
   delCatalogo: IndicadorDelCatalogo | null
   // Su estado en el ultimo corte, y cual es ese corte.
   enSuCorte: IndicadorEnSuCorte | null
+  // Hacia donde va el año que corre, o null si no se proyecta.
+  proyeccion: ProyeccionDeIndicador | null
   // Con su cierre, si alguien lo cerro: lo que se ve entonces es lo que quedo fijo.
   corte: { numero: number; anio: number; cierre: CierreDelCorte | null } | null
   volver: { texto: string; alIr: () => void } | null
@@ -234,10 +244,14 @@ export default function Indicador(props: {
                 `${enSuCorte.sentido === 'hacia_abajo' ? 'máximo' : 'esperado'} ${cifraCon(enSuCorte.esperado, factor)}`}
               {enSuCorte?.esperado != null && (enSuCorte?.meses != null || enSuCorte?.a_la_fecha) && ' · '}
               {enSuCorte?.meses != null && `${enSuCorte.meses} de ${enSuCorte.meses_del_corte} meses`}
-              {enSuCorte?.a_la_fecha && `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`}
+              {enSuCorte?.a_la_fecha &&
+                (enSuCorte.desde_la_foto
+                  ? `a ${MESES[enSuCorte.a_la_fecha - 1]}, desde el libro P de ${MESES[enSuCorte.desde_la_foto.mes - 1]}`
+                  : `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`)}
             </span>
             {/* Un corte cerrado muestra lo que quedo fijo. Si hoy los libros dicen otra
                 cosa, se dice al lado: para que cuente hay que cerrarlo de nuevo. */}
+            {props.proyeccion && <ProyeccionDelIndicador proyeccion={props.proyeccion} factor={factor} />}
             {corte?.cierre && (
               <span className="dato-pie">
                 Cerrado el {fechaCorta.format(new Date(corte.cierre.cerrado_en))}

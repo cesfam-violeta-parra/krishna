@@ -439,24 +439,79 @@ def secciones_bloqueadas(conexion, carga_id):
     ).scalars())
 
 
+# La version mas nueva de cada indicador, con cuantas series distintas usan sus partes.
+_RECETAS_VIGENTES = (
+    "SELECT d.*,"
+    "       (SELECT count(DISTINCT s.serie_id)"
+    "          FROM indicadores.componente_definicion k"
+    "          JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+    "         WHERE k.definicion_id = d.id) AS series"
+    "  FROM (SELECT DISTINCT ON (codigo, anio_normativo)"
+    "               id, codigo, anio_normativo, version, factor, especificacion"
+    "          FROM indicadores.definicion_indicador"
+    "         ORDER BY codigo, anio_normativo, version DESC) d"
+)
+
+
 def recetas_de_la_serie(conexion, serie_id):
-    """La version mas nueva de cada indicador que usa secciones de esta serie.
+    """La version mas nueva de cada indicador que sale solo de esta serie.
 
     Las versiones anteriores siguen en el catalogo porque las mediciones ya calculadas
-    apuntan a ellas.
+    apuntan a ellas. Los que juntan esta serie con otra no van: necesitan libros de las
+    dos, y los calcula servicio/cargas.calcular_cruzadas.
     """
     return conexion.execute(
         text(
-            "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
-            "       d.id, d.codigo, d.anio_normativo, d.version, d.factor, d.especificacion"
-            "  FROM indicadores.definicion_indicador d"
-            "  JOIN indicadores.componente_definicion k ON k.definicion_id = d.id"
-            "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
-            " WHERE s.serie_id = :serie"
-            " ORDER BY d.codigo, d.anio_normativo, d.version DESC"
+            "SELECT * FROM (" + _RECETAS_VIGENTES + ") d"
+            " WHERE d.series = 1"
+            "   AND EXISTS (SELECT 1 FROM indicadores.componente_definicion k"
+            "                 JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+            "                WHERE k.definicion_id = d.id AND s.serie_id = :serie)"
         ),
         {"serie": serie_id},
     ).all()
+
+
+def recetas_cruzadas(conexion, anio_normativo):
+    """La version mas nueva de cada indicador de un año que junta partes de mas de una serie."""
+    return conexion.execute(
+        text("SELECT * FROM (" + _RECETAS_VIGENTES + ") d WHERE d.series > 1 AND d.anio_normativo = :anio"),
+        {"anio": anio_normativo},
+    ).all()
+
+
+def libros_a_la_vista(conexion, establecimiento_id, anios, procesadas):
+    """El libro que cuenta de cada mes y serie, como {(año, mes, serie): carga}.
+
+    Es el ultimo que se proceso. Si ese esta archivado, el mes no tiene libro: archivar
+    el mas nuevo deja ese mes sin cifras en las pantallas, y aqui tambien.
+    """
+    filas = conexion.execute(
+        text(
+            "SELECT DISTINCT ON (p.anio, p.mes, s.codigo)"
+            "       c.id, c.serie_id, s.codigo AS serie, p.anio, p.mes, c.archivada_en"
+            "  FROM cruda.carga c"
+            "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
+            "  JOIN curada.serie_rem s ON s.id = c.serie_id"
+            " WHERE c.establecimiento_id = :establecimiento"
+            "   AND p.anio = ANY(:anios) AND c.estado = ANY(:procesadas)"
+            " ORDER BY p.anio, p.mes, s.codigo, c.id DESC"
+        ),
+        {"establecimiento": establecimiento_id, "anios": list(anios), "procesadas": list(procesadas)},
+    ).mappings().all()
+    return {(f["anio"], f["mes"], f["serie"]): dict(f) for f in filas if f["archivada_en"] is None}
+
+
+def seccion_en_la_serie(conexion, hoja, codigo, serie_id):
+    """La misma seccion —la misma hoja y el mismo codigo— en el formato de otro año, o None.
+
+    La foto de diciembre de 2026 rige en enero de 2027, y su libro se leyo con el
+    formato de 2026: la receta de 2027 la busca por su nombre.
+    """
+    return conexion.execute(
+        text("SELECT id FROM curada.seccion_rem WHERE serie_id = :serie AND hoja = :hoja AND codigo = :codigo"),
+        {"serie": serie_id, "hoja": hoja, "codigo": codigo},
+    ).scalar()
 
 
 def partes_de_la_definicion(conexion, definicion_id, rol):
@@ -466,10 +521,11 @@ def partes_de_la_definicion(conexion, definicion_id, rol):
 
     return conexion.execute(
         text(
-            "SELECT k.seccion_id, k.selector, k.filas, k.selector_fila,"
-            " s.hoja, s.codigo"
+            "SELECT k.seccion_id, k.selector, k.filas, k.selector_fila, k.operador,"
+            " s.hoja, s.codigo, s.serie_id, sr.codigo AS serie, sr.se_suma, sr.meses"
             "  FROM indicadores.componente_definicion k"
             "  JOIN curada.seccion_rem s ON s.id = k.seccion_id"
+            "  JOIN curada.serie_rem sr ON sr.id = s.serie_id"
             " WHERE k.definicion_id = :id AND k.rol = :rol"
             " ORDER BY k.id"
         ),
@@ -584,26 +640,51 @@ def anotar_medicion(conexion, medicion):
     ).scalar()
 
 
-def anotar_linaje(conexion, medicion_id, carga_id, parte, rol="numerador"):
-    """Anota que casillas entraron en una medicion. Devuelve cuantas."""
+def anotar_linaje(conexion, medicion_id, carga_id, parte, rol="numerador", signo=1):
+    """Anota que casillas entraron en una medicion, y si sumaron o restaron. Devuelve cuantas."""
     if rol not in ("numerador", "denominador"):
         raise ValueError(f"Rol de linaje no valido: {rol}")
 
     resultado = conexion.execute(
         text(
             "INSERT INTO indicadores.linaje_medicion "
-            "(medicion_id, celda_origen_id, rol)"
-            " SELECT :medicion, id, :rol FROM curada.celda_origen"
+            "(medicion_id, celda_origen_id, rol, signo)"
+            " SELECT :medicion, id, :rol, :signo FROM curada.celda_origen"
             + CONDICION_DE_LA_PARTE
         ),
         {
             "medicion": medicion_id,
             "rol": rol,
+            "signo": signo,
             **_casillas_de_la_parte(carga_id, parte),
         },
     )
 
     return resultado.rowcount
+
+
+def libros_del_linaje(conexion, medicion_id):
+    """De que cargas salieron las casillas de una medicion."""
+    return set(conexion.execute(
+        text(
+            "SELECT DISTINCT o.carga_id FROM indicadores.linaje_medicion l"
+            "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
+            " WHERE l.medicion_id = :id"
+        ),
+        {"id": medicion_id},
+    ).scalars())
+
+
+def medicion(conexion, medicion_id):
+    """Lo que dice una medicion: con que receta y que carga se hizo, y su cifra."""
+    return conexion.execute(
+        text(
+            "SELECT id, definicion_id, carga_id, numerador, denominador, valor, no_calculable,"
+            "       causa_no_calculable"
+            "  FROM indicadores.medicion WHERE id = :id"
+        ),
+        {"id": medicion_id},
+    ).mappings().one_or_none()
 
 
 def tomar_candado(conexion, clave):
@@ -613,6 +694,14 @@ def tomar_candado(conexion, clave):
     se cae la base lo suelta sola.
     """
     return conexion.execute(text("SELECT pg_try_advisory_lock(:clave)"), {"clave": clave}).scalar()
+
+
+def esperar_turno(conexion, clave):
+    """Espera un candado que dura lo que la transaccion: se suelta solo al confirmarla.
+
+    Mientras otra transaccion lo tenga, esta espera, y despues ve lo que la otra dejo.
+    """
+    conexion.execute(text("SELECT pg_advisory_xact_lock(:clave)"), {"clave": clave})
 
 
 def soltar_candado(conexion, clave):

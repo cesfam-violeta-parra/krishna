@@ -35,6 +35,7 @@ SESION_CERRADA = "sesion_cerrada"
 USUARIO_CREADO = "usuario_creado"
 CLAVE_CAMBIADA = "clave_cambiada"
 USUARIO_DESACTIVADO = "usuario_desactivado"
+UNIDAD_ASIGNADA = "unidad_asignada"
 EXPORTACION = "exportacion"
 CORTE_CERRADO = "corte_cerrado"
 
@@ -60,6 +61,7 @@ NOMBRE_DE_LA_ACCION = {
     USUARIO_CREADO: "Creó un usuario",
     CLAVE_CAMBIADA: "Cambió una contraseña",
     USUARIO_DESACTIVADO: "Desactivó un usuario",
+    UNIDAD_ASIGNADA: "Asignó una unidad",
     EXPORTACION: "Exportó",
     CORTE_CERRADO: "Cerró un corte",
 }
@@ -119,6 +121,10 @@ def resumir(accion, objeto, detalle):
         return detalle.get("motivo", "")
     if accion in (USUARIO_CREADO, CLAVE_CAMBIADA, USUARIO_DESACTIVADO):
         return str(objeto or "").removeprefix("usuario:")
+    if accion == UNIDAD_ASIGNADA:
+        usuario = str(objeto or "").removeprefix("usuario:")
+        unidad = detalle.get("unidad")
+        return f"{usuario}: {unidad}" if unidad else f"{usuario}: sin unidad"
     if accion == CORTE_CERRADO:
         corte = f"Corte {detalle.get('corte')} de {detalle.get('anio')}"
         if detalle.get("motivo"):

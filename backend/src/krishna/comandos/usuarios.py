@@ -1,12 +1,16 @@
 # Crear y administrar los usuarios de KRISHNA desde la terminal.
 #
 # Uso:  python -m krishna.comandos.usuarios crear USUARIO --rol ROL --nombre "NOMBRE"
+#       python -m krishna.comandos.usuarios unidad USUARIO "Curso de Vida"
 #       python -m krishna.comandos.usuarios clave USUARIO
 #       python -m krishna.comandos.usuarios desactivar USUARIO
 #       python -m krishna.comandos.usuarios listar
 #
 # Los roles son: direccion, referente, informacion_para_la_gestion,
 # gestion_estrategica y administrador.
+#
+# Un referente ve solo los indicadores de su unidad, y sin unidad no ve ninguno: despues
+# de crearlo hay que asignarsela con «unidad». Sin nombre de unidad, se la quita.
 #
 # La contraseña se pide aparte y sin mostrarla, dos veces. Nunca va en la linea del
 # comando: ahi quedaria guardada en el historial de la terminal.
@@ -26,7 +30,7 @@ from sqlalchemy import create_engine
 from krishna.almacen import acceso as almacen
 from krishna.comandos.firma import quien_en_la_terminal
 from krishna.dominio.acceso import NOMBRE_DEL_ROL, ROLES
-from krishna.servicio.acceso import UsuarioRechazado, cambiar_clave, crear_usuario, desactivar
+from krishna.servicio.acceso import UsuarioRechazado, asignar_unidad, cambiar_clave, crear_usuario, desactivar
 
 
 class ClaveNoCoincide(Exception):
@@ -49,6 +53,10 @@ def _argumentos(argv):
     crear.add_argument("--rol", required=True, choices=sorted(ROLES))
     crear.add_argument("--nombre", required=True, help="nombre de la persona, entre comillas")
 
+    unidad = ordenes.add_parser("unidad", help="asigna la unidad de un usuario, o se la quita")
+    unidad.add_argument("usuario")
+    unidad.add_argument("unidad", nargs="?", help="como la escribe el catalogo, entre comillas")
+
     ordenes.add_parser("clave", help="cambia la contraseña y desbloquea").add_argument("usuario")
     ordenes.add_parser("desactivar", help="no deja entrar mas y cierra sus sesiones").add_argument("usuario")
     ordenes.add_parser("listar", help="muestra todos los usuarios")
@@ -66,9 +74,17 @@ def ejecutar(motor, argv, pedir=getpass):
             return ["Todavía no hay usuarios."]
         return [
             f"  {f['usuario']:<28} {NOMBRE_DEL_ROL[f['rol']]:<32} {f['nombre']}"
+            + (f"  · {f['unidad']}" if f["unidad"] else "")
             + ("" if f["activo"] else "  (desactivado)")
             for f in filas
         ]
+
+    if argumentos.orden == "unidad":
+        with motor.begin() as conexion:
+            asignar_unidad(conexion, argumentos.usuario, argumentos.unidad, quien=quien_en_la_terminal())
+        if argumentos.unidad:
+            return [f"{argumentos.usuario} queda en la unidad {argumentos.unidad.strip()}."]
+        return [f"{argumentos.usuario} queda sin unidad."]
 
     if argumentos.orden == "desactivar":
         with motor.begin() as conexion:

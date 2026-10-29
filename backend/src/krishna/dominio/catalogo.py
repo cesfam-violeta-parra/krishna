@@ -25,7 +25,7 @@ from datetime import date
 from decimal import Decimal
 
 from krishna.dominio.plantilla import PlantillaDeclarada
-from krishna.dominio.poblacion import TramoPedido
+from krishna.dominio.poblacion import Prevalencia, TramoPedido
 
 # De donde puede salir un denominador que no viene en el REM. Un indicador que no
 # nombra ninguna queda sin denominador, y entonces no se calcula y dice por que: nunca
@@ -58,6 +58,17 @@ FUENTES_DE_DENOMINADOR = frozenset({
     DENOMINADOR_DEL_REM,
     POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
 })
+FUENTES_DE_POBLACION = frozenset({
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+})
+
+# Como entra una parte en su lado de la division. Casi todas suman; algunas restan:
+# IAAPS-6.1.A le quita a las mujeres inscritas las embarazadas en control, y la
+# poblacion en control de salud mental de IAAPS-9.1 pierde a los que egresaron.
+SUMA = "suma"
+RESTA = "resta"
+OPERADORES = frozenset({SUMA, RESTA})
 
 
 @dataclass(frozen=True)
@@ -152,6 +163,11 @@ class IndicadorDeclarado:
     # La parte de la poblacion por la que divide, si el denominador sale de la
     # poblacion por sexo y edad.
     tramo_de_poblacion: TramoPedido | None = None
+    # Si no divide por la poblacion sino por los casos que se esperan en ella: la
+    # prevalencia, en por ciento, de toda la poblacion inscrita (IAAPS-9.1) o de cada
+    # tramo de edad (IAAPS-14 y 15).
+    prevalencia: Decimal | None = None
+    prevalencia_por_tramo: tuple[Prevalencia, ...] = ()
     # Lo que se anota de un documento, si el indicador no sale del REM sino de una
     # plantilla de estructura y proceso. Lleva su propio numerador y denominador.
     plantilla: PlantillaDeclarada | None = None
@@ -192,6 +208,8 @@ CAMPOS_DE_LA_RECETA = (
     "partes_del_numerador",
     "partes_del_denominador",
     "tramo_de_poblacion",
+    "prevalencia",
+    "prevalencia_por_tramo",
     "plantilla",
 )
 

@@ -246,3 +246,77 @@ secciones:
     dimensiones_de_fila:
       medida: 1
       valor: 3
+
+  # ---------------------------------------------------------------------------
+  # Las que agregan los indicadores que juntan la serie A con la P: lo que se hizo en el
+  # mes, contra cuantas personas habia en control segun el libro P.
+  # ---------------------------------------------------------------------------
+
+  # IAAPS-7: las evaluaciones del desarrollo psicomotor. Cada fila es una actividad
+  # —primera evaluacion, reevaluacion— con su resultado; la actividad ocupa varias filas
+  # combinadas, asi que su nombre alcanza para elegirlas todas.
+  - hoja: A03
+    codigo: A.2
+    nombre: RESULTADOS DE LA APLICACIÓN DE ESCALA DE EVALUACIÓN DEL DESARROLLO PSICOMOTOR
+    fila_marcador: 16
+    filas_encabezado: [17, 18, 19]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 20
+
+  # IAAPS-9: los ingresos y los egresos del programa de salud mental, que mueven la
+  # poblacion en control entre una foto de la serie P y la siguiente. Arriba van los
+  # tramos de edad y, al lado, columnas que cuentan a algunas de las mismas personas
+  # —gestantes, pueblos originarios—: por eso la receta pide los tramos por su nombre.
+  - hoja: A05
+    codigo: N
+    nombre: INGRESOS AL PROGRAMA DE SALUD MENTAL EN APS /ESPECIALIDAD
+    fila_marcador: 190
+    filas_encabezado: [191, 192]
+    niveles_encabezado: [grupo, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 193
+
+  # En los egresos, los tramos de edad son las altas clinicas; abandono, fallecimiento
+  # y traslado van aparte, bajo «EGRESOS».
+  - hoja: A05
+    codigo: O
+    nombre: EGRESOS DEL PROGRAMA DE SALUD  MENTAL POR ALTAS CLÍNICAS EN APS /ESPECIALIDAD
+    fila_marcador: 242
+    filas_encabezado: [243, 244]
+    niveles_encabezado: [grupo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 245
+
+  # IAAPS-9.2: los casos revisados en las consultorias de salud mental, por tramo de
+  # edad. Las dos primeras columnas cuentan consultorias, no casos.
+  - hoja: A06
+    codigo: A.2
+    nombre: CONSULTORÍAS DE SALUD MENTAL EN APS
+    fila_marcador: 27
+    filas_encabezado: [28, 29]
+    niveles_encabezado: [grupo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 30
+
+  # IAAPS-9.2: las consejerias familiares. El tema de cada fila esta en la segunda
+  # columna: la primera es una sola celda combinada para toda la tabla.
+  - hoja: A19a
+    codigo: A.3
+    nombre: CONSEJERÍAS FAMILIARES
+    fila_marcador: 106
+    filas_encabezado: [107]
+    niveles_encabezado: [atributo]
+    columna_etiquetas: 2
+    primera_fila_dato: 108
+
+  # IAAPS-9.2: las acciones telefonicas de salud mental. Los tramos de edad y el sexo
+  # cuentan las mismas acciones dos veces, una por cada reparto: se suman los tramos.
+  - hoja: A32
+    codigo: F1
+    nombre: ACCIONES REMOTAS DE SALUD MENTAL (APS Y ESPECIALIDAD)
+    fila_marcador: 120
+    filas_encabezado: [121, 122]
+    niveles_encabezado: [grupo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 123

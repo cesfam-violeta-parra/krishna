@@ -28,6 +28,7 @@ def mediciones_vigentes(conexion, codigo=None, pares=None):
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.familia, d.anio_normativo, d.enunciado, e.nombre AS establecimiento,"
+            "       d.unidad_responsable AS unidad,"
             "       p.anio, p.mes, m.corte, m.valor, m.no_calculable,"
             # El numerador y el denominador van en la lista porque la pantalla del
             # indicador dibuja la serie de las consultas, no solo la de la tasa.
@@ -54,11 +55,25 @@ def mediciones_vigentes(conexion, codigo=None, pares=None):
     ).mappings().all()
 
 
+def unidad_de_la_medicion(conexion, medicion_id):
+    """La unidad del indicador de una medicion, o None si la medicion no existe."""
+    return conexion.execute(
+        text(
+            "SELECT d.unidad_responsable AS unidad"
+            "  FROM indicadores.medicion m"
+            "  JOIN indicadores.definicion_indicador d ON d.id = m.definicion_id"
+            " WHERE m.id = :id"
+        ),
+        {"id": medicion_id},
+    ).mappings().one_or_none()
+
+
 def ficha_de_medicion(conexion, medicion_id):
     """Una medicion con su indicador, su establecimiento, su periodo y su denominador."""
     return conexion.execute(
         text(
             "SELECT m.id, d.codigo, d.enunciado, m.version_definicion,"
+            "       d.unidad_responsable AS unidad,"
             "       e.nombre AS establecimiento, p.anio, p.mes, m.corte,"
             "       m.numerador, m.denominador, m.valor,"
             "       m.no_calculable, m.causa_no_calculable, m.calculado_en,"
@@ -75,8 +90,12 @@ def ficha_de_medicion(conexion, medicion_id):
             # del corte: no se acumula desde enero.
             "       (d.especificacion ? 'plantilla') AS de_plantilla, m.registro_de_plantilla_id,"
             # Una medicion de la serie P es una foto: cuantas personas habia en control a
-            # esa fecha. Tampoco se acumula: su cifra ya es la del corte que la mira.
+            # esa fecha. Tampoco se acumula: su cifra ya es la del corte que la mira. Si
+            # ademas lleva partes de la serie A, es la foto llevada mes a mes, y dice los
+            # meses de su foto.
             "       coalesce(foto.a_una_fecha, false) AS a_una_fecha,"
+            "       CASE WHEN foto.se_lleva THEN foto.meses END AS meses_de_la_foto,"
+            "       coalesce(abajo.a_una_fecha, false) AS denominador_a_una_fecha,"
             # Lo que hace falta para armar la cifra del corte: de donde sale el
             # denominador decide si se suma o no, y el resto identifica la serie.
             "       d.anio_normativo, d.factor,"
@@ -93,15 +112,25 @@ def ficha_de_medicion(conexion, medicion_id):
             "         ON mt.codigo = d.codigo"
             "        AND mt.anio_normativo = d.anio_normativo"
             "        AND mt.establecimiento_id = m.establecimiento_id"
-            # Es una foto cuando todo su numerador sale de series que no se suman, igual
-            # que en almacen/catalogo.meses_de_las_fotos.
+            # Es una foto cuando algo de su numerador sale de una serie que no se suma,
+            # igual que en almacen/catalogo.meses_de_las_fotos. Y el denominador, lo mismo:
+            # los niños en control de IAAPS-7 no se suman de un mes a otro.
             "  LEFT JOIN LATERAL ("
-            "      SELECT bool_and(NOT sr.se_suma) AS a_una_fecha"
+            "      SELECT bool_or(NOT sr.se_suma) AS a_una_fecha,"
+            "             bool_or(NOT sr.se_suma) AND bool_or(sr.meses IS NULL) AS se_lleva,"
+            "             min(sr.meses) AS meses"
             "        FROM indicadores.componente_definicion k"
             "        JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
             "        JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
             "       WHERE k.definicion_id = d.id AND k.rol = 'numerador'"
             "  ) foto ON true"
+            "  LEFT JOIN LATERAL ("
+            "      SELECT bool_or(NOT sr.se_suma) AS a_una_fecha"
+            "        FROM indicadores.componente_definicion k"
+            "        JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
+            "        JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
+            "       WHERE k.definicion_id = d.id AND k.rol = 'denominador'"
+            "  ) abajo ON true"
             # La poblacion se pega solo cuando el denominador sale de ella. IAAPS-4
             # divide por consultas del mismo libro, y pegarle la poblacion hacia que la
             # pantalla dijera que su denominador era la poblacion inscrita de FONASA.
@@ -166,42 +195,62 @@ def versiones_de_medicion(conexion, medicion_id):
 
 
 def casillas_de_medicion(conexion, medicion_id):
-    """Las casillas de origen de una medicion: de donde salio cada numero."""
+    """Las casillas de origen de una medicion: de donde salio cada numero.
+
+    Cada una dice de que libro es y si sumo o resto: una medicion que junta la serie A
+    con la P tiene casillas de varios libros, y la misma casilla de dos meses distintos.
+    """
     return conexion.execute(
         text(
-            "SELECT l.rol, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
+            "SELECT l.rol, l.signo, s.hoja, s.codigo AS seccion, o.fila, o.columna,"
             "       o.etiqueta_fila, o.ruta_fila, s.dimensiones_de_fila,"
             "       o.ruta_encabezado AS encabezado,"
-            "       s.niveles_encabezado AS niveles, o.valor"
+            "       s.niveles_encabezado AS niveles, o.valor,"
+            "       o.carga_id AS carga, sr.codigo AS serie, p.anio, p.mes"
             "  FROM indicadores.linaje_medicion l"
             "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
             "  JOIN curada.seccion_rem s ON s.id = o.seccion_id"
+            "  JOIN cruda.carga c ON c.id = o.carga_id"
+            "  JOIN curada.serie_rem sr ON sr.id = c.serie_id"
+            "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
             " WHERE l.medicion_id = :id"
-            " ORDER BY s.hoja, o.fila, o.columna"
+            " ORDER BY p.anio, p.mes, s.hoja, o.fila, o.columna"
         ),
         {"id": medicion_id},
     ).mappings().all()
 
 
 def carga_de_medicion(conexion, medicion_id):
-    """La carga de donde salieron las casillas de una medicion.
+    """El libro de una medicion, y los otros libros de los que tambien salio.
 
-    El camino es medicion -> sus casillas -> la carga que las trajo. Como todas vienen
-    de la misma carga, DISTINCT deja una sola fila.
+    Es el libro del mes de la medicion. Si sus casillas vienen de mas de uno —la foto de
+    la serie P, los meses entre la foto y el mes—, los otros van en otros_libros. None si
+    la medicion no tiene casillas.
     """
-    return conexion.execute(
+    libros = conexion.execute(
         text(
             "SELECT DISTINCT c.id, c.cargado_en, c.cargado_por, c.estado, c.archivada_en,"
-            "       p.anio, p.mes, s.codigo AS serie"
+            "       p.anio, p.mes, s.codigo AS serie, (c.id = m.carga_id) AS es_el_del_mes"
             "  FROM indicadores.linaje_medicion l"
+            "  JOIN indicadores.medicion m ON m.id = l.medicion_id"
             "  JOIN curada.celda_origen o ON o.id = l.celda_origen_id"
             "  JOIN cruda.carga c ON c.id = o.carga_id"
             "  JOIN nucleo.periodo p ON p.id = c.periodo_id"
             "  JOIN curada.serie_rem s ON s.id = c.serie_id"
             " WHERE l.medicion_id = :id"
+            " ORDER BY p.anio, p.mes, s.codigo"
         ),
         {"id": medicion_id},
-    ).mappings().one_or_none()
+    ).mappings().all()
+    if not libros:
+        return None
+    del_mes = next((libro for libro in libros if libro["es_el_del_mes"]), libros[0])
+    otros = [
+        {"id": libro["id"], "serie": libro["serie"], "anio": libro["anio"], "mes": libro["mes"]}
+        for libro in libros
+        if libro["id"] != del_mes["id"]
+    ]
+    return {**{k: v for k, v in del_mes.items() if k != "es_el_del_mes"}, "otros_libros": otros}
 
 
 def observaciones_de_carga(conexion, carga_id):
@@ -253,6 +302,7 @@ def catalogo_con_su_ultima_medicion(conexion, anio_normativo, miembros):
             ")"
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado, d.version, d.factor,"
+            "       d.unidad_responsable AS unidad,"
             "       d.especificacion->>'no_calculable_porque' AS no_calculable_porque,"
             "       (d.especificacion ? 'plantilla') AS de_plantilla,"
             "       d.especificacion->>'sentido' AS sentido,"
@@ -301,14 +351,16 @@ def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hast
     Con codigo, solo ese indicador. desde_mes es enero salvo para una plantilla, que se
     anota en el ultimo mes de cada corte y no se acumula: su cifra ya es la del corte.
 
-    Solo entran las mediciones vigentes, y de esas las calculables: un mes no calculable
-    no aporta un cero al acumulado, porque eso seria inventar que ese mes no hubo
-    actividad. Por eso se devuelven tambien los meses que si entraron, para poder decir
-    sobre cuantos esta hecha la cifra.
+    Solo entran las mediciones vigentes, y de esas las que tienen numerador: un mes sin
+    numerador no aporta un cero al acumulado, porque eso seria inventar que ese mes no
+    hubo actividad. Por eso se devuelven tambien los meses que si entraron, para poder
+    decir sobre cuantos esta hecha la cifra.
 
-    La excepcion es el mes que no se calculo porque su denominador dio cero: ese mes el
-    libro esta y dice que no hubo nada que contar —ningun ingreso prenatal en marzo—, y
-    eso si es un dato. Entra con sus ceros y cuenta como mes cargado.
+    Un mes que no se pudo calcular por su denominador si entra. Su libro esta y dice lo
+    que se hizo: si el denominador dio cero —ningun ingreso prenatal en marzo—, eso es
+    un dato; y si falta —la foto de la serie P de diciembre del año anterior, contra la
+    que se dividen los meses de enero a mayo—, lo que se hizo en esos meses igual es
+    parte del corte de julio, que se divide por la foto de junio.
     """
     return conexion.execute(
         text(
@@ -330,7 +382,7 @@ def acumulado_del_corte(conexion, anio_normativo, establecimiento_id, anio, hast
             "   AND (CAST(:codigo AS text) IS NULL OR d.codigo = :codigo)"
             "   AND m.establecimiento_id = :establecimiento"
             "   AND p.anio = :anio AND p.mes BETWEEN :desde AND :hasta"
-            "   AND (NOT m.no_calculable OR m.denominador = 0)"
+            "   AND m.numerador IS NOT NULL"
             " GROUP BY d.codigo"
         ),
         {
@@ -402,6 +454,7 @@ def metas_del_establecimiento(conexion, establecimiento_id):
         text(
             "SELECT DISTINCT ON (d.codigo, d.anio_normativo)"
             "       d.codigo, d.familia, d.anio_normativo, d.enunciado,"
+            "       d.unidad_responsable AS unidad,"
             "       d.especificacion->>'sentido' AS sentido,"
             "       d.especificacion->>'meta_nacional' AS meta_nacional,"
             "       mt.id AS meta_id, mt.clase AS meta_clase, mt.valor AS meta_valor,"

@@ -9,16 +9,19 @@
 // catorce deja creyendo que la familia tiene uno. Todos se pueden abrir: los que no
 // tienen cifra muestran su definicion y que les falta.
 
-import type { EstadoDelCorte, IndicadorDelCatalogo } from '../datos/tipos'
+import type { EstadoDelCorte, IndicadorDelCatalogo, ProyeccionDelAnio } from '../datos/tipos'
 import { HASTA_QUE_MES, MESES, cifraCon, familiasDe, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
+import { ProyeccionCorta } from '../partes/Proyeccion'
 
 export default function Familia(props: {
   entradas: { familia: string }[]
   catalogo: IndicadorDelCatalogo[]
   estadoDelCorte: EstadoDelCorte | null
+  // Hacia donde va el año, debajo del estado y mas chico: es una estimacion.
+  proyeccion: ProyeccionDelAnio | null
   familia: string
   alAbrirIndicador: (codigo: string) => void
   alVolverAIndicadores: () => void
@@ -28,6 +31,7 @@ export default function Familia(props: {
   const indicadores = catalogo.filter((i) => i.familia === familia).sort(porCodigo)
   const corte = estadoDelCorte?.corte ?? null
   const enSuCorte = new Map((estadoDelCorte?.indicadores ?? []).map((i) => [i.codigo, i]))
+  const proyectado = new Map((props.proyeccion?.indicadores ?? []).map((i) => [i.codigo, i]))
 
   return (
     <>
@@ -58,6 +62,7 @@ export default function Familia(props: {
           <ul className="lista-indicadores">
             {indicadores.map((indicador) => {
               const suyo = enSuCorte.get(indicador.codigo)
+              const suProyeccion = proyectado.get(indicador.codigo)
               return (
                 <li key={indicador.codigo}>
                   {/* La fila entera abre el indicador: el boton del codigo se estira por
@@ -77,6 +82,7 @@ export default function Familia(props: {
                     <span className="fila-cifra cifra">{cifraCon(suyo?.valor, indicador.factor)}</span>
                     <span className="fila-estado">
                       {suyo && corte !== null && <EstadoEnSuCorte indicador={suyo} corte={corte} />}
+                      {suProyeccion && <ProyeccionCorta proyeccion={suProyeccion} factor={indicador.factor} />}
                     </span>
                     <span className="fila-periodo">
                       {indicador.medicion === null ? (
@@ -111,6 +117,10 @@ export default function Familia(props: {
                   cuadro síntesis y el índice.
                 </Parrafo>
                 <Parrafo>«Último mes» es la cifra más reciente que hay, sin veredicto: sirve para seguir la marcha.</Parrafo>
+                <Parrafo>
+                  «A dic.» es una estimación de dónde cierra el año si cada indicador sigue al ritmo que lleva. No es una
+                  cifra medida: su «i» está en la ficha de cada indicador.
+                </Parrafo>
               </Ayuda>
             </p>
           )}

@@ -13,6 +13,7 @@
 # (RN5).
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 HOMBRES = "hombres"
 MUJERES = "mujeres"
@@ -120,3 +121,41 @@ def poblacion_del_tramo(tramos, pedido: TramoPedido) -> int | None:
         if cubierto != _fin(pedido.hasta):
             return None
     return total
+
+
+# ---------------------------------------------------------------------------
+# Los casos esperados segun prevalencia.
+# ---------------------------------------------------------------------------
+#
+# Hay coberturas que no dividen por la poblacion sino por cuantos se espera que tengan
+# algo. IAAPS-14 divide las personas con diabetes en control por las que se espera que
+# tengan diabetes: la poblacion de cada tramo de edad por la prevalencia que la Encuesta
+# Nacional de Salud le da a ese tramo —1,8 % entre 15 y 24 años, 30,6 % desde los 65—,
+# sumado. La prevalencia la fija la orientacion tecnica y esta escrita en el catalogo.
+
+
+@dataclass(frozen=True)
+class Prevalencia:
+    """Que parte de un tramo se espera que tenga algo, en por ciento."""
+
+    tramo: TramoPedido
+    por_ciento: Decimal
+
+    def como_se_lee(self) -> str:
+        cifra = format(self.por_ciento.normalize(), "f").replace(".", ",")
+        return f"{self.tramo.como_se_lee()} por {cifra} %"
+
+
+def esperados(tramos, prevalencias) -> tuple[Decimal | None, Prevalencia | None]:
+    """Cuantos casos se esperan en la poblacion, y si no se puede, en que tramo falla.
+
+    Devuelve (casos, None) o (None, la prevalencia cuyo tramo no se puede separar): sin
+    uno de los tramos no se sabe cuantos se esperan, y repartir seria inventar (RN5).
+    """
+    total = Decimal(0)
+    for prevalencia in prevalencias:
+        cantidad = poblacion_del_tramo(tramos, prevalencia.tramo)
+        if cantidad is None:
+            return None, prevalencia
+        total += Decimal(cantidad) * prevalencia.por_ciento / 100
+    return total, None

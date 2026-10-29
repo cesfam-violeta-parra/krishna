@@ -64,6 +64,9 @@ export function porQue(indicador: IndicadorEnSuCorte, corte: number) {
     case 'no_se_evalua':
       return indicador.por_que_no_se_evalua ?? 'No se evalúa en este corte.'
     default:
+      if (foto && indicador.desde_la_foto) {
+        return `Falta el libro de ${MESES[foto - 1]}, o alguno de los que llevan la cifra desde el libro P de ${MESES[indicador.desde_la_foto.mes - 1]}.`
+      }
       if (foto) return `Falta subir el libro P de ${MESES[foto - 1]}.`
       return indicador.de_plantilla
         ? `Falta anotar el corte ${aFecha} en «Plantillas».`
@@ -87,7 +90,13 @@ export default function EstadoEnSuCorte({ indicador, corte }: { indicador: Indic
       <Ayuda sobre={`Por qué ${indicador.codigo} está así`}>
         <Parrafo>{conMayuscula(porQue(indicador, corte))}</Parrafo>
         {!noCalculable &&
-          (indicador.a_la_fecha ? (
+          (indicador.a_la_fecha && indicador.desde_la_foto ? (
+            <Parrafo>
+              Cuenta personas a {MESES[indicador.a_la_fecha - 1]}: las del libro P de{' '}
+              {MESES[indicador.desde_la_foto.mes - 1]}, más las que ingresaron y menos las que egresaron en los meses
+              que siguen. No se suma de un mes a otro.
+            </Parrafo>
+          ) : indicador.a_la_fecha ? (
             <Parrafo>
               Se mide con el libro P de {MESES[indicador.a_la_fecha - 1]}: cuántas personas había en control a esa
               fecha, contra lo que se esperaba. No se suma de un libro a otro.

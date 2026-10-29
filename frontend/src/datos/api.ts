@@ -30,6 +30,7 @@ import type {
   PoblacionDelAnio,
   PoblacionPedida,
   PoblacionTotalPedida,
+  ProyeccionDelAnio,
   Recalculo,
   Resumen,
   Version,
@@ -271,6 +272,9 @@ export const api = {
       throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
     }
   },
+
+  proyeccion: (establecimiento: number) =>
+    pedir<ProyeccionDelAnio>(`/api/establecimientos/${establecimiento}/proyeccion`),
 
   cierresDelCorte: (establecimiento: number, anio: number, corte: number) =>
     pedir<CierreGuardado[]>(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),

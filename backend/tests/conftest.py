@@ -162,7 +162,9 @@ def libro_de_prueba(tmp_path_factory):
             for i, digito in enumerate("123456"):
                 nombre.cell(row=3, column=3 + i).value = digito
 
-            ruta = carpeta / f"SA_2026_{mes}{variante}.xlsm"
+            # Cada variante con su propio archivo: con el mismo nombre, el libro con
+            # cambios pisaba al de siempre, y la prueba siguiente recibia el cambiado.
+            ruta = carpeta / f"SA_2026_{mes}{variante}_{len(armados)}.xlsm"
             libro.save(ruta)
             armados[clave] = ruta
 
@@ -178,13 +180,13 @@ def libro_p_de_prueba(tmp_path_factory):
     total es lo que vale cada casilla de la fila de niños en control, y normal cada una de
     la fila «Normal». IAAPS-18 suma 18 casillas de cada una —de 1 a 23 meses, hombres y
     mujeres—, asi que con normal=1 y total=2 da 50 %. Las demas casillas de P2 quedan en
-    blanco.
+    blanco. cambios escribe casillas puntuales de cualquier hoja, como en la serie A.
     """
     carpeta = tmp_path_factory.mktemp("libros_p")
     armados = {}
 
-    def armar(mes="JUNIO", normal=1, total=2, variante=""):
-        clave = (mes, normal, total, variante)
+    def armar(mes="JUNIO", normal=1, total=2, variante="", cambios=None):
+        clave = (mes, normal, total, variante, tuple(sorted((cambios or {}).items())))
         if clave not in armados:
             libro = openpyxl.load_workbook(FORMATO_SERIE_P, keep_vba=True)
             hoja = libro["P2"]
@@ -193,6 +195,9 @@ def libro_p_de_prueba(tmp_path_factory):
                     hoja.cell(12, columna).value = total
                 if es_casilla_de_dato(hoja, 36, columna):
                     hoja.cell(36, columna).value = normal
+            for referencia, valor in (cambios or {}).items():
+                nombre_hoja, coordenada = referencia.split("!")
+                libro[nombre_hoja][coordenada] = valor
 
             nombre = libro["NOMBRE"]
             nombre["B3"] = f"CESFAM DE PRUEBA {variante}".strip()
@@ -200,7 +205,7 @@ def libro_p_de_prueba(tmp_path_factory):
             for i, digito in enumerate("123456"):
                 nombre.cell(row=3, column=3 + i).value = digito
 
-            ruta = carpeta / f"SP_2026_{mes}_{normal}_{total}{variante}.xlsm"
+            ruta = carpeta / f"SP_2026_{mes}_{normal}_{total}{variante}_{len(armados)}.xlsm"
             libro.save(ruta)
             armados[clave] = ruta
         return armados[clave]

@@ -14,7 +14,7 @@ COLUMNAS_DE_LA_FICHA = (
     "por_que_no_se_evalua", "no_calculable_porque",
     "meta_id", "meta_clase", "meta_valor", "meta_fuente",
     "denominador_de", "poblacion_documento", "poblacion_fuente", "poblacion_anio",
-    "version_de_la_receta", "ultima_medicion",
+    "version_de_la_receta", "ultima_medicion", "foto_anio", "foto_mes",
 )
 
 
