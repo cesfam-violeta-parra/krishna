@@ -5,32 +5,46 @@ export const MESES = [
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ]
 
-// Las cuatro familias del producto minimo viable. Aparecen aunque todavia no tengan
-// indicadores, para que se vea lo que falta. El color es el del panel lateral, elegido
-// para verse sobre su azul; evita el verde, el ambar y el rojo, que ya significan
-// estados del indicador.
+// Las cuatro familias del producto. Este proyecto calcula IAAPS; las otras tres quedan
+// como trabajo futuro (docs/TRABAJO-FUTURO.md), y aparecen igual, sin indicadores, para
+// que se vea lo que falta. El color es el del panel lateral, elegido para verse sobre su
+// azul; evita el verde, el ambar y el rojo, que ya significan estados del indicador.
 export const FAMILIAS = [
   {
     nombre: 'IAAPS',
     color: '#7fc8f8',
     descripcion: 'Índice de Actividad de la Atención Primaria de Salud. Se evalúa cada año y condiciona el aporte estatal.',
+    trabajoFuturo: false,
   },
   {
     nombre: 'COMGES',
     color: '#c3a6ff',
     descripcion: 'Compromisos de gestión con el Servicio de Salud. Se informan por corte durante el año.',
+    trabajoFuturo: true,
   },
   {
     nombre: 'Metas Sanitarias',
     color: '#f0a6e0',
     descripcion: 'Metas de la Ley 19.813. De su cumplimiento depende una asignación para el personal del establecimiento.',
+    trabajoFuturo: true,
   },
   {
     nombre: 'PRAPS',
     color: '#b9c8d8',
     descripcion: 'Programas de Reforzamiento de la Atención Primaria de Salud, cada uno con su convenio.',
+    trabajoFuturo: true,
   },
 ]
+
+// Si una familia queda fuera de este proyecto.
+export function esTrabajoFuturo(nombre: string) {
+  return FAMILIAS.some((f) => f.nombre === nombre && f.trabajoFuturo)
+}
+
+// Lo que se dice de las tres familias que quedan fuera.
+export const POR_QUE_TRABAJO_FUTURO =
+  'Este proyecto calcula IAAPS. COMGES, Metas Sanitarias y PRAPS quedan como trabajo futuro: se pueden sumar ' +
+  'escribiendo sus recetas en el catálogo, sin cambiar el cálculo.'
 export const COLOR_OTRA_FAMILIA = '#cfe2f2'
 
 // Las familias del catalogo mas las que traigan las mediciones, sin repetir.
@@ -39,7 +53,7 @@ export function familiasDe(familiasEnUso: string[]) {
     ...FAMILIAS,
     ...Array.from(new Set(familiasEnUso))
       .filter((nombre) => !FAMILIAS.some((f) => f.nombre === nombre))
-      .map((nombre) => ({ nombre, color: COLOR_OTRA_FAMILIA, descripcion: '' })),
+      .map((nombre) => ({ nombre, color: COLOR_OTRA_FAMILIA, descripcion: '', trabajoFuturo: false })),
   ]
 }
 
@@ -90,6 +104,12 @@ export const fechaCorta = new Intl.DateTimeFormat('es-CL', {
   year: 'numeric',
   timeZone: 'America/Santiago',
 })
+
+// Una fecha del servicio sin hora —«2026-11-30»— se lee a mediodia, para que la zona
+// horaria no la corra al dia anterior.
+export function fechaDelDia(dia: string) {
+  return fechaCorta.format(new Date(`${dia}T12:00:00`))
+}
 
 export const fechaLarga = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',

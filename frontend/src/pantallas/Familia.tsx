@@ -10,7 +10,7 @@
 // tienen cifra muestran su definicion y que les falta.
 
 import type { EstadoDelCorte, IndicadorDelCatalogo, ProyeccionDelAnio } from '../datos/tipos'
-import { HASTA_QUE_MES, MESES, cifraCon, familiasDe, porCodigo } from '../formatos'
+import { HASTA_QUE_MES, MESES, POR_QUE_TRABAJO_FUTURO, cifraCon, esTrabajoFuturo, familiasDe, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
@@ -43,11 +43,8 @@ export default function Familia(props: {
 
       {indicadores.length === 0 ? (
         <p className="sin-nada">
-          Todavía no hay indicadores de esta familia.
-          <Ayuda sobre="Por qué no hay indicadores">
-            Por ahora el sistema calcula los de IAAPS; las otras tres familias del producto mínimo viable llegan más
-            adelante.
-          </Ayuda>
+          {esTrabajoFuturo(familia) ? 'Esta familia queda como trabajo futuro.' : 'Todavía no hay indicadores de esta familia.'}
+          {esTrabajoFuturo(familia) && <Ayuda sobre="Por qué no hay indicadores">{POR_QUE_TRABAJO_FUTURO}</Ayuda>}
         </p>
       ) : (
         <>

@@ -4,14 +4,14 @@
 // quedaron bajo lo esperado en el ultimo corte, las plantillas de ese corte que faltan
 // anotar y las metas que faltan poner. Si no falta nada, se dice eso.
 //
-// Debajo, las cuatro familias del producto minimo viable. Las que ya tienen indicadores
-// van como cuadros para entrar; las que todavia no, en chico: se ve que existen sin
-// que ocupen la pantalla.
+// Debajo, las familias. Las que tienen indicadores van como cuadros para entrar; las que
+// no —las tres que quedan como trabajo futuro—, en chico: se ve que existen sin que
+// ocupen la pantalla.
 
 import type { CSSProperties } from 'react'
 import { usePuede, useSesionActual } from '../datos/sesion'
 import type { EstadoDelCorte, IndicadorDelCatalogo } from '../datos/tipos'
-import { HASTA_QUE_MES, cifraCon, familiasDe, porCodigo } from '../formatos'
+import { HASTA_QUE_MES, POR_QUE_TRABAJO_FUTURO, cifraCon, familiasDe, porCodigo } from '../formatos'
 import Ayuda from '../partes/Ayuda'
 import EncabezadoDePagina from '../partes/EncabezadoDePagina'
 import { cuantoCumple } from '../partes/EstadoEnSuCorte'
@@ -158,7 +158,7 @@ export default function Portada(props: {
 
       {sinIndicadores.length > 0 && (
         <p className="familias-pendientes">
-          Llegan más adelante:{' '}
+          Trabajo futuro:{' '}
           {sinIndicadores.map((f, posicion) => (
             <span key={f.nombre}>
               {posicion > 0 && ', '}
@@ -167,10 +167,7 @@ export default function Portada(props: {
               </button>
             </span>
           ))}
-          <Ayuda sobre="Por qué faltan familias">
-            El producto mínimo viable tiene cuatro familias. Por ahora el sistema calcula IAAPS; COMGES, Metas
-            Sanitarias y PRAPS se suman en los próximos incrementos.
-          </Ayuda>
+          <Ayuda sobre="Por qué faltan familias">{POR_QUE_TRABAJO_FUTURO}</Ayuda>
         </p>
       )}
     </>

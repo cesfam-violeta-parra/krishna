@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from krishna.dominio.acceso import (
+    ANOTAR_COMPROMISOS,
     ANOTAR_PLANTILLAS,
     CERRAR_CORTES,
     INFORMACION_PARA_LA_GESTION,
@@ -24,6 +25,7 @@ from krishna.dominio.acceso import (
     ROLES,
     VER_INDICADORES,
     VER_AUDITORIA,
+    VER_COMPROMISOS,
     VER_INDICE,
     VER_SINTESIS,
     puede,
@@ -62,6 +64,7 @@ PERMISO_DE_LA_RUTA = {
     ("GET", "/establecimientos/{establecimiento_id}/plantillas/{codigo}/{corte}"): VER_INDICADORES,
     ("GET", "/establecimientos/{establecimiento_id}/indice"): VER_INDICE,
     ("GET", "/establecimientos/{establecimiento_id}/proyeccion"): VER_INDICADORES,
+    ("GET", "/establecimientos/{establecimiento_id}/compromisos"): VER_COMPROMISOS,
     ("GET", "/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierres"): VER_INDICE,
     ("GET", "/establecimientos/{establecimiento_id}/sintesis"): VER_SINTESIS,
     ("GET", "/establecimientos/{establecimiento_id}/estado-del-corte"): VER_INDICADORES,
@@ -84,6 +87,8 @@ PERMISO_DE_LA_RUTA = {
     ("POST", "/establecimientos/{establecimiento_id}/poblacion-total"): PONER_POBLACION,
     ("POST", "/establecimientos/{establecimiento_id}/indice/{anio}/cortes/{corte}/cierre"): CERRAR_CORTES,
     ("POST", "/establecimientos/{establecimiento_id}/plantillas/{codigo}"): ANOTAR_PLANTILLAS,
+    ("POST", "/establecimientos/{establecimiento_id}/compromisos"): ANOTAR_COMPROMISOS,
+    ("POST", "/compromisos/{compromiso_id}/seguimiento"): ANOTAR_COMPROMISOS,
 }
 
 
@@ -210,7 +215,9 @@ def test_la_cookie_no_la_lee_la_pagina_ni_viaja_desde_otro_sitio(principal, usua
     cookie = respuesta.headers["set-cookie"]
     assert "HttpOnly" in cookie
     assert "SameSite=strict" in cookie
-    assert respuesta.json()["permisos"] == ["anotar_plantillas", "ver_indicadores"]
+    assert respuesta.json()["permisos"] == [
+        "anotar_compromisos", "anotar_plantillas", "ver_compromisos", "ver_indicadores",
+    ]
 
 
 def test_la_clave_mala_no_abre_sesion(principal, usuarios):

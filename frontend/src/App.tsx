@@ -30,6 +30,7 @@ import Poblacion from './pantallas/Poblacion'
 import Portada from './pantallas/Portada'
 import Sintesis from './pantallas/Sintesis'
 import Auditoria from './pantallas/Auditoria'
+import Compromisos from './pantallas/Compromisos'
 
 // El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
 // la columna de la grilla.
@@ -59,6 +60,7 @@ const PERMISO_DE_LA_VISTA: Partial<Record<Vista, Permiso>> = {
   sintesis: 'ver_sintesis',
   auditoria: 'ver_auditoria',
   carga: 'manejar_libros',
+  compromisos: 'ver_compromisos',
 }
 
 export default function App() {
@@ -162,6 +164,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     else if (cual === 'indice') nav.irAIndice()
     else if (cual === 'sintesis') nav.irASintesis()
     else if (cual === 'auditoria') nav.irAAuditoria()
+    else if (cual === 'compromisos') nav.irACompromisos()
     else nav.irAIndicadores()
   }
 
@@ -246,6 +249,8 @@ function Sistema({ sesion }: { sesion: Sesion }) {
           {nav.vista === 'sintesis' && !vedada && <Sintesis catalogo={catalogo} alAbrirIndicador={nav.irAIndicador} />}
 
           {nav.vista === 'auditoria' && !vedada && <Auditoria />}
+
+          {nav.vista === 'compromisos' && !vedada && <Compromisos alAbrirIndicador={nav.irAIndicador} />}
 
           {nav.vista === 'indicadores' && (
             <Portada

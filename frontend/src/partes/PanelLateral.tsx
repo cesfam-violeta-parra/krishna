@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, ReactNode } from 'react'
 import { usePuede, useSesionActual } from '../datos/sesion'
-import { MESES, familiasDe } from '../formatos'
+import { MESES, esTrabajoFuturo, familiasDe } from '../formatos'
 import type { Vista } from '../navegacion/rutas'
 import '../estilos/panel.css'
 
@@ -87,7 +87,8 @@ function normalizar(texto: string) {
 
 type NombreIcono =
   | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'auditoria' | 'salir'
+  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'auditoria' | 'compromiso'
+  | 'salir'
 
 function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
@@ -177,6 +178,15 @@ function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
         <rect x="2" y="6.8" width="9.5" height="2.4" rx="1.2" fill="currentColor" />
         <rect x="2" y="10.6" width="12" height="2.4" rx="1.2" fill="currentColor" opacity="0.45" />
         <rect x="2" y="10.6" width="4.5" height="2.4" rx="1.2" fill="currentColor" />
+      </>
+    ),
+    // Una lista con un visto en la primera linea: lo que se prometio y lo que ya se cumplio.
+    compromiso: (
+      <>
+        <path d="M3 4.2l1.3 1.3L6.6 3.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8.5 4.3h5M8.5 8h5M8.5 11.7h5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="4.6" cy="8" r="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <circle cx="4.6" cy="11.7" r="1.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
       </>
     ),
     // Un escudo con un visto: lo que resguarda que nada se cambie sin quedar anotado.
@@ -345,6 +355,7 @@ export default function PanelLateral(props: {
   const veIndice = usePuede('ver_indice')
   const veSintesis = usePuede('ver_sintesis')
   const veAuditoria = usePuede('ver_auditoria')
+  const veCompromisos = usePuede('ver_compromisos')
 
   // Al desplegarse el arbol parte con todo cerrado.
   const [colapsado, setColapsadoSinRecordar] = useState(partirColapsado)
@@ -513,7 +524,9 @@ export default function PanelLateral(props: {
 
   function ramasDe(familia: { nombre: string; color: string }) {
     const indicadores = indicadoresDe(familia.nombre)
-    if (indicadores.length === 0) return <li className="vacio">Sin indicadores todavía</li>
+    if (indicadores.length === 0) {
+      return <li className="vacio">{esTrabajoFuturo(familia.nombre) ? 'Trabajo futuro' : 'Sin indicadores todavía'}</li>
+    }
     // La rama muestra el codigo del indicador; el enunciado completo queda en el titulo.
     return indicadores.map(({ codigo, enunciado, sinCifra }) =>
       sinCifra ? (
@@ -741,6 +754,17 @@ export default function PanelLateral(props: {
         >
           <Icono nombre="plantilla" />
         </button>
+        {veCompromisos && (
+          <button
+            className="boton-riel"
+            aria-current={vista === 'compromisos' ? 'page' : undefined}
+            onClick={() => alCambiarVista('compromisos')}
+            title="Compromisos"
+            aria-label="Compromisos"
+          >
+            <Icono nombre="compromiso" />
+          </button>
+        )}
         {veAuditoria && (
           <button
             className="boton-riel"
@@ -923,6 +947,21 @@ export default function PanelLateral(props: {
               </button>
             </div>
           </li>
+          {veCompromisos && (
+            <li>
+              <div className={vista === 'compromisos' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>
+                <span className="rama-glifo" aria-hidden="true" />
+                <button
+                  className="rama"
+                  aria-current={vista === 'compromisos' ? 'page' : undefined}
+                  onClick={() => alCambiarVista('compromisos')}
+                >
+                  <Icono nombre="compromiso" />
+                  <span className="rama-texto">Compromisos</span>
+                </button>
+              </div>
+            </li>
+          )}
           {veAuditoria && (
             <li>
               <div className={vista === 'auditoria' ? 'rama-fila nivel-0 activa' : 'rama-fila nivel-0'}>

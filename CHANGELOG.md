@@ -4,6 +4,44 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.35 — 29 de octubre de 2026
+
+**Compromisos de gestión** (RF12, HU-11, HU-12 y HU-28): cuando un indicador va mal, queda
+anotado qué se va a hacer, quién lo hace y para cuándo, y después si se cumplió.
+
+- **En la ficha de cada indicador**, un bloque «Compromisos» con el botón «Anotar un
+  compromiso». Un compromiso lleva qué, quién y para cuándo, y queda en el corte que se
+  está mirando. También se puede dejar una observación, por ejemplo si alguien cree que la
+  cifra está mal: es solo un texto, sin responsable ni plazo.
+- **El seguimiento**: «Se cumplió», «No se cumplió», o «Volver a pendiente» si se creyó
+  cumplido y no lo estaba, con una nota. Un compromiso no se corrige ni se borra, y la base
+  no lo deja: lo que pasa después queda anotado debajo, con quién y cuándo.
+- **Una pantalla nueva, «Compromisos»**, con todos juntos para el comité: los pendientes
+  primero, los que vencen antes arriba, y un filtro para ver solo los vencidos o todos con
+  las observaciones. Un compromiso está vencido si sigue pendiente después de su plazo.
+- **Quién ve y quién anota.** Los ve la unidad del indicador y Dirección; un referente,
+  solo los de su unidad. Los anotan el referente de la unidad y Gestión Estratégica.
+  Dirección los mira pero no los anota, y la U. de Información para la Gestión no los ve.
+  Permisos nuevos: `ver_compromisos` y `anotar_compromisos`.
+- Cada compromiso y cada seguimiento quedan en la bitácora de auditoría.
+
+Migración `e8b0d2f4a637`. 24 pruebas nuevas; pasan las 540.
+
+Lo que cambia en pantalla: la ficha del indicador suma el bloque «Compromisos» al final, y
+el panel suma «Compromisos», con su pantalla. Las demás pantallas quedan igual, y la ficha
+sigue comparando años.
+
+## v0.1.34 — 29 de octubre de 2026
+
+**El alcance queda en IAAPS.** COMGES, Metas Sanitarias y PRAPS, que eran parte del producto
+mínimo viable, quedan como trabajo futuro. Lo que ya se sabe de cada una para retomarlas
+está en `docs/TRABAJO-FUTURO.md`.
+
+Lo que cambia en pantalla: la portada, el cuadro síntesis, la página de cada familia y el
+panel dicen «trabajo futuro» de esas tres, en vez de que llegan en los próximos
+incrementos. Siguen apareciendo, sin indicadores, para que se vea lo que falta. Las demás
+pantallas quedan igual.
+
 ## v0.1.33 — 29 de octubre de 2026
 
 **Los indicadores que juntan la serie A con la P.** De los 24 indicadores IAAPS, 20 tienen

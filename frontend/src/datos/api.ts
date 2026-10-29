@@ -7,6 +7,9 @@
 import type {
   Carga,
   CierreGuardado,
+  Compromiso,
+  CompromisoPedido,
+  EstadoDelCompromiso,
   CuadroSintesis,
   DetalleDeLibro,
   Bitacora,
@@ -275,6 +278,35 @@ export const api = {
 
   proyeccion: (establecimiento: number) =>
     pedir<ProyeccionDelAnio>(`/api/establecimientos/${establecimiento}/proyeccion`),
+
+  // Los compromisos de gestion y las observaciones. Con codigo, los de ese indicador.
+  compromisos: (establecimiento: number, codigo?: string) =>
+    pedir<Compromiso[]>(
+      `/api/establecimientos/${establecimiento}/compromisos` +
+        (codigo ? `?codigo=${encodeURIComponent(codigo)}` : ''),
+    ),
+
+  async anotarCompromiso(establecimiento: number, pedido: CompromisoPedido): Promise<void> {
+    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/compromisos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido),
+    })
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
+
+  async seguirCompromiso(id: number, estado: EstadoDelCompromiso, nota: string | null): Promise<void> {
+    const respuesta = await llamar(`/api/compromisos/${id}/seguimiento`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estado, nota }),
+    })
+    if (!respuesta.ok) {
+      throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+    }
+  },
 
   cierresDelCorte: (establecimiento: number, anio: number, corte: number) =>
     pedir<CierreGuardado[]>(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),

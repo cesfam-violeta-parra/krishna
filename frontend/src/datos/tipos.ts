@@ -618,6 +618,50 @@ export type FiltrosDeLaBitacora = { accion?: string; usuario?: string; desde?: s
 
 // GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
 // usa solo para no ofrecer lo que despues se rechazaria.
+// GET /establecimientos/{id}/compromisos. Lo que se acordo hacer frente a un indicador que
+// va mal, o una observacion sobre su cifra. Un compromiso no se cambia: lo que paso despues
+// es su seguimiento, y su estado es el del ultimo.
+export type TipoDeCompromiso = 'compromiso' | 'observacion'
+export type EstadoDelCompromiso = 'pendiente' | 'cumplido' | 'no_cumplido'
+
+export type SeguimientoDeCompromiso = {
+  id: number
+  estado: EstadoDelCompromiso
+  nota: string | null
+  anotado_por: string
+  anotado_en: string
+}
+
+export type Compromiso = {
+  id: number
+  codigo: string
+  // El enunciado del indicador, para la lista de todos.
+  enunciado: string | null
+  anio: number
+  corte: number
+  tipo: TipoDeCompromiso
+  descripcion: string
+  // Una observacion no lleva ni responsable ni plazo ni estado.
+  responsable: string | null
+  plazo: string | null
+  estado: EstadoDelCompromiso | null
+  // Pendiente despues de su plazo.
+  vencido: boolean
+  anotado_por: string
+  anotado_en: string
+  seguimiento: SeguimientoDeCompromiso[]
+}
+
+export type CompromisoPedido = {
+  codigo: string
+  anio: number
+  corte: number
+  tipo: TipoDeCompromiso
+  descripcion: string
+  responsable: string | null
+  plazo: string | null
+}
+
 export type Permiso =
   | 'ver_indicadores'
   | 'ver_indice'
@@ -628,6 +672,8 @@ export type Permiso =
   | 'poner_poblacion'
   | 'anotar_plantillas'
   | 'cerrar_cortes'
+  | 'ver_compromisos'
+  | 'anotar_compromisos'
 
 export type Sesion = {
   usuario: string

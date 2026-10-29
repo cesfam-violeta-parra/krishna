@@ -51,18 +51,24 @@ ANOTAR_PLANTILLAS = "anotar_plantillas"
 # Cerrar un corte deja fijo lo que se informa de el: la cifra, la meta y la poblacion con
 # que se juzgo cada indicador. Lo hace quien lleva las metas y le informa a Dirección.
 CERRAR_CORTES = "cerrar_cortes"
+# Los compromisos de gestion los ve la unidad del indicador y Dirección, no todo el que ve
+# indicadores: la U. de Información para la Gestión tabula los libros, pero lo que una
+# unidad se comprometio a hacer no es asunto suyo. Los anota el referente de la unidad,
+# y Gestión Estratégica, que les hace seguimiento con el comite.
+VER_COMPROMISOS = "ver_compromisos"
+ANOTAR_COMPROMISOS = "anotar_compromisos"
 
 PERMISOS_DEL_ROL = {
-    DIRECCION: frozenset({VER_INDICADORES, VER_INDICE, VER_SINTESIS}),
-    REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS}),
+    DIRECCION: frozenset({VER_INDICADORES, VER_INDICE, VER_SINTESIS, VER_COMPROMISOS}),
+    REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS, VER_COMPROMISOS, ANOTAR_COMPROMISOS}),
     INFORMACION_PARA_LA_GESTION: frozenset({VER_INDICADORES, MANEJAR_LIBROS, PONER_POBLACION}),
     GESTION_ESTRATEGICA: frozenset({
         VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS,
-        CERRAR_CORTES,
+        CERRAR_CORTES, VER_COMPROMISOS, ANOTAR_COMPROMISOS,
     }),
     ADMINISTRADOR: frozenset({
         VER_INDICADORES, VER_INDICE, VER_SINTESIS, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION,
-        ANOTAR_PLANTILLAS, VER_AUDITORIA, CERRAR_CORTES,
+        ANOTAR_PLANTILLAS, VER_AUDITORIA, CERRAR_CORTES, VER_COMPROMISOS, ANOTAR_COMPROMISOS,
     }),
 }
 

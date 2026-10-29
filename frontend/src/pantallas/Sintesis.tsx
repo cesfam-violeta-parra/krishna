@@ -13,7 +13,7 @@
 import type { CuadroSintesis, EstadoEnLaSintesis, IndicadorDelCatalogo } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useSintesis } from '../datos/useSintesis'
-import { HASTA_QUE_MES, MESES, dosDecimales, familiasDe, fechaYHora, porCodigo } from '../formatos'
+import { HASTA_QUE_MES, MESES, dosDecimales, esTrabajoFuturo, familiasDe, fechaYHora, porCodigo } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import BotonExportar from '../partes/BotonExportar'
 import '../estilos/sintesis.css'
@@ -111,7 +111,9 @@ function Familia({ nombre, cuadro, ...props }: Props & { nombre: string; cuadro:
         <div className="sintesis-familia-titulo">
           <h2>{nombre}</h2>
         </div>
-        <p className="sintesis-vacia">Todavía no tiene indicadores en el catálogo.</p>
+        <p className="sintesis-vacia">
+          {esTrabajoFuturo(nombre) ? 'Queda como trabajo futuro.' : 'Todavía no tiene indicadores en el catálogo.'}
+        </p>
       </li>
     )
   }
@@ -279,7 +281,7 @@ export default function Sintesis(props: Props) {
           <Contexto cuadro={cuadro} />
           <div className="sintesis-cuerpo">
             <ul className="sintesis-familias">
-              {/* Las cuatro familias del producto minimo viable, tengan o no indicadores. */}
+              {/* Las cuatro familias, tengan o no indicadores: las que quedan como trabajo futuro lo dicen. */}
               {familiasDe(cuadro.familias.map((f) => f.familia)).map((f) => (
                 <Familia key={f.nombre} nombre={f.nombre} cuadro={cuadro} {...props} />
               ))}
