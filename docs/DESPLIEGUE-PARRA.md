@@ -172,10 +172,10 @@ qué ve y qué puede hacer:
 
 | Rol | Al entrar llega a | Además de ver los indicadores, puede |
 |---|---|---|
-| `direccion` | Cuadro síntesis | ver el índice y el cuadro síntesis |
-| `referente` | Indicadores | anotar plantillas. Ve solo los indicadores de su unidad |
+| `direccion` | Cuadro síntesis | ver el índice, el cuadro síntesis y los compromisos |
+| `referente` | Indicadores | anotar plantillas y compromisos. Ve solo los indicadores de su unidad |
 | `informacion_para_la_gestion` | Libros REM | subir, archivar, eliminar y recalcular libros; poner la población |
-| `gestion_estrategica` | Indicadores | ver el índice y el cuadro síntesis; poner metas y población; anotar plantillas; cerrar cortes |
+| `gestion_estrategica` | Indicadores | ver el índice y el cuadro síntesis; poner metas y población; anotar plantillas y compromisos; cerrar cortes |
 | `administrador` | Indicadores | todo lo anterior, y ver la bitácora de auditoría |
 
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:

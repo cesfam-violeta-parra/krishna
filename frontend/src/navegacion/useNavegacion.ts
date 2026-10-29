@@ -167,5 +167,8 @@ export function useNavegacion(
     irAAuditoria() {
       irA('auditoria')
     },
+    irACompromisos() {
+      irA('compromisos')
+    },
   }
 }

@@ -20,6 +20,7 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/DISENO-INTERFAZ-brief.md`](docs/DISENO-INTERFAZ-brief.md) | Brief de diseño de la interfaz |
 | [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
 | [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
+| [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias y PRAPS— y lo que ya se sabe para retomarlo |
 | [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
 

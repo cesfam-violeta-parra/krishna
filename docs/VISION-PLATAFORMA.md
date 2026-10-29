@@ -72,6 +72,10 @@ Las cuatro del MVP no salieron al azar: PRAPS entra por exposición presupuestar
 inminente, e IAAPS abre el desarrollo porque sus definiciones están documentadas y sus
 cuatro cortes ejercitan la proyección.
 
+> **El 29 de octubre de 2026 el alcance de la tesis se redujo a IAAPS.** COMGES, Metas
+> Sanitarias y PRAPS quedan como trabajo futuro: ver
+> [`TRABAJO-FUTURO.md`](TRABAJO-FUTURO.md).
+
 ---
 
 ## 3 · Lo que hace la tesis

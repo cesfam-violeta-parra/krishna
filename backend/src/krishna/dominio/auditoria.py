@@ -38,6 +38,8 @@ USUARIO_DESACTIVADO = "usuario_desactivado"
 UNIDAD_ASIGNADA = "unidad_asignada"
 EXPORTACION = "exportacion"
 CORTE_CERRADO = "corte_cerrado"
+COMPROMISO_ANOTADO = "compromiso_anotado"
+COMPROMISO_SEGUIDO = "compromiso_seguido"
 
 # Como se nombra cada accion en la pantalla.
 NOMBRE_DE_LA_ACCION = {
@@ -64,6 +66,8 @@ NOMBRE_DE_LA_ACCION = {
     UNIDAD_ASIGNADA: "Asignó una unidad",
     EXPORTACION: "Exportó",
     CORTE_CERRADO: "Cerró un corte",
+    COMPROMISO_ANOTADO: "Anotó un compromiso o una observación",
+    COMPROMISO_SEGUIDO: "Anotó el seguimiento de un compromiso",
 }
 
 
@@ -130,6 +134,14 @@ def resumir(accion, objeto, detalle):
         if detalle.get("motivo"):
             return f"{corte}, de nuevo: {detalle['motivo']}"
         return f"{corte}: {_cuantos(detalle.get('indicadores', 0), 'indicador', 'indicadores')}"
+    if accion == COMPROMISO_ANOTADO:
+        que = "Observación" if detalle.get("tipo") == "observacion" else "Compromiso"
+        return f"{que} sobre {detalle.get('codigo')}, corte {detalle.get('corte')} de {detalle.get('anio')}"
+    if accion == COMPROMISO_SEGUIDO:
+        estado = {"cumplido": "cumplido", "no_cumplido": "no cumplido", "pendiente": "pendiente"}.get(
+            detalle.get("estado"), detalle.get("estado", "")
+        )
+        return f"Compromiso sobre {detalle.get('codigo')}: {estado}"
     if accion == EXPORTACION:
         que = "Cuadro síntesis" if detalle.get("que") == "sintesis" else f"Indicador {detalle.get('codigo', '')}"
         formato = "Excel" if detalle.get("formato") == "xlsx" else "CSV"

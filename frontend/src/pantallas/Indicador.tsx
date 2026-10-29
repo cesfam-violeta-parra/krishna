@@ -32,6 +32,7 @@ import type {
 import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe, fechaCorta } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import BotonExportar from '../partes/BotonExportar'
+import CompromisosDelIndicador from '../partes/CompromisosDelIndicador'
 import EstadoEnSuCorte, { ASPECTO_DEL_ESTADO } from '../partes/EstadoEnSuCorte'
 import { ProyeccionDelIndicador } from '../partes/Proyeccion'
 import LineasEncimadas from '../partes/LineasEncimadas'
@@ -538,6 +539,14 @@ export default function Indicador(props: {
       </section>
       </details>
       )}
+
+      {/* Lo que se acordo hacer con este indicador, y las observaciones sobre su cifra. Va
+          aunque no tenga cifras: una observacion puede ser justamente sobre eso. */}
+      <CompromisosDelIndicador
+        establecimiento={props.establecimiento}
+        codigo={codigo}
+        corte={corte ? { numero: corte.numero, anio: corte.anio } : null}
+      />
     </>
   )
 }

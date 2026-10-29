@@ -1,0 +1,164 @@
+/* Los compromisos de gestion: en la ficha de un indicador y en su propia pantalla. */
+
+.compromisos .cabecera-tarjeta {
+  align-items: center;
+}
+
+.compromisos-lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 16px 16px;
+  list-style: none;
+}
+
+.compromiso {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r-control);
+  background: var(--superficie-2);
+}
+
+.compromiso-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.compromiso-cuando {
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.compromiso-que {
+  margin: 0;
+  color: var(--texto);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.compromiso-quien {
+  margin: 0;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.compromiso-historial {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 6px 0 0 12px;
+  border-left: 3px solid var(--borde);
+  list-style: none;
+  color: var(--texto-medio);
+  font-size: 12px;
+}
+
+.compromiso-nota {
+  display: block;
+  color: var(--texto);
+}
+
+.compromiso-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compromiso-seguimiento,
+.formulario-compromiso {
+  display: grid;
+  gap: 12px;
+}
+
+.formulario-compromiso {
+  margin: 0 16px 16px;
+  padding: 14px;
+  border: 1px solid var(--azul-borde);
+  border-radius: var(--r-control);
+  background: var(--azul-claro);
+}
+
+.tipos-de-compromiso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tipos-de-compromiso legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.tipos-de-compromiso label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.formulario-compromiso textarea {
+  width: 100%;
+  max-width: 640px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  background: var(--superficie);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.formulario-compromiso textarea:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+/* Un compromiso vencido pide atencion sin decir que el indicador va mal: ambar, y con su
+   glifo, porque el color solo no basta. */
+.chip.vencido {
+  border-color: var(--riesgo-bd);
+  background: var(--riesgo-bg);
+  color: var(--riesgo);
+}
+
+/* La pantalla de todos los compromisos. */
+.filtro-de-compromisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.compromiso-indicador {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compromiso-indicador:hover {
+  text-decoration: underline;
+}
+
+.compromisos-lista.sin-margen {
+  padding: 0;
+}
+
+.filtro-de-compromisos .boton-chico[aria-pressed='true'] {
+  border-color: var(--azul);
+  background: var(--azul);
+  color: var(--superficie);
+}

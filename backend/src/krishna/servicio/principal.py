@@ -25,11 +25,13 @@ from sqlalchemy.exc import DataError
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas, repositorios
+from krishna.almacen import compromisos as almacen_compromisos
 from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
 from krishna.comun.errores import FuenteNoDisponible
 from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.acceso import (
+    ANOTAR_COMPROMISOS,
     ANOTAR_PLANTILLAS,
     CERRAR_CORTES,
     DURACION_DE_LA_SESION,
@@ -38,10 +40,12 @@ from krishna.dominio.acceso import (
     PONER_POBLACION,
     VER_INDICADORES,
     VER_AUDITORIA,
+    VER_COMPROMISOS,
     VER_INDICE,
     VER_SINTESIS,
     puede,
 )
+from krishna.dominio.compromisos import CompromisoPedido
 from krishna.dominio.motor import foto_del_mes
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
@@ -78,6 +82,13 @@ from krishna.servicio.cierres import (
     indice_como_se_ve,
 )
 from krishna.servicio.cierres import NoExiste as NoExisteParaCerrar
+from krishna.servicio.compromisos import NoExiste as NoExisteElCompromiso
+from krishna.servicio.compromisos import (
+    CompromisoRechazado,
+    anotar_compromiso,
+    compromisos_del_establecimiento,
+    seguir_compromiso,
+)
 from krishna.servicio.metas import (
     MetaQueCambio,
     MetaRechazada,
@@ -968,6 +979,86 @@ def plantilla_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(V
             for clave, respuesta in registro["respuestas"].items()
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Compromisos de gestion y observaciones (RF12, HU-11, HU-12, HU-28).
+#
+# Los ve la unidad del indicador y Dirección; un referente, solo los de su unidad, igual
+# que sus indicadores. Los anota el referente de la unidad y Gestión Estratégica.
+# ---------------------------------------------------------------------------
+
+class CompromisoPedidoEnLaRuta(BaseModel):
+    codigo: str = Field(max_length=40)
+    anio: int
+    corte: int
+    tipo: str = Field(max_length=20)
+    # Un poco mas de lo que acepta el dominio, para que el que se pasa lea por que.
+    descripcion: str = Field(max_length=4000)
+    responsable: str | None = Field(default=None, max_length=400)
+    plazo: date | None = None
+
+
+class SeguimientoPedido(BaseModel):
+    estado: str = Field(max_length=20)
+    nota: str | None = Field(default=None, max_length=2000)
+
+
+@app.get("/establecimientos/{establecimiento_id}/compromisos")
+def compromisos(establecimiento_id: int, codigo: str | None = None, quien: Usuario = Depends(exigir(VER_COMPROMISOS))):
+    """Los compromisos y observaciones del establecimiento, del mas nuevo al mas viejo.
+
+    Con codigo, los de ese indicador. Cada uno con su seguimiento y si esta vencido.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        filas = compromisos_del_establecimiento(conexion, establecimiento_id, hoy_en_chile(), codigo)
+    return los_suyos(quien, filas)
+
+
+@app.post("/establecimientos/{establecimiento_id}/compromisos", status_code=201)
+def anotar_un_compromiso(
+    establecimiento_id: int,
+    pedido: CompromisoPedidoEnLaRuta,
+    quien: Usuario = Depends(exigir(ANOTAR_COMPROMISOS)),
+):
+    """Anota un compromiso o una observacion sobre un indicador en un corte."""
+    try:
+        with motor.begin() as conexion:
+            _indicador_a_su_alcance(conexion, quien, pedido.codigo, pedido.anio)
+            compromiso_id = anotar_compromiso(
+                conexion, establecimiento_id, pedido.codigo, pedido.anio, pedido.corte,
+                CompromisoPedido(pedido.tipo, pedido.descripcion, pedido.responsable, pedido.plazo),
+                hoy_en_chile(), quien=quien.usuario,
+            )
+    except NoExisteElCompromiso as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except CompromisoRechazado as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+    return {"id": compromiso_id}
+
+
+@app.post("/compromisos/{compromiso_id}/seguimiento", status_code=201)
+def seguir_un_compromiso(
+    compromiso_id: int,
+    pedido: SeguimientoPedido,
+    quien: Usuario = Depends(exigir(ANOTAR_COMPROMISOS)),
+):
+    """Anota lo que paso con un compromiso. No cambia el compromiso: le suma un seguimiento."""
+    try:
+        with motor.begin() as conexion:
+            compromiso = almacen_compromisos.uno(conexion, compromiso_id)
+            if compromiso is None:
+                raise HTTPException(status_code=404, detail="No existe ese compromiso")
+            if not puede_ver(quien, compromiso["unidad"]):
+                raise HTTPException(status_code=403, detail=DE_OTRA_UNIDAD)
+            seguimiento_id = seguir_compromiso(conexion, compromiso_id, pedido.estado, pedido.nota, quien=quien.usuario)
+    except NoExisteElCompromiso as motivo:
+        raise HTTPException(status_code=404, detail=str(motivo)) from motivo
+    except CompromisoRechazado as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+    return {"id": seguimiento_id}
 
 
 # ---------------------------------------------------------------------------
