@@ -7,6 +7,7 @@
 import type {
   Carga,
   CierreGuardado,
+  ComparacionDeIndices,
   Compromiso,
   CompromisoPedido,
   EstadoDelCompromiso,
@@ -275,6 +276,9 @@ export const api = {
       throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
     }
   },
+
+  comparacion: (establecimiento: number, anio: number, con: number) =>
+    pedir<ComparacionDeIndices>(`/api/establecimientos/${establecimiento}/indice/${anio}/comparacion?con=${con}`),
 
   proyeccion: (establecimiento: number) =>
     pedir<ProyeccionDelAnio>(`/api/establecimientos/${establecimiento}/proyeccion`),

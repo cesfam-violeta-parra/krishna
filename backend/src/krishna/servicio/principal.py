@@ -82,6 +82,7 @@ from krishna.servicio.cierres import (
     indice_como_se_ve,
 )
 from krishna.servicio.cierres import NoExiste as NoExisteParaCerrar
+from krishna.servicio.comparacion import ComparacionRechazada, comparar
 from krishna.servicio.compromisos import NoExiste as NoExisteElCompromiso
 from krishna.servicio.compromisos import (
     CompromisoRechazado,
@@ -815,6 +816,22 @@ def indice(establecimiento_id: int, anio: int):
         if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
             raise HTTPException(status_code=404, detail="No existe ese establecimiento")
         return indice_como_se_ve(conexion, establecimiento_id, anio, hoy_en_chile())
+
+
+@app.get("/establecimientos/{establecimiento_id}/indice/{anio}/comparacion", dependencies=PARA_EL_INDICE)
+def comparar_dos_anios(establecimiento_id: int, anio: int, con: int):
+    """El indice de un año al lado del de otro, corte por corte (RF16, HU-07).
+
+    De cada indicador, su cifra en los dos años, si la receta era la misma y los
+    compromisos que tuvo entre uno y otro.
+    """
+    with motor.connect() as conexion:
+        if not almacen_catalogo.establecimiento_existe(conexion, establecimiento_id):
+            raise HTTPException(status_code=404, detail="No existe ese establecimiento")
+        try:
+            return comparar(conexion, establecimiento_id, anio, con, hoy_en_chile())
+        except ComparacionRechazada as motivo:
+            raise HTTPException(status_code=422, detail=str(motivo)) from motivo
 
 
 class CierrePedido(BaseModel):

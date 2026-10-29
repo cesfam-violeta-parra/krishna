@@ -4,6 +4,27 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.36 — 29 de octubre de 2026
+
+**Comparar IAAPS completa entre dos años** (RF16, HU-07), para que el comité vea si lo que
+decidió tuvo efecto.
+
+- **En el Índice IAAPS**, un selector nuevo: «Comparar con el mismo corte de 2025». Al
+  elegirlo, debajo de cada indicador aparece su cifra del mismo corte del otro año y cuánto
+  cambió: «2025: 51,50 · baja 2,89». Arriba, la nota del corte de ese año. El cambio va sin
+  color, como en la ficha: subir no es bueno ni malo por sí solo.
+- **Cada cifra es la de su año, con la receta de su año**, y se dice cuando no es la misma:
+  si el indicador se llamaba distinto («era IAAPS-16»), si no existía, si no se calculaba o
+  si cambió lo que suma («con otra receta»).
+- **Al lado, los compromisos** que tuvo entre los dos años y cómo terminaron: «1
+  compromiso: 1 cumplido». Son las decisiones cuyo efecto se quiere ver.
+- Un año cerrado se compara como quedó al cerrarlo.
+
+6 pruebas nuevas; pasan las 546.
+
+Lo que cambia en pantalla: el Índice IAAPS suma el selector «Comparar con», y con él una
+línea debajo de cada indicador y la nota del otro año. Las demás pantallas quedan igual.
+
 ## v0.1.35 — 29 de octubre de 2026
 
 **Compromisos de gestión** (RF12, HU-11, HU-12 y HU-28): cuando un indicador va mal, queda
