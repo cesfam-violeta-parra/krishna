@@ -99,6 +99,12 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   // Si sale de la serie P: una foto de cuantas personas habia en control a esa fecha, que
   // no se acumula y ya es la cifra del corte.
   a_una_fecha: boolean
+  // Si es una foto llevada mes a mes —la de junio, mas los ingresos y menos los egresos
+  // de los meses que siguen—, la foto de la que parte. null en todo lo demas.
+  desde_la_foto: DeQueFoto | null
+  // Si el denominador del REM cuenta personas a una fecha: los niños en control del libro
+  // P de IAAPS-7. No sale del mismo libro del mes.
+  denominador_a_una_fecha: boolean
   denominador_fuente:
     | 'poblacion_inscrita_validada_anio_anterior'
     | 'poblacion_por_tramo_anio_anterior'
@@ -121,9 +127,20 @@ export type Version = {
 }
 
 // GET /mediciones/{id}/linaje
+// La foto de la serie P de la que parte una cifra llevada mes a mes.
+export type DeQueFoto = { anio: number; mes: number }
+
 export type Casilla = {
   // Si la casilla entro al numerador o al denominador de la medicion.
   rol: 'numerador' | 'denominador'
+  // 1 si sumo, -1 si resto: los egresos se le quitan a la poblacion en control.
+  signo: 1 | -1
+  // El libro de donde salio. Una medicion que junta la serie A con la P tiene casillas
+  // de varios, y la misma casilla de dos meses distintos.
+  carga: number
+  serie: string
+  anio: number
+  mes: number
   hoja: string
   seccion: string
   celda: string
@@ -165,6 +182,9 @@ export type Carga = {
   mes: number
   // La serie del libro: A, P.
   serie: string
+  // Los otros libros de los que tambien sale la medicion: la foto de la serie P, o los
+  // meses entre la foto y el mes.
+  otros_libros: { id: number; serie: string; anio: number; mes: number }[]
   observaciones: Observacion[]
 }
 
@@ -411,6 +431,8 @@ export type IndicadorEnElIndice = {
   // De lo que sale de la serie P, el mes de la foto que mira el corte: la cifra del corte
   // de julio es la de junio. null en todo lo demas.
   a_la_fecha: number | null
+  // Si la foto se lleva mes a mes, de cual parte: la cifra de septiembre parte de junio.
+  desde_la_foto: DeQueFoto | null
   no_calculable_porque: string | null
   estado: EstadoEnElIndice
   por_que_no_se_evalua: string | null
@@ -509,6 +531,7 @@ export type IndicadorEnSuCorte = {
   meses_del_corte: number
   // Como en el indice: el mes de la foto de la serie P que mira el corte, o null.
   a_la_fecha: number | null
+  desde_la_foto: DeQueFoto | null
   peso_del_corte: number | null
   por_que_no_se_evalua: string | null
   // Si el corte esta cerrado y hoy algo es distinto, lo de hoy y que cambio.

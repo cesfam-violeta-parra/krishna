@@ -12,6 +12,7 @@
 import sys
 from pathlib import Path
 
+from krishna.dominio.catalogo import DENOMINADOR_DEL_REM, RESTA
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.salida.planilla import Hoja, Tabla, xlsx
 
@@ -35,6 +36,17 @@ DUDAS_IAAPS_2026 = {
         "y la tabla de cortes dicen que en los cuatro. KRISHNA lo evalúa en los cuatro: "
         "¿cuál rige?"
     ),
+    "IAAPS-7": (
+        "La orientación técnica pide descontar del denominador a los niños a quienes no "
+        "corresponde aplicar el test —síndrome de Down, enfermedades neurológicas—, pero el "
+        "anexo de casillas no lo hace y el REM P2 no los separa. KRISHNA no los descuenta: "
+        "¿de dónde sale ese número en el CESFAM?"
+    ),
+    "IAAPS-9.1": (
+        "La fórmula divide por los casos esperados según prevalencia, el 22 % de la población "
+        "inscrita, y así lo calcula KRISHNA; el anexo de casillas dice solo «Población Inscrita "
+        "Validada FONASA». ¿Se divide por el 22 % o por la población entera?"
+    ),
 }
 
 
@@ -42,19 +54,36 @@ def _partes(partes):
     """Las casillas de una receta, dichas como se buscan en el libro.
 
     Las partes que solo cambian de columna van en una linea: IAAPS-18 son nueve edades de
-    la misma fila, y nueve lineas iguales no se leen.
+    la misma fila, y nueve lineas iguales no se leen. Las que restan empiezan con «menos».
     """
     grupos = {}
     for parte in partes:
-        donde = f"{parte.hoja} sección {parte.seccion}"
+        donde = ("menos " if parte.operador == RESTA else "") + f"{parte.hoja} sección {parte.seccion}"
         if parte.filas:
             donde += " · filas: " + "; ".join(parte.filas)
         if parte.filas_por:
             donde += " · fila: " + " / ".join(parte.filas_por.values())
-        grupos.setdefault(donde, []).extend(parte.columnas.values())
-    return "\n".join(
-        donde + (" · columnas: " + ", ".join(columnas) if columnas else "") for donde, columnas in grupos.items()
-    )
+        grupos.setdefault(donde, []).append(parte.columnas)
+    return "\n".join(donde + _columnas(columnas) for donde, columnas in grupos.items())
+
+
+def _columnas(de_cada_parte):
+    """Las columnas de unas partes, con lo que es igual en todas dicho una sola vez.
+
+    IAAPS-6.1.A pide nueve edades, todas de mujeres: «20 - 24 años, … 60 - 64 años ·
+    Mujeres», y no «Mujeres» nueve veces.
+    """
+    niveles = list(dict.fromkeys(nivel for columnas in de_cada_parte for nivel in columnas))
+    if not niveles:
+        return ""
+    primera = de_cada_parte[0]
+    fijos = [n for n in niveles if all(c.get(n) == primera.get(n) for c in de_cada_parte)]
+    cambian = [n for n in niveles if n not in fijos]
+    lo_fijo = " / ".join(primera[n] for n in fijos if primera.get(n))
+    if not cambian:
+        return " · columnas: " + lo_fijo
+    lo_que_cambia = ", ".join(" / ".join(c[n] for n in cambian if n in c) for c in de_cada_parte)
+    return " · columnas: " + lo_que_cambia + (f" · {lo_fijo}" if lo_fijo else "")
 
 
 def _de_donde(indicador):
@@ -63,13 +92,24 @@ def _de_donde(indicador):
     if indicador.plantilla is not None:
         return f"Plantilla, una vez por corte: {indicador.plantilla.pregunta}"
     texto = "Numerador:\n" + _partes(indicador.partes_del_numerador)
+    if indicador.denominador_fuente == DENOMINADOR_DEL_REM:
+        return texto + "\nDenominador:\n" + _partes(indicador.partes_del_denominador)
+    if not indicador.denominador_fuente:
+        return texto
+    texto += "\nDenominador: población inscrita validada del año anterior"
+    if indicador.prevalencia is not None:
+        texto += f", por {_por_ciento(indicador.prevalencia)} %"
+    if indicador.tramo_de_poblacion:
+        texto += f", {indicador.tramo_de_poblacion.como_se_lee()}"
+    if indicador.prevalencia_por_tramo:
+        texto += ", casos esperados: " + "; ".join(p.como_se_lee() for p in indicador.prevalencia_por_tramo)
     if indicador.partes_del_denominador:
-        texto += "\nDenominador:\n" + _partes(indicador.partes_del_denominador)
-    elif indicador.denominador_fuente:
-        texto += "\nDenominador: población inscrita validada del año anterior"
-        if indicador.tramo_de_poblacion:
-            texto += f", {indicador.tramo_de_poblacion.como_se_lee()}"
+        texto += "\n" + _partes(indicador.partes_del_denominador)
     return texto
+
+
+def _por_ciento(numero):
+    return format(numero.normalize(), "f").replace(".", ",")
 
 
 def _orden(indicador):

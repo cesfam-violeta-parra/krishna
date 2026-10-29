@@ -23,11 +23,16 @@ class Definicion:
 
 @dataclass(frozen=True)
 class ParteDelNumerador:
-    """Lo que aporta una seccion del REM: los valores de sus casillas."""
+    """Lo que aporta una seccion del REM: los valores de sus casillas.
+
+    Sirve igual para el denominador. signo es -1 si la parte resta: los egresos se le
+    quitan a la poblacion en control.
+    """
 
     hoja: str
     seccion: str
     valores: list[Decimal | None]
+    signo: int = 1
 
 
 @dataclass(frozen=True)
@@ -68,6 +73,16 @@ def corte_iaaps(mes: int) -> int:
     return 4
 
 
+def sumar(partes: list[ParteDelNumerador]) -> Decimal:
+    """Suma las partes, cada una con su signo. Una casilla en blanco cuenta como cero."""
+    total = Decimal(0)
+    for parte in partes:
+        if not parte.valores:
+            raise ParteSinCasillas(parte.hoja, parte.seccion)
+        total += parte.signo * sum((valor for valor in parte.valores if valor is not None), Decimal(0))
+    return total
+
+
 def calcular(
     definicion: Definicion,
     partes: list[ParteDelNumerador],
@@ -81,11 +96,7 @@ def calcular(
     causa a la vista: nunca se presenta como cero ni se imputa un valor. por_que_falta
     agrega lo que sabe quien lo busco, cuando hay mas de una manera de que falte.
     """
-    numerador = Decimal(0)
-    for parte in partes:
-        if not parte.valores:
-            raise ParteSinCasillas(parte.hoja, parte.seccion)
-        numerador += sum((valor for valor in parte.valores if valor is not None), Decimal(0))
+    numerador = sumar(partes)
 
     if denominador is None:
         causa = f"Falta el denominador: {definicion.denominador} {anio_del_denominador}."
@@ -114,6 +125,32 @@ def calcular(
 # El ultimo mes que entra en cada corte. Son los cuatro periodos del Decreto Afecto
 # N°30: enero a mayo, a julio, a septiembre y a diciembre.
 ULTIMO_MES_DEL_CORTE = {1: 5, 2: 7, 3: 9, 4: 12}
+
+
+def foto_del_mes(meses_que_informa, anio, mes):
+    """La foto de la serie P que rige en un mes, como (año, mes).
+
+    Es la mas reciente hasta ese mes: de junio a noviembre, la de junio; en diciembre,
+    la de diciembre. De enero a mayo todavia no hay foto del año y rige la ultima del
+    anterior, que es como la orientacion tecnica arma el corte de mayo.
+    """
+    del_anio = [m for m in meses_que_informa if m <= mes]
+    if del_anio:
+        return anio, max(del_anio)
+    return anio - 1, max(meses_que_informa)
+
+
+def meses_desde_la_foto(foto, anio, mes):
+    """Los meses que van despues de una foto, hasta un mes, como (año, mes).
+
+    Son los que mueven lo que la foto conto. La poblacion en control de salud mental de
+    septiembre es la de junio mas los que ingresaron y menos los que egresaron en julio,
+    agosto y septiembre. Con la foto de diciembre del año anterior, son los de enero en
+    adelante.
+    """
+    anio_foto, mes_foto = foto
+    desde = mes_foto + 1 if anio_foto == anio else 1
+    return [(anio, m) for m in range(desde, mes + 1)]
 
 
 def mes_de_la_foto(meses_que_informa, corte):

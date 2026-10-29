@@ -244,7 +244,10 @@ export default function Indicador(props: {
                 `${enSuCorte.sentido === 'hacia_abajo' ? 'máximo' : 'esperado'} ${cifraCon(enSuCorte.esperado, factor)}`}
               {enSuCorte?.esperado != null && (enSuCorte?.meses != null || enSuCorte?.a_la_fecha) && ' · '}
               {enSuCorte?.meses != null && `${enSuCorte.meses} de ${enSuCorte.meses_del_corte} meses`}
-              {enSuCorte?.a_la_fecha && `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`}
+              {enSuCorte?.a_la_fecha &&
+                (enSuCorte.desde_la_foto
+                  ? `a ${MESES[enSuCorte.a_la_fecha - 1]}, desde el libro P de ${MESES[enSuCorte.desde_la_foto.mes - 1]}`
+                  : `libro P de ${MESES[enSuCorte.a_la_fecha - 1]}`)}
             </span>
             {/* Un corte cerrado muestra lo que quedo fijo. Si hoy los libros dicen otra
                 cosa, se dice al lado: para que cuente hay que cerrarlo de nuevo. */}

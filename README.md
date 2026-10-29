@@ -159,6 +159,16 @@ denominador, las partes del numerador— guarda una **versión nueva** y deja in
 anterior, porque las mediciones ya calculadas apuntan a ella (RN2). Arreglar cómo está
 escrito un enunciado se corrige donde está: el número es el mismo.
 
+Una receta puede pedir varias columnas en una lista —las diecisiete edades de los
+ingresos de salud mental—, restar una parte con `operador: resta` y dividir por los casos
+que se esperan según una prevalencia (`prevalencia`, o `prevalencia_por_tramo`). Si junta
+partes de la serie A y de la P, KRISHNA la calcula mes por mes con la foto de la serie P
+que rige en cada mes, y la vuelve a armar cuando llega, se archiva o se elimina
+cualquiera de sus libros.
+
+Un libro guarda solo las secciones que el catálogo pedía cuando se procesó. Si después
+se agrega una sección, los libros que ya estaban no la tienen: hay que subirlos de nuevo.
+
 Para validar una familia con su referente, el diccionario sale del mismo catálogo: una
 planilla con cada indicador, de qué casillas lo calcula KRISHNA, su unidad propuesta y
 las dudas abiertas, con columnas para marcar si está conforme. Sin nada, arma el de IAAPS

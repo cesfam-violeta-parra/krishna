@@ -21,6 +21,7 @@
 # Las reglas de forma se declaran con Pandera, que es la herramienta de validacion del
 # diseño, igual que para las casillas de un libro.
 
+import itertools
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -36,8 +37,12 @@ from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
     FORMAS_DE_CUMPLIR,
     FUENTES_DE_DENOMINADOR,
+    FUENTES_DE_POBLACION,
     META_NUMERO,
+    OPERADORES,
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
     POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+    SUMA,
     MetaDeclarada,
     SENTIDOS,
     IndicadorDeclarado,
@@ -47,7 +52,7 @@ from krishna.dominio.catalogo import (
     mismo_indicador,
 )
 from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla, problemas_de_la_plantilla
-from krishna.dominio.poblacion import SEXOS_PEDIBLES, TramoPedido
+from krishna.dominio.poblacion import SEXOS_PEDIBLES, Prevalencia, TramoPedido
 
 
 class CatalogoInvalido(ErrorDeDominio):
@@ -170,14 +175,49 @@ def _plantilla(escrita):
 
 
 def _denominador_completo(fila):
-    """Un denominador que sale del REM dice de que partes, y solo ese las tiene.
+    """Un denominador que sale del REM dice de que partes; uno de la poblacion puede
+    corregirla con partes, y sin fuente no hay partes.
 
     Sin esta regla, declarar la fuente y olvidar las partes daria un denominador de
     cero y una division que nadie podria explicar; y declarar partes sin la fuente las
-    dejaria guardadas sin que nadie las sume, en silencio.
+    dejaria guardadas sin que nadie las sume, en silencio. La poblacion se corrige en
+    IAAPS-6.1.A, que a las mujeres inscritas les resta las embarazadas en control.
     """
-    del_rem = fila["denominador_fuente"] == DENOMINADOR_DEL_REM
-    return del_rem == (len(fila["partes_del_denominador"]) > 0)
+    tiene_partes = len(fila["partes_del_denominador"]) > 0
+    if fila["denominador_fuente"] == DENOMINADOR_DEL_REM:
+        return tiene_partes
+    return fila["denominador_fuente"] in FUENTES_DE_POBLACION or not tiene_partes
+
+
+def _partes_bien_escritas(fila):
+    """Cada parte suma o resta, y pide cada columna con un texto o con una lista de textos."""
+    for parte in list(fila["partes_del_numerador"]) + list(fila["partes_del_denominador"]):
+        if not isinstance(parte, dict) or str(parte.get("operador", SUMA)) not in OPERADORES:
+            return False
+        for valor in (parte.get("columnas") or {}).values():
+            valores = valor if isinstance(valor, list) else [valor]
+            if not valores or any(v is None or isinstance(v, (list, dict)) for v in valores):
+                return False
+    return True
+
+
+def _por_ciento(valor):
+    """Un por ciento escrito como numero —22, 1.8—, o None si no es uno entre 0 y 100."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float, str)):
+        return None
+    try:
+        numero = Decimal(str(valor))
+    except (ArithmeticError, ValueError):
+        return None
+    return numero if numero.is_finite() and 0 < numero <= 100 else None
+
+
+def _prevalencia_completa(fila):
+    """La prevalencia de toda la poblacion va con la poblacion inscrita, y es un por ciento."""
+    escrita = fila["prevalencia"]
+    if escrita is None:
+        return True
+    return fila["denominador_fuente"] == POBLACION_INSCRITA_DEL_ANIO_ANTERIOR and _por_ciento(escrita) is not None
 
 
 def _peso(escrito):
@@ -208,10 +248,25 @@ def _tramo_completo(fila):
     El tramo es un sexo —hombres, mujeres o ambos— y un rango de edad en años; sin hasta,
     es «y mas». Igual que con las partes del denominador: la fuente sin tramo no se
     podria calcular, y un tramo sin la fuente quedaria escrito sin que nadie lo use.
+
+    Si divide por los casos esperados, en vez de un tramo dice la prevalencia de cada
+    uno: uno de los dos, nunca los dos.
     """
-    escrito = fila["tramo_de_poblacion"]
+    escrito, por_tramo = fila["tramo_de_poblacion"], fila["prevalencia_por_tramo"]
     if fila["denominador_fuente"] != POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR:
-        return escrito is None
+        return escrito is None and por_tramo is None
+    if (escrito is None) == (por_tramo is None):
+        return False
+    if escrito is not None:
+        return _tramo_valido(escrito)
+    return (
+        isinstance(por_tramo, list)
+        and len(por_tramo) > 0
+        and all(_tramo_valido(p) and _por_ciento(p.get("prevalencia")) is not None for p in por_tramo)
+    )
+
+
+def _tramo_valido(escrito):
     if not isinstance(escrito, dict):
         return False
     desde, hasta = escrito.get("desde"), escrito.get("hasta")
@@ -228,6 +283,13 @@ def _tramo(escrito):
     if not isinstance(escrito, dict):
         return None
     return TramoPedido(str(escrito["sexo"]), int(escrito["desde"]), escrito.get("hasta"))
+
+
+def _prevalencias(escritas):
+    """La prevalencia de cada tramo, ya revisada por _tramo_completo."""
+    if not isinstance(escritas, list):
+        return ()
+    return tuple(Prevalencia(_tramo(p), _por_ciento(p["prevalencia"])) for p in escritas)
 
 
 def _codigos_anteriores(escrito, anio, codigo):
@@ -327,6 +389,8 @@ ESQUEMA_DE_INDICADORES = pa.DataFrameSchema(
         pa.Check(lambda t: t.apply(_receta_o_razon, axis=1), name="receta_o_razon"),
         pa.Check(lambda t: t.apply(_denominador_completo, axis=1), name="denominador_completo"),
         pa.Check(lambda t: t.apply(_tramo_completo, axis=1), name="tramo_completo"),
+        pa.Check(lambda t: t.apply(_prevalencia_completa, axis=1), name="prevalencia_completa"),
+        pa.Check(lambda t: t.apply(_partes_bien_escritas, axis=1), name="partes_bien_escritas"),
         pa.Check(lambda t: t.apply(_plantilla_sola, axis=1), name="plantilla_sola"),
         pa.Check(lambda t: t.apply(_indice_completo, axis=1), name="indice_completo"),
     ],
@@ -352,13 +416,22 @@ MENSAJES = {
     ),
     "cortes": "los cortes en que se evalua un indicador van entre 1 y 4",
     "denominador_completo": (
-        "un denominador que sale del REM dice de que partes se suma, y solo ese las"
-        " tiene: o falta la fuente, o faltan las partes"
+        "un denominador que sale del REM dice de que partes se suma; uno que sale de la"
+        " poblacion puede corregirla con partes; y sin fuente no hay partes"
     ),
     "tramo_completo": (
         "un denominador que sale de la poblacion por tramo dice de que tramo —sexo"
         " (hombres, mujeres o ambos), desde y hasta, en años, sin hasta si es «y mas»—,"
-        " y solo ese lo dice"
+        " o la prevalencia de cada tramo si divide por los casos esperados; uno de los"
+        " dos, y solo ese lo dice"
+    ),
+    "prevalencia_completa": (
+        "la prevalencia es un por ciento, entre 0 y 100, de la poblacion inscrita validada:"
+        " va solo con esa fuente de denominador"
+    ),
+    "partes_bien_escritas": (
+        "una parte suma o resta —operador: resta—, y pide cada columna con un texto o con"
+        " una lista de textos"
     ),
     "receta_o_razon": (
         "un indicador dice de donde sale su numerador —partes del REM o una plantilla—, o"
@@ -488,22 +561,40 @@ def leer_serie(archivo: Path) -> SerieDeclarada:
     )
 
 
+def _columnas_de_a_una(columnas):
+    """Las columnas de una parte que pide varias de un nivel, de a una.
+
+    Una receta puede pedir en una lista lo que serian partes iguales que solo cambian de
+    columna: los ingresos de salud mental de 0 a 4 años, de 5 a 9… hasta 80 y mas son
+    diecisiete partes, y escritas de a una no se leen. Se guardan igual, como partes
+    separadas, que es lo que sabe sumar el lector. Si dos niveles traen lista, va cada
+    combinacion.
+    """
+    niveles = list(columnas)
+    opciones = [valor if isinstance(valor, list) else [valor] for valor in columnas.values()]
+    return [
+        {str(nivel): str(valor) for nivel, valor in zip(niveles, combinacion, strict=True)}
+        for combinacion in itertools.product(*opciones)
+    ]
+
+
 def _partes(escritas) -> tuple[ParteDeclarada, ...]:
     """Las partes de un numerador o de un denominador: se declaran igual las dos."""
     return tuple(
         ParteDeclarada(
             hoja=str(p.get("hoja") or ""),
             seccion=str(p.get("seccion") or ""),
-            columnas={str(k): str(v) for k, v in (p.get("columnas") or {}).items()},
+            columnas=columnas,
             filas=tuple(str(f) for f in p["filas"]) if p.get("filas") else None,
             filas_por=(
                 {str(k): str(v) for k, v in p["filas_por"].items()}
                 if p.get("filas_por")
                 else None
             ),
-            operador=str(p.get("operador", "suma")),
+            operador=str(p.get("operador", SUMA)),
         )
         for p in (escritas or [])
+        for columnas in _columnas_de_a_una(p.get("columnas") or {})
     )
 
 
@@ -544,6 +635,10 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
         "tramo_de_poblacion": _columna_de_objetos(
             i.get("tramo_de_poblacion") for i in indicadores
         ),
+        "prevalencia": _columna_de_objetos(i.get("prevalencia") for i in indicadores),
+        "prevalencia_por_tramo": _columna_de_objetos(
+            i.get("prevalencia_por_tramo") for i in indicadores
+        ),
         "plantilla": _columna_de_objetos(i.get("plantilla") for i in indicadores),
         "peso_en_el_indice": _columna_de_objetos(_peso(i.get("peso_en_el_indice")) for i in indicadores),
         "cumplimiento": _columna_de_objetos(_texto(i.get("cumplimiento")) for i in indicadores),
@@ -570,6 +665,8 @@ def leer_indicadores(archivo: Path) -> list[IndicadorDeclarado]:
             partes_del_numerador=_partes(i.get("partes_del_numerador")),
             partes_del_denominador=_partes(i.get("partes_del_denominador")),
             tramo_de_poblacion=_tramo(i.get("tramo_de_poblacion")),
+            prevalencia=_por_ciento(i.get("prevalencia")) if i.get("prevalencia") is not None else None,
+            prevalencia_por_tramo=_prevalencias(i.get("prevalencia_por_tramo")),
             plantilla=_plantilla(i.get("plantilla")),
             no_calculable_porque=_texto(i.get("no_calculable_porque")),
             sentido=_texto(i.get("sentido")),

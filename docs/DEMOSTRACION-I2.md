@@ -110,10 +110,11 @@ Y decir que los datos son sintéticos.
 > «La nota no la inventa KRISHNA: sigue la regla de la orientación técnica, y cada
 > indicador muestra cuánto pesa.»
 
-Decirlo antes de que lo pregunten: de los 24 indicadores, 12 tienen cifra. Los otros 12
-dicen en su ficha por qué todavía no: unos necesitan juntar la serie A con la P, otros una
-estimación de prevalencia, y otros vienen de registros que no son el REM (GES,
-inmunizaciones, egresos hospitalarios).
+Decirlo antes de que lo pregunten: de los 24 indicadores, 20 tienen cifra. Los otros 4
+dicen en su ficha por qué todavía no: vienen de registros que no son el REM (garantías
+GES, inmunizaciones, la base COMGES y los egresos hospitalarios). Y de enero a mayo, los
+que dividen por una foto de la serie P esperan la de diciembre de 2025, que KRISHNA no
+puede leer porque ese formato no está en el catálogo.
 
 ### Paso 3 · De la cifra al libro (5 min)
 

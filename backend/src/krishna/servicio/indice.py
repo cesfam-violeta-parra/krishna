@@ -7,13 +7,14 @@
 # IAAPS-10, el cumplimiento de las garantias GES, no tiene peso en el catalogo: la
 # orientacion tecnica lo evalua aparte, con su propia rebaja, y aqui no entra.
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
 from krishna.dominio.catalogo import META_NO_APLICA, META_NUMERO
 from krishna.dominio.indice import EnElCorte, nota_del_corte
-from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, mes_de_la_foto
+from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, foto_del_mes, mes_de_la_foto
 from krishna.servicio.catalogo import cifra_del_corte
 
 # En el cuarto corte se mide igual, pero la orientacion tecnica no rebaja: la rebaja del
@@ -35,6 +36,20 @@ def _por_que_no_se_evalua(receta, meta, corte):
     return None
 
 
+@dataclass(frozen=True)
+class _Fotos:
+    """Lo que cuenta personas a una fecha, que en un corte no se suma.
+
+    meses: de cada indicador cuyo numerador es una foto, los meses en que tiene cifra.
+    abajo: los que dividen por una foto. llevadas: los que llevan una foto mes a mes, con
+    los meses de su foto.
+    """
+
+    meses: dict
+    abajo: set
+    llevadas: dict
+
+
 def _recetas_y_metas(conexion, establecimiento_id, anio):
     recetas = [
         receta
@@ -46,7 +61,11 @@ def _recetas_y_metas(conexion, establecimiento_id, anio):
         for fila in consultas.metas_del_establecimiento(conexion, establecimiento_id)
         if fila["anio_normativo"] == anio and fila["meta_clase"] is not None
     }
-    fotos = almacen_catalogo.meses_de_las_fotos(conexion, anio)
+    fotos = _Fotos(
+        almacen_catalogo.meses_de_las_fotos(conexion, anio),
+        almacen_catalogo.denominadores_a_una_fecha(conexion, anio),
+        almacen_catalogo.fotos_que_se_llevan(conexion, anio),
+    )
     return recetas, metas, fotos
 
 
@@ -84,9 +103,11 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
     en_el_corte, filas = [], {}
     for receta in recetas:
         meta = metas.get(receta.codigo)
-        a_la_fecha = None
-        if receta.codigo in fotos:
-            a_la_fecha = mes_de_la_foto(fotos[receta.codigo], corte)
+        a_la_fecha = desde_la_foto = None
+        if receta.codigo in fotos.meses:
+            a_la_fecha = mes_de_la_foto(fotos.meses[receta.codigo], corte)
+            if a_la_fecha is not None and receta.codigo in fotos.llevadas:
+                desde_la_foto = foto_del_mes(fotos.llevadas[receta.codigo], anio, a_la_fecha)
             if a_la_fecha is not None and a_la_fecha not in de_la_foto:
                 de_la_foto[a_la_fecha] = _sumas(conexion, establecimiento_id, anio, a_la_fecha, a_la_fecha)
             sumado = de_la_foto.get(a_la_fecha, {}).get(receta.codigo)
@@ -99,6 +120,7 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
                 corte,
                 Definicion(receta.codigo, receta.version, receta.factor, ""),
                 receta.denominador_fuente,
+                receta.codigo in fotos.abajo,
             )
         por_que_no = _por_que_no_se_evalua(receta, meta, corte)
 
@@ -136,6 +158,9 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
             "meses_del_corte": hasta,
             # De una foto, el mes de su libro: la cifra del corte de julio es la de junio.
             "a_la_fecha": a_la_fecha,
+            # De una foto que se lleva mes a mes, la foto de la que parte: la poblacion en
+            # control de septiembre sale de la de junio.
+            "desde_la_foto": None if desde_la_foto is None else {"anio": desde_la_foto[0], "mes": desde_la_foto[1]},
             "ultima_medicion": sumado["ultima_medicion"] if sumado else None,
             "no_calculable_porque": receta.no_calculable_porque,
             "estado": NO_SE_EVALUA,

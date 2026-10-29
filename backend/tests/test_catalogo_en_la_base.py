@@ -895,8 +895,12 @@ def test_el_corte_suma_los_meses_y_no_repite_la_poblacion(conexion, cesfam, libr
     assert acumulado.denominador == 7200
 
 
-def test_un_mes_no_calculable_no_entra_al_corte(conexion, cesfam, libro_de_prueba):
-    """Sumar un cero por un mes del que no se sabe seria inventar que no hubo actividad."""
+def test_un_mes_sin_denominador_igual_aporta_lo_que_se_hizo(conexion, cesfam, libro_de_prueba):
+    """Marzo se calculo sin poblacion, pero sus consultas ocurrieron: son parte del corte.
+
+    Dejarlo fuera haria parecer que en marzo no hubo actividad. El corte se divide por la
+    poblacion del mes mas reciente, que abril ya tiene.
+    """
     cargar(conexion, CATALOGO)
     fuente = LibroREM(libro_de_prueba("MARZO"))
     sin_poblacion = registrar_carga(conexion, fuente, "pytest")
@@ -915,8 +919,8 @@ def test_un_mes_no_calculable_no_entra_al_corte(conexion, cesfam, libro_de_prueb
     ]
     acumulado = acumulado_del_corte(conexion, consultas.ficha_de_medicion(conexion, fila["id"]))
 
-    assert acumulado.meses == 1
-    assert acumulado.numerador == 485
+    assert acumulado.meses == 2
+    assert (acumulado.numerador, acumulado.denominador) == (970, 7200)
 
 
 # ---------------------------------------------------------------------------

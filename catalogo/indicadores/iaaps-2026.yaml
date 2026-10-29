@@ -1077,16 +1077,18 @@ indicadores:
           - TOTAL DE NIÑOS/AS EN CONTROL
 
   # ---------------------------------------------------------------------------
-  # De aqui para abajo van los indicadores que todavia no se pueden calcular.
+  # Los que juntan la serie A con la P.
   #
-  # No estan por completitud: estan porque esconderlos seria peor. Un cuadro que
-  # muestra once indicadores de una familia de veinticuatro deja al que lo mira
-  # creyendo que vio la familia entera. Declarados, cada uno dice que le falta, y
-  # eso es lo que pide RN5: nunca presentar un vacio como un cero ni callarlo.
+  # La serie P dice cuantas personas hay en control a junio y a diciembre; la A, lo que
+  # se hizo cada mes. Estos indicadores necesitan las dos: las evaluaciones del mes
+  # contra los niños en control, o la poblacion en control llevada mes a mes con los
+  # ingresos y los egresos. Cada mes se mira la foto que rige en ese mes: de enero a
+  # mayo, la de diciembre del año anterior; de junio a noviembre, la de junio; en
+  # diciembre, la de diciembre. Es lo que pide la orientacion tecnica para cada corte.
   #
-  # Ninguno tiene partes y todos escriben por que. Mientras no tengan receta, el
-  # sistema no produce una medicion para ellos; cuando la fuente que les falta
-  # exista, se les escribe la receta aqui mismo y empiezan a calcularse.
+  # Las casillas son las del anexo de la orientacion tecnica. Cuando el anexo nombra
+  # una casilla de total, que es una formula, la receta pide las casillas que ese total
+  # suma.
   # ---------------------------------------------------------------------------
 
   - codigo: IAAPS-6.1.A
@@ -1103,11 +1105,31 @@ indicadores:
     denominador: >-
       Total de la población de mujeres de 20 a 64 años inscrita validada, menos la
       población de embarazadas de 20 a 54 años en control
-    medio_de_verificacion: REM A02 y REM P01 (orientación técnica IAAPS 2026 v1.0, meta 6.1.A)
-    no_calculable_porque: >-
-      su numerador sale de la serie A, pero el denominador descuenta las embarazadas bajo
-      control, que vienen de la serie P, y KRISHNA todavía no junta las dos series en un
-      mismo indicador
+    medio_de_verificacion: >-
+      REM A02 sección B para el numerador; población inscrita validada FONASA de mujeres
+      de 20 a 64 años, menos REM P1 sección B, para el denominador (orientación técnica
+      IAAPS 2026 v1.0, meta 6.1.A)
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: mujeres
+      desde: 20
+      hasta: 64
+    partes_del_numerador:
+      - hoja: A02
+        seccion: B
+        columnas:
+          rango_etario: [20 - 24 años, 25 - 29 años, 30 - 34 años, 35 - 39 años, 40 - 44 años,
+                         45 - 49 años, 50 - 54 años, 55 - 59 años, 60 - 64 años]
+          sexo: Mujeres
+    # Las embarazadas en control de 20 a 54 años, que no se espera que se hagan el examen.
+    partes_del_denominador:
+      - hoja: P1
+        seccion: B
+        operador: resta
+        columnas:
+          grupo: Total de Gestantes en Control
+        filas: [20 a 24 años, 25 a 29 años, 30 a 34 años, 35 a 39 años, 40 a 44 años,
+                45 a 49 años, 50 a 54 años]
 
   - codigo: IAAPS-7
     unidad_responsable: Curso de Vida
@@ -1121,11 +1143,28 @@ indicadores:
     cortes: [1, 2, 3, 4]
     numerador: Niños y niñas de 12 a 23 meses con evaluación del desarrollo psicomotor
     denominador: N° total de niños y niñas entre 12 a 23 meses bajo control
-    medio_de_verificacion: REM A03 y REM P02 (orientación técnica IAAPS 2026 v1.0, meta 7)
-    no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P, y su numerador
-      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
+    medio_de_verificacion: >-
+      REM A03 sección A.2 para el numerador y REM P2 sección A para el denominador
+      (orientación técnica IAAPS 2026 v1.0, meta 7)
+    denominador_fuente: rem
+    # Las primeras evaluaciones, con cualquier resultado.
+    partes_del_numerador:
+      - hoja: A03
+        seccion: A.2
+        columnas:
+          rango_etario: [12 - 17 meses, 18 - 23 meses]
+        filas: [Primera Evaluación]
+    partes_del_denominador:
+      - hoja: P2
+        seccion: A
+        columnas:
+          rango_etario: [12 a 17 meses, 18 a 23 meses]
+        filas: [TOTAL DE NIÑOS/AS EN CONTROL]
 
+  # La poblacion en control de salud mental es la de la foto de la serie P, mas los que
+  # ingresaron y menos los que egresaron despues de ella. Es el numerador de 9.1 y el
+  # denominador de 9.2 y 9.3, y por eso se escribe una vez —&poblacion_en_control— y se
+  # repite con *poblacion_en_control.
   - codigo: IAAPS-9.1
     unidad_responsable: Condiciones de Salud
     enunciado: >-
@@ -1144,10 +1183,45 @@ indicadores:
     denominador: >-
       N° de personas con trastornos mentales y condicionantes de la salud mental de 0 y más
       años esperados según prevalencia
-    medio_de_verificacion: REM P06 y REM A05 (orientación técnica IAAPS 2026 v1.0, meta 9.1)
-    no_calculable_porque: >-
-      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
-      numerador, que sale de la serie P, todavía no tiene receta
+    medio_de_verificacion: >-
+      REM P6 sección A.1, más los ingresos de REM A05 sección N y menos los egresos de REM
+      A05 sección O, para el numerador; el 22 % de la población inscrita validada FONASA
+      para el denominador (orientación técnica IAAPS 2026 v1.0, meta 9.1)
+    # La prevalencia referencial es el 22 % de la poblacion inscrita validada de 0 y mas
+    # años: la nota 11 de la orientacion tecnica.
+    denominador_fuente: poblacion_inscrita_validada_anio_anterior
+    prevalencia: 22
+    partes_del_numerador: &poblacion_en_control
+      - hoja: P6
+        seccion: A.1
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas: [Número de personas en control en el programa]
+      - hoja: A05
+        seccion: N
+        columnas:
+          grupo: [0 - 4 años, 5 - 9 años, 10 - 14 años, 15 - 19 años, 20 - 24 años,
+                  25 - 29 años, 30 - 34 años, 35 - 39 años, 40 - 44 años, 45 - 49 años,
+                  50 - 54 años, 55 - 59 años, 60 - 64 años, 65 - 69 años, 70 - 74 años,
+                  75 - 79 años, 80 y más años]
+        filas: [INGRESOS AL PROGRAMA]
+      # Las altas clinicas, por tramo de edad.
+      - hoja: A05
+        seccion: O
+        operador: resta
+        columnas:
+          grupo: [0 - 4 años, 5 - 9 años, 10 - 14 años, 15 - 19 años, 20 - 24 años,
+                  25 - 29 años, 30 - 34 años, 35 - 39 años, 40 - 44 años, 45 - 49 años,
+                  50 - 54 años, 55 - 59 años, 60 - 64 años, 65 - 69 años, 70 - 74 años,
+                  75 - 79 años, 80 y más años]
+        filas: [EGRESOS DEL PROGRAMA]
+      # Y los demas egresos: abandono, fallecimiento y traslado.
+      - hoja: A05
+        seccion: O
+        operador: resta
+        columnas:
+          grupo: EGRESOS
+        filas: [EGRESOS DEL PROGRAMA]
 
   - codigo: IAAPS-9.2
     unidad_responsable: Condiciones de Salud
@@ -1163,10 +1237,77 @@ indicadores:
     cortes: [1, 2, 3, 4]
     numerador: N° de controles de Salud Mental realizados en personas de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
-    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.2)
-    no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P, y su numerador
-      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
+    medio_de_verificacion: >-
+      REM A06 secciones A.1 y A.2, REM A19a sección A.3, REM A26 secciones A y A.1, REM
+      A32 secciones F1 y F2 y REM A04 sección A para el numerador; la población en
+      control del indicador 9.1 para el denominador (orientación técnica IAAPS 2026 v1.0,
+      meta 9.2)
+    denominador_fuente: rem
+    partes_del_numerador:
+      - hoja: A06
+        seccion: A.1
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles Salud Mental
+      - hoja: A06
+        seccion: A.1
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Intervención Psicosocial Grupal
+      # Los casos revisados en consultorias, no las consultorias.
+      - hoja: A06
+        seccion: A.2
+        columnas:
+          grupo: [0 - 4 años, 5 - 9 años, 10 - 14 años, 15 - 19 años, 20 - 24 años,
+                  25 - 29 años, 30 - 34 años, 35 - 39 años, 40 - 44 años, 45 - 49 años,
+                  50 - 54 años, 55 - 59 años, 60 - 64 años, 65 - 69 años, 70 - 74 años,
+                  75 - 79 años, 80 y más años]
+        filas: [Consultorías de Salud Mental, Teleconsultorías de Salud Mental]
+      - hoja: A19a
+        seccion: A.3
+        columnas:
+          atributo: Total Actividades
+        filas: [Con integrante con problema de salud mental, Con integrante con demencia]
+      - hoja: A26
+        seccion: A
+        columnas:
+          atributo: [Un Profesional, Dos o Más Profesionales, Un Profesional y Un Técnico En Enfermería,
+                     Técnico En Enfermería]
+        filas:
+          - Familia con integrante con problema de salud mental
+          - Familia con niños/as de 5 a 9 años con problemas y/o trastornos de salud mental
+      - hoja: A26
+        seccion: A.1
+        columnas:
+          atributo: [Visita de Ingreso al PADDS, Primera visita anual, Segunda visita anual,
+                     Tercera o más visitas de seguimiento anual]
+        filas_por:
+          detalle: Familia con integrante con dependencia severa con diagnóstico de demencia
+      - hoja: A32
+        seccion: F1
+        columnas:
+          grupo: RANGO ETARIO
+        filas: [Llamadas Telefónicas, Videollamadas, Mensajería de Texto]
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por llamadas telefónicas
+      - hoja: A32
+        seccion: F2
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          actividad: Controles de salud mental por videollamadas
+      - hoja: A04
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas: [Salud Mental]
+    partes_del_denominador: *poblacion_en_control
 
   - codigo: IAAPS-9.3
     unidad_responsable: Condiciones de Salud
@@ -1180,10 +1321,140 @@ indicadores:
     cortes: [1, 2, 3, 4]
     numerador: N° personas egresadas por alta clínica de 0 y más años
     denominador: N° de personas bajo control en el programa de salud mental de 0 y más años
-    medio_de_verificacion: REM A05 y REM P06 (orientación técnica IAAPS 2026 v1.0, meta 9.3)
-    no_calculable_porque: >-
-      su denominador es la población bajo control, que viene de la serie P, y su numerador
-      sale de la serie A: KRISHNA todavía no junta las dos series en un mismo indicador
+    medio_de_verificacion: >-
+      REM A05 sección O para el numerador; la población en control del indicador 9.1
+      para el denominador (orientación técnica IAAPS 2026 v1.0, meta 9.3)
+    denominador_fuente: rem
+    partes_del_numerador:
+      - hoja: A05
+        seccion: O
+        columnas:
+          grupo: [0 - 4 años, 5 - 9 años, 10 - 14 años, 15 - 19 años, 20 - 24 años,
+                  25 - 29 años, 30 - 34 años, 35 - 39 años, 40 - 44 años, 45 - 49 años,
+                  50 - 54 años, 55 - 59 años, 60 - 64 años, 65 - 69 años, 70 - 74 años,
+                  75 - 79 años, 80 y más años]
+        filas: [EGRESOS DEL PROGRAMA]
+    partes_del_denominador: *poblacion_en_control
+
+  # ---------------------------------------------------------------------------
+  # Los que salen solo de la serie P: una foto, contra la poblacion o contra los casos
+  # que se esperan en ella. Se evaluan en los cortes de julio y diciembre.
+  # ---------------------------------------------------------------------------
+
+  - codigo: IAAPS-13
+    unidad_responsable: Curso de Vida
+    enunciado: >-
+      Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de
+      regulación de la fertilidad
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "25 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: >-
+      N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
+      fertilidad
+    denominador: Total adolescentes de 15 a 19 años inscritos
+    medio_de_verificacion: >-
+      REM P1 sección A para el numerador; población inscrita validada FONASA de 15 a 19
+      años para el denominador (orientación técnica IAAPS 2026 v1.0, meta 13)
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    tramo_de_poblacion:
+      sexo: ambos
+      desde: 15
+      hasta: 19
+    # Los metodos, sin las filas que van debajo del total.
+    partes_del_numerador:
+      - hoja: P1
+        seccion: A
+        columnas:
+          rango_etario: 15 a 19 años
+        filas:
+          - D . I . U T con Cobre
+          - D . I . U con Levonorgestrel
+          - Hormonal
+          - Solo Preservativo MAC
+          - Esterilización Quirúrgica
+          - Otro
+
+  # La prevalencia de cada tramo es la de la Encuesta Nacional de Salud 2016-2017 que
+  # cita la orientacion tecnica.
+  - codigo: IAAPS-14
+    unidad_responsable: Condiciones de Salud
+    enunciado: Cobertura de Diabetes Mellitus 2, en personas de 15 años y más
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "63 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
+    denominador: >-
+      N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: >-
+      REM P4 sección A para el numerador; la población inscrita validada por la
+      prevalencia de diabetes de cada tramo de edad para el denominador (orientación
+      técnica IAAPS 2026 v1.0, meta 14)
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    prevalencia_por_tramo:
+      - {sexo: ambos, desde: 15, hasta: 24, prevalencia: 1.8}
+      - {sexo: ambos, desde: 25, hasta: 44, prevalencia: 6.3}
+      - {sexo: ambos, desde: 45, hasta: 64, prevalencia: 18.3}
+      - {sexo: ambos, desde: 65, prevalencia: 30.6}
+    partes_del_numerador:
+      - hoja: P4
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          detalle: Diabetes Mellitus tipo 2
+
+  - codigo: IAAPS-15
+    unidad_responsable: Condiciones de Salud
+    enunciado: Cobertura de Hipertensión Arterial en personas de 15 y más años
+    factor: 100
+    sentido: hacia_arriba
+    meta_nacional: "62 %"
+    importancia_relativa: "6 %"
+    peso_en_el_indice: 6
+    cumplimiento: total
+    cortes: [2, 4]
+    numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
+    denominador: >-
+      N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
+    medio_de_verificacion: >-
+      REM P4 sección A para el numerador; la población inscrita validada por la
+      prevalencia de hipertensión de cada tramo de edad para el denominador (orientación
+      técnica IAAPS 2026 v1.0, meta 15)
+    denominador_fuente: poblacion_por_tramo_anio_anterior
+    prevalencia_por_tramo:
+      - {sexo: ambos, desde: 15, hasta: 24, prevalencia: 0.7}
+      - {sexo: ambos, desde: 25, hasta: 44, prevalencia: 10.6}
+      - {sexo: ambos, desde: 45, hasta: 64, prevalencia: 45.1}
+      - {sexo: ambos, desde: 65, prevalencia: 73.3}
+    partes_del_numerador:
+      - hoja: P4
+        seccion: A
+        columnas:
+          grupo: RANGO ETARIO Y SEXO
+        filas_por:
+          detalle: Hipertensión Arterial
+
+  # ---------------------------------------------------------------------------
+  # De aqui para abajo van los indicadores que todavia no se pueden calcular.
+  #
+  # No estan por completitud: estan porque esconderlos seria peor. Un cuadro que
+  # muestra veinte indicadores de una familia de veinticuatro deja al que lo mira
+  # creyendo que vio la familia entera. Declarados, cada uno dice que le falta, y
+  # eso es lo que pide RN5: nunca presentar un vacio como un cero ni callarlo.
+  #
+  # Ninguno tiene partes y todos escriben por que. Mientras no tengan receta, el
+  # sistema no produce una medicion para ellos; cuando la fuente que les falta
+  # exista, se les escribe la receta aqui mismo y empiezan a calcularse.
+  # ---------------------------------------------------------------------------
 
   - codigo: IAAPS-10
     unidad_responsable: Gestión Estratégica
@@ -1221,63 +1492,6 @@ indicadores:
     no_calculable_porque: >-
       las vacunas no se registran en el REM: salen del Registro Nacional de Inmunizaciones,
       que es otra fuente y todavía no está conectada
-
-  - codigo: IAAPS-13
-    unidad_responsable: Curso de Vida
-    enunciado: >-
-      Cobertura de adolescentes de 15 a 19 años inscritos bajo control por método de
-      regulación de la fertilidad
-    factor: 100
-    sentido: hacia_arriba
-    meta_nacional: "25 %"
-    importancia_relativa: "6 %"
-    peso_en_el_indice: 6
-    cumplimiento: total
-    cortes: [2, 4]
-    numerador: >-
-      N° de adolescentes de 15 a 19 años inscritos que usan método de regulación de la
-      fertilidad
-    denominador: Total adolescentes de 15 a 19 años inscritos
-    medio_de_verificacion: REM P01 (orientación técnica IAAPS 2026 v1.0, meta 13)
-    no_calculable_porque: >-
-      su numerador es la población bajo control, que viene de la serie P, y todavía no
-      tiene receta
-
-  - codigo: IAAPS-14
-    unidad_responsable: Condiciones de Salud
-    enunciado: Cobertura de Diabetes Mellitus 2, en personas de 15 años y más
-    factor: 100
-    sentido: hacia_arriba
-    meta_nacional: "63 %"
-    importancia_relativa: "6 %"
-    peso_en_el_indice: 6
-    cumplimiento: total
-    cortes: [2, 4]
-    numerador: N° de personas de 15 y más años con Diabetes Mellitus 2 bajo control
-    denominador: >-
-      N° de personas con Diabetes Mellitus 2 de 15 y más años, esperados según prevalencia
-    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 14)
-    no_calculable_porque: >-
-      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
-      numerador, que sale de la serie P, todavía no tiene receta
-
-  - codigo: IAAPS-15
-    unidad_responsable: Condiciones de Salud
-    enunciado: Cobertura de Hipertensión Arterial en personas de 15 y más años
-    factor: 100
-    sentido: hacia_arriba
-    meta_nacional: "62 %"
-    importancia_relativa: "6 %"
-    peso_en_el_indice: 6
-    cumplimiento: total
-    cortes: [2, 4]
-    numerador: N° de personas de 15 y más años con hipertensión arterial bajo control
-    denominador: >-
-      N° de personas con hipertensión arterial de 15 y más años, esperados según prevalencia
-    medio_de_verificacion: REM P4 (orientación técnica IAAPS 2026 v1.0, meta 15)
-    no_calculable_porque: >-
-      su denominador es una estimación de prevalencia que no viene de ningún REM, y su
-      numerador, que sale de la serie P, todavía no tiene receta
 
   - codigo: IAAPS-16
     unidad_responsable: Gestión Estratégica

@@ -37,3 +37,51 @@ secciones:
     dimensiones_de_fila:
       indicador: 1
       parametro: 2
+
+  # IAAPS-13: las personas en control de regulacion de la fertilidad, por metodo y edad.
+  # Los metodos hormonales, el preservativo y la esterilizacion ocupan varias filas con
+  # el nombre combinado; debajo del total vienen filas que no son metodos.
+  - hoja: P1
+    codigo: A
+    nombre: POBLACIÓN EN CONTROL SEGÚN MÉTODO DE REGULACIÓN DE FERTILIDAD
+    fila_marcador: 8
+    filas_encabezado: [9, 10]
+    niveles_encabezado: [grupo, rango_etario]
+    columna_etiquetas: 1
+    primera_fila_dato: 11
+
+  # IAAPS-6.1.A: las gestantes en control por tramo de edad, que se le restan a las
+  # mujeres inscritas.
+  - hoja: P1
+    codigo: B
+    nombre: GESTANTES EN CONTROL CON EVALUACIÓN RIESGO BIOPSICOSOCIAL
+    fila_marcador: 41
+    filas_encabezado: [42, 43]
+    niveles_encabezado: [grupo, detalle]
+    columna_etiquetas: 1
+    primera_fila_dato: 44
+
+  # IAAPS-14 y 15: las personas del programa cardiovascular por patologia. La primera
+  # columna dice el concepto y la segunda la patologia, y solo las dos juntas nombran
+  # una fila.
+  - hoja: P4
+    codigo: A
+    nombre: PROGRAMA SALUD CARDIOVASCULAR (PSCV)
+    fila_marcador: 8
+    filas_encabezado: [9, 10, 11]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 12
+    dimensiones_de_fila:
+      concepto: 1
+      detalle: 2
+
+  # IAAPS-9: cuantas personas hay en control en el programa de salud mental.
+  - hoja: P6
+    codigo: A.1
+    nombre: POBLACIÓN EN CONTROL EN APS AL CORTE
+    fila_marcador: 9
+    filas_encabezado: [10, 11, 12]
+    niveles_encabezado: [grupo, rango_etario, sexo]
+    columna_etiquetas: 1
+    primera_fila_dato: 13

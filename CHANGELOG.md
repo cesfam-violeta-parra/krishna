@@ -4,6 +4,56 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.33 — 29 de octubre de 2026
+
+**Los indicadores que juntan la serie A con la P.** De los 24 indicadores IAAPS, 20 tienen
+cifra; antes eran 12. Los otros 4 no salen del REM: el GES, las vacunas, la base COMGES y
+los egresos hospitalarios.
+
+- **Ocho indicadores nuevos con cifra.**
+  - IAAPS-7: las evaluaciones del desarrollo psicomotor del mes, contra los niños de 12 a
+    23 meses en control del libro P.
+  - IAAPS-6.1.A: el examen preventivo de las mujeres de 20 a 64 años; a las inscritas se
+    les restan las embarazadas en control.
+  - IAAPS-9.1, 9.2 y 9.3, salud mental: la población en control sale de la foto del libro P
+    y se lleva mes a mes con los ingresos y los egresos de cada libro A.
+  - IAAPS-13: adolescentes de 15 a 19 años en control de regulación de la fertilidad.
+  - IAAPS-14 y 15, diabetes e hipertensión: se dividen por los casos que se esperan según
+    la prevalencia de cada tramo de edad, la de la Encuesta Nacional de Salud que cita la
+    orientación técnica.
+- **Cada mes mira la foto que rige en él**: de enero a mayo, la de diciembre del año
+  anterior; de junio a noviembre, la de junio; en diciembre, la de diciembre. Así arma la
+  orientación técnica cada corte. El formato de la serie P de 2025 no está en el catálogo,
+  así que de enero a mayo de 2026 estos indicadores dicen que les falta esa foto.
+- **Una cifra que sale de dos libros se vuelve a armar sola.** Cuando llega, se archiva o
+  se elimina uno de sus libros, KRISHNA rearma los meses que dependen de él, y anota una
+  versión nueva solo si algo cambió. Cada versión dice por qué: «Llegó el libro P de junio
+  de 2026».
+- **Lo que se hizo en un mes cuenta aunque falte su denominador.** Las evaluaciones de
+  marzo son parte del corte de julio, que se divide por la foto de junio, aunque marzo no
+  tenga foto. Pasa igual con un mes que se calculó antes de registrar la población: antes
+  quedaba fuera del corte, y la cifra salía más baja.
+- **Una receta puede restar** (`operador: resta`), pedir varias columnas en una lista y
+  dividir por casos esperados según prevalencia. Las casillas que restan quedan con su
+  signo en el linaje.
+- **El diccionario IAAPS** dice lo que resta y las prevalencias, y suma dos dudas para el
+  referente: si IAAPS-7 descuenta a los niños a quienes no corresponde el test, y si
+  IAAPS-9.1 divide por el 22 % de la población o por la población entera.
+- **Los libros sintéticos** traen cifras en las hojas nuevas, cerca de las metas.
+
+Migración `d4f6a8c0e215`. 31 pruebas nuevas; pasan las 516.
+
+**Al desplegar:** los libros que ya están en parra se guardaron antes de que el catálogo
+pidiera las secciones nuevas, y con ellos estos ocho indicadores dicen «hay que cargarlo
+de nuevo». Hay que subirlos otra vez: archivar, eliminar y volver a subir, o generar
+libros sintéticos nuevos.
+
+Lo que cambia en pantalla: los ocho indicadores tienen cifra en la familia, el índice, el
+cuadro síntesis y su ficha. En la ficha de un mes, la tabla de casillas dice de qué libro
+sale cada una cuando son varios, y las que restan llevan «−»; el libro de origen nombra
+también los otros libros de los que sale la cifra. IAAPS-9.1 dice «a septiembre, desde el
+libro P de junio». Las demás pantallas quedan igual, y la ficha sigue comparando años.
+
 ## v0.1.32 — 27 de octubre de 2026
 
 **Proyección al cierre del año y alcance por unidad**: lo que faltaba de software del

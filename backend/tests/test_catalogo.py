@@ -218,13 +218,13 @@ def test_el_catalogo_declara_los_indicadores_que_todavia_no_se_pueden_calcular()
     indicadores = recetas_del(2026)
     sin_receta = [i for i in indicadores if not i.partes_del_numerador and i.plantilla is None]
 
-    # Eran 13; IAAPS-18 tiene receta desde que se lee la serie P.
-    assert len(sin_receta) == 12
-    assert "IAAPS-18" not in {i.codigo for i in sin_receta}
+    # Eran 13. IAAPS-18 tiene receta desde que se lee la serie P, y otros ocho desde que
+    # un indicador puede juntar la serie A con la P. Quedan los que salen de registros
+    # que no son el REM.
+    assert {i.codigo for i in sin_receta} == {"IAAPS-10", "IAAPS-11", "IAAPS-16", "IAAPS-19"}
     assert all(i.no_calculable_porque for i in sin_receta)
 
     porque = {i.codigo: i.no_calculable_porque for i in sin_receta}
-    assert "serie P" in porque["IAAPS-7"]
     assert "Registro Nacional de Inmunizaciones" in porque["IAAPS-11"]
     assert "egresos hospitalarios del DEIS" in porque["IAAPS-19"]
 

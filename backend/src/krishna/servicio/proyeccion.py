@@ -28,11 +28,13 @@ from krishna.servicio.sintesis import anio_a_mirar
 CORTE_DE_DICIEMBRE = 4
 
 
-def _clase(receta, fotos):
+def _clase(receta, fotos, fotos_abajo):
     """Como se proyecta un indicador, o None si no se proyecta.
 
     Una plantilla se anota por corte y un indicador sin receta no tiene cifra: ninguno
-    de los dos tiene un ritmo que seguir.
+    de los dos tiene un ritmo que seguir. Lo que se divide por una foto de la serie P
+    —las evaluaciones del año contra los niños en control— crece con el año igual que lo
+    que se divide por la poblacion.
     """
     if receta.plantilla is not None or not receta.partes_del_numerador:
         return None
@@ -41,11 +43,11 @@ def _clase(receta, fotos):
     if receta.denominador_fuente in (POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR):
         return ACUMULA
     if receta.denominador_fuente == DENOMINADOR_DEL_REM:
-        return PROPORCION
+        return ACUMULA if receta.codigo in fotos_abajo else PROPORCION
     return None
 
 
-def _cifra(conexion, establecimiento_id, anio, receta, desde, hasta):
+def _cifra(conexion, establecimiento_id, anio, receta, desde, hasta, fotos_abajo):
     """Lo que un indicador lleva entre dos meses del año, y en cuantos meses."""
     sumado = consultas.acumulado_del_corte(
         conexion, anio, establecimiento_id, anio, hasta, desde_mes=desde, codigo=receta.codigo
@@ -54,7 +56,7 @@ def _cifra(conexion, establecimiento_id, anio, receta, desde, hasta):
         return None, 0
     cifra = cifra_del_corte(
         sumado[0], CORTE_DE_DICIEMBRE, Definicion(receta.codigo, receta.version, receta.factor, ""),
-        receta.denominador_fuente,
+        receta.denominador_fuente, receta.codigo in fotos_abajo,
     )
     return cifra.valor, sumado[0]["meses"]
 
@@ -72,6 +74,7 @@ def proyeccion_del_anio(conexion, establecimiento_id, hoy):
         return {"anio": anio, "termino": True, "hasta_mes": None, "indicadores": []}
 
     fotos = almacen_catalogo.meses_de_las_fotos(conexion, anio)
+    fotos_abajo = almacen_catalogo.denominadores_a_una_fecha(conexion, anio)
     metas = {
         fila["codigo"]: fila
         for fila in consultas.metas_del_establecimiento(conexion, establecimiento_id)
@@ -84,7 +87,7 @@ def proyeccion_del_anio(conexion, establecimiento_id, hoy):
 
     indicadores = []
     for _, receta in almacen_catalogo.indicadores_vigentes(conexion, anio):
-        clase = _clase(receta, fotos)
+        clase = _clase(receta, fotos, fotos_abajo)
         if clase is None:
             continue
         ultimo_mes = del_anio[receta.codigo]["ultimo_mes"] if receta.codigo in del_anio else None
@@ -92,10 +95,10 @@ def proyeccion_del_anio(conexion, establecimiento_id, hoy):
             valor, meses = None, 0
         elif clase == FOTO:
             # De una foto vale la mas reciente: la de junio ya no dice cuantos hay hoy.
-            valor, meses = _cifra(conexion, establecimiento_id, anio, receta, ultimo_mes, ultimo_mes)
+            valor, meses = _cifra(conexion, establecimiento_id, anio, receta, ultimo_mes, ultimo_mes, fotos_abajo)
             meses = ultimo_mes
         else:
-            valor, meses = _cifra(conexion, establecimiento_id, anio, receta, 1, 12)
+            valor, meses = _cifra(conexion, establecimiento_id, anio, receta, 1, 12, fotos_abajo)
 
         meta = metas.get(receta.codigo)
         con_numero = meta is not None and meta["meta_clase"] == META_NUMERO

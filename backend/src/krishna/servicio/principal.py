@@ -42,6 +42,7 @@ from krishna.dominio.acceso import (
     VER_SINTESIS,
     puede,
 )
+from krishna.dominio.motor import foto_del_mes
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
@@ -339,6 +340,10 @@ def medicion(medicion_id: int, quien: Usuario = Depends(exigir(VER_INDICADORES))
 
     respuesta = con_su_estado(fila)
     respuesta["codigo_actual"] = de_hoy
+    # De una foto que se lleva mes a mes, la foto de la que parte este mes.
+    meses_de_la_foto = respuesta.pop("meses_de_la_foto", None)
+    desde = foto_del_mes(tuple(meses_de_la_foto), fila["anio"], fila["mes"]) if meses_de_la_foto else None
+    respuesta["desde_la_foto"] = None if desde is None else {"anio": desde[0], "mes": desde[1]}
     respuesta["acumulado"] = None if corte is None else {
         "corte": corte.corte,
         "meses": corte.meses,

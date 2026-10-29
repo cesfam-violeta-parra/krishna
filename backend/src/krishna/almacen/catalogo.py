@@ -16,7 +16,7 @@ from sqlalchemy import text
 
 from krishna.dominio.catalogo import IndicadorDeclarado, ParteDeclarada, SeccionDeclarada
 from krishna.dominio.plantilla import PlantillaDeclarada, PuntoDePlantilla
-from krishna.dominio.poblacion import TramoPedido
+from krishna.dominio.poblacion import Prevalencia, TramoPedido
 
 
 def serie_guardada(conexion, codigo, anio_normativo):
@@ -190,31 +190,75 @@ def unidades_con_indicadores(conexion):
 
 
 def meses_de_las_fotos(conexion, anio_normativo):
-    """De cada indicador de un año cuyo numerador es una foto, los meses de su serie.
+    """De cada indicador de un año cuyo numerador es una foto, los meses en que tiene cifra.
 
     Una foto es lo que sale de una serie que no se suma, como la P: cuenta cuantas
-    personas hay en control a una fecha. Un indicador lo es cuando todo su numerador sale
-    de series asi; si una parte sale de la serie A, son acciones y se acumulan. Mira la
-    version mas nueva de cada indicador.
+    personas hay en control a una fecha. Basta una parte asi para que el numerador lo
+    sea: la poblacion en control de salud mental de IAAPS-9.1 es la foto de junio mas los
+    ingresos y menos los egresos de los meses siguientes, y sigue contando personas a una
+    fecha. Si todo el numerador sale de la serie P, tiene cifra en sus meses —junio y
+    diciembre—; si lleva partes de la serie A, tiene cifra cada mes. Mira la version mas
+    nueva de cada indicador.
     """
-    filas = conexion.execute(
+    # Una foto que tiene cifra cada mes mira el ultimo mes del corte.
+    return {f["codigo"]: tuple(range(1, 13) if f["cada_mes"] else f["meses"]) for f in _fotos(conexion, anio_normativo)}
+
+
+def fotos_que_se_llevan(conexion, anio_normativo):
+    """De cada indicador que lleva una foto mes a mes, los meses de su foto.
+
+    Es IAAPS-9.1: su cifra de septiembre es la foto de junio mas los ingresos y menos los
+    egresos de julio a septiembre. La pantalla lo dice asi, y no «el libro P de
+    septiembre», que no existe.
+    """
+    return {f["codigo"]: tuple(f["meses"]) for f in _fotos(conexion, anio_normativo) if f["cada_mes"]}
+
+
+def _fotos(conexion, anio_normativo):
+    """Los indicadores con alguna foto en su numerador, con los meses de la foto y si
+    ademas llevan partes que se informan cada mes."""
+    return conexion.execute(
         text(
             "WITH vigentes AS ("
             "    SELECT DISTINCT ON (codigo) id, codigo FROM indicadores.definicion_indicador"
             "     WHERE anio_normativo = :anio ORDER BY codigo, version DESC"
             ")"
-            "SELECT v.codigo, min(sr.meses) AS meses"
+            "SELECT v.codigo, min(sr.meses) AS meses, bool_or(sr.meses IS NULL) AS cada_mes"
             "  FROM vigentes v"
             "  JOIN indicadores.componente_definicion k ON k.definicion_id = v.id AND k.rol = 'numerador'"
             "  JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
             "  JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
             " GROUP BY v.codigo"
-            " HAVING bool_and(NOT sr.se_suma)"
+            " HAVING bool_or(NOT sr.se_suma)"
         ),
         {"anio": anio_normativo},
     ).mappings().all()
-    # Una foto de una serie que se informa todos los meses mira el ultimo mes del corte.
-    return {f["codigo"]: tuple(f["meses"] or range(1, 13)) for f in filas}
+
+
+def denominadores_a_una_fecha(conexion, anio_normativo):
+    """Los indicadores de un año cuyo denominador del REM cuenta personas a una fecha.
+
+    Lo que sale del REM se suma de un mes a otro, salvo que sea una foto: los niños en
+    control de IAAPS-7 son los del libro P que rige, y sumarlos mes a mes multiplicaria
+    el denominador por los meses del corte. Esos, como la poblacion, van con el del mes
+    mas reciente.
+    """
+    return set(conexion.execute(
+        text(
+            "WITH vigentes AS ("
+            "    SELECT DISTINCT ON (codigo) id, codigo FROM indicadores.definicion_indicador"
+            "     WHERE anio_normativo = :anio ORDER BY codigo, version DESC"
+            ")"
+            "SELECT v.codigo"
+            "  FROM vigentes v"
+            "  JOIN indicadores.componente_definicion k ON k.definicion_id = v.id AND k.rol = 'denominador'"
+            "  JOIN curada.seccion_rem sc ON sc.id = k.seccion_id"
+            "  JOIN curada.serie_rem sr ON sr.id = sc.serie_id"
+            " GROUP BY v.codigo"
+            " HAVING bool_or(NOT sr.se_suma)"
+        ),
+        {"anio": anio_normativo},
+    ).scalars())
 
 
 def indicadores_vigentes(conexion, anio_normativo):
@@ -302,6 +346,13 @@ def _armar_indicador(conexion, fila, partes=None):
             if especificacion.get("tramo_de_poblacion")
             else None
         ),
+        prevalencia=(
+            Decimal(especificacion["prevalencia"]) if especificacion.get("prevalencia") is not None else None
+        ),
+        prevalencia_por_tramo=tuple(
+            Prevalencia(TramoPedido(**p["tramo"]), Decimal(p["por_ciento"]))
+            for p in especificacion.get("prevalencia_por_tramo") or []
+        ),
         plantilla=_plantilla_guardada(especificacion.get("plantilla")),
         numerador_dicho=especificacion.get("numerador"),
         denominador_dicho=especificacion.get("denominador"),
@@ -362,6 +413,16 @@ def _especificacion(indicador):
             if indicador.tramo_de_poblacion is not None
             else None
         ),
+        # La prevalencia va como texto, igual que el peso: como numero de coma flotante
+        # 1,8 podria volver distinto y parecer otra receta en cada carga.
+        "prevalencia": str(indicador.prevalencia) if indicador.prevalencia is not None else None,
+        "prevalencia_por_tramo": [
+            {
+                "tramo": {"sexo": p.tramo.sexo, "desde": p.tramo.desde, "hasta": p.tramo.hasta},
+                "por_ciento": str(p.por_ciento),
+            }
+            for p in indicador.prevalencia_por_tramo
+        ] or None,
         # La plantilla va entera: es la receta de esos indicadores, y la pantalla la usa
         # para armar lo que se anota.
         "plantilla": (
