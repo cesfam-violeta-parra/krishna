@@ -56,7 +56,7 @@ export default function Variacion(props: {
             title={
               salto.variacion === null
                 ? `${MESES[salto.mes - 1]} ${salto.anio}: no se puede comparar con ${salto.desde}`
-                : `${MESES[salto.mes - 1]} ${salto.anio}: ${sube ? 'subio' : 'bajo'} ${dosDecimales.format(Math.abs(salto.variacion))} respecto de ${salto.desde}`
+                : `${MESES[salto.mes - 1]} ${salto.anio}: ${sube ? 'subió' : 'bajó'} ${dosDecimales.format(Math.abs(salto.variacion))} respecto de ${salto.desde}`
             }
           >
             <span className="salto-arriba">

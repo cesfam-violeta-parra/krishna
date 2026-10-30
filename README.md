@@ -21,6 +21,7 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
 | [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
 | [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias y PRAPS— y lo que ya se sabe para retomarlo |
+| [`docs/REVISION-COMPLETA.md`](docs/REVISION-COMPLETA.md) | La revisión de punta a punta: tiempos, la prueba que recorre todos los roles y lo que se arregló en pantalla |
 | [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
 
@@ -79,7 +80,46 @@ KRISHNA_BD_PRUEBA_URL=postgresql+psycopg://krishna:krishna_prueba@localhost:5433
 El nombre de la base **tiene que terminar en `_prueba`** o las pruebas se niegan a
 correr. El esquema lo aplican ellas mismas con las migraciones.
 
-**4 · La pantalla**
+**4 · El servicio**
+
+La pantalla le pide los datos al servicio, en `127.0.0.1:8000`. El servicio usa una base
+propia, aparte de la de pruebas, en el mismo Podman:
+
+```bash
+podman exec krishna-pruebas psql -U krishna -d krishna_prueba -c "CREATE DATABASE krishna_local"
+```
+
+Su dirección va en `backend/.env`, al lado de la de pruebas:
+
+```
+KRISHNA_BD_URL=postgresql+psycopg://krishna:krishna_prueba@localhost:5433/krishna_local
+```
+
+La primera vez se arma el esquema, se crea el establecimiento de los libros de prueba —su
+código DEIS es ficticio, 123456—, se carga el catálogo y se crea un usuario. La contraseña
+la pide sin mostrarla:
+
+```bash
+cd backend
+.venv/bin/alembic upgrade head
+podman exec krishna-pruebas psql -U krishna -d krishna_local -c "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud) VALUES ('123456', 'CESFAM de prueba', 'Servicio de Salud de prueba')"
+.venv/bin/python -m krishna.comandos.catalogo
+.venv/bin/python -m krishna.comandos.usuarios crear USUARIO --rol administrador --nombre "NOMBRE"
+```
+
+El catálogo avisa que no guardó las metas del CESFAM: son del establecimiento real, que en
+esta base no existe. Para probar, se ponen en la pantalla «Metas».
+
+Y después, cada vez que se programa. Los libros que llegan por la pantalla se guardan en
+`KRISHNA_LIBROS`; sin esa variable van a `/libros`, la carpeta de parra, que en un Mac no
+se puede escribir:
+
+```bash
+cd backend
+KRISHNA_LIBROS=datos/libros .venv/bin/uvicorn krishna.servicio.principal:app --port 8000
+```
+
+**5 · La pantalla**
 
 ```bash
 cd frontend
@@ -105,6 +145,24 @@ Antes de las pruebas, el CI revisa el backend con `ruff` y las versiones fijadas
 cd backend
 .venv/bin/ruff check src tests
 ```
+
+`tests/test_punta_a_punta.py` recorre el sistema entero, rol por rol: desde que se sube
+un libro hasta que la bitácora dice quién hizo cada cosa. Si algo deja de conectarse con
+lo demás, falla ahí.
+
+## Medir los tiempos
+
+RNF01 pide el cuadro síntesis en menos de 3 segundos en el percentil 95. La herramienta
+entra como un usuario, pide cada pantalla principal 30 veces y dice la mediana, el
+percentil 95 y la más lenta. La contraseña la pide sin mostrarla:
+
+```bash
+cd backend
+.venv/bin/python herramientas/medir_tiempos.py
+.venv/bin/python herramientas/medir_tiempos.py http://parra.chillan.ubiobio.cl:8006/api aortiz
+```
+
+Sin nada mide el servicio local, como `aortiz`. Lo que vale es lo que se mide en parra.
 
 Las versiones exactas de lo que instala el backend están en `backend/requisitos.lock`. El
 archivo mismo dice cómo regenerarlo.

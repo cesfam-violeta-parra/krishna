@@ -245,6 +245,12 @@
     order: 3;
   }
 
+  /* En un telefono el estado puede ser mas ancho que la fila: «Bajo lo esperado · 84,2 %»
+     se salia de la tarjeta. Se parte en dos lineas. */
+  .indice-estado .chip {
+    white-space: normal;
+  }
+
   .indice-falta {
     order: 4;
   }

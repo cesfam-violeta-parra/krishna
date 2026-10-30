@@ -251,7 +251,7 @@ export default function Mes(props: {
                 {medicion.acumulado.completo
                   ? `El corte está completo: entran sus ${medicion.acumulado.meses_del_corte} meses.`
                   : `Van ${medicion.acumulado.meses} de los ${medicion.acumulado.meses_del_corte} meses del corte. ` +
-                    'Los meses que faltan y los que no se pudieron calcular no entran: no se suma un cero por un mes del que no se sabe.'}
+                    'Los meses que faltan, y los que no dicen cuánto se hizo, no entran: no se suma un cero por un mes del que no se sabe.'}
               </Parrafo>
             </Ayuda>
           </h2>
@@ -260,11 +260,15 @@ export default function Mes(props: {
             <span className="valor cifra">
               {cifraCon(medicion.acumulado.valor, medicion.factor)}
             </span>
-            <span className="fraccion cifra">
-              {entero.format(medicion.acumulado.numerador)}
-              <span className="barra-div">/</span>
-              {entero.format(medicion.acumulado.denominador ?? 0)}
-            </span>
+            {/* Sin denominador no hay fraccion: «3.020 / 0» diria que se dividio por cero, y
+                lo que pasa es que falta. */}
+            {medicion.acumulado.denominador !== null && (
+              <span className="fraccion cifra">
+                {entero.format(medicion.acumulado.numerador)}
+                <span className="barra-div">/</span>
+                {entero.format(medicion.acumulado.denominador)}
+              </span>
+            )}
             {esDelUltimoCorte && props.enSuCorte ? (
               <EstadoEnSuCorte indicador={props.enSuCorte} corte={medicion.acumulado.corte} />
             ) : (
@@ -274,6 +278,9 @@ export default function Mes(props: {
                   {medicion.acumulado.meses} de {medicion.acumulado.meses_del_corte} meses
                 </span>
               )
+            )}
+            {medicion.acumulado.denominador === null && (
+              <p className="causa">Falta el denominador, así que la cifra del corte todavía no se puede calcular.</p>
             )}
           </div>
 

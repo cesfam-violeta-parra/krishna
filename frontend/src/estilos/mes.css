@@ -10,20 +10,26 @@
   align-items: start;
 }
 
+/* La columna no crece con lo que lleva adentro: algo que no se puede partir se queda en su
+   tarjeta y no empuja la pagina mas alla de la pantalla. */
 .columna-principal {
   grid-column: 1;
   grid-row: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   min-width: 0;
 }
 
+/* Igual que la principal: en un telefono la tabla del historial era mas ancha que la
+   pantalla, y ahora se desliza dentro de su tarjeta. */
 .columna-contexto {
   grid-column: 2;
   grid-row: 1;
   position: sticky;
   top: 20px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -101,6 +107,15 @@
   font-size: 13px;
 }
 
+/* En un telefono el nombre del dato va arriba de lo que dice: al lado, el numerador se
+   leia una palabra por linea. */
+@media (max-width: 640px) {
+  .procedencia div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 /* El recorrido de trazabilidad: de la cifra a la formula y a las casillas. */
 .recorrido {
   display: flex;
@@ -113,6 +128,12 @@
   border: 1px solid var(--borde);
   border-radius: var(--r-control);
   background: var(--superficie-2);
+}
+
+/* El estado del libro es una frase entera. En un telefono no cabe en una linea, y sin
+   partirla sacaba la tarjeta de la pantalla. */
+.bloque .chip {
+  white-space: normal;
 }
 
 .bloque-rotulo {

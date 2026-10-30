@@ -82,7 +82,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
   // ese indicador, en el panel o en su pantalla, y quedan guardados.
-  const { catalogo, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
+  const { catalogo, cargado: catalogoCargado, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
   const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
 
   // Cuando algo cambia en el servicio —un libro termino de procesarse, una medicion se
@@ -173,6 +173,14 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   const permisoDeLaVista = PERMISO_DE_LA_VISTA[nav.vista]
   const vedada = permisoDeLaVista !== undefined && !sesion.permisos.includes(permisoDeLaVista)
 
+  // Un indicador que no esta en el catalogo que llego, y del que tampoco llego ningun mes:
+  // no existe, o es de otra unidad. Su ficha diria que todavia no tiene cifras, y no seria
+  // cierto.
+  const noSeVe =
+    catalogoCargado &&
+    mesesDelIndicador?.length === 0 &&
+    !catalogo.some((i) => i.codigo === nav.codigoAbierto)
+
   return (
     // La columna del panel se escribe aqui, en la propia hoja de estilos del elemento,
     // y no a traves de una variable: el navegador no dispara la transicion de una
@@ -244,7 +252,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
           {/* Anotar un corte crea su medicion: el catalogo y los meses quedan viejos. */}
           {nav.vista === 'plantillas' && <Plantillas alAnotar={recargar} />}
 
-          {nav.vista === 'indice' && !vedada && <Indice alAbrirIndicador={nav.irAIndicador} />}
+          {nav.vista === 'indice' && !vedada && <Indice alAbrirIndicador={nav.irAIndicador} alCerrarUnCorte={recargar} />}
 
           {nav.vista === 'sintesis' && !vedada && <Sintesis catalogo={catalogo} alAbrirIndicador={nav.irAIndicador} />}
 
@@ -275,11 +283,15 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             />
           )}
 
-          {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador === undefined && !error && (
+          {nav.vista === 'indicador' && nav.codigoAbierto && (mesesDelIndicador === undefined || !catalogoCargado) && !error && (
             <p className="cargando">Cargando...</p>
           )}
 
-          {nav.vista === 'indicador' && nav.codigoAbierto && mesesDelIndicador !== undefined && (
+          {nav.vista === 'indicador' && nav.codigoAbierto && noSeVe && (
+            <IndicadorQueNoSeVe codigo={nav.codigoAbierto} sesion={sesion} alVolver={nav.irAIndicadores} />
+          )}
+
+          {nav.vista === 'indicador' && nav.codigoAbierto && catalogoCargado && mesesDelIndicador !== undefined && !noSeVe && (
             <Indicador
               entradas={mesesDelIndicador}
               codigo={nav.codigoAbierto}
@@ -352,5 +364,28 @@ function Sistema({ sesion }: { sesion: Sesion }) {
         </BarreraDeErrores>
       </main>
     </div>
+  )
+}
+
+// Lo que se ve en vez de la ficha cuando el indicador no esta entre los de esa persona.
+// Para un referente no se distingue si es de otra unidad o si no existe: el catalogo que
+// le llega trae solo los de la suya.
+function IndicadorQueNoSeVe({ codigo, sesion, alVolver }: { codigo: string; sesion: Sesion; alVolver: () => void }) {
+  return (
+    <section className="tarjeta sin-acceso">
+      <h1 className="titulo">
+        {sesion.ve_solo_su_unidad ? `${codigo} no está entre tus indicadores` : `${codigo} no está en el catálogo`}
+      </h1>
+      <p className="subtitulo">
+        {!sesion.ve_solo_su_unidad
+          ? 'El catálogo de hoy no tiene un indicador con ese código. Puede que el enlace esté mal escrito.'
+          : sesion.unidad === null
+            ? 'Tu usuario todavía no tiene una unidad asignada, así que no ves ningún indicador. Pídele al administrador de KRISHNA que te asigne la tuya.'
+            : `Ves los indicadores de la unidad ${sesion.unidad}, y ${codigo} no es uno de ellos: es de otra unidad, o no existe.`}
+      </p>
+      <button className="boton" onClick={alVolver}>
+        Ver los indicadores
+      </button>
+    </section>
   )
 }

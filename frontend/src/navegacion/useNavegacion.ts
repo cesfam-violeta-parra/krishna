@@ -48,6 +48,9 @@ export function useNavegacion(
   // La seccion desde donde se entro al recorrido de los indicadores, si fue desde una.
   const [vieneDe, setVieneDe] = useState<Vista | null>(null)
   const yaSeAbrio = useRef(false)
+  // La direccion de lo que esta en pantalla, para devolverla si se escribe una que no
+  // lleva a ninguna pantalla.
+  const direccionEnPantalla = useRef<string | null>(null)
 
   // Al pasar a un piso desde fuera del recorrido se anota de donde se vino; al salir
   // del recorrido se olvida.
@@ -91,17 +94,27 @@ export function useNavegacion(
       codigo: codigoAbierto ?? undefined,
       medicion: elegida ?? undefined,
     })
-    if (direccion === null || window.location.hash === direccion) return
+    if (direccion === null) return
+    direccionEnPantalla.current = direccion
+    if (window.location.hash === direccion) return
     if (window.location.hash === '') window.history.replaceState(null, '', direccion)
     else window.history.pushState(null, '', direccion)
   }, [vista, familiaAbierta, codigoAbierto, elegida])
 
-  // Atras y adelante del navegador: la direccion manda de vuelta. Depende del catalogo
-  // porque de ahi salen la familia y el mes que la direccion no nombra.
+  // Atras y adelante del navegador, o una direccion escrita a mano: la direccion manda de
+  // vuelta. Depende del catalogo porque de ahi salen la familia y el mes que la direccion
+  // no nombra.
   useEffect(() => {
     function alVolver() {
-      const ruta = rutaPermitida(permitida)
-      if (ruta === null) return
+      const ruta = rutaDeLaDireccion()
+      // Una direccion que no lleva a ninguna pantalla no cambia lo que se ve, y vuelve la
+      // de lo que se esta viendo.
+      if (ruta === null) {
+        if (direccionEnPantalla.current) window.history.replaceState(null, '', direccionEnPantalla.current)
+        return
+      }
+      // Una seccion que el rol no tiene se abre igual, y la pantalla dice que no es de su
+      // rol. Al abrir el sistema no: ahi la direccion suele ser la que dejo otra persona.
       if (!PISOS.includes(ruta.vista)) setVieneDe(null)
 
       setVista(ruta.vista)
@@ -119,7 +132,7 @@ export function useNavegacion(
     }
     window.addEventListener('popstate', alVolver)
     return () => window.removeEventListener('popstate', alVolver)
-  }, [catalogo, permitida])
+  }, [catalogo])
 
   return {
     vista,
