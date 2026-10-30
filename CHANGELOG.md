@@ -4,6 +4,24 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.40 — 30 de octubre de 2026
+
+- **El código QR se ve en parra.** La regla de seguridad de nginx solo dejaba mostrar
+  imágenes servidas por KRISHNA, y el QR llega incrustado en la página (`data:`): el
+  navegador lo bloqueaba, y quedaba solo la clave para escribirla a mano. Ahora la regla
+  permite las imágenes incrustadas, que no ejecutan nada. Se comprobó con el mismo nginx
+  de parra: con la regla de antes el QR no se veía, y con la nueva sí.
+- **Un registro de la seguridad de la autenticación**, en
+  `docs/SEGURIDAD-DE-LA-AUTENTICACION.md`: cómo se entra, qué se propuso y por qué se
+  decidió así, cómo se comprobó y qué falta.
+- **Los atajos de la terminal quedan en el proyecto**, en `backend/herramientas/atajos.sh`:
+  nombres cortos para el comando de usuarios, `ayuda`, y `correo-de-krishna`, que cambia la
+  cuenta de Gmail por donde salen los correos. El `~/.bashrc` del servidor lo lee desde el
+  proyecto, así que cada despliegue lo deja al día, y en un servidor nuevo basta una línea
+  (`docs/DESPLIEGUE-PARRA.md`, «Los atajos»).
+
+Lo que cambia en pantalla: la página que abre el enlace del correo muestra el código QR.
+
 ## v0.1.39 — 30 de octubre de 2026
 
 **Se entra en dos pasos**: la contraseña, y el código de una app de autenticación en el
