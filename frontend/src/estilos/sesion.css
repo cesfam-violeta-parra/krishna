@@ -74,3 +74,39 @@
 .sin-acceso .boton {
   margin-top: 16px;
 }
+
+/* Lo que se le explica a la persona dentro de la tarjeta: mas largo que la bajada, y
+   alineado como se lee un parrafo. */
+.sesion-texto {
+  color: var(--texto-medio);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.sesion-texto strong {
+  color: var(--texto);
+}
+
+/* El enlace secundario de la tarjeta: «¿Olvidaste tu contraseña?» y el de volver. */
+.sesion-olvido {
+  justify-self: center;
+  margin-top: -6px;
+  font-size: 13px;
+}
+
+/* La pagina del enlace del correo: el formulario va dentro de la tarjeta y reparte igual. */
+.formulario-clave {
+  display: grid;
+  gap: 16px;
+}
+
+/* La regla de la contraseña, bajo los campos; en rojo cuando las dos no coinciden. */
+.sesion-regla {
+  margin-top: -8px;
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.sesion-regla-falla {
+  color: var(--bajo);
+}

@@ -43,6 +43,13 @@ export function rutaDeLaDireccion(): Ruta | null {
   return null
 }
 
+// El enlace para poner la contraseña llega por correo y abre #/clave/<token>. No es una
+// vista del sistema: se abre sin sesion, antes de la puerta.
+export function tokenDeClave(): string | null {
+  const encontrado = window.location.hash.match(/^#\/clave\/([A-Za-z0-9_-]+)$/)
+  return encontrado ? encontrado[1] : null
+}
+
 export function direccionDe(ruta: Ruta): string | null {
   if (ruta.vista === 'indicadores') return '#/indicadores'
   if (ruta.vista === 'carga') return '#/carga'

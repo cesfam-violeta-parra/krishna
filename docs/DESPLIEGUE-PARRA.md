@@ -181,12 +181,17 @@ qué ve y qué puede hacer:
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
 
 ```bash
-cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usuarios crear aortiz --rol administrador --nombre "Alejandro Ortiz"
+cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usuarios crear mperez --rol referente --nombre "María Pérez" --correo mperez@ejemplo.cl
 ```
 
-La contraseña la pide después, dos veces y sin mostrarla. Tiene que tener al menos 10
-caracteres y no puede contener el nombre de usuario. Nunca se escribe en la línea del
-comando, donde quedaría en el historial de la terminal.
+Crear un usuario no le pone contraseña: le manda a su correo un enlace para que ponga la
+suya, y nadie más la conoce. El enlace sirve una sola vez y vence en tres días. Mientras
+no lo use, la persona no puede entrar, y `listar` dice «todavía no pone su contraseña».
+Si KRISHNA no tiene cómo mandar correos (ver «El correo», más abajo), o el correo no sale,
+el comando muestra el enlace para pasárselo por otro medio.
+
+La contraseña tiene que tener al menos 10 caracteres y no puede contener el nombre de
+usuario. Cada usuario tiene un correo distinto.
 
 Un referente ve solo los indicadores de su unidad, y **sin unidad no ve ninguno**. Después
 de crearlo se le asigna, escrita como la escribe el catálogo:
@@ -207,6 +212,14 @@ podman compose run --rm servicio python -m krishna.comandos.usuarios listar
 ```
 
 ```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios correo aortiz aortiz@ejemplo.cl
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios enlace aortiz
+```
+
+```bash
 podman compose run --rm servicio python -m krishna.comandos.usuarios clave aortiz
 ```
 
@@ -214,12 +227,50 @@ podman compose run --rm servicio python -m krishna.comandos.usuarios clave aorti
 podman compose run --rm servicio python -m krishna.comandos.usuarios desactivar aortiz
 ```
 
-`clave` cambia la contraseña y desbloquea al usuario: tras cinco intentos fallidos
-seguidos queda bloqueado quince minutos. `desactivar` no deja entrar más y cierra las
-sesiones que tenga abiertas. Un usuario no se borra: su nombre queda en lo que registró.
+`listar` muestra cada usuario con su rol, su unidad, su correo y si ya puso su
+contraseña. `correo` le registra o le cambia el correo; los usuarios creados antes de que
+hubiera correo no tienen, y lo necesitan para cambiar su contraseña solos. `enlace` le
+manda un enlace nuevo, de tres días, si el anterior se le venció o si olvidó la
+contraseña y no puede pedirlo él mismo. `clave` le pone una contraseña a mano, cuando no
+hay otra salida, y la pide dos veces sin mostrarla. Poner la contraseña, a mano o con un
+enlace, desbloquea al usuario: tras cinco intentos fallidos seguidos queda bloqueado
+quince minutos. `desactivar` no deja
+entrar más y cierra las sesiones y los enlaces que tenga abiertos. Un usuario no se borra:
+su nombre queda en lo que registró.
+
+Cada persona puede cambiar su contraseña sin pasar por el administrador. Si la olvidó,
+con «¿Olvidaste tu contraseña?» en la pantalla de inicio de sesión; si está adentro, con
+la llave del pie del panel. En los dos casos le llega un enlace al correo, que vence en
+una hora. Pedirlo responde lo mismo exista o no la cuenta, y entre un pedido y el
+siguiente hay que esperar dos minutos. Un correo queda **verificado** cuando su dueño usa
+un enlace que le llegó ahí; cambiarlo lo deja sin verificar.
+
+### El correo
+
+KRISHNA manda los correos por un servidor SMTP, siempre cifrado: por el puerto 465 desde
+el comienzo, o por otro con STARTTLS. Se configura en el `.env` de parra (`~/krishna/.env`,
+que no está en git), y compose se lo pasa al servicio:
+
+```
+KRISHNA_CORREO_SERVIDOR=smtp.gmail.com
+KRISHNA_CORREO_PUERTO=587
+KRISHNA_CORREO_USUARIO=la-cuenta@gmail.com
+KRISHNA_CORREO_CLAVE=la-clave-de-aplicacion
+KRISHNA_CORREO_REMITENTE=KRISHNA <la-cuenta@gmail.com>
+```
+
+Con Gmail, la clave no es la de la cuenta: es una «contraseña de aplicación», que Google
+da solo a cuentas con verificación en dos pasos. Para que el cambio llegue al servicio hay
+que recrearlo: `podman compose up -d --force-recreate servicio`. `KRISHNA_URL` dice dónde
+se abre la pantalla, y de ahí sale la dirección de los enlaces; si no se dice, es
+`http://parra.chillan.ubiobio.cl:8006`.
+
+Sin `KRISHNA_CORREO_SERVIDOR`, KRISHNA no manda correos: el comando de usuarios muestra
+los enlaces, y «¿Olvidaste tu contraseña?» dice que hay que pedírselo al administrador.
 
 Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
-holgura; pasado eso, nginx responde «demasiados intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
+holgura, contando también los pedidos de enlaces; pasado eso, nginx responde «demasiados
+intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
 el día que parra tenga HTTPS hay que agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para
 que además viaje solo cifrada.
 
@@ -334,9 +385,11 @@ servidor, se pierden con él.
 
 ## 8 · Qué falta para que esto sea producción
 
-- **HTTPS.** La pantalla viaja sin cifrar, y con ella la contraseña al iniciar sesión.
-  Con datos sintéticos y contraseñas que no se usan en otra parte es tolerable; con datos
-  del establecimiento no.
+- **HTTPS.** La pantalla viaja sin cifrar, y con ella la contraseña al iniciar sesión y
+  los enlaces para ponerla. Con datos sintéticos y contraseñas que no se usan en otra
+  parte es tolerable; con datos del establecimiento no.
+- **Una cuenta de correo para KRISHNA**, para que los enlaces salgan solos (ver «El
+  correo»). Mientras no esté, el administrador los pasa a mano.
 - **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de
   qué unidad lo propuso el equipo: falta que el CESFAM lo confirme.
 - **La pantalla de usuarios** para el administrador, en vez del comando.

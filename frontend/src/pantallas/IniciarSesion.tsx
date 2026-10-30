@@ -4,10 +4,14 @@
 // y aqui se muestra tal cual: decir cual de los dos fallo le contaria a cualquiera que
 // usuarios existen. Tras cinco intentos seguidos el usuario queda bloqueado quince
 // minutos, y eso tambien lo dice el servicio.
+//
+// Quien olvido la contraseña se pide aqui mismo un enlace, que le llega al correo. La
+// respuesta es la misma haya o no una cuenta con lo que escribio, por la misma razon.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import '../estilos/sesion.css'
+import { api } from '../datos/api'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 
 export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string, clave: string) => Promise<void> }) {
@@ -15,6 +19,7 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
   const [clave, setClave] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [rechazo, setRechazo] = useState<string | null>(null)
+  const [olvido, setOlvido] = useState(false)
 
   const listo = usuario.trim() !== '' && clave !== '' && !enviando
 
@@ -31,6 +36,8 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
       })
       .finally(() => setEnviando(false))
   }
+
+  if (olvido) return <OlvideLaClave escrito={usuario} alVolver={() => setOlvido(false)} />
 
   return (
     <main className="inicio-sesion">
@@ -71,16 +78,90 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
         <button type="submit" className="boton sesion-entrar" disabled={!listo}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
+        <button type="button" className="boton-texto sesion-olvido" onClick={() => setOlvido(true)}>
+          ¿Olvidaste tu contraseña?
+        </button>
         <p className="sesion-ayuda">
           ¿Problemas para entrar?
           <Ayuda sobre="Si no puedes entrar">
-            <Parrafo>Si olvidaste la contraseña, pídele al administrador del sistema que te asigne una nueva.</Parrafo>
+            <Parrafo>
+              Si olvidaste la contraseña, usa «¿Olvidaste tu contraseña?»: te llega a tu correo un enlace para poner
+              una nueva. Si no tienes correo registrado, pídele un enlace al administrador del sistema.
+            </Parrafo>
             <Parrafo>
               Después de cinco intentos fallidos seguidos, la cuenta se bloquea quince minutos. Pasado ese tiempo se
               puede volver a intentar.
             </Parrafo>
           </Ayuda>
         </p>
+      </form>
+    </main>
+  )
+}
+
+// Pedir el enlace para poner una contraseña nueva. Parte con lo que ya se habia escrito en
+// «Usuario», que suele ser justo lo que hace falta.
+function OlvideLaClave({ escrito, alVolver }: { escrito: string; alVolver: () => void }) {
+  const [usuario, setUsuario] = useState(escrito)
+  const [enviando, setEnviando] = useState(false)
+  const [pedido, setPedido] = useState(false)
+  const [rechazo, setRechazo] = useState<string | null>(null)
+
+  function pedir(evento: FormEvent) {
+    evento.preventDefault()
+    if (usuario.trim() === '' || enviando) return
+    setEnviando(true)
+    setRechazo(null)
+    api
+      .pedirEnlace(usuario.trim())
+      .then(() => setPedido(true))
+      .catch((e: Error) => setRechazo(e.message))
+      .finally(() => setEnviando(false))
+  }
+
+  return (
+    <main className="inicio-sesion">
+      <form className="tarjeta-sesion" onSubmit={pedir}>
+        <img className="sesion-marca" src="/icono-neon.png" alt="" width={56} height={56} />
+        <h1 className="sesion-titulo">¿Olvidaste tu contraseña?</h1>
+
+        {pedido ? (
+          <div className="nota" role="status">
+            Si hay una cuenta con ese usuario o ese correo, en unos minutos le llega un enlace para poner una contraseña
+            nueva. Sirve una sola vez y vence en una hora. Si no llega, revisa la carpeta de spam, o pídele un enlace al
+            administrador del sistema.
+          </div>
+        ) : (
+          <>
+            <p className="sesion-texto">
+              Escribe tu usuario o tu correo. Si hay una cuenta, te mandamos un enlace para poner una contraseña nueva.
+            </p>
+            <div className="campo">
+              <label htmlFor="olvido-usuario">Usuario o correo</label>
+              <input
+                id="olvido-usuario"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                value={usuario}
+                onChange={(evento) => setUsuario(evento.target.value)}
+              />
+            </div>
+            {rechazo && (
+              <div className="nota nota-rechazo" role="alert">
+                {rechazo}
+              </div>
+            )}
+            <button type="submit" className="boton sesion-entrar" disabled={usuario.trim() === '' || enviando}>
+              {enviando ? 'Mandando…' : 'Mandar el enlace'}
+            </button>
+          </>
+        )}
+
+        <button type="button" className="boton-texto sesion-olvido" onClick={alVolver}>
+          Volver a iniciar sesión
+        </button>
       </form>
     </main>
   )

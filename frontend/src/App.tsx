@@ -12,6 +12,7 @@ import { useEstadoDelCorte } from './datos/useEstadoDelCorte'
 import { useProyeccion } from './datos/useProyeccion'
 import { useLibros } from './datos/useLibros'
 import { useCatalogo, useFicha, useMeses } from './datos/useMediciones'
+import { tokenDeClave } from './navegacion/rutas'
 import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
 import { useSesion } from './datos/useSesion'
@@ -27,6 +28,7 @@ import Mes from './pantallas/Mes'
 import Metas from './pantallas/Metas'
 import Plantillas from './pantallas/Plantillas'
 import Poblacion from './pantallas/Poblacion'
+import PonerClave from './pantallas/PonerClave'
 import Portada from './pantallas/Portada'
 import Sintesis from './pantallas/Sintesis'
 import Auditoria from './pantallas/Auditoria'
@@ -65,6 +67,30 @@ const PERMISO_DE_LA_VISTA: Partial<Record<Vista, Permiso>> = {
 
 export default function App() {
   const { estado, entrar, salir, revisar } = useSesion()
+  // El enlace del correo abre la pagina para poner la contraseña antes que la puerta: lo
+  // usa justo quien no puede entrar. Tambien si se pega en una pestaña ya abierta.
+  const [token, setToken] = useState(tokenDeClave)
+  useEffect(() => {
+    const alCambiar = () => setToken(tokenDeClave())
+    window.addEventListener('hashchange', alCambiar)
+    return () => window.removeEventListener('hashchange', alCambiar)
+  }, [])
+
+  if (token !== null) {
+    return (
+      <PonerClave
+        key={token}
+        token={token}
+        alTerminar={() => {
+          // El enlace ya no sirve: se saca de la direccion, y la puerta pregunta de nuevo
+          // si hay sesion, porque poner la contraseña cerro las que habia.
+          window.history.replaceState(null, '', window.location.pathname + window.location.search)
+          setToken(null)
+          revisar()
+        }}
+      />
+    )
+  }
 
   if (estado.cual === 'revisando') return <p className="cargando">Cargando…</p>
   if (estado.cual === 'sin_servicio') return <SinServicio motivo={estado.motivo} alReintentar={revisar} />

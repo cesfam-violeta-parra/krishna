@@ -36,6 +36,9 @@ USUARIO_CREADO = "usuario_creado"
 CLAVE_CAMBIADA = "clave_cambiada"
 USUARIO_DESACTIVADO = "usuario_desactivado"
 UNIDAD_ASIGNADA = "unidad_asignada"
+CORREO_PUESTO = "correo_puesto"
+ENLACE_DE_CLAVE = "enlace_de_clave"
+CLAVE_PUESTA_CON_ENLACE = "clave_puesta_con_enlace"
 EXPORTACION = "exportacion"
 CORTE_CERRADO = "corte_cerrado"
 COMPROMISO_ANOTADO = "compromiso_anotado"
@@ -64,6 +67,9 @@ NOMBRE_DE_LA_ACCION = {
     CLAVE_CAMBIADA: "Cambió una contraseña",
     USUARIO_DESACTIVADO: "Desactivó un usuario",
     UNIDAD_ASIGNADA: "Asignó una unidad",
+    CORREO_PUESTO: "Puso el correo de un usuario",
+    ENLACE_DE_CLAVE: "Pidió un enlace para poner la contraseña",
+    CLAVE_PUESTA_CON_ENLACE: "Puso su contraseña con un enlace",
     EXPORTACION: "Exportó",
     CORTE_CERRADO: "Cerró un corte",
     COMPROMISO_ANOTADO: "Anotó un compromiso o una observación",
@@ -129,6 +135,11 @@ def resumir(accion, objeto, detalle):
         usuario = str(objeto or "").removeprefix("usuario:")
         unidad = detalle.get("unidad")
         return f"{usuario}: {unidad}" if unidad else f"{usuario}: sin unidad"
+    if accion == CORREO_PUESTO:
+        return f"{str(objeto or '').removeprefix('usuario:')}: {detalle.get('correo', '')}"
+    if accion in (ENLACE_DE_CLAVE, CLAVE_PUESTA_CON_ENLACE):
+        para = "crear la contraseña" if detalle.get("tipo") == "activacion" else "cambiar la contraseña"
+        return f"{str(objeto or '').removeprefix('usuario:')}, para {para}"
     if accion == CORTE_CERRADO:
         corte = f"Corte {detalle.get('corte')} de {detalle.get('anio')}"
         if detalle.get("motivo"):

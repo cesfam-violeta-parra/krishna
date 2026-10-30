@@ -50,7 +50,22 @@ from krishna.dominio.motor import foto_del_mes
 from krishna.dominio.poblacion import Tramo
 from krishna.ingesta.excel import nombre_de_celda
 from krishna.ingesta.fuente_excel import LibroREM
-from krishna.servicio.acceso import Usuario, cerrar_sesion, iniciar_sesion, usuario_de_la_sesion
+from krishna.dominio.puertos import CorreoNoEnviado
+from krishna.salida.correo import correo_configurado
+from krishna.servicio.acceso import (
+    EnlaceQueNoSirve,
+    Usuario,
+    UsuarioRechazado,
+    anotar_envio,
+    cerrar_sesion,
+    enlace_para_cambiarla,
+    iniciar_sesion,
+    mensaje_del_enlace,
+    pedir_enlace,
+    poner_clave_con_enlace,
+    revisar_enlace,
+    usuario_de_la_sesion,
+)
 from krishna.servicio.cargas import (
     PROCESADAS,
     LibroRechazado,
@@ -293,6 +308,96 @@ def salir(respuesta: Response, sesion: str | None = Cookie(default=None, alias=C
         cerrar_sesion(conexion, sesion)
     respuesta.delete_cookie(COOKIE_DE_SESION, path="/", httponly=True, samesite="strict", secure=COOKIE_SEGURA)
     return {"sesion": "cerrada"}
+
+
+# ---------------------------------------------------------------------------
+# La contraseña de cada uno: pedir un enlace por correo, y ponerla con el.
+# ---------------------------------------------------------------------------
+
+# Por donde salen los correos, segun el entorno; None si KRISHNA no tiene como mandarlos.
+correo = correo_configurado()
+SIN_CORREO = (
+    "KRISHNA todavía no tiene cómo mandar correos. Pídele al administrador del sistema un enlace "
+    "para poner tu contraseña."
+)
+
+
+def _mandar(enlace):
+    """Manda el enlace a su correo y anota que se mando. Corre despues de responder."""
+    try:
+        correo.enviar(mensaje_del_enlace(enlace))
+    except CorreoNoEnviado:
+        log.exception("No salió el correo con el enlace de %s", enlace.usuario)
+        return
+    with motor.begin() as conexion:
+        anotar_envio(conexion, enlace)
+
+
+class EnlacePedido(BaseModel):
+    usuario: str = Field(max_length=254)
+
+
+@app.post("/clave/olvido", status_code=202)
+def olvide_la_clave(pedido: EnlacePedido, en_segundo_plano: BackgroundTasks):
+    """Manda un enlace para poner una contraseña nueva, si hay a quien mandarselo.
+
+    Responde lo mismo exista o no la cuenta, y el correo sale despues de responder: asi no
+    se puede averiguar quien tiene cuenta, ni por lo que dice ni por lo que tarda.
+    """
+    if correo is None:
+        raise HTTPException(status_code=503, detail=SIN_CORREO)
+    with motor.begin() as conexion:
+        enlace = pedir_enlace(conexion, pedido.usuario)
+    if enlace is not None:
+        en_segundo_plano.add_task(_mandar, enlace)
+    return {"pedido": "recibido"}
+
+
+class EnlaceRevisado(BaseModel):
+    token: str = Field(max_length=200)
+
+
+@app.post("/clave/enlace")
+def de_quien_es_el_enlace(pedido: EnlaceRevisado):
+    """De quien es un enlace, si todavia sirve. Es POST para que el token vaya en el cuerpo:
+    los registros guardan la direccion de cada pedido, pero no lo que lleva."""
+    with motor.connect() as conexion:
+        try:
+            return revisar_enlace(conexion, pedido.token)
+        except EnlaceQueNoSirve as motivo:
+            raise HTTPException(status_code=410, detail=str(motivo)) from motivo
+
+
+class ClaveConEnlace(BaseModel):
+    token: str = Field(max_length=200)
+    clave: str = Field(max_length=200)
+
+
+@app.post("/clave/nueva")
+def poner_la_clave(pedido: ClaveConEnlace):
+    """Pone la contraseña con un enlace. Despues se entra como siempre, con la nueva."""
+    try:
+        with motor.begin() as conexion:
+            usuario = poner_clave_con_enlace(conexion, pedido.token, pedido.clave)
+    except EnlaceQueNoSirve as motivo:
+        raise HTTPException(status_code=410, detail=str(motivo)) from motivo
+    except UsuarioRechazado as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+    return {"usuario": usuario}
+
+
+@app.post("/clave/cambio", status_code=202)
+def cambiar_mi_clave(en_segundo_plano: BackgroundTasks, quien: Usuario = Depends(usuario_conectado)):
+    """Manda a quien esta adentro un enlace para cambiar su contraseña, a su correo."""
+    if correo is None:
+        raise HTTPException(status_code=503, detail=SIN_CORREO)
+    try:
+        with motor.begin() as conexion:
+            enlace = enlace_para_cambiarla(conexion, quien)
+    except UsuarioRechazado as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    en_segundo_plano.add_task(_mandar, enlace)
+    return {"correo": enlace.correo, "vence_en": enlace.vence_en}
 
 
 @app.get("/")

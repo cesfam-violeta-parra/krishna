@@ -13,6 +13,7 @@ import type {
   EstadoDelCompromiso,
   CuadroSintesis,
   DetalleDeLibro,
+  EnlaceDeClave,
   Bitacora,
   Establecimiento,
   EstadoDelCorte,
@@ -111,6 +112,17 @@ async function escribir(metodo: 'POST' | 'DELETE', direccion: string): Promise<v
   if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
 }
 
+// Un POST con lo pedido en el cuerpo, que vuelve con lo que responda el servicio.
+async function enviar<T>(direccion: string, pedido?: object): Promise<T> {
+  const respuesta = await llamar(direccion, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: pedido === undefined ? undefined : JSON.stringify(pedido),
+  })
+  if (!respuesta.ok) throw new RechazoDelServicio(await motivoDelRechazo(respuesta), respuesta.status)
+  return respuesta.json()
+}
+
 export const api = {
   // Quien esta adentro. Sin sesion responde 401, y eso no es un error: es el inicio.
   sesion: () => pedir<Sesion>('/api/sesion'),
@@ -130,6 +142,15 @@ export const api = {
   },
 
   salir: () => escribir('DELETE', '/api/sesion'),
+
+  // La contraseña con un enlace que llega al correo. Las tres primeras van sin sesion:
+  // las usa justo quien no puede entrar. El token va en el cuerpo y no en la direccion,
+  // que queda anotada en los registros de nginx.
+  pedirEnlace: (usuario: string) => enviar<unknown>('/api/clave/olvido', { usuario }),
+  revisarEnlace: (token: string) => enviar<EnlaceDeClave>('/api/clave/enlace', { token }),
+  ponerClave: (token: string, clave: string) => enviar<{ usuario: string }>('/api/clave/nueva', { token, clave }),
+  // Quien esta adentro pide que le llegue el enlace a su correo, para cambiar la suya.
+  cambiarMiClave: () => enviar<{ correo: string; vence_en: string }>('/api/clave/cambio'),
 
   // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
   medicionesDe: (codigo: string) =>

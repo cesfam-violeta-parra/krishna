@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { IndicadorDelCatalogo } from '../datos/tipos'
-import { direccionDe, rutaDeLaDireccion } from './rutas'
+import { direccionDe, rutaDeLaDireccion, tokenDeClave } from './rutas'
 import type { Vista } from './rutas'
 
 // La medicion mas reciente de todo el catalogo: la que se abre cuando se entra sin
@@ -110,6 +110,8 @@ export function useNavegacion(
       // Una direccion que no lleva a ninguna pantalla no cambia lo que se ve, y vuelve la
       // de lo que se esta viendo.
       if (ruta === null) {
+        // Salvo el enlace para poner la contraseña: ese lo abre App, encima de todo.
+        if (tokenDeClave() !== null) return
         if (direccionEnPantalla.current) window.history.replaceState(null, '', direccionEnPantalla.current)
         return
       }

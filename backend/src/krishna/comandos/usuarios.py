@@ -1,6 +1,8 @@
 # Crear y administrar los usuarios de KRISHNA desde la terminal.
 #
-# Uso:  python -m krishna.comandos.usuarios crear USUARIO --rol ROL --nombre "NOMBRE"
+# Uso:  python -m krishna.comandos.usuarios crear USUARIO --rol ROL --nombre "NOMBRE" --correo CORREO
+#       python -m krishna.comandos.usuarios correo USUARIO CORREO
+#       python -m krishna.comandos.usuarios enlace USUARIO
 #       python -m krishna.comandos.usuarios unidad USUARIO "Curso de Vida"
 #       python -m krishna.comandos.usuarios clave USUARIO
 #       python -m krishna.comandos.usuarios desactivar USUARIO
@@ -9,11 +11,17 @@
 # Los roles son: direccion, referente, informacion_para_la_gestion,
 # gestion_estrategica y administrador.
 #
+# Crear un usuario no le pone contraseña: le manda a su correo un enlace para que ponga
+# la suya, y el enlace vence en tres dias. «enlace» le manda otro, si se le vencio o si
+# olvido la contraseña y no puede pedirlo el mismo. Si KRISHNA no tiene como mandar
+# correos, o el correo no sale, el enlace se muestra aqui, para pasarselo por otro medio.
+#
 # Un referente ve solo los indicadores de su unidad, y sin unidad no ve ninguno: despues
 # de crearlo hay que asignarsela con «unidad». Sin nombre de unidad, se la quita.
 #
-# La contraseña se pide aparte y sin mostrarla, dos veces. Nunca va en la linea del
-# comando: ahi quedaria guardada en el historial de la terminal.
+# «clave» le pone una contraseña a mano, cuando no hay otra salida. Se pide aparte y sin
+# mostrarla, dos veces. Nunca va en la linea del comando: ahi quedaria guardada en el
+# historial de la terminal.
 #
 # Mientras no exista la pantalla de usuarios, asi se crea el primer administrador en
 # parra, y asi se crean los demas.
@@ -29,8 +37,21 @@ from sqlalchemy import create_engine
 
 from krishna.almacen import acceso as almacen
 from krishna.comandos.firma import quien_en_la_terminal
-from krishna.dominio.acceso import NOMBRE_DEL_ROL, ROLES
-from krishna.servicio.acceso import UsuarioRechazado, asignar_unidad, cambiar_clave, crear_usuario, desactivar
+from krishna.comun.tiempo import fecha_y_hora_en_chile
+from krishna.dominio.acceso import NOMBRE_DEL_ROL, ROLES, correo_escrito, usuario_escrito
+from krishna.dominio.puertos import CorreoNoEnviado
+from krishna.salida.correo import correo_configurado
+from krishna.servicio.acceso import (
+    UsuarioRechazado,
+    anotar_envio,
+    asignar_unidad,
+    cambiar_clave,
+    crear_usuario,
+    desactivar,
+    enlace_del_administrador,
+    mensaje_del_enlace,
+    poner_correo,
+)
 
 
 class ClaveNoCoincide(Exception):
@@ -48,24 +69,71 @@ def _argumentos(argv):
     lector = argparse.ArgumentParser(prog="python -m krishna.comandos.usuarios")
     ordenes = lector.add_subparsers(dest="orden", required=True)
 
-    crear = ordenes.add_parser("crear", help="crea un usuario")
+    crear = ordenes.add_parser("crear", help="crea un usuario y le manda el enlace para poner su contraseña")
     crear.add_argument("usuario")
     crear.add_argument("--rol", required=True, choices=sorted(ROLES))
     crear.add_argument("--nombre", required=True, help="nombre de la persona, entre comillas")
+    crear.add_argument("--correo", required=True, help="a donde le llega el enlace")
+
+    correo = ordenes.add_parser("correo", help="le pone o le cambia el correo a un usuario")
+    correo.add_argument("usuario")
+    correo.add_argument("correo")
+
+    ordenes.add_parser("enlace", help="le manda un enlace nuevo para poner su contraseña").add_argument("usuario")
 
     unidad = ordenes.add_parser("unidad", help="asigna la unidad de un usuario, o se la quita")
     unidad.add_argument("usuario")
     unidad.add_argument("unidad", nargs="?", help="como la escribe el catalogo, entre comillas")
 
-    ordenes.add_parser("clave", help="cambia la contraseña y desbloquea").add_argument("usuario")
+    ordenes.add_parser("clave", help="le pone una contraseña a mano y lo desbloquea").add_argument("usuario")
     ordenes.add_parser("desactivar", help="no deja entrar mas y cierra sus sesiones").add_argument("usuario")
     ordenes.add_parser("listar", help="muestra todos los usuarios")
     return lector.parse_args(argv)
 
 
-def ejecutar(motor, argv, pedir=getpass):
-    """Hace lo pedido y devuelve las lineas que lo cuentan. Separado de main para probarlo."""
+def _estado(fila):
+    """Lo que hay que saber de un usuario ademas de quien es: su unidad, su correo y si ya
+    puede entrar."""
+    partes = [fila["unidad"]] if fila["unidad"] else []
+    if fila["correo"] is None:
+        partes.append("sin correo")
+    else:
+        partes.append(fila["correo"] + ("" if fila["correo_verificado_en"] else " (sin verificar)"))
+    if fila["clave"] is None:
+        partes.append("todavía no pone su contraseña")
+    return "  · ".join(partes)
+
+
+def _mandar(motor, correo, enlace):
+    """Manda el enlace a su correo. Si no se puede, lo deja aqui para pasarlo a mano."""
+    vence = fecha_y_hora_en_chile(enlace.vence_en)
+    if enlace.correo is None:
+        motivo = f"{enlace.usuario} no tiene correo registrado."
+    elif correo is None:
+        motivo = "KRISHNA todavía no tiene cómo mandar correos."
+    else:
+        try:
+            correo.enviar(mensaje_del_enlace(enlace))
+        except CorreoNoEnviado as error:
+            motivo = f"El correo no salió: {error}."
+        else:
+            with motor.begin() as conexion:
+                anotar_envio(conexion, enlace)
+            return [f"Se mandó a {enlace.correo} el enlace para poner la contraseña. Vence el {vence}."]
+    return [
+        motivo,
+        f"Pásale este enlace por otro medio. Sirve una sola vez y vence el {vence}:",
+        f"  {enlace.direccion}",
+    ]
+
+
+def ejecutar(motor, argv, pedir=getpass, correo=None):
+    """Hace lo pedido y devuelve las lineas que lo cuentan. Separado de main para probarlo.
+
+    correo es por donde salen los enlaces; sin correo, se muestran en las lineas.
+    """
     argumentos = _argumentos(argv)
+    quien = quien_en_la_terminal()
 
     if argumentos.orden == "listar":
         with motor.connect() as conexion:
@@ -73,40 +141,57 @@ def ejecutar(motor, argv, pedir=getpass):
         if not filas:
             return ["Todavía no hay usuarios."]
         return [
-            f"  {f['usuario']:<28} {NOMBRE_DEL_ROL[f['rol']]:<32} {f['nombre']}"
-            + (f"  · {f['unidad']}" if f["unidad"] else "")
+            f"  {f['usuario']:<28} {NOMBRE_DEL_ROL[f['rol']]:<32} {f['nombre']}  · {_estado(f)}"
             + ("" if f["activo"] else "  (desactivado)")
             for f in filas
         ]
 
+    if argumentos.orden == "crear":
+        with motor.begin() as conexion:
+            crear_usuario(
+                conexion, argumentos.usuario, argumentos.nombre, argumentos.rol, None,
+                correo=argumentos.correo, quien=quien,
+            )
+            enlace = enlace_del_administrador(conexion, argumentos.usuario, quien=quien)
+        creado = f"Usuario {enlace.usuario} creado como {NOMBRE_DEL_ROL[argumentos.rol]}."
+        return [creado] + _mandar(motor, correo, enlace)
+
+    if argumentos.orden == "correo":
+        with motor.begin() as conexion:
+            poner_correo(conexion, argumentos.usuario, argumentos.correo, quien=quien)
+        return [
+            f"El correo de {usuario_escrito(argumentos.usuario)} queda en {correo_escrito(argumentos.correo)}.",
+            "Queda sin verificar hasta que use un enlace que le llegue ahí.",
+        ]
+
+    if argumentos.orden == "enlace":
+        with motor.begin() as conexion:
+            enlace = enlace_del_administrador(conexion, argumentos.usuario, quien=quien)
+        return _mandar(motor, correo, enlace)
+
     if argumentos.orden == "unidad":
         with motor.begin() as conexion:
-            asignar_unidad(conexion, argumentos.usuario, argumentos.unidad, quien=quien_en_la_terminal())
+            asignar_unidad(conexion, argumentos.usuario, argumentos.unidad, quien=quien)
         if argumentos.unidad:
             return [f"{argumentos.usuario} queda en la unidad {argumentos.unidad.strip()}."]
         return [f"{argumentos.usuario} queda sin unidad."]
 
     if argumentos.orden == "desactivar":
         with motor.begin() as conexion:
-            desactivar(conexion, argumentos.usuario, datetime.now(UTC), quien=quien_en_la_terminal())
+            desactivar(conexion, argumentos.usuario, datetime.now(UTC), quien=quien)
         return [f"Usuario {argumentos.usuario} desactivado. Sus sesiones abiertas se cerraron."]
 
     clave = pedir_clave_dos_veces(pedir)
     with motor.begin() as conexion:
-        if argumentos.orden == "crear":
-            crear_usuario(
-                conexion, argumentos.usuario, argumentos.nombre, argumentos.rol, clave, quien=quien_en_la_terminal()
-            )
-            return [f"Usuario {argumentos.usuario.strip().lower()} creado como {NOMBRE_DEL_ROL[argumentos.rol]}."]
-        cambiar_clave(conexion, argumentos.usuario, clave, quien=quien_en_la_terminal())
-        return [f"Contraseña de {argumentos.usuario} cambiada."]
+        cambiar_clave(conexion, argumentos.usuario, clave, quien=quien)
+    return [f"Contraseña de {argumentos.usuario} cambiada."]
 
 
 def main():
     load_dotenv()
     motor = create_engine(os.environ["KRISHNA_BD_URL"])
     try:
-        for linea in ejecutar(motor, sys.argv[1:]):
+        for linea in ejecutar(motor, sys.argv[1:], correo=correo_configurado()):
             print(linea)
     except (UsuarioRechazado, ClaveNoCoincide) as motivo:
         sys.exit(f"No se hizo nada: {motivo}")

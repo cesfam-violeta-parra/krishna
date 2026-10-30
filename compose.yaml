@@ -25,6 +25,17 @@ services:
       # Dentro del contenedor el paquete esta copiado en site-packages, asi que el
       # comando no puede encontrar catalogo/ contando carpetas hacia arriba.
       KRISHNA_CATALOGO: /app/catalogo
+      # Donde se abre la pantalla: los enlaces para poner la contraseña apuntan aqui.
+      KRISHNA_URL: ${KRISHNA_URL:-http://parra.chillan.ubiobio.cl:8006}
+      # Por donde salen los correos con esos enlaces. Sin servidor, KRISHNA no manda
+      # correos y el comando de usuarios muestra el enlace para pasarlo a mano. Los valores
+      # van en el .env de parra, que no esta en git: la clave del correo no puede quedar en
+      # el historial.
+      KRISHNA_CORREO_SERVIDOR: ${KRISHNA_CORREO_SERVIDOR:-}
+      KRISHNA_CORREO_PUERTO: ${KRISHNA_CORREO_PUERTO:-587}
+      KRISHNA_CORREO_USUARIO: ${KRISHNA_CORREO_USUARIO:-}
+      KRISHNA_CORREO_CLAVE: ${KRISHNA_CORREO_CLAVE:-}
+      KRISHNA_CORREO_REMITENTE: ${KRISHNA_CORREO_REMITENTE:-}
     volumes:
       # Los libros REM que llegan por la pantalla se guardan tal cual y no se tocan
       # nunca mas (RN4), asi que viven fuera del contenedor.

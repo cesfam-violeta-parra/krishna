@@ -18,3 +18,9 @@ MESES = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ]
+
+
+def fecha_y_hora_en_chile(momento):
+    """«2 de noviembre a las 15:30», en la hora de Chile: como se dice cuando vence algo."""
+    local = momento.astimezone(ZONA_DEL_ESTABLECIMIENTO)
+    return f"{local.day} de {MESES[local.month - 1]} a las {local:%H:%M}"

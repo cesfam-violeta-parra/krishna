@@ -712,8 +712,20 @@ export type Sesion = {
   // La unidad de la estructura interna. Un referente ve solo los indicadores de la suya,
   // y sin unidad no ve ninguno hasta que se la asignen.
   unidad: string | null
+  // A donde le llegan los enlaces para cambiar la contraseña. Quienes se crearon antes
+  // de que hubiera correo pueden no tener.
+  correo: string | null
   ve_solo_su_unidad: boolean
   nombre_del_rol: string
   permisos: Permiso[]
   entra_en: 'sintesis' | 'libros' | 'indicadores'
+}
+
+// Un enlace para poner la contraseña, visto desde la pagina que abre: de quien es y para
+// que. El de activacion es para quien todavia no tiene contraseña.
+export type EnlaceDeClave = {
+  usuario: string
+  nombre: string
+  tipo: 'activacion' | 'recuperacion'
+  vence_en: string
 }

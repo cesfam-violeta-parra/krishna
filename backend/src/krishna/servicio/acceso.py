@@ -12,8 +12,14 @@
 #
 # A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos, y
 # los dos tardan lo mismo: si no, se podria averiguar que usuarios existen probando.
+#
+# La contraseña la pone cada persona, y nadie mas la conoce. Quien crea un usuario le
+# registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
+# la cambia si la olvido o si quiere. El enlace es como la sesion: un token al azar que
+# sirve una vez y vence, del que en la base queda solo la huella.
 
 import hashlib
+import os
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -24,23 +30,38 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from krishna.almacen import acceso as almacen
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
+from krishna.comun.tiempo import fecha_y_hora_en_chile
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
+    ACTIVACION,
     DURACION_DE_LA_SESION,
+    ESPERA_ENTRE_ENLACES,
+    RECUPERACION,
     RETENCION_DE_SESIONES,
     NOMBRE_DEL_ROL,
     PERMISOS_DEL_ROL,
     ROLES,
+    VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR,
+    VIGENCIA_DEL_ENLACE_PEDIDO,
     Intentos,
+    correo_escrito,
     donde_entra,
     problemas_de_la_clave,
+    problemas_del_correo,
     problemas_del_usuario,
     usuario_escrito,
     ve_solo_su_unidad,
 )
+from krishna.dominio.puertos import Mensaje
 
 ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos."
 BLOQUEADO = "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos."
+ENLACE_QUE_NO_SIRVE = (
+    "Este enlace ya no sirve: venció, ya se usó o se pidió uno más nuevo. "
+    "Pide otro con «¿Olvidaste tu contraseña?»."
+)
+# El sistema completo, como se nombra la primera vez en un correo.
+NOMBRE_DEL_SISTEMA = "KRISHNA — Plataforma de Gobernanza de Indicadores para la APS"
 
 _procesador = PasswordHasher()
 # Contra esta se compara cuando el usuario no existe, para que tarde lo mismo que una
@@ -52,6 +73,10 @@ class UsuarioRechazado(Exception):
     """Lo pedido para un usuario no se puede guardar; el mensaje dice por que."""
 
 
+class EnlaceQueNoSirve(Exception):
+    """El enlace no existe, vencio, ya se uso o se pidio otro despues."""
+
+
 @dataclass(frozen=True)
 class Usuario:
     id: int
@@ -60,6 +85,8 @@ class Usuario:
     rol: str
     # La unidad de la estructura interna, para quien ve solo lo de la suya.
     unidad: str | None = None
+    # A donde le llegan los enlaces para cambiar la contraseña.
+    correo: str | None = None
 
     def como_se_responde(self):
         return {
@@ -67,6 +94,7 @@ class Usuario:
             "nombre": self.nombre,
             "rol": self.rol,
             "unidad": self.unidad,
+            "correo": self.correo,
             "ve_solo_su_unidad": ve_solo_su_unidad(self.rol),
             "nombre_del_rol": NOMBRE_DEL_ROL[self.rol],
             "permisos": sorted(PERMISOS_DEL_ROL[self.rol]),
@@ -98,10 +126,21 @@ def _clave_coincide(guardada, escrita):
         return False
 
 
-def crear_usuario(conexion, usuario, nombre, rol, clave, *, quien):
-    """Guarda un usuario nuevo y devuelve su id. quien es el que lo crea."""
+def crear_usuario(conexion, usuario, nombre, rol, clave, *, quien, correo=None):
+    """Guarda un usuario nuevo y devuelve su id. quien es el que lo crea.
+
+    Lo de siempre es crearlo con su correo y sin clave: la persona pone la suya con el
+    enlace que se le manda (enlace_del_administrador), y hasta entonces no puede entrar.
+    """
     usuario = usuario_escrito(usuario)
-    problemas = problemas_del_usuario(usuario) + problemas_de_la_clave(clave, usuario)
+    problemas = problemas_del_usuario(usuario)
+    if clave is not None:
+        problemas += problemas_de_la_clave(clave, usuario)
+    if correo is not None:
+        correo = correo_escrito(correo)
+        problemas += _problemas_del_correo_nuevo(conexion, correo)
+    elif clave is None:
+        problemas.append("Falta el correo, para mandarle el enlace con que pone su contraseña.")
     if rol not in ROLES:
         problemas.append(f"No existe el rol {rol!r}. Los roles son: {', '.join(sorted(ROLES))}.")
     if not nombre.strip():
@@ -110,11 +149,20 @@ def crear_usuario(conexion, usuario, nombre, rol, clave, *, quien):
         problemas.append(f"Ya existe el usuario {usuario}.")
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
-    usuario_id = almacen.crear(conexion, usuario, nombre.strip(), rol, _procesador.hash(clave))
-    auditoria.anotar(
-        conexion, quien, acciones.USUARIO_CREADO, f"usuario:{usuario}", {"nombre": nombre.strip(), "rol": rol}
-    )
+    procesada = None if clave is None else _procesador.hash(clave)
+    usuario_id = almacen.crear(conexion, usuario, nombre.strip(), rol, procesada, correo)
+    detalle = {"nombre": nombre.strip(), "rol": rol} | ({"correo": correo} if correo else {})
+    auditoria.anotar(conexion, quien, acciones.USUARIO_CREADO, f"usuario:{usuario}", detalle)
     return usuario_id
+
+
+def _problemas_del_correo_nuevo(conexion, correo, de=None):
+    """Que el correo sea uno, y que no sea de otro usuario: cada persona tiene el suyo."""
+    problemas = problemas_del_correo(correo)
+    otro = None if problemas else almacen.usuario_por_correo(conexion, correo)
+    if otro is not None and otro["usuario"] != de:
+        problemas.append(f"El correo {correo} ya es del usuario {otro['usuario']}.")
+    return problemas
 
 
 def _usuario_existente(conexion, usuario):
@@ -125,18 +173,40 @@ def _usuario_existente(conexion, usuario):
 
 
 def cambiar_clave(conexion, usuario, clave, ahora=None, *, quien):
-    """Cambia la contraseña y cierra las sesiones abiertas.
+    """Cambia la contraseña y cierra las sesiones y los enlaces abiertos.
 
     Se cambia una contraseña, muchas veces, porque alguien mas la supo. Si esa persona
     ya tenia una sesion abierta, cambiarla no serviria de nada si la sesion siguiera.
     """
+    ahora = ahora or _ahora()
     fila = _usuario_existente(conexion, usuario)
     problemas = problemas_de_la_clave(clave, fila["usuario"])
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
     almacen.cambiar_clave(conexion, fila["id"], _procesador.hash(clave))
-    almacen.cerrar_sesiones_de(conexion, fila["id"], ahora or _ahora())
+    almacen.cerrar_sesiones_de(conexion, fila["id"], ahora)
+    almacen.cerrar_enlaces_de(conexion, fila["id"], ahora)
     auditoria.anotar(conexion, quien, acciones.CLAVE_CAMBIADA, f"usuario:{fila['usuario']}")
+
+
+def poner_correo(conexion, usuario, correo, ahora=None, *, quien):
+    """Le registra o le cambia el correo a un usuario. El nuevo queda sin verificar.
+
+    Los enlaces que tenia abiertos iban al correo anterior, y dejan de servir.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    correo = correo_escrito(correo)
+    if correo == fila["correo"]:
+        return
+    problemas = _problemas_del_correo_nuevo(conexion, correo, de=fila["usuario"])
+    if problemas:
+        raise UsuarioRechazado(" ".join(problemas))
+    almacen.cambiar_correo(conexion, fila["id"], correo)
+    almacen.cerrar_enlaces_de(conexion, fila["id"], ahora or _ahora())
+    auditoria.anotar(
+        conexion, quien, acciones.CORREO_PUESTO, f"usuario:{fila['usuario']}",
+        {"correo": correo, "antes": fila["correo"]},
+    )
 
 
 def asignar_unidad(conexion, usuario, unidad, *, quien):
@@ -179,10 +249,13 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
     """
     ahora = ahora or _ahora()
     fila = almacen.usuario(conexion, usuario_escrito(usuario))
-    if fila is None or not fila["activo"]:
+    if fila is None or not fila["activo"] or fila["clave"] is None:
         _clave_coincide(_CLAVE_DE_NADIE, clave)
-        _rechazada(conexion, fila["usuario"] if fila else acciones.DESCONOCIDO,
-                   "usuario inactivo" if fila else "usuario que no existe")
+        if fila is None:
+            _rechazada(conexion, acciones.DESCONOCIDO, "usuario que no existe")
+        else:
+            _rechazada(conexion, fila["usuario"],
+                       "usuario inactivo" if not fila["activo"] else "todavía no pone su contraseña")
         return Entrada(rechazo=ENTRADA_RECHAZADA)
 
     intentos = Intentos(fila["intentos_fallidos"], fila["bloqueado_hasta"])
@@ -208,9 +281,11 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
     # tabla no crece para siempre sin necesitar una tarea programada.
     almacen.borrar_sesiones_terminadas(conexion, ahora - RETENCION_DE_SESIONES)
     auditoria.anotar(conexion, fila["usuario"], acciones.SESION_INICIADA, f"usuario:{fila['usuario']}")
-    return Entrada(
-        token=token, usuario=Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"], fila["unidad"])
-    )
+    return Entrada(token=token, usuario=_como_usuario(fila))
+
+
+def _como_usuario(fila):
+    return Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"], fila["unidad"], fila["correo"])
 
 
 def _rechazada(conexion, usuario, motivo):
@@ -222,7 +297,7 @@ def usuario_de_la_sesion(conexion, token, ahora=None):
     if not token:
         return None
     fila = almacen.usuario_de_la_sesion(conexion, huella(token), ahora or _ahora())
-    return None if fila is None else Usuario(fila["id"], fila["usuario"], fila["nombre"], fila["rol"], fila["unidad"])
+    return None if fila is None else _como_usuario(fila)
 
 
 def cerrar_sesion(conexion, token, ahora=None):
@@ -234,3 +309,156 @@ def cerrar_sesion(conexion, token, ahora=None):
     # Una sesion que ya habia vencido o se habia cerrado no se cierra de nuevo: no se anota.
     if fila is not None:
         auditoria.anotar(conexion, fila["usuario"], acciones.SESION_CERRADA, f"usuario:{fila['usuario']}")
+
+
+# ---------------------------------------------------------------------------
+# Los enlaces para poner la contraseña.
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Enlace:
+    """Un enlace recien abierto, con lo que hace falta para mandarlo o pasarlo a mano."""
+
+    id: int
+    direccion: str
+    tipo: str
+    vence_en: datetime
+    usuario: str
+    nombre: str
+    correo: str | None
+
+
+def direccion_del_enlace(token):
+    """Donde se abre el enlace. El token va despues de #: el navegador no lo manda al
+    servidor al abrir la pagina, asi que no queda en los registros de nginx."""
+    base = os.environ.get("KRISHNA_URL", "http://localhost:5173").rstrip("/")
+    return f"{base}/#/clave/{token}"
+
+
+def _abrir_enlace(conexion, fila, vigencia, ahora, *, quien):
+    token = secrets.token_urlsafe(32)
+    tipo = ACTIVACION if fila["clave"] is None else RECUPERACION
+    vence_en = ahora + vigencia
+    enlace_id = almacen.abrir_enlace(conexion, fila["id"], huella(token), tipo, ahora, vence_en)
+    # Como con las sesiones: cada enlace nuevo aprovecha de borrar los que terminaron hace
+    # mucho, y la tabla no crece para siempre.
+    almacen.borrar_enlaces_terminados(conexion, ahora - RETENCION_DE_SESIONES)
+    auditoria.anotar(
+        conexion, quien, acciones.ENLACE_DE_CLAVE, f"usuario:{fila['usuario']}", {"tipo": tipo, "vence_en": vence_en}
+    )
+    return Enlace(enlace_id, direccion_del_enlace(token), tipo, vence_en, fila["usuario"], fila["nombre"], fila["correo"])
+
+
+def _pidio_otro_recien(conexion, fila, ahora):
+    ultimo = almacen.ultimo_enlace(conexion, fila["id"])
+    return ultimo is not None and ahora - ultimo < ESPERA_ENTRE_ENLACES
+
+
+def enlace_del_administrador(conexion, usuario, ahora=None, *, quien):
+    """Un enlace de tres dias, que el administrador manda al correo o pasa a mano.
+
+    Sirve para la primera contraseña y para cambiarla: a quien no puede entrar y no tiene
+    como pedirse uno, se lo pide el administrador.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    if not fila["activo"]:
+        raise UsuarioRechazado(f"{fila['usuario']} está desactivado: un enlace no le serviría de nada.")
+    return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR, ahora or _ahora(), quien=quien)
+
+
+def pedir_enlace(conexion, usuario_o_correo, ahora=None):
+    """El enlace que alguien pide para si con «¿Olvidaste tu contraseña?», o None.
+
+    None si no hay un usuario activo con ese nombre o ese correo, si no tiene correo, o si
+    pidio otro hace menos de dos minutos. Quien llama responde lo mismo en todos los casos:
+    si no, se podria averiguar que usuarios y que correos existen.
+    """
+    ahora = ahora or _ahora()
+    escrito = usuario_escrito(usuario_o_correo)
+    fila = almacen.usuario(conexion, escrito) or almacen.usuario_por_correo(conexion, correo_escrito(escrito))
+    if fila is None or not fila["activo"] or fila["correo"] is None or _pidio_otro_recien(conexion, fila, ahora):
+        return None
+    return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_PEDIDO, ahora, quien=fila["usuario"])
+
+
+def enlace_para_cambiarla(conexion, usuario, ahora=None):
+    """El enlace que pide quien esta adentro para cambiar su contraseña. Le llega al correo:
+    tener la sesion abierta no basta, porque puede ser un computador que otro dejo abierto."""
+    ahora = ahora or _ahora()
+    fila = _usuario_existente(conexion, usuario.usuario)
+    if fila["correo"] is None:
+        raise UsuarioRechazado("No tienes un correo registrado. Pídele al administrador del sistema que lo agregue.")
+    if _pidio_otro_recien(conexion, fila, ahora):
+        raise UsuarioRechazado(
+            "Ya te mandamos un enlace hace un momento. Revisa tu correo; si no llega, pide otro en dos minutos."
+        )
+    return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_PEDIDO, ahora, quien=fila["usuario"])
+
+
+def anotar_envio(conexion, enlace):
+    """Anota que el enlace se mando a su correo: si despues se usa, ese correo es de quien lo usa."""
+    almacen.anotar_envio(conexion, enlace.id, enlace.correo)
+
+
+def _enlace_vigente(conexion, token, ahora):
+    fila = almacen.enlace_vigente(conexion, huella(token), ahora) if token else None
+    if fila is None:
+        raise EnlaceQueNoSirve(ENLACE_QUE_NO_SIRVE)
+    return fila
+
+
+def revisar_enlace(conexion, token, ahora=None):
+    """De quien es un enlace que todavia sirve: para saludar a la persona y recordarle su usuario."""
+    fila = _enlace_vigente(conexion, token, ahora or _ahora())
+    return {"usuario": fila["usuario"], "nombre": fila["nombre"], "tipo": fila["tipo"], "vence_en": fila["vence_en"]}
+
+
+def poner_clave_con_enlace(conexion, token, clave, ahora=None):
+    """Pone la contraseña que la persona eligio, y el enlace deja de servir. Devuelve su usuario.
+
+    Como cambiar_clave, desbloquea y cierra las sesiones abiertas. Si el enlace se mando al
+    correo que tiene registrado, el correo queda verificado: lo abrio quien lo lee. Con una
+    contraseña que no cumple, el enlace sigue sirviendo para intentar con otra.
+    """
+    ahora = ahora or _ahora()
+    fila = _enlace_vigente(conexion, token, ahora)
+    problemas = problemas_de_la_clave(clave, fila["usuario"])
+    if problemas:
+        raise UsuarioRechazado(" ".join(problemas))
+    almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
+    almacen.cerrar_sesiones_de(conexion, fila["usuario_id"], ahora)
+    almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
+    if fila["enviado_a"] is not None and fila["enviado_a"] == fila["correo"]:
+        almacen.marcar_correo_verificado(conexion, fila["usuario_id"], ahora)
+    auditoria.anotar(
+        conexion, fila["usuario"], acciones.CLAVE_PUESTA_CON_ENLACE, f"usuario:{fila['usuario']}", {"tipo": fila["tipo"]}
+    )
+    return fila["usuario"]
+
+
+def mensaje_del_enlace(enlace):
+    """El correo que lleva un enlace: a quien va, con que asunto y que dice."""
+    vence = fecha_y_hora_en_chile(enlace.vence_en)
+    if enlace.tipo == ACTIVACION:
+        asunto = "KRISHNA: crea tu contraseña"
+        texto = (
+            f"Hola, {enlace.nombre}:\n\n"
+            f"Tienes una cuenta nueva en {NOMBRE_DEL_SISTEMA}.\n\n"
+            f"Tu usuario es: {enlace.usuario}\n\n"
+            "Para entrar, primero crea tu contraseña en este enlace:\n\n"
+            f"{enlace.direccion}\n\n"
+            f"El enlace sirve una sola vez y vence el {vence}. Si vence, pide otro con "
+            "«¿Olvidaste tu contraseña?» en la página de inicio de sesión.\n\n"
+            "Si no esperabas este correo, ignóralo.\n"
+        )
+    else:
+        asunto = "KRISHNA: cambia tu contraseña"
+        texto = (
+            f"Hola, {enlace.nombre}:\n\n"
+            f"Se pidió cambiar la contraseña de tu usuario {enlace.usuario} en {NOMBRE_DEL_SISTEMA}.\n\n"
+            "Si fuiste tú, pon la nueva en este enlace:\n\n"
+            f"{enlace.direccion}\n\n"
+            f"El enlace sirve una sola vez y vence el {vence}.\n\n"
+            "Si no fuiste tú, ignora este correo: tu contraseña sigue siendo la misma.\n"
+        )
+    return Mensaje(para=enlace.correo, asunto=asunto, texto=texto)

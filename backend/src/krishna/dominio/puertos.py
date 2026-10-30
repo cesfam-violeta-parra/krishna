@@ -64,3 +64,23 @@ class FuenteDeCasillas(Protocol):
         Cada casilla trae fila, columna, etiqueta_fila, encabezado y valor. Si la
         seccion no existe en la fuente, lanza SeccionNoEncontrada.
         """
+
+
+# El otro enchufe hacia afuera es el correo: por el salen los enlaces para poner la
+# contraseña. El adaptador de hoy es un servidor SMTP; mientras se programa, una carpeta
+# donde cada mensaje queda como archivo (salida/correo.py).
+
+@dataclass(frozen=True)
+class Mensaje:
+    para: str
+    asunto: str
+    texto: str
+
+
+class CorreoNoEnviado(Exception):
+    """El mensaje no salio: el servidor no respondio, no acepto la cuenta, o lo rechazo."""
+
+
+class Correo(Protocol):
+    def enviar(self, mensaje: Mensaje) -> None:
+        """Entrega el mensaje. Si no puede, lanza CorreoNoEnviado con el motivo."""

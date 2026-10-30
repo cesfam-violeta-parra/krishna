@@ -96,19 +96,24 @@ KRISHNA_BD_URL=postgresql+psycopg://krishna:krishna_prueba@localhost:5433/krishn
 ```
 
 La primera vez se arma el esquema, se crea el establecimiento de los libros de prueba —su
-código DEIS es ficticio, 123456—, se carga el catálogo y se crea un usuario. La contraseña
-la pide sin mostrarla:
+código DEIS es ficticio, 123456—, se carga el catálogo y se crea un usuario:
 
 ```bash
 cd backend
 .venv/bin/alembic upgrade head
 podman exec krishna-pruebas psql -U krishna -d krishna_local -c "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud) VALUES ('123456', 'CESFAM de prueba', 'Servicio de Salud de prueba')"
 .venv/bin/python -m krishna.comandos.catalogo
-.venv/bin/python -m krishna.comandos.usuarios crear USUARIO --rol administrador --nombre "NOMBRE"
+.venv/bin/python -m krishna.comandos.usuarios crear USUARIO --rol administrador --nombre "NOMBRE" --correo CORREO
 ```
 
 El catálogo avisa que no guardó las metas del CESFAM: son del establecimiento real, que en
 esta base no existe. Para probar, se ponen en la pantalla «Metas».
+
+El usuario no tiene contraseña todavía. Como en el Mac KRISHNA no manda correos, el
+comando muestra el enlace para ponerla: se abre en el navegador con la pantalla andando.
+Para probar «¿Olvidaste tu contraseña?», agrega `KRISHNA_CORREO_CARPETA=datos/correos` a
+`backend/.env`: cada correo queda ahí como un archivo `.eml`, que se abre con cualquier
+lector de correo y que git no sube.
 
 Y después, cada vez que se programa. Los libros que llegan por la pantalla se guardan en
 `KRISHNA_LIBROS`; sin esa variable van a `/libros`, la carpeta de parra, que en un Mac no
