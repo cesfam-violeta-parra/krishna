@@ -4,6 +4,23 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.42 — 30 de octubre de 2026
+
+**Administrar un usuario ya creado**, con el comando de usuarios y sus atajos:
+
+- `rol` (`cambiar-rol`) le cambia el rol y cierra sus sesiones. Con otro rol que no sea
+  referente se le quita la unidad, y quien pasa a referente queda avisado de que le falta.
+- `renombrar` (`renombrar-usuario`) le cambia el usuario con que entra. Su correo, su
+  contraseña y su app siguen iguales; lo registrado antes queda con el nombre de antes, y
+  la bitácora anota el cambio.
+- `nombre` (`cambiar-nombre`) le cambia el nombre de la persona.
+- `eliminar` (`eliminar-usuario`) borra a quien nunca registró nada, con sus sesiones y
+  sus enlaces, y pide escribir el usuario de nuevo antes. A quien registró algo no se lo
+  borra, porque su nombre tiene que seguir en lo que hizo: se lo desactiva.
+- Cambiar el correo ya se podía, con `correo` (`poner-correo`).
+
+Cada cambio queda en la bitácora de auditoría. Las pantallas quedan igual.
+
 ## v0.1.41 — 30 de octubre de 2026
 
 - **El enlace del correo va en dos pantallas.** Primero la app de autenticación —el código

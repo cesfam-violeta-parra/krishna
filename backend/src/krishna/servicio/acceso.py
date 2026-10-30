@@ -268,6 +268,86 @@ def desactivar(conexion, usuario, ahora=None, *, quien):
     auditoria.anotar(conexion, quien, acciones.USUARIO_DESACTIVADO, f"usuario:{fila['usuario']}")
 
 
+def que_se_puede_eliminar(conexion, usuario):
+    """La fila del usuario, si se puede eliminar; si no, UsuarioRechazado con el motivo.
+
+    Se elimina solo a quien nunca registro nada en KRISHNA: lo creado por error o para
+    probar. Quien registro algo queda en lo que hizo, con su nombre, y a ese se lo desactiva.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    hechas = auditoria.acciones_de(conexion, fila["usuario"], salvo=acciones.ACCIONES_DE_LA_CUENTA)
+    if hechas:
+        raise UsuarioRechazado(
+            f"{fila['usuario']} ya registró cosas en KRISHNA y su nombre tiene que quedar en ellas. "
+            "Desactívalo en vez de eliminarlo."
+        )
+    return fila
+
+
+def eliminar_usuario(conexion, usuario, *, quien):
+    """Borra a alguien que nunca registro nada: su cuenta, sus sesiones y sus enlaces. La
+    bitacora anota quien era, porque sus entradas al sistema quedan ahi con su nombre."""
+    fila = que_se_puede_eliminar(conexion, usuario)
+    almacen.eliminar(conexion, fila["id"])
+    auditoria.anotar(
+        conexion, quien, acciones.USUARIO_ELIMINADO, f"usuario:{fila['usuario']}",
+        {"nombre": fila["nombre"], "rol": fila["rol"], "correo": fila["correo"]},
+    )
+
+
+def cambiar_rol(conexion, usuario, rol, ahora=None, *, quien):
+    """Le cambia el rol a un usuario y cierra sus sesiones: vuelve a entrar con el nuevo.
+
+    La unidad la usa solo el referente, y con otro rol se le quita. Quien pasa a referente
+    queda sin unidad hasta que se la asignen, y sin ella no ve ningun indicador.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    if rol not in ROLES:
+        raise UsuarioRechazado(f"No existe el rol {rol!r}. Los roles son: {', '.join(sorted(ROLES))}.")
+    if rol == fila["rol"]:
+        return
+    unidad = fila["unidad"] if ve_solo_su_unidad(rol) else None
+    almacen.cambiar_rol(conexion, fila["id"], rol, unidad)
+    almacen.cerrar_sesiones_de(conexion, fila["id"], ahora or _ahora())
+    auditoria.anotar(
+        conexion, quien, acciones.ROL_CAMBIADO, f"usuario:{fila['usuario']}", {"rol": rol, "antes": fila["rol"]}
+    )
+
+
+def renombrar_usuario(conexion, usuario, nuevo, *, quien):
+    """Le cambia el nombre de usuario a alguien, con el que entra. Lo demas sigue igual: su
+    correo, su contraseña, su app y su rol.
+
+    Lo que registro antes queda con el nombre de antes, que no se reescribe; la bitacora
+    anota el cambio, para seguirle la pista de un nombre al otro.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    nuevo = usuario_escrito(nuevo)
+    if nuevo == fila["usuario"]:
+        return
+    problemas = problemas_del_usuario(nuevo)
+    if almacen.usuario(conexion, nuevo) is not None:
+        problemas.append(f"Ya existe el usuario {nuevo}.")
+    if problemas:
+        raise UsuarioRechazado(" ".join(problemas))
+    almacen.cambiar_usuario(conexion, fila["id"], nuevo)
+    auditoria.anotar(conexion, quien, acciones.USUARIO_RENOMBRADO, f"usuario:{nuevo}", {"antes": fila["usuario"]})
+
+
+def cambiar_nombre(conexion, usuario, nombre, *, quien):
+    """Le cambia el nombre de la persona, el que se muestra en el panel y en la bitacora."""
+    fila = _usuario_existente(conexion, usuario)
+    nombre = nombre.strip()
+    if not nombre:
+        raise UsuarioRechazado("Falta el nombre de la persona.")
+    if nombre == fila["nombre"]:
+        return
+    almacen.cambiar_nombre(conexion, fila["id"], nombre)
+    auditoria.anotar(
+        conexion, quien, acciones.NOMBRE_CAMBIADO, f"usuario:{fila['usuario']}", {"nombre": nombre, "antes": fila["nombre"]}
+    )
+
+
 def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     """Abre una sesion si el usuario y la contraseña coinciden, y el codigo de la app si
     la persona ya la configuro. Sin codigo, responde que falta (falta_codigo).

@@ -4,7 +4,9 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import text
 
+from krishna.almacen import auditoria
 from krishna.comandos.usuarios import ClaveNoCoincide, ejecutar
 from krishna.dominio.dos_pasos import codigo_en
 from krishna.dominio.puertos import CorreoNoEnviado
@@ -15,6 +17,7 @@ from krishna.servicio.acceso import (
     iniciar_sesion,
     poner_clave_con_enlace,
     revisar_enlace,
+    usuario_de_la_sesion,
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino.
@@ -22,6 +25,11 @@ from test_libros import MotorPrestado
 
 CLAVE = "una clave de prueba"
 CREAR_DIRECTORA = ["crear", "directora", "--rol", "direccion", "--nombre", "Directora", "--correo", "directora@ejemplo.cl"]
+
+
+def responde(texto):
+    """Lo que la persona escribe cuando el comando le pide confirmar."""
+    return lambda _pregunta: texto
 
 
 def escribe(*claves):
@@ -211,3 +219,92 @@ def test_una_clave_corta_no_se_acepta(motor):
 
     with pytest.raises(UsuarioRechazado, match="al menos 10"):
         ejecutar(motor, ["clave", "directora"], escribe("corta", "corta"))
+
+
+def test_eliminar_a_quien_nunca_registro_nada(conexion, motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+    ejecutar(motor, ["clave", "directora"], escribe(CLAVE, CLAVE))
+    # Entrar al sistema no cuenta como registrar algo, y su sesion se borra con ella.
+    iniciar_sesion(conexion, "directora", CLAVE)
+
+    lineas = ejecutar(motor, ["eliminar", "directora"], preguntar=responde("directora"))
+
+    assert lineas == ["Usuario directora eliminado."]
+    assert not any(" directora " in linea for linea in ejecutar(motor, ["listar"]))
+    quien_era = conexion.execute(text(
+        "SELECT detalle->>'nombre' FROM nucleo.registro_auditoria"
+        " WHERE accion = 'usuario_eliminado' ORDER BY id DESC LIMIT 1"
+    )).scalar()
+    assert quien_era == "Directora"
+
+
+def test_eliminar_pide_escribir_el_usuario_de_nuevo(motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+
+    with pytest.raises(UsuarioRechazado, match="no coincide"):
+        ejecutar(motor, ["eliminar", "directora"], preguntar=responde("otra"))
+
+    assert linea_de(motor, "directora")
+
+
+def test_a_quien_registro_algo_no_se_lo_elimina_ni_se_le_pregunta(conexion, motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+    auditoria.anotar(conexion, "directora", "exportacion", "sintesis", {"que": "sintesis", "formato": "xlsx", "filas": 1})
+    preguntas = []
+
+    with pytest.raises(UsuarioRechazado, match="Desactívalo"):
+        ejecutar(motor, ["eliminar", "directora"], preguntar=lambda pregunta: preguntas.append(pregunta) or "directora")
+
+    assert preguntas == []
+    assert linea_de(motor, "directora")
+
+
+def test_cambiar_el_rol_cierra_las_sesiones_y_quita_la_unidad(conexion, motor):
+    ejecutar(motor, ["crear", "referente1", "--rol", "referente", "--nombre", "R", "--correo", "r@ejemplo.cl"])
+    ejecutar(motor, ["clave", "referente1"], escribe(CLAVE, CLAVE))
+    conexion.execute(text("UPDATE nucleo.usuario SET unidad = 'Curso de Vida' WHERE usuario = 'referente1'"))
+    abierta = iniciar_sesion(conexion, "referente1", CLAVE).token
+
+    lineas = ejecutar(motor, ["rol", "referente1", "direccion"])
+
+    assert lineas == ["referente1 queda como Dirección. Sus sesiones abiertas se cerraron."]
+    assert usuario_de_la_sesion(conexion, abierta) is None
+    linea = linea_de(motor, "referente1")
+    assert "Dirección" in linea and "Curso de Vida" not in linea
+
+
+def test_quien_pasa_a_referente_queda_sin_unidad(motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+
+    lineas = ejecutar(motor, ["rol", "directora", "referente"])
+
+    assert lineas[1].startswith("Todavía no tiene unidad")
+
+
+def test_renombrar_mantiene_el_correo_y_la_clave(conexion, motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+    ejecutar(motor, ["clave", "directora"], escribe(CLAVE, CLAVE))
+
+    lineas = ejecutar(motor, ["renombrar", "directora", "Directora2"])
+
+    assert lineas == ["directora ahora entra como directora2. Su correo, su contraseña y su app siguen iguales."]
+    assert iniciar_sesion(conexion, "directora2", CLAVE).token is not None
+    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is not None
+    assert "directora@ejemplo.cl" in linea_de(motor, "directora2")
+
+
+def test_no_se_renombra_con_un_usuario_que_ya_existe(motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+    ejecutar(motor, ["crear", "otra", "--rol", "direccion", "--nombre", "Otra", "--correo", "otra@ejemplo.cl"])
+
+    with pytest.raises(UsuarioRechazado, match="Ya existe el usuario otra"):
+        ejecutar(motor, ["renombrar", "directora", "otra"])
+
+
+def test_cambiar_el_nombre_de_la_persona(motor):
+    ejecutar(motor, CREAR_DIRECTORA)
+
+    lineas = ejecutar(motor, ["nombre", "directora", "  María Pérez "])
+
+    assert lineas == ["El nombre de directora queda en «María Pérez»."]
+    assert "María Pérez" in linea_de(motor, "directora")

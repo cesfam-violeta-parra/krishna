@@ -257,3 +257,27 @@ def borrar_enlaces_terminados(conexion, antes_de):
         ),
         {"antes": antes_de},
     ).rowcount
+
+
+def eliminar(conexion, usuario_id):
+    """Borra al usuario con sus sesiones y sus enlaces, que no sirven sin el."""
+    conexion.execute(text("DELETE FROM nucleo.sesion WHERE usuario_id = :id"), {"id": usuario_id})
+    conexion.execute(text("DELETE FROM nucleo.enlace_de_clave WHERE usuario_id = :id"), {"id": usuario_id})
+    conexion.execute(text("DELETE FROM nucleo.usuario WHERE id = :id"), {"id": usuario_id})
+
+
+def cambiar_rol(conexion, usuario_id, rol, unidad):
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET rol = :rol, unidad = :unidad WHERE id = :id"),
+        {"rol": rol, "unidad": unidad, "id": usuario_id},
+    )
+
+
+def cambiar_usuario(conexion, usuario_id, nuevo):
+    """Le cambia el nombre de usuario, con el que entra."""
+    conexion.execute(text("UPDATE nucleo.usuario SET usuario = :nuevo WHERE id = :id"), {"nuevo": nuevo, "id": usuario_id})
+
+
+def cambiar_nombre(conexion, usuario_id, nombre):
+    """Le cambia el nombre de la persona, el que se muestra."""
+    conexion.execute(text("UPDATE nucleo.usuario SET nombre = :nombre WHERE id = :id"), {"nombre": nombre, "id": usuario_id})
