@@ -17,7 +17,11 @@ alias poner-correo="k-usuarios correo"
 alias mandar-enlace="k-usuarios enlace"
 alias asignar-unidad="k-usuarios unidad"
 alias cambiar-clave="k-usuarios clave"
+alias cambiar-rol="k-usuarios rol"
+alias renombrar-usuario="k-usuarios renombrar"
+alias cambiar-nombre="k-usuarios nombre"
 alias desactivar-usuario="k-usuarios desactivar"
+alias eliminar-usuario="k-usuarios eliminar"
 
 # La cuenta de Gmail por donde KRISHNA manda los correos. Pide el Gmail y su contraseña de
 # aplicacion, sin mostrarla; reemplaza la cuenta que habia en el .env y reinicia el
@@ -58,8 +62,20 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
   cambiar-clave USUARIO
       Le pone una contraseña a mano, que pide dos veces.
 
+  cambiar-rol USUARIO ROL
+      Le cambia el rol y cierra sus sesiones.
+
+  renombrar-usuario USUARIO NUEVO
+      Le cambia el usuario con que entra. Su correo, su contraseña y su app siguen iguales.
+
+  cambiar-nombre USUARIO "NOMBRE"
+      Le cambia el nombre de la persona.
+
   desactivar-usuario USUARIO
       No lo deja entrar más y cierra sus sesiones.
+
+  eliminar-usuario USUARIO
+      Lo borra, si nunca registró nada. Pide escribir el usuario de nuevo.
 
   correo-de-krishna
       Cambia el Gmail por donde KRISHNA manda los correos, o su contraseña de aplicación.

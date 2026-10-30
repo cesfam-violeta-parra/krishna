@@ -39,10 +39,21 @@ UNIDAD_ASIGNADA = "unidad_asignada"
 CORREO_PUESTO = "correo_puesto"
 ENLACE_DE_CLAVE = "enlace_de_clave"
 CLAVE_PUESTA_CON_ENLACE = "clave_puesta_con_enlace"
+USUARIO_ELIMINADO = "usuario_eliminado"
+ROL_CAMBIADO = "rol_cambiado"
+USUARIO_RENOMBRADO = "usuario_renombrado"
+NOMBRE_CAMBIADO = "nombre_cambiado"
 EXPORTACION = "exportacion"
 CORTE_CERRADO = "corte_cerrado"
 COMPROMISO_ANOTADO = "compromiso_anotado"
 COMPROMISO_SEGUIDO = "compromiso_seguido"
+
+# Lo que alguien hace solo con su cuenta: entrar, salir y poner su contraseña. Quien no hizo
+# nada mas se puede eliminar. Quien registro algo —un libro, una meta, una exportacion— no:
+# su nombre esta en lo que hizo y tiene que seguir diciendo quien fue.
+ACCIONES_DE_LA_CUENTA = frozenset({
+    SESION_INICIADA, SESION_RECHAZADA, SESION_CERRADA, ENLACE_DE_CLAVE, CLAVE_PUESTA_CON_ENLACE,
+})
 
 # Como se nombra cada accion en la pantalla.
 NOMBRE_DE_LA_ACCION = {
@@ -70,6 +81,10 @@ NOMBRE_DE_LA_ACCION = {
     CORREO_PUESTO: "Puso el correo de un usuario",
     ENLACE_DE_CLAVE: "Pidió un enlace para poner la contraseña",
     CLAVE_PUESTA_CON_ENLACE: "Puso su contraseña con un enlace",
+    USUARIO_ELIMINADO: "Eliminó un usuario",
+    ROL_CAMBIADO: "Cambió el rol de un usuario",
+    USUARIO_RENOMBRADO: "Cambió un nombre de usuario",
+    NOMBRE_CAMBIADO: "Cambió el nombre de una persona",
     EXPORTACION: "Exportó",
     CORTE_CERRADO: "Cerró un corte",
     COMPROMISO_ANOTADO: "Anotó un compromiso o una observación",
@@ -131,6 +146,14 @@ def resumir(accion, objeto, detalle):
         return detalle.get("motivo", "")
     if accion in (USUARIO_CREADO, CLAVE_CAMBIADA, USUARIO_DESACTIVADO):
         return str(objeto or "").removeprefix("usuario:")
+    if accion == USUARIO_ELIMINADO:
+        return f"{str(objeto or '').removeprefix('usuario:')} ({detalle.get('nombre', '')})"
+    if accion == ROL_CAMBIADO:
+        return f"{str(objeto or '').removeprefix('usuario:')}: de {detalle.get('antes')} a {detalle.get('rol')}"
+    if accion == USUARIO_RENOMBRADO:
+        return f"{detalle.get('antes')} pasa a llamarse {str(objeto or '').removeprefix('usuario:')}"
+    if accion == NOMBRE_CAMBIADO:
+        return f"{str(objeto or '').removeprefix('usuario:')}: {detalle.get('nombre', '')}"
     if accion == UNIDAD_ASIGNADA:
         usuario = str(objeto or "").removeprefix("usuario:")
         unidad = detalle.get("unidad")

@@ -244,8 +244,37 @@ contraseña y no puede pedirlo él mismo. `clave` le pone una contraseña a mano
 hay otra salida, y la pide dos veces sin mostrarla. Poner la contraseña, a mano o con un
 enlace, desbloquea al usuario: tras cinco intentos fallidos seguidos queda bloqueado
 quince minutos. `desactivar` no deja
-entrar más y cierra las sesiones y los enlaces que tenga abiertos. Un usuario no se borra:
-su nombre queda en lo que registró.
+entrar más y cierra las sesiones y los enlaces que tenga abiertos.
+
+Para cambiar algo de un usuario ya creado:
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios rol mperez gestion_estrategica
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios renombrar mperez maria.perez
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios nombre mperez "María Pérez Soto"
+```
+
+```bash
+podman compose run --rm servicio python -m krishna.comandos.usuarios eliminar mperez
+```
+
+`rol` le cambia el rol y cierra sus sesiones, para que vuelva a entrar con el nuevo. La
+unidad es solo del referente: con otro rol se le quita, y quien pasa a referente queda sin
+unidad hasta que se la asignen. `renombrar` le cambia el usuario con que entra; su correo,
+su contraseña y su app siguen iguales. Lo que registró antes queda con el nombre de antes,
+y la bitácora anota el cambio para seguirle la pista. `nombre` le cambia el nombre de la
+persona, el que se muestra.
+
+`eliminar` borra solo a quien **nunca registró nada** —lo creado por error o para probar—,
+y antes pide escribir el usuario de nuevo. Entrar al sistema o poner la contraseña no
+cuentan. A quien registró algo —un libro, una meta, una exportación— no se lo borra: su
+nombre está en lo que hizo y tiene que seguir diciendo quién fue, así que se lo desactiva.
 
 Cada persona puede cambiar su contraseña sin pasar por el administrador. Si la olvidó,
 con «¿Olvidaste tu contraseña?» en la pantalla de inicio de sesión; si está adentro, con

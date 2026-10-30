@@ -99,3 +99,15 @@ def revisar_la_cadena(conexion):
         )
     ).mappings().one()
     return {"registros": fila["registros"], "primero_alterado": fila["primero_alterado"]}
+
+
+def acciones_de(conexion, usuario, salvo=()):
+    """Cuantas veces aparece alguien haciendo algo en la bitacora, sin contar las acciones
+    que se nombran en salvo."""
+    return conexion.execute(
+        text(
+            "SELECT count(*) FROM nucleo.registro_auditoria"
+            " WHERE usuario = :usuario AND NOT (accion = ANY(:salvo))"
+        ),
+        {"usuario": usuario, "salvo": list(salvo)},
+    ).scalar()
