@@ -17,6 +17,13 @@
 # registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
 # la cambia si la olvido o si quiere. El enlace es como la sesion: un token al azar que
 # sirve una vez y vence, del que en la base queda solo la huella.
+#
+# Con el enlace la persona configura tambien una app de autenticacion, y desde ahi entra
+# en dos pasos: la contraseña, y el codigo de seis digitos que muestra la app
+# (dominio/dos_pasos.py). Un enlace que pidio ella misma le pide ese codigo; uno que mando
+# el administrador vuelve a configurar la app, porque es la salida de quien perdio el
+# telefono. Quien se creo antes de los dos pasos entra solo con la contraseña hasta que
+# use un enlace.
 
 import hashlib
 import os
@@ -34,6 +41,7 @@ from krishna.comun.tiempo import fecha_y_hora_en_chile
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
     ACTIVACION,
+    CODIGOS_FALLIDOS_POR_ENLACE,
     DURACION_DE_LA_SESION,
     ESPERA_ENTRE_ENLACES,
     RECUPERACION,
@@ -52,13 +60,25 @@ from krishna.dominio.acceso import (
     usuario_escrito,
     ve_solo_su_unidad,
 )
+from krishna.dominio.dos_pasos import (
+    direccion_para_la_app,
+    paso_del_codigo,
+    secreto_nuevo,
+    secreto_para_leer,
+)
 from krishna.dominio.puertos import Mensaje
+from krishna.salida.codigo_qr import imagen_del_qr
 
 ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos."
 BLOQUEADO = "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos."
 ENLACE_QUE_NO_SIRVE = (
     "Este enlace ya no sirve: venció, ya se usó o se pidió uno más nuevo. "
     "Pide otro con «¿Olvidaste tu contraseña?»."
+)
+CODIGO_RECHAZADO = "El código no coincide. Escribe el que muestra la app para KRISHNA en este momento."
+CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente: la app lo muestra en unos segundos."
+DEMASIADOS_CODIGOS = (
+    "Se escribió un código equivocado demasiadas veces, y el enlace dejó de servir. Pide otro."
 )
 # El sistema completo, como se nombra la primera vez en un correo.
 NOMBRE_DEL_SISTEMA = "KRISHNA — Plataforma de Gobernanza de Indicadores para la APS"
@@ -104,11 +124,16 @@ class Usuario:
 
 @dataclass(frozen=True)
 class Entrada:
-    """Lo que resulta de intentar entrar: la sesion abierta, o por que no se abrio."""
+    """Lo que resulta de intentar entrar: la sesion abierta, o por que no se abrio.
+
+    falta_codigo es el primer paso cumplido: la contraseña coincide, y para abrir la
+    sesion falta el codigo de la app.
+    """
 
     token: str | None = None
     usuario: Usuario | None = None
     rechazo: str | None = None
+    falta_codigo: bool = False
 
 
 def _ahora():
@@ -237,11 +262,13 @@ def desactivar(conexion, usuario, ahora=None, *, quien):
     auditoria.anotar(conexion, quien, acciones.USUARIO_DESACTIVADO, f"usuario:{fila['usuario']}")
 
 
-def iniciar_sesion(conexion, usuario, clave, ahora=None):
-    """Abre una sesion si el usuario y la contraseña coinciden.
+def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
+    """Abre una sesion si el usuario y la contraseña coinciden, y el codigo de la app si
+    la persona ya la configuro. Sin codigo, responde que falta (falta_codigo).
 
     No lanza excepcion al rechazar: devuelve el motivo. Asi quien llama puede confirmar la
-    transaccion igual, y el intento fallido queda anotado aunque no se haya entrado.
+    transaccion igual, y el intento fallido queda anotado aunque no se haya entrado. Un
+    codigo equivocado cuenta como un intento fallido, igual que una contraseña.
 
     Cada intento queda en la bitacora de auditoria. El de un usuario que no existe se
     anota como desconocido y sin lo escrito: a veces lo que se escribe en «usuario» es la
@@ -264,11 +291,17 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
         return Entrada(rechazo=BLOQUEADO)
 
     if not _clave_coincide(fila["clave"], clave):
-        despues = intentos.tras_un_fallo(ahora)
-        almacen.anotar_intentos(conexion, fila["id"], despues)
-        bloqueada = despues.bloqueado(ahora)
-        _rechazada(conexion, fila["usuario"], "contraseña incorrecta" + ("; la cuenta se bloqueó" if bloqueada else ""))
-        return Entrada(rechazo=BLOQUEADO if bloqueada else ENTRADA_RECHAZADA)
+        return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA)
+
+    if fila["secreto_dos_pasos"] is not None:
+        if not codigo:
+            return Entrada(falta_codigo=True)
+        paso = paso_del_codigo(fila["secreto_dos_pasos"], codigo, ahora)
+        if paso is None:
+            return _fallo(conexion, fila, intentos, ahora, "código de la app incorrecto", CODIGO_RECHAZADO)
+        if _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"]):
+            return _fallo(conexion, fila, intentos, ahora, "código de la app ya usado", CODIGO_YA_USADO)
+        almacen.anotar_paso_usado(conexion, fila["id"], paso)
 
     if intentos.fallidos or intentos.bloqueado_hasta:
         almacen.anotar_intentos(conexion, fila["id"], Intentos(0, None))
@@ -282,6 +315,19 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None):
     almacen.borrar_sesiones_terminadas(conexion, ahora - RETENCION_DE_SESIONES)
     auditoria.anotar(conexion, fila["usuario"], acciones.SESION_INICIADA, f"usuario:{fila['usuario']}")
     return Entrada(token=token, usuario=_como_usuario(fila))
+
+
+def _fallo(conexion, fila, intentos, ahora, motivo, rechazo):
+    """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea."""
+    despues = intentos.tras_un_fallo(ahora)
+    almacen.anotar_intentos(conexion, fila["id"], despues)
+    bloqueada = despues.bloqueado(ahora)
+    _rechazada(conexion, fila["usuario"], motivo + ("; la cuenta se bloqueó" if bloqueada else ""))
+    return Entrada(rechazo=BLOQUEADO if bloqueada else rechazo)
+
+
+def _ya_se_uso(paso, ultimo_usado):
+    return ultimo_usado is not None and paso <= ultimo_usado
 
 
 def _como_usuario(fila):
@@ -335,11 +381,11 @@ def direccion_del_enlace(token):
     return f"{base}/#/clave/{token}"
 
 
-def _abrir_enlace(conexion, fila, vigencia, ahora, *, quien):
+def _abrir_enlace(conexion, fila, vigencia, ahora, *, quien, del_administrador=False):
     token = secrets.token_urlsafe(32)
     tipo = ACTIVACION if fila["clave"] is None else RECUPERACION
     vence_en = ahora + vigencia
-    enlace_id = almacen.abrir_enlace(conexion, fila["id"], huella(token), tipo, ahora, vence_en)
+    enlace_id = almacen.abrir_enlace(conexion, fila["id"], huella(token), tipo, ahora, vence_en, del_administrador)
     # Como con las sesiones: cada enlace nuevo aprovecha de borrar los que terminaron hace
     # mucho, y la tabla no crece para siempre.
     almacen.borrar_enlaces_terminados(conexion, ahora - RETENCION_DE_SESIONES)
@@ -358,12 +404,15 @@ def enlace_del_administrador(conexion, usuario, ahora=None, *, quien):
     """Un enlace de tres dias, que el administrador manda al correo o pasa a mano.
 
     Sirve para la primera contraseña y para cambiarla: a quien no puede entrar y no tiene
-    como pedirse uno, se lo pide el administrador.
+    como pedirse uno, se lo pide el administrador. Con este enlace la app de autenticacion
+    se configura de nuevo, porque puede ser de alguien que perdio el telefono.
     """
     fila = _usuario_existente(conexion, usuario)
     if not fila["activo"]:
         raise UsuarioRechazado(f"{fila['usuario']} está desactivado: un enlace no le serviría de nada.")
-    return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR, ahora or _ahora(), quien=quien)
+    return _abrir_enlace(
+        conexion, fila, VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR, ahora or _ahora(), quien=quien, del_administrador=True
+    )
 
 
 def pedir_enlace(conexion, usuario_o_correo, ahora=None):
@@ -407,33 +456,95 @@ def _enlace_vigente(conexion, token, ahora):
     return fila
 
 
+def _configura_la_app(fila):
+    """Si con este enlace se configura la app, o se pide el codigo de la que ya esta.
+
+    Se configura si la persona todavia no tiene una, o si el enlace lo mando el
+    administrador. Si lo pidio ella misma y ya tiene la app, se le pide el codigo: quien
+    entro a su correo sin tener su telefono no puede cambiarle la contraseña.
+    """
+    return fila["secreto_dos_pasos"] is None or fila["del_administrador"]
+
+
 def revisar_enlace(conexion, token, ahora=None):
-    """De quien es un enlace que todavia sirve: para saludar a la persona y recordarle su usuario."""
+    """De quien es un enlace que todavia sirve, para saludar a la persona y recordarle su
+    usuario, y que hace falta con la app de autenticacion.
+
+    Si se configura la app, trae el codigo QR que se escanea, y su secreto para escribirlo a
+    mano. El secreto se propone una sola vez por enlace: recargar la pagina muestra el mismo
+    codigo, y la app que ya lo escaneo sigue sirviendo.
+    """
     fila = _enlace_vigente(conexion, token, ahora or _ahora())
-    return {"usuario": fila["usuario"], "nombre": fila["nombre"], "tipo": fila["tipo"], "vence_en": fila["vence_en"]}
+    respuesta = {"usuario": fila["usuario"], "nombre": fila["nombre"], "tipo": fila["tipo"],
+                 "vence_en": fila["vence_en"], "dos_pasos": "pedir_codigo", "app": None}
+    if _configura_la_app(fila):
+        secreto = fila["secreto_propuesto"]
+        if secreto is None:
+            secreto = secreto_nuevo()
+            almacen.proponer_secreto(conexion, fila["id"], secreto)
+        respuesta["dos_pasos"] = "configurar"
+        respuesta["app"] = {
+            "qr": imagen_del_qr(direccion_para_la_app(secreto, fila["usuario"])),
+            "secreto": secreto_para_leer(secreto),
+        }
+    return respuesta
 
 
-def poner_clave_con_enlace(conexion, token, clave, ahora=None):
-    """Pone la contraseña que la persona eligio, y el enlace deja de servir. Devuelve su usuario.
+@dataclass(frozen=True)
+class ClavePuesta:
+    """Lo que resulta de usar un enlace: el usuario, o por que el codigo no sirvio.
+
+    enlace_cerrado dice que fue el quinto codigo equivocado y el enlace ya no sirve.
+    """
+
+    usuario: str | None = None
+    rechazo: str | None = None
+    enlace_cerrado: bool = False
+
+
+def poner_clave_con_enlace(conexion, token, clave, ahora=None, *, codigo=""):
+    """Pone la contraseña que la persona eligio, con el codigo de su app, y el enlace deja
+    de servir.
 
     Como cambiar_clave, desbloquea y cierra las sesiones abiertas. Si el enlace se mando al
     correo que tiene registrado, el correo queda verificado: lo abrio quien lo lee. Con una
     contraseña que no cumple, el enlace sigue sirviendo para intentar con otra.
+
+    Un codigo equivocado no lanza excepcion: se devuelve el motivo, para que quien llama
+    confirme la transaccion y el fallo quede contado.
     """
     ahora = ahora or _ahora()
     fila = _enlace_vigente(conexion, token, ahora)
     problemas = problemas_de_la_clave(clave, fila["usuario"])
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
+
+    configura = _configura_la_app(fila)
+    secreto = fila["secreto_propuesto"] if configura else fila["secreto_dos_pasos"]
+    if secreto is None:
+        raise UsuarioRechazado("Falta configurar la app de autenticación: abre el enlace de nuevo.")
+    paso = paso_del_codigo(secreto, codigo or "", ahora)
+    if paso is None or (not configura and _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"])):
+        fallidos = almacen.anotar_codigo_fallido(conexion, fila["id"])
+        if fallidos >= CODIGOS_FALLIDOS_POR_ENLACE:
+            almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
+            return ClavePuesta(rechazo=DEMASIADOS_CODIGOS, enlace_cerrado=True)
+        return ClavePuesta(rechazo=CODIGO_RECHAZADO if paso is None else CODIGO_YA_USADO)
+
     almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
+    if configura:
+        almacen.poner_dos_pasos(conexion, fila["usuario_id"], secreto, paso)
+    else:
+        almacen.anotar_paso_usado(conexion, fila["usuario_id"], paso)
     almacen.cerrar_sesiones_de(conexion, fila["usuario_id"], ahora)
     almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
     if fila["enviado_a"] is not None and fila["enviado_a"] == fila["correo"]:
         almacen.marcar_correo_verificado(conexion, fila["usuario_id"], ahora)
     auditoria.anotar(
-        conexion, fila["usuario"], acciones.CLAVE_PUESTA_CON_ENLACE, f"usuario:{fila['usuario']}", {"tipo": fila["tipo"]}
+        conexion, fila["usuario"], acciones.CLAVE_PUESTA_CON_ENLACE, f"usuario:{fila['usuario']}",
+        {"tipo": fila["tipo"], "app": configura},
     )
-    return fila["usuario"]
+    return ClavePuesta(usuario=fila["usuario"])
 
 
 def mensaje_del_enlace(enlace):

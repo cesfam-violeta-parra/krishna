@@ -1,6 +1,10 @@
 # Los enlaces para poner la contraseña. Quien crea un usuario le manda uno al correo, y
 # quien olvido la suya, o la quiere cambiar, se pide otro. Un enlace sirve una vez y
 # vence; en la base queda solo su huella; y pedir uno no dice si la cuenta existe.
+#
+# Con el enlace se configura la app de autenticacion, y desde ahi se entra en dos pasos:
+# la contraseña y el codigo de la app. Las pruebas calculan el codigo como lo haria la
+# app, con el secreto del codigo QR y la hora que se le pasa a cada funcion.
 
 import hashlib
 import re
@@ -11,7 +15,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from krishna.dominio.acceso import ACTIVACION, DIRECCION, RECUPERACION
+from krishna.dominio.dos_pasos import codigo_del_paso, codigo_en, paso_en
 from krishna.servicio.acceso import (
+    BLOQUEADO,
+    CODIGO_RECHAZADO,
+    CODIGO_YA_USADO,
+    DEMASIADOS_CODIGOS,
     ENTRADA_RECHAZADA,
     EnlaceQueNoSirve,
     UsuarioRechazado,
@@ -31,11 +40,12 @@ from krishna.servicio.acceso import (
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. principal es una fixture de alla.
-from test_comando_usuarios import CorreoDePrueba, token_de
+from test_comando_usuarios import CorreoDePrueba, entra, poner_con_la_app, token_de
 from test_rutas_protegidas import principal  # noqa: F401
 
 CLAVE = "una clave de prueba"
 HOY = datetime(2026, 10, 30, 15, 0, tzinfo=UTC)
+UN_MINUTO = timedelta(minutes=1)
 
 
 @pytest.fixture
@@ -52,6 +62,19 @@ def con_clave(conexion):
 
 def token(enlace):
     return token_de(enlace.direccion)
+
+
+def uno_equivocado(secreto, momento):
+    """Un codigo de seis digitos que no es ninguno de los que valen en ese momento."""
+    validos = {codigo_del_paso(secreto, paso_en(momento) + corrido) for corrido in (-1, 0, 1)}
+    return next(codigo for codigo in ("000000", "111111", "222222", "333333") if codigo not in validos)
+
+
+def con_la_app(conexion, momento=HOY):
+    """La directora recien creada pone su contraseña y configura la app con el enlace del
+    administrador. Devuelve el secreto que quedo en su app."""
+    enlace = enlace_del_administrador(conexion, "directora", momento, quien="prueba")
+    return poner_con_la_app(conexion, token(enlace), CLAVE, momento)
 
 
 def verificado(conexion, usuario="directora"):
@@ -78,15 +101,15 @@ def test_un_usuario_sin_clave_necesita_correo(conexion):
 
 
 def test_el_enlace_sirve_una_sola_vez(conexion, nueva):
-    enlace = enlace_del_administrador(conexion, "directora", quien="prueba")
+    enlace = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
 
     assert enlace.tipo == ACTIVACION
-    assert revisar_enlace(conexion, token(enlace))["nombre"] == "Directora"
-    assert poner_clave_con_enlace(conexion, token(enlace), CLAVE) == "directora"
-    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is None
+    assert revisar_enlace(conexion, token(enlace), HOY)["nombre"] == "Directora"
+    secreto = poner_con_la_app(conexion, token(enlace), CLAVE, HOY)
+    assert entra(conexion, "directora", CLAVE, secreto, HOY + UN_MINUTO)
 
     with pytest.raises(EnlaceQueNoSirve):
-        poner_clave_con_enlace(conexion, token(enlace), "otra clave cualquiera")
+        poner_clave_con_enlace(conexion, token(enlace), "otra clave cualquiera", HOY + UN_MINUTO)
 
 
 def test_el_enlace_del_administrador_vence_en_tres_dias(conexion, nueva):
@@ -105,13 +128,13 @@ def test_en_la_base_queda_solo_la_huella(conexion, nueva):
 
 
 def test_una_clave_que_no_cumple_no_gasta_el_enlace(conexion, nueva):
-    enlace = enlace_del_administrador(conexion, "directora", quien="prueba")
+    enlace = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
 
     with pytest.raises(UsuarioRechazado, match="al menos 10"):
-        poner_clave_con_enlace(conexion, token(enlace), "corta")
+        poner_clave_con_enlace(conexion, token(enlace), "corta", HOY)
 
-    poner_clave_con_enlace(conexion, token(enlace), CLAVE)
-    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is None
+    secreto = poner_con_la_app(conexion, token(enlace), CLAVE, HOY)
+    assert entra(conexion, "directora", CLAVE, secreto, HOY + UN_MINUTO)
 
 
 def test_se_pide_con_el_usuario_o_con_el_correo(conexion, con_clave):
@@ -144,27 +167,27 @@ def test_entre_dos_pedidos_hay_que_esperar_dos_minutos(conexion, con_clave):
 
 
 def test_el_correo_se_verifica_solo_si_el_enlace_llego_ahi(conexion, nueva):
-    pasado_a_mano = enlace_del_administrador(conexion, "directora", quien="prueba")
-    poner_clave_con_enlace(conexion, token(pasado_a_mano), CLAVE)
+    pasado_a_mano = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
+    poner_con_la_app(conexion, token(pasado_a_mano), CLAVE, HOY)
     assert verificado(conexion) is None
 
-    por_correo = enlace_del_administrador(conexion, "directora", quien="prueba")
+    por_correo = enlace_del_administrador(conexion, "directora", HOY + UN_MINUTO, quien="prueba")
     anotar_envio(conexion, por_correo)
-    poner_clave_con_enlace(conexion, token(por_correo), "otra clave cualquiera")
+    poner_con_la_app(conexion, token(por_correo), "otra clave cualquiera", HOY + UN_MINUTO)
     assert verificado(conexion) is not None
 
 
 def test_poner_la_clave_cierra_las_sesiones_y_desbloquea(conexion, con_clave):
-    abierta = iniciar_sesion(conexion, "directora", CLAVE).token
+    abierta = iniciar_sesion(conexion, "directora", CLAVE, HOY).token
     for _ in range(5):
-        iniciar_sesion(conexion, "directora", "una clave equivocada")
-    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is not None
+        iniciar_sesion(conexion, "directora", "una clave equivocada", HOY)
+    assert iniciar_sesion(conexion, "directora", CLAVE, HOY).rechazo == BLOQUEADO
 
-    enlace = pedir_enlace(conexion, "directora")
-    poner_clave_con_enlace(conexion, token(enlace), "la clave nueva de hoy")
+    enlace = pedir_enlace(conexion, "directora", HOY)
+    secreto = poner_con_la_app(conexion, token(enlace), "la clave nueva de hoy", HOY)
 
-    assert usuario_de_la_sesion(conexion, abierta) is None
-    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy").rechazo is None
+    assert usuario_de_la_sesion(conexion, abierta, HOY + UN_MINUTO) is None
+    assert entra(conexion, "directora", "la clave nueva de hoy", secreto, HOY + UN_MINUTO)
 
 
 def test_desactivar_o_cambiar_la_clave_a_mano_cierra_los_enlaces(conexion, nueva):
@@ -202,7 +225,7 @@ def test_sin_correo_no_hay_enlace_para_cambiarla(conexion):
 
 def test_los_dos_correos_dicen_lo_que_tienen_que_decir(conexion, nueva):
     activacion = mensaje_del_enlace(enlace_del_administrador(conexion, "directora", HOY, quien="prueba"))
-    poner_clave_con_enlace(conexion, token_de(activacion.texto), CLAVE, HOY + timedelta(minutes=1))
+    poner_con_la_app(conexion, token_de(activacion.texto), CLAVE, HOY + UN_MINUTO)
     recuperacion = mensaje_del_enlace(pedir_enlace(conexion, "directora", HOY + timedelta(minutes=5)))
 
     assert activacion.asunto == "KRISHNA: crea tu contraseña"
@@ -219,7 +242,118 @@ def test_el_token_va_despues_del_numeral(monkeypatch):
     assert direccion_del_enlace("abc") == "http://parra.chillan.ubiobio.cl:8006/#/clave/abc"
 
 
+# --- Los dos pasos -----------------------------------------------------------------
+
+def test_con_la_app_se_entra_en_dos_pasos(conexion, nueva):
+    secreto = con_la_app(conexion)
+    luego = HOY + UN_MINUTO
+
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego).falta_codigo
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=uno_equivocado(secreto, luego)).rechazo == (
+        CODIGO_RECHAZADO
+    )
+    assert entra(conexion, "directora", CLAVE, secreto, luego)
+    # Sin la contraseña, el codigo no sirve de nada.
+    otro = HOY + 2 * UN_MINUTO
+    assert iniciar_sesion(conexion, "directora", "otra clave", otro, codigo=codigo_en(secreto, otro)).rechazo == (
+        ENTRADA_RECHAZADA
+    )
+
+
+def test_un_codigo_no_sirve_dos_veces(conexion, nueva):
+    secreto = con_la_app(conexion)
+    luego = HOY + UN_MINUTO
+    codigo = codigo_en(secreto, luego)
+
+    # Ni el que se uso al configurar la app.
+    assert iniciar_sesion(conexion, "directora", CLAVE, HOY, codigo=codigo_en(secreto, HOY)).rechazo == CODIGO_YA_USADO
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=codigo).token is not None
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=codigo).rechazo == CODIGO_YA_USADO
+
+
+def test_cinco_codigos_equivocados_bloquean_la_cuenta(conexion, nueva):
+    secreto = con_la_app(conexion)
+    luego = HOY + UN_MINUTO
+
+    for _ in range(5):
+        rechazo = iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=uno_equivocado(secreto, luego)).rechazo
+
+    assert rechazo == BLOQUEADO
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=codigo_en(secreto, luego)).rechazo == BLOQUEADO
+
+
+def test_recargar_la_pagina_muestra_el_mismo_codigo_qr(conexion, nueva):
+    enlace = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
+
+    primero = revisar_enlace(conexion, token(enlace), HOY)
+    segundo = revisar_enlace(conexion, token(enlace), HOY + UN_MINUTO)
+
+    assert primero["dos_pasos"] == "configurar"
+    assert primero["app"] == segundo["app"]
+    assert len(primero["app"]["secreto"].replace(" ", "")) == 32
+
+
+def test_el_enlace_que_pide_uno_mismo_pide_el_codigo_de_su_app(conexion, nueva):
+    secreto = con_la_app(conexion)
+    momento = HOY + 5 * UN_MINUTO
+    enlace = pedir_enlace(conexion, "directora", momento)
+
+    revisado = revisar_enlace(conexion, token(enlace), momento)
+    puesta = poner_clave_con_enlace(
+        conexion, token(enlace), "la clave nueva de hoy", momento, codigo=codigo_en(secreto, momento)
+    )
+
+    assert revisado["dos_pasos"] == "pedir_codigo" and revisado["app"] is None
+    assert puesta.usuario == "directora"
+    # La app es la misma de antes.
+    assert entra(conexion, "directora", "la clave nueva de hoy", secreto, momento + UN_MINUTO)
+
+
+def test_cinco_codigos_equivocados_cierran_el_enlace(conexion, nueva):
+    secreto = con_la_app(conexion)
+    momento = HOY + 5 * UN_MINUTO
+    enlace = pedir_enlace(conexion, "directora", momento)
+
+    rechazos = [
+        poner_clave_con_enlace(
+            conexion, token(enlace), "la clave nueva de hoy", momento, codigo=uno_equivocado(secreto, momento)
+        )
+        for _ in range(5)
+    ]
+
+    assert [puesta.rechazo for puesta in rechazos[:4]] == [CODIGO_RECHAZADO] * 4
+    assert rechazos[4].rechazo == DEMASIADOS_CODIGOS and rechazos[4].enlace_cerrado
+    with pytest.raises(EnlaceQueNoSirve):
+        revisar_enlace(conexion, token(enlace), momento)
+    # La contraseña sigue siendo la de antes.
+    assert entra(conexion, "directora", CLAVE, secreto, momento + UN_MINUTO)
+
+
+def test_el_enlace_del_administrador_vuelve_a_configurar_la_app(conexion, nueva):
+    del_telefono_perdido = con_la_app(conexion)
+    momento = HOY + 5 * UN_MINUTO
+    enlace = enlace_del_administrador(conexion, "directora", momento, quien="prueba")
+
+    assert revisar_enlace(conexion, token(enlace), momento)["dos_pasos"] == "configurar"
+    del_telefono_nuevo = poner_con_la_app(conexion, token(enlace), "la clave nueva de hoy", momento)
+
+    luego = momento + UN_MINUTO
+    assert del_telefono_nuevo != del_telefono_perdido
+    assert entra(conexion, "directora", "la clave nueva de hoy", del_telefono_nuevo, luego)
+    otro = luego + UN_MINUTO
+    viejo = codigo_en(del_telefono_perdido, otro)
+    if viejo not in {codigo_del_paso(del_telefono_nuevo, paso_en(otro) + corrido) for corrido in (-1, 0, 1)}:
+        assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy", otro, codigo=viejo).rechazo == (
+            CODIGO_RECHAZADO
+        )
+
+
 # --- Las rutas --------------------------------------------------------------------
+
+def ahora():
+    """La hora de verdad: las rutas no reciben otra."""
+    return datetime.now(UTC)
+
 
 @pytest.fixture
 def buzon(principal, monkeypatch):  # noqa: F811
@@ -256,13 +390,41 @@ def test_con_el_enlace_del_correo_se_pone_la_clave_y_se_entra(principal, buzon, 
     enlace = token_de(buzon.mandados[0].texto)
 
     revisado = cliente.post("/clave/enlace", json={"token": enlace})
-    puesta = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE})
+    secreto = revisado.json()["app"]["secreto"].replace(" ", "")
+    puesta = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": codigo_en(secreto, ahora())})
 
     assert revisado.status_code == 200
     assert revisado.json()["usuario"] == "directora" and revisado.json()["tipo"] == ACTIVACION
+    assert revisado.json()["dos_pasos"] == "configurar"
+    assert revisado.json()["app"]["qr"].startswith("data:image/svg+xml")
     assert puesta.status_code == 200 and puesta.json() == {"usuario": "directora"}
-    assert cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE}).status_code == 200
     assert verificado(conexion) is not None
+
+    # Para entrar, primero la contraseña: no abre la sesion y pide el codigo.
+    primero = cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE})
+    assert primero.status_code == 200 and primero.json() == {"falta_codigo": True}
+    assert "krishna_sesion" not in primero.cookies
+    # Despues los dos juntos. El codigo con que se configuro la app ya se uso: sirve el
+    # siguiente, que la app muestra treinta segundos despues.
+    siguiente = codigo_del_paso(secreto, paso_en(ahora()) + 1)
+    segundo = cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE, "codigo": siguiente})
+    assert segundo.status_code == 200 and segundo.json()["usuario"] == "directora"
+
+
+def test_un_codigo_equivocado_responde_422_y_el_quinto_410(principal, buzon, nueva):  # noqa: F811
+    cliente = TestClient(principal.app)
+    cliente.post("/clave/olvido", json={"usuario": "directora"})
+    enlace = token_de(buzon.mandados[0].texto)
+    secreto = cliente.post("/clave/enlace", json={"token": enlace}).json()["app"]["secreto"].replace(" ", "")
+
+    respuestas = [
+        cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": uno_equivocado(secreto, ahora())})
+        for _ in range(5)
+    ]
+
+    assert [respuesta.status_code for respuesta in respuestas] == [422, 422, 422, 422, 410]
+    assert "no coincide" in respuestas[0].json()["detail"]
+    assert "demasiadas veces" in respuestas[4].json()["detail"]
 
 
 def test_un_enlace_que_no_sirve_responde_410(principal, buzon):  # noqa: F811
@@ -280,8 +442,10 @@ def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(principal, buz
     cliente.post("/clave/olvido", json={"usuario": "directora"})
     enlace = token_de(buzon.mandados[0].texto)
 
-    corta = cliente.post("/clave/nueva", json={"token": enlace, "clave": "corta"})
-    buena = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE})
+    secreto = cliente.post("/clave/enlace", json={"token": enlace}).json()["app"]["secreto"].replace(" ", "")
+
+    corta = cliente.post("/clave/nueva", json={"token": enlace, "clave": "corta", "codigo": codigo_en(secreto, ahora())})
+    buena = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": codigo_en(secreto, ahora())})
 
     assert corta.status_code == 422 and "al menos 10" in corta.json()["detail"]
     assert buena.status_code == 200

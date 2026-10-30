@@ -12,9 +12,11 @@
 # gestion_estrategica y administrador.
 #
 # Crear un usuario no le pone contraseña: le manda a su correo un enlace para que ponga
-# la suya, y el enlace vence en tres dias. «enlace» le manda otro, si se le vencio o si
-# olvido la contraseña y no puede pedirlo el mismo. Si KRISHNA no tiene como mandar
-# correos, o el correo no sale, el enlace se muestra aqui, para pasarselo por otro medio.
+# la suya y configure su app de autenticacion, y el enlace vence en tres dias. «enlace» le
+# manda otro, si se le vencio, si olvido la contraseña y no puede pedirlo el mismo, o si
+# perdio el telefono: con ese enlace vuelve a configurar la app. Si KRISHNA no tiene como
+# mandar correos, o el correo no sale, el enlace se muestra aqui, para pasarselo por otro
+# medio.
 #
 # Un referente ve solo los indicadores de su unidad, y sin unidad no ve ninguno: despues
 # de crearlo hay que asignarsela con «unidad». Sin nombre de unidad, se la quita.
@@ -92,8 +94,8 @@ def _argumentos(argv):
 
 
 def _estado(fila):
-    """Lo que hay que saber de un usuario ademas de quien es: su unidad, su correo y si ya
-    puede entrar."""
+    """Lo que hay que saber de un usuario ademas de quien es: su unidad, su correo, si ya
+    puede entrar y si entra en dos pasos."""
     partes = [fila["unidad"]] if fila["unidad"] else []
     if fila["correo"] is None:
         partes.append("sin correo")
@@ -101,6 +103,8 @@ def _estado(fila):
         partes.append(fila["correo"] + ("" if fila["correo_verificado_en"] else " (sin verificar)"))
     if fila["clave"] is None:
         partes.append("todavía no pone su contraseña")
+    elif fila["secreto_dos_pasos"] is None:
+        partes.append("sin app de autenticación")
     return "  · ".join(partes)
 
 

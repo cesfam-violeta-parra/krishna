@@ -110,3 +110,43 @@
 .sesion-regla-falla {
   color: var(--bajo);
 }
+
+/* La app de autenticacion, dentro de la tarjeta del enlace: separada de la contraseña por
+   una linea, porque es otra cosa que se configura. */
+.app-autenticacion {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.app-titulo {
+  color: var(--azul-oscuro);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* El codigo QR va sobre blanco y con margen, como lo necesita la camara para leerlo. */
+.codigo-qr {
+  justify-self: center;
+  width: 200px;
+  height: 200px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r-control);
+  background: #fff;
+}
+
+/* La clave para escribir a mano: en grupos de cuatro, que se pueden partir entre lineas. */
+.secreto-app {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--texto);
+  word-spacing: 2px;
+}
+
+/* El codigo de seis digitos se lee mejor separado y en numeros de igual ancho. */
+.tarjeta-sesion .campo-codigo {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  letter-spacing: 0.25em;
+}

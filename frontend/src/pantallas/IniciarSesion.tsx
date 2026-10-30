@@ -7,6 +7,9 @@
 //
 // Quien olvido la contraseña se pide aqui mismo un enlace, que le llega al correo. La
 // respuesta es la misma haya o no una cuenta con lo que escribio, por la misma razon.
+//
+// Quien configuro su app de autenticacion entra en dos pasos: con la contraseña bien, la
+// tarjeta pide el codigo de seis digitos que muestra la app, y manda los dos juntos.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -14,12 +17,17 @@ import '../estilos/sesion.css'
 import { api } from '../datos/api'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 
-export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string, clave: string) => Promise<void> }) {
+export default function IniciarSesion({
+  alEntrar,
+}: {
+  alEntrar: (usuario: string, clave: string, codigo?: string) => Promise<'adentro' | 'falta_codigo'>
+}) {
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [rechazo, setRechazo] = useState<string | null>(null)
   const [olvido, setOlvido] = useState(false)
+  const [pideCodigo, setPideCodigo] = useState(false)
 
   const listo = usuario.trim() !== '' && clave !== '' && !enviando
 
@@ -29,6 +37,9 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
     setEnviando(true)
     setRechazo(null)
     alEntrar(usuario, clave)
+      .then((resultado) => {
+        if (resultado === 'falta_codigo') setPideCodigo(true)
+      })
       .catch((e: Error) => {
         setRechazo(e.message)
         // La contraseña se borra; el usuario no, para no tener que escribirlo de nuevo.
@@ -38,11 +49,22 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
   }
 
   if (olvido) return <OlvideLaClave escrito={usuario} alVolver={() => setOlvido(false)} />
+  if (pideCodigo) {
+    return (
+      <CodigoDeLaApp
+        alMandar={(codigo) => alEntrar(usuario, clave, codigo)}
+        alVolver={() => {
+          setPideCodigo(false)
+          setClave('')
+        }}
+      />
+    )
+  }
 
   return (
     <main className="inicio-sesion">
       <form className="tarjeta-sesion" onSubmit={entrar}>
-        <img className="sesion-marca" src="/icono-neon.png" alt="" width={56} height={56} />
+        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         <h1 className="sesion-titulo">KRISHNA</h1>
         <p className="sesion-bajada">Plataforma de Gobernanza de Indicadores para la APS</p>
 
@@ -99,6 +121,81 @@ export default function IniciarSesion({ alEntrar }: { alEntrar: (usuario: string
   )
 }
 
+// El segundo paso: el codigo de la app. La contraseña ya esta escrita y se manda de nuevo
+// con el, asi que volver atras la borra.
+function CodigoDeLaApp({
+  alMandar,
+  alVolver,
+}: {
+  alMandar: (codigo: string) => Promise<unknown>
+  alVolver: () => void
+}) {
+  const [codigo, setCodigo] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [rechazo, setRechazo] = useState<string | null>(null)
+
+  const listo = codigo.replace(/\s/g, '').length === 6 && !enviando
+
+  function mandar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!listo) return
+    setEnviando(true)
+    setRechazo(null)
+    alMandar(codigo)
+      .catch((e: Error) => {
+        setRechazo(e.message)
+        setCodigo('')
+      })
+      .finally(() => setEnviando(false))
+  }
+
+  return (
+    <main className="inicio-sesion">
+      <form className="tarjeta-sesion" onSubmit={mandar}>
+        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
+        <h1 className="sesion-titulo">Código de la app</h1>
+        <p className="sesion-texto">
+          Abre tu app de autenticación, como Google Authenticator, y escribe el código de 6 dígitos que muestra para
+          KRISHNA.
+        </p>
+        <div className="campo">
+          <label htmlFor="sesion-codigo">Código</label>
+          <input
+            id="sesion-codigo"
+            className="campo-codigo"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            autoFocus
+            value={codigo}
+            onChange={(evento) => setCodigo(evento.target.value)}
+          />
+        </div>
+        {rechazo && (
+          <div className="nota nota-rechazo" role="alert">
+            {rechazo}
+          </div>
+        )}
+        <button type="submit" className="boton sesion-entrar" disabled={!listo}>
+          {enviando ? 'Entrando…' : 'Entrar'}
+        </button>
+        <button type="button" className="boton-texto sesion-olvido" onClick={alVolver}>
+          Volver
+        </button>
+        <p className="sesion-ayuda">
+          ¿Perdiste el teléfono?
+          <Ayuda sobre="Si perdiste el teléfono">
+            <Parrafo>
+              Pídele al administrador del sistema un enlace nuevo. Con él pones una contraseña nueva y configuras la app
+              en el teléfono que tengas ahora.
+            </Parrafo>
+          </Ayuda>
+        </p>
+      </form>
+    </main>
+  )
+}
+
 // Pedir el enlace para poner una contraseña nueva. Parte con lo que ya se habia escrito en
 // «Usuario», que suele ser justo lo que hace falta.
 function OlvideLaClave({ escrito, alVolver }: { escrito: string; alVolver: () => void }) {
@@ -122,7 +219,7 @@ function OlvideLaClave({ escrito, alVolver }: { escrito: string; alVolver: () =>
   return (
     <main className="inicio-sesion">
       <form className="tarjeta-sesion" onSubmit={pedir}>
-        <img className="sesion-marca" src="/icono-neon.png" alt="" width={56} height={56} />
+        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         <h1 className="sesion-titulo">¿Olvidaste tu contraseña?</h1>
 
         {pedido ? (
@@ -173,7 +270,7 @@ export function SinServicio({ motivo, alReintentar }: { motivo: string; alReinte
   return (
     <main className="inicio-sesion">
       <div className="tarjeta-sesion">
-        <img className="sesion-marca" src="/icono-neon.png" alt="" width={56} height={56} />
+        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         <h1 className="sesion-titulo">KRISHNA no responde</h1>
         <p className="sesion-bajada">{motivo}</p>
         <button type="button" className="boton sesion-entrar" onClick={alReintentar}>

@@ -672,7 +672,7 @@ export default function PanelLateral(props: {
       <aside className="lateral colapsado">
         <img
           className="marca-k"
-          src="/icono-neon.png"
+          src="icono-neon.png"
           alt="KRISHNA"
           width={38}
           height={38}
@@ -823,7 +823,7 @@ export default function PanelLateral(props: {
           que va directo sobre el panel: no necesita la banda clara que necesitaba el de
           tinta azul. */}
       <div className="banda-marca">
-        <img className="marca-logo" src="/logo-neon.png" alt="KRISHNA" width={248} height={86} />
+        <img className="marca-logo" src="logo-neon.png" alt="KRISHNA" width={248} height={86} />
       </div>
 
       <div className="marca-sub">Plataforma de Gobernanza de Indicadores para la APS</div>

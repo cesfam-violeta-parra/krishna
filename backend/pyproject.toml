@@ -16,6 +16,8 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "argon2-cffi",
+    # El codigo QR que se escanea con la app de autenticacion. Sin dependencias propias.
+    "segno",
 ]
 
 [project.optional-dependencies]

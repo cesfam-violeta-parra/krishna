@@ -265,7 +265,7 @@ export default function Sintesis(props: Props) {
 
       {elegido !== null && (
         <div className="sintesis-acciones">
-          <BotonExportar direccion={`/api/establecimientos/${elegido}/sintesis/exportar`} que="el cuadro síntesis" />
+          <BotonExportar direccion={`api/establecimientos/${elegido}/sintesis/exportar`} que="el cuadro síntesis" />
         </div>
       )}
 
