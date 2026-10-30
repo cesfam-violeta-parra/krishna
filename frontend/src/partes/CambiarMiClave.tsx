@@ -71,20 +71,15 @@ export default function CambiarMiClave() {
         <div className="panel-motivo panel-clave" role="dialog" aria-label="Cambiar mi contraseña">
           <strong className="panel-clave-titulo">Cambiar mi contraseña</strong>
           {sesion.correo === null ? (
-            <p className="panel-nota">
-              El enlace para cambiarla llega al correo, y no tienes uno registrado. Pídele al administrador del sistema
-              que lo agregue.
-            </p>
+            <p className="panel-nota">No tienes correo registrado. Pídeselo al administrador.</p>
           ) : estado.cual === 'mandado' ? (
             <p className="panel-nota">
-              Listo: te mandamos el enlace a <strong>{estado.correo}</strong>. Vence en una hora. Si no llega, revisa la
-              carpeta de spam.
+              Listo. Revisa <strong>{estado.correo}</strong>.
             </p>
           ) : (
             <>
               <p className="panel-nota">
-                Te mandamos un enlace a <strong>{sesion.correo}</strong>, y en él pones la contraseña nueva. Vence en
-                una hora.
+                Te mandaremos un enlace a <strong>{sesion.correo}</strong>.
               </p>
               {estado.cual === 'rechazado' && <p className="panel-error">{estado.motivo}</p>}
               <div className="panel-botones">
@@ -92,7 +87,7 @@ export default function CambiarMiClave() {
                   Cancelar
                 </button>
                 <button type="button" className="boton" disabled={estado.cual === 'mandando'} onClick={mandar}>
-                  {estado.cual === 'mandando' ? 'Mandando…' : 'Mandar el enlace'}
+                  {estado.cual === 'mandando' ? 'Mandando…' : 'Mandar enlace'}
                 </button>
               </div>
             </>

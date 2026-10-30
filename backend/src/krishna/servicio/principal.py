@@ -53,11 +53,13 @@ from krishna.ingesta.fuente_excel import LibroREM
 from krishna.dominio.puertos import CorreoNoEnviado
 from krishna.salida.correo import correo_configurado
 from krishna.servicio.acceso import (
+    CodigoSinConfirmar,
     EnlaceQueNoSirve,
     Usuario,
     UsuarioRechazado,
     anotar_envio,
     cerrar_sesion,
+    confirmar_codigo,
     enlace_para_cambiarla,
     iniciar_sesion,
     mensaje_del_enlace,
@@ -378,29 +380,51 @@ def de_quien_es_el_enlace(pedido: EnlaceRevisado):
         raise HTTPException(status_code=410, detail=str(motivo)) from motivo
 
 
-class ClaveConEnlace(BaseModel):
+class CodigoConEnlace(BaseModel):
     token: str = Field(max_length=200)
-    clave: str = Field(max_length=200)
     # El codigo de seis digitos de la app de autenticacion.
-    codigo: str = Field(default="", max_length=20)
+    codigo: str = Field(max_length=20)
 
 
-@app.post("/clave/nueva")
-def poner_la_clave(pedido: ClaveConEnlace):
-    """Pone la contraseña con un enlace y el codigo de la app. Despues se entra con los dos.
-
-    Un codigo equivocado responde 422, y el quinto, 410: el enlace dejo de servir.
+@app.post("/clave/codigo")
+def confirmar_el_codigo(pedido: CodigoConEnlace):
+    """El primer paso del enlace: el codigo de la app. Si coincide, la pantalla pasa a la
+    contraseña. Un codigo equivocado responde 422, y el quinto, 410: el enlace dejo de servir.
     """
     try:
         with motor.begin() as conexion:
-            puesta = poner_clave_con_enlace(conexion, pedido.token, pedido.clave, codigo=pedido.codigo)
+            resultado = confirmar_codigo(conexion, pedido.token, pedido.codigo)
     except EnlaceQueNoSirve as motivo:
         raise HTTPException(status_code=410, detail=str(motivo)) from motivo
     except UsuarioRechazado as motivo:
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
-    if puesta.rechazo:
-        raise HTTPException(status_code=410 if puesta.enlace_cerrado else 422, detail=puesta.rechazo)
-    return {"usuario": puesta.usuario}
+    if resultado.rechazo:
+        raise HTTPException(status_code=410 if resultado.enlace_cerrado else 422, detail=resultado.rechazo)
+    return {"codigo": "confirmado"}
+
+
+class ClaveConEnlace(BaseModel):
+    token: str = Field(max_length=200)
+    clave: str = Field(max_length=200)
+
+
+@app.post("/clave/nueva")
+def poner_la_clave(pedido: ClaveConEnlace):
+    """El segundo paso del enlace: la contraseña. Despues se entra con ella y con la app.
+
+    Sin el codigo confirmado antes, o si paso mas de diez minutos, responde 409: la pantalla
+    vuelve a pedir el codigo.
+    """
+    try:
+        with motor.begin() as conexion:
+            usuario = poner_clave_con_enlace(conexion, pedido.token, pedido.clave)
+    except EnlaceQueNoSirve as motivo:
+        raise HTTPException(status_code=410, detail=str(motivo)) from motivo
+    except CodigoSinConfirmar as motivo:
+        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+    except UsuarioRechazado as motivo:
+        raise HTTPException(status_code=422, detail=str(motivo)) from motivo
+    return {"usuario": usuario}
 
 
 @app.post("/clave/cambio", status_code=202)

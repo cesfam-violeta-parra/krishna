@@ -106,11 +106,13 @@ que pone una contraseña a mano (`docs/DESPLIEGUE-PARRA.md`, «Usuarios»).
 Lo calculan KRISHNA y la app con un secreto de 160 bits al azar que comparten. El cálculo
 se prueba con los valores de referencia del RFC.
 
-**Configurar la app.** La página del enlace muestra, además de la contraseña, un código QR
-(`otpauth://totp/KRISHNA:usuario?…`), y la clave para escribirla a mano si no se puede
-escanear. Sirven Google Authenticator, Microsoft Authenticator y otras parecidas. La
-contraseña se guarda solo con un código que coincide: así se sabe que la app quedó bien
-antes de que la persona dependa de ella para entrar.
+**El enlace va en dos pantallas** (desde la v0.1.41). Primero la app: si toca configurarla,
+un código QR (`otpauth://totp/KRISHNA:usuario?…`) y la clave para escribirla a mano si no se
+puede escanear; si ya está, solo el código que muestra. Sirven Google Authenticator,
+Microsoft Authenticator y otras parecidas. El servicio revisa ese código, y recién entonces
+se pasa a la contraseña, con diez minutos para ponerla. Así se sabe que la app quedó bien
+antes de que la persona dependa de ella para entrar, y el código no alcanza a cambiar
+mientras se escribe la contraseña. Antes iban las dos cosas en la misma pantalla.
 
 **Entrar.** Con la contraseña bien, la pantalla pide el código de la app:
 
@@ -158,7 +160,8 @@ abierta, sin cifrar.
   sin sesión y cuáles con ella.
 - **En el navegador**, en el Mac, de punta a punta:
   - Crear un usuario y recibir el enlace.
-  - Configurar la app con el QR, con un código equivocado y con uno bueno.
+  - Configurar la app con el QR, con un código equivocado y con uno bueno, y recién
+    después poner la contraseña.
   - Entrar en dos pasos, con un código ya usado y con el siguiente.
   - Pedir un enlace a uno mismo, que pide el código y no muestra el QR.
   - Ver cada pantalla en el ancho de un teléfono.
@@ -168,14 +171,13 @@ abierta, sin cifrar.
   archivos y cada llamada al servicio.
 - **La regla de las imágenes, con el mismo nginx de parra**: con la de antes el QR no se
   veía, y con la nueva sí.
-- **En parra**, un correo de verdad llegó a Gmail con su enlace.
+- **En parra, con un teléfono de verdad**: el correo llegó a Gmail con su enlace, el QR se
+  escaneó con Google Authenticator y se entró en dos pasos.
 
 ---
 
 ## 8 · Lo que falta
 
-- **Probarlo en parra con un teléfono de verdad**: escanear el QR con Google Authenticator
-  y entrar en dos pasos.
 - **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
   entren en dos pasos.
 - **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y agregar

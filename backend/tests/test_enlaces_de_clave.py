@@ -22,10 +22,12 @@ from krishna.servicio.acceso import (
     CODIGO_YA_USADO,
     DEMASIADOS_CODIGOS,
     ENTRADA_RECHAZADA,
+    CodigoSinConfirmar,
     EnlaceQueNoSirve,
     UsuarioRechazado,
     anotar_envio,
     cambiar_clave,
+    confirmar_codigo,
     crear_usuario,
     desactivar,
     direccion_del_enlace,
@@ -129,12 +131,27 @@ def test_en_la_base_queda_solo_la_huella(conexion, nueva):
 
 def test_una_clave_que_no_cumple_no_gasta_el_enlace(conexion, nueva):
     enlace = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
+    secreto = revisar_enlace(conexion, token(enlace), HOY)["app"]["secreto"].replace(" ", "")
+    confirmar_codigo(conexion, token(enlace), codigo_en(secreto, HOY), HOY)
 
     with pytest.raises(UsuarioRechazado, match="al menos 10"):
         poner_clave_con_enlace(conexion, token(enlace), "corta", HOY)
 
-    secreto = poner_con_la_app(conexion, token(enlace), CLAVE, HOY)
+    poner_clave_con_enlace(conexion, token(enlace), CLAVE, HOY)
     assert entra(conexion, "directora", CLAVE, secreto, HOY + UN_MINUTO)
+
+
+def test_la_contraseña_va_despues_del_codigo(conexion, nueva):
+    enlace = enlace_del_administrador(conexion, "directora", HOY, quien="prueba")
+    secreto = revisar_enlace(conexion, token(enlace), HOY)["app"]["secreto"].replace(" ", "")
+
+    with pytest.raises(CodigoSinConfirmar):
+        poner_clave_con_enlace(conexion, token(enlace), CLAVE, HOY)
+    assert confirmar_codigo(conexion, token(enlace), codigo_en(secreto, HOY), HOY).rechazo is None
+    # Confirmado el codigo hay diez minutos; despues hay que escribir otro.
+    with pytest.raises(CodigoSinConfirmar):
+        poner_clave_con_enlace(conexion, token(enlace), CLAVE, HOY + timedelta(minutes=10, seconds=1))
+    assert poner_clave_con_enlace(conexion, token(enlace), CLAVE, HOY + 9 * UN_MINUTO) == "directora"
 
 
 def test_se_pide_con_el_usuario_o_con_el_correo(conexion, con_clave):
@@ -299,12 +316,16 @@ def test_el_enlace_que_pide_uno_mismo_pide_el_codigo_de_su_app(conexion, nueva):
     enlace = pedir_enlace(conexion, "directora", momento)
 
     revisado = revisar_enlace(conexion, token(enlace), momento)
-    puesta = poner_clave_con_enlace(
-        conexion, token(enlace), "la clave nueva de hoy", momento, codigo=codigo_en(secreto, momento)
-    )
+    codigo = codigo_en(secreto, momento)
+    confirmado = confirmar_codigo(conexion, token(enlace), codigo, momento)
+    puesta = poner_clave_con_enlace(conexion, token(enlace), "la clave nueva de hoy", momento)
 
     assert revisado["dos_pasos"] == "pedir_codigo" and revisado["app"] is None
-    assert puesta.usuario == "directora"
+    assert confirmado.rechazo is None and puesta == "directora"
+    # El codigo del enlace quedo usado: no sirve para entrar.
+    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy", momento, codigo=codigo).rechazo == (
+        CODIGO_YA_USADO
+    )
     # La app es la misma de antes.
     assert entra(conexion, "directora", "la clave nueva de hoy", secreto, momento + UN_MINUTO)
 
@@ -315,13 +336,10 @@ def test_cinco_codigos_equivocados_cierran_el_enlace(conexion, nueva):
     enlace = pedir_enlace(conexion, "directora", momento)
 
     rechazos = [
-        poner_clave_con_enlace(
-            conexion, token(enlace), "la clave nueva de hoy", momento, codigo=uno_equivocado(secreto, momento)
-        )
-        for _ in range(5)
+        confirmar_codigo(conexion, token(enlace), uno_equivocado(secreto, momento), momento) for _ in range(5)
     ]
 
-    assert [puesta.rechazo for puesta in rechazos[:4]] == [CODIGO_RECHAZADO] * 4
+    assert [rechazo.rechazo for rechazo in rechazos[:4]] == [CODIGO_RECHAZADO] * 4
     assert rechazos[4].rechazo == DEMASIADOS_CODIGOS and rechazos[4].enlace_cerrado
     with pytest.raises(EnlaceQueNoSirve):
         revisar_enlace(conexion, token(enlace), momento)
@@ -391,7 +409,12 @@ def test_con_el_enlace_del_correo_se_pone_la_clave_y_se_entra(principal, buzon, 
 
     revisado = cliente.post("/clave/enlace", json={"token": enlace})
     secreto = revisado.json()["app"]["secreto"].replace(" ", "")
-    puesta = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": codigo_en(secreto, ahora())})
+    sin_codigo = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE})
+    codigo = cliente.post("/clave/codigo", json={"token": enlace, "codigo": codigo_en(secreto, ahora())})
+    puesta = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE})
+
+    assert sin_codigo.status_code == 409
+    assert codigo.status_code == 200
 
     assert revisado.status_code == 200
     assert revisado.json()["usuario"] == "directora" and revisado.json()["tipo"] == ACTIVACION
@@ -418,7 +441,7 @@ def test_un_codigo_equivocado_responde_422_y_el_quinto_410(principal, buzon, nue
     secreto = cliente.post("/clave/enlace", json={"token": enlace}).json()["app"]["secreto"].replace(" ", "")
 
     respuestas = [
-        cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": uno_equivocado(secreto, ahora())})
+        cliente.post("/clave/codigo", json={"token": enlace, "codigo": uno_equivocado(secreto, ahora())})
         for _ in range(5)
     ]
 
@@ -443,9 +466,10 @@ def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(principal, buz
     enlace = token_de(buzon.mandados[0].texto)
 
     secreto = cliente.post("/clave/enlace", json={"token": enlace}).json()["app"]["secreto"].replace(" ", "")
+    cliente.post("/clave/codigo", json={"token": enlace, "codigo": codigo_en(secreto, ahora())})
 
-    corta = cliente.post("/clave/nueva", json={"token": enlace, "clave": "corta", "codigo": codigo_en(secreto, ahora())})
-    buena = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE, "codigo": codigo_en(secreto, ahora())})
+    corta = cliente.post("/clave/nueva", json={"token": enlace, "clave": "corta"})
+    buena = cliente.post("/clave/nueva", json={"token": enlace, "clave": CLAVE})
 
     assert corta.status_code == 422 and "al menos 10" in corta.json()["detail"]
     assert buena.status_code == 200

@@ -256,9 +256,10 @@ un enlace que le llegó ahí; cambiarlo lo deja sin verificar.
 
 ### Los dos pasos
 
-Con el enlace, además de la contraseña, la persona configura una app de autenticación en
-su teléfono —Google Authenticator, Microsoft Authenticator u otra parecida—: escanea un
-código QR y escribe el código de 6 dígitos que muestra la app. Desde ahí entra en dos
+Con el enlace, primero la persona configura una app de autenticación en su teléfono
+—Google Authenticator, Microsoft Authenticator u otra parecida—: escanea un código QR y
+escribe el código de 6 dígitos que muestra la app. Después, en otra pantalla, pone su
+contraseña; tiene diez minutos desde el código. Desde ahí entra en dos
 pasos: la contraseña, y el código que la app muestra en ese momento, que cambia cada
 treinta segundos. Un código sirve una sola vez, y uno equivocado cuenta como un intento
 fallido, igual que una contraseña.

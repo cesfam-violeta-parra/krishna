@@ -156,8 +156,9 @@ export const api = {
   // que queda anotada en los registros de nginx.
   pedirEnlace: (usuario: string) => enviar<unknown>('api/clave/olvido', { usuario }),
   revisarEnlace: (token: string) => enviar<EnlaceDeClave>('api/clave/enlace', { token }),
-  ponerClave: (token: string, clave: string, codigo: string) =>
-    enviar<{ usuario: string }>('api/clave/nueva', { token, clave, codigo }),
+  // El enlace va en dos pasos: primero el codigo de la app, despues la contraseña.
+  confirmarCodigo: (token: string, codigo: string) => enviar<unknown>('api/clave/codigo', { token, codigo }),
+  ponerClave: (token: string, clave: string) => enviar<{ usuario: string }>('api/clave/nueva', { token, clave }),
   // Quien esta adentro pide que le llegue el enlace a su correo, para cambiar la suya.
   cambiarMiClave: () => enviar<{ correo: string; vence_en: string }>('api/clave/cambio'),
 

@@ -154,10 +154,7 @@ function CodigoDeLaApp({
       <form className="tarjeta-sesion" onSubmit={mandar}>
         <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         <h1 className="sesion-titulo">Código de la app</h1>
-        <p className="sesion-texto">
-          Abre tu app de autenticación, como Google Authenticator, y escribe el código de 6 dígitos que muestra para
-          KRISHNA.
-        </p>
+        <p className="sesion-texto">Escribe los 6 dígitos de Google Authenticator.</p>
         <div className="campo">
           <label htmlFor="sesion-codigo">Código</label>
           <input
@@ -182,15 +179,7 @@ function CodigoDeLaApp({
         <button type="button" className="boton-texto sesion-olvido" onClick={alVolver}>
           Volver
         </button>
-        <p className="sesion-ayuda">
-          ¿Perdiste el teléfono?
-          <Ayuda sobre="Si perdiste el teléfono">
-            <Parrafo>
-              Pídele al administrador del sistema un enlace nuevo. Con él pones una contraseña nueva y configuras la app
-              en el teléfono que tengas ahora.
-            </Parrafo>
-          </Ayuda>
-        </p>
+        <p className="sesion-ayuda">¿Perdiste el teléfono? Pídele un enlace al administrador.</p>
       </form>
     </main>
   )
@@ -224,15 +213,11 @@ function OlvideLaClave({ escrito, alVolver }: { escrito: string; alVolver: () =>
 
         {pedido ? (
           <div className="nota" role="status">
-            Si hay una cuenta con ese usuario o ese correo, en unos minutos le llega un enlace para poner una contraseña
-            nueva. Sirve una sola vez y vence en una hora. Si no llega, revisa la carpeta de spam, o pídele un enlace al
-            administrador del sistema.
+            Si la cuenta existe, te llegará un enlace al correo. Vence en una hora.
           </div>
         ) : (
           <>
-            <p className="sesion-texto">
-              Escribe tu usuario o tu correo. Si hay una cuenta, te mandamos un enlace para poner una contraseña nueva.
-            </p>
+            <p className="sesion-texto">Escribe tu usuario o tu correo.</p>
             <div className="campo">
               <label htmlFor="olvido-usuario">Usuario o correo</label>
               <input
@@ -251,7 +236,7 @@ function OlvideLaClave({ escrito, alVolver }: { escrito: string; alVolver: () =>
               </div>
             )}
             <button type="submit" className="boton sesion-entrar" disabled={usuario.trim() === '' || enviando}>
-              {enviando ? 'Mandando…' : 'Mandar el enlace'}
+              {enviando ? 'Mandando…' : 'Mandar enlace'}
             </button>
           </>
         )}

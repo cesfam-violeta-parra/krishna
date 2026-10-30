@@ -11,6 +11,7 @@ from krishna.dominio.puertos import CorreoNoEnviado
 from krishna.servicio.acceso import (
     EnlaceQueNoSirve,
     UsuarioRechazado,
+    confirmar_codigo,
     iniciar_sesion,
     poner_clave_con_enlace,
     revisar_enlace,
@@ -50,12 +51,14 @@ def token_de(texto):
 
 
 def poner_con_la_app(conexion, token, clave, momento=None):
-    """Usa el enlace como la persona: abre la pagina, escanea el codigo QR y guarda la
-    contraseña con el codigo que muestra la app. Devuelve el secreto que quedo en su app."""
+    """Usa el enlace como la persona: abre la pagina, escanea el codigo QR, escribe el codigo
+    que muestra la app y, en la pantalla siguiente, la contraseña. Devuelve el secreto que
+    quedo en su app."""
     momento = momento or datetime.now(UTC)
     secreto = revisar_enlace(conexion, token, momento)["app"]["secreto"].replace(" ", "")
-    puesta = poner_clave_con_enlace(conexion, token, clave, momento, codigo=codigo_en(secreto, momento))
-    assert puesta.usuario is not None, puesta.rechazo
+    confirmado = confirmar_codigo(conexion, token, codigo_en(secreto, momento), momento)
+    assert confirmado.rechazo is None, confirmado.rechazo
+    poner_clave_con_enlace(conexion, token, clave, momento)
     return secreto
 
 

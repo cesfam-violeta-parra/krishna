@@ -4,6 +4,20 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.41 — 30 de octubre de 2026
+
+- **El enlace del correo va en dos pantallas.** Primero la app de autenticación —el código
+  QR para configurarla, o solo el código si ya está—, y recién después la contraseña. El
+  servicio revisa el código antes de pasar a la contraseña, y desde ahí hay diez minutos
+  para ponerla. Antes iban juntos, y el código podía cambiar mientras se escribía la
+  contraseña.
+- **Menos texto** en las pantallas de la entrada: el código de la app, «¿Olvidaste tu
+  contraseña?», la página del enlace y la llave del panel. Los mensajes de error del código
+  también son más cortos.
+
+Lo que cambia en pantalla: la página que abre el enlace del correo, en dos pasos, y los
+textos de la entrada, de «¿Olvidaste tu contraseña?» y de la llave del panel.
+
 ## v0.1.40 — 30 de octubre de 2026
 
 - **El código QR se ve en parra.** La regla de seguridad de nginx solo dejaba mostrar

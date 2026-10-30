@@ -106,6 +106,9 @@ ESPERA_ENTRE_ENLACES = timedelta(minutes=2)
 # Un enlace pide el codigo de la app. Quien lo tiene sin tener el telefono podria probar
 # codigos hasta acertar; al quinto equivocado el enlace deja de servir.
 CODIGOS_FALLIDOS_POR_ENLACE = 5
+# El codigo se escribe en una pantalla y la contraseña en la siguiente. Confirmado el
+# codigo, hay diez minutos para poner la contraseña; despues hay que escribir otro.
+VIGENCIA_DEL_CODIGO_CONFIRMADO = timedelta(minutes=10)
 
 CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
 # Algo antes de la arroba, y despues un dominio con punto. Si el correo existe no lo dice
