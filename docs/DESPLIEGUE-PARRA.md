@@ -298,11 +298,31 @@ se abre la pantalla, y de ahí sale la dirección de los enlaces; si no se dice,
 Sin `KRISHNA_CORREO_SERVIDOR`, KRISHNA no manda correos: el comando de usuarios muestra
 los enlaces, y «¿Olvidaste tu contraseña?» dice que hay que pedírselo al administrador.
 
+Con los atajos de la terminal (ver «Los atajos»), `correo-de-krishna` hace todo esto de una
+vez: pide el Gmail y su contraseña de aplicación sin mostrarla, reemplaza la cuenta que
+había en el `.env` y recrea el servicio. Sirve también para cambiar solo la contraseña,
+escribiendo el mismo Gmail. La contraseña de aplicación no vence: deja de servir solo si se
+borra en Google o si cambia la contraseña de esa cuenta de Google.
+
+### Los atajos
+
+El comando de usuarios es largo de escribir. `backend/herramientas/atajos.sh` le da nombres
+cortos —`crear-usuario`, `listar-usuarios`, `mandar-enlace`, `correo-de-krishna` y los
+demás—, y `ayuda` los muestra todos con cómo se usan. Para tenerlos en el servidor se
+agrega una sola vez esta línea al `~/.bashrc`:
+
+```bash
+echo '[ -f ~/krishna/backend/herramientas/atajos.sh ] && . ~/krishna/backend/herramientas/atajos.sh' >> ~/.bashrc && source ~/.bashrc
+```
+
+El archivo se lee desde el proyecto, así que cada despliegue lo deja al día. En un
+servidor nuevo basta con clonar el proyecto en `~/krishna` y agregar la misma línea.
+
 Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
 holgura, contando también los pedidos de enlaces; pasado eso, nginx responde «demasiados
-intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni la manda otro sitio;
-el día que parra tenga HTTPS hay que agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para
-que además viaje solo cifrada.
+intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni
+la manda otro sitio; el día que se entre solo por HTTPS hay que agregar
+`KRISHNA_COOKIE_SEGURA=1` al servicio, para que además viaje solo cifrada (ver «Qué falta»).
 
 ### Los libros de otros años
 
