@@ -23,7 +23,8 @@
 # (dominio/dos_pasos.py). Un enlace que pidio ella misma le pide ese codigo; uno que mando
 # el administrador vuelve a configurar la app, porque es la salida de quien perdio el
 # telefono. Quien se creo antes de los dos pasos entra solo con la contraseña hasta que
-# use un enlace.
+# use un enlace. En el enlace va primero el codigo (confirmar_codigo) y despues, en otra
+# pantalla, la contraseña (poner_clave_con_enlace).
 
 import hashlib
 import os
@@ -50,6 +51,7 @@ from krishna.dominio.acceso import (
     PERMISOS_DEL_ROL,
     ROLES,
     VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR,
+    VIGENCIA_DEL_CODIGO_CONFIRMADO,
     VIGENCIA_DEL_ENLACE_PEDIDO,
     Intentos,
     correo_escrito,
@@ -75,11 +77,10 @@ ENLACE_QUE_NO_SIRVE = (
     "Este enlace ya no sirve: venció, ya se usó o se pidió uno más nuevo. "
     "Pide otro con «¿Olvidaste tu contraseña?»."
 )
-CODIGO_RECHAZADO = "El código no coincide. Escribe el que muestra la app para KRISHNA en este momento."
-CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente: la app lo muestra en unos segundos."
-DEMASIADOS_CODIGOS = (
-    "Se escribió un código equivocado demasiadas veces, y el enlace dejó de servir. Pide otro."
-)
+CODIGO_RECHAZADO = "El código no coincide."
+CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente."
+DEMASIADOS_CODIGOS = "Se equivocó el código demasiadas veces y el enlace dejó de servir. Pide otro."
+CODIGO_SIN_CONFIRMAR = "Primero escribe el código de la app."
 # El sistema completo, como se nombra la primera vez en un correo.
 NOMBRE_DEL_SISTEMA = "KRISHNA — Plataforma de Gobernanza de Indicadores para la APS"
 
@@ -95,6 +96,11 @@ class UsuarioRechazado(Exception):
 
 class EnlaceQueNoSirve(Exception):
     """El enlace no existe, vencio, ya se uso o se pidio otro despues."""
+
+
+class CodigoSinConfirmar(Exception):
+    """Se quiso poner la contraseña sin haber confirmado antes el codigo de la app, o hace
+    mas de diez minutos."""
 
 
 @dataclass(frozen=True)
@@ -491,34 +497,28 @@ def revisar_enlace(conexion, token, ahora=None):
 
 
 @dataclass(frozen=True)
-class ClavePuesta:
-    """Lo que resulta de usar un enlace: el usuario, o por que el codigo no sirvio.
+class CodigoDelEnlace:
+    """Lo que resulta de escribir el codigo de la app en el enlace: bien, o por que no.
 
     enlace_cerrado dice que fue el quinto codigo equivocado y el enlace ya no sirve.
     """
 
-    usuario: str | None = None
     rechazo: str | None = None
     enlace_cerrado: bool = False
 
 
-def poner_clave_con_enlace(conexion, token, clave, ahora=None, *, codigo=""):
-    """Pone la contraseña que la persona eligio, con el codigo de su app, y el enlace deja
-    de servir.
+def confirmar_codigo(conexion, token, codigo, ahora=None):
+    """El primer paso del enlace: el codigo de la app. Si coincide, hay diez minutos para
+    poner la contraseña en el segundo paso.
 
-    Como cambiar_clave, desbloquea y cierra las sesiones abiertas. Si el enlace se mando al
-    correo que tiene registrado, el correo queda verificado: lo abrio quien lo lee. Con una
-    contraseña que no cumple, el enlace sigue sirviendo para intentar con otra.
+    Si toca configurar la app, el codigo se compara con el secreto del codigo QR; si no,
+    con el de la app que la persona ya tiene, y ese codigo queda usado.
 
     Un codigo equivocado no lanza excepcion: se devuelve el motivo, para que quien llama
-    confirme la transaccion y el fallo quede contado.
+    confirme la transaccion y el fallo quede contado. Al quinto, el enlace deja de servir.
     """
     ahora = ahora or _ahora()
     fila = _enlace_vigente(conexion, token, ahora)
-    problemas = problemas_de_la_clave(clave, fila["usuario"])
-    if problemas:
-        raise UsuarioRechazado(" ".join(problemas))
-
     configura = _configura_la_app(fila)
     secreto = fila["secreto_propuesto"] if configura else fila["secreto_dos_pasos"]
     if secreto is None:
@@ -528,14 +528,38 @@ def poner_clave_con_enlace(conexion, token, clave, ahora=None, *, codigo=""):
         fallidos = almacen.anotar_codigo_fallido(conexion, fila["id"])
         if fallidos >= CODIGOS_FALLIDOS_POR_ENLACE:
             almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
-            return ClavePuesta(rechazo=DEMASIADOS_CODIGOS, enlace_cerrado=True)
-        return ClavePuesta(rechazo=CODIGO_RECHAZADO if paso is None else CODIGO_YA_USADO)
+            return CodigoDelEnlace(rechazo=DEMASIADOS_CODIGOS, enlace_cerrado=True)
+        return CodigoDelEnlace(rechazo=CODIGO_RECHAZADO if paso is None else CODIGO_YA_USADO)
 
+    almacen.confirmar_codigo(conexion, fila["id"], ahora, paso)
+    if not configura:
+        almacen.anotar_paso_usado(conexion, fila["usuario_id"], paso)
+    return CodigoDelEnlace()
+
+
+def poner_clave_con_enlace(conexion, token, clave, ahora=None):
+    """El segundo paso del enlace: pone la contraseña que la persona eligio, y el enlace deja
+    de servir. Devuelve su usuario.
+
+    Pide que el codigo de la app se haya confirmado hace menos de diez minutos; si toca
+    configurar la app, queda configurada con ese codigo. Como cambiar_clave, desbloquea y
+    cierra las sesiones abiertas. Si el enlace se mando al correo que tiene registrado, el
+    correo queda verificado: lo abrio quien lo lee. Con una contraseña que no cumple, el
+    enlace sigue sirviendo para intentar con otra.
+    """
+    ahora = ahora or _ahora()
+    fila = _enlace_vigente(conexion, token, ahora)
+    confirmado = fila["codigo_confirmado_en"]
+    if confirmado is None or ahora - confirmado > VIGENCIA_DEL_CODIGO_CONFIRMADO:
+        raise CodigoSinConfirmar(CODIGO_SIN_CONFIRMAR)
+    problemas = problemas_de_la_clave(clave, fila["usuario"])
+    if problemas:
+        raise UsuarioRechazado(" ".join(problemas))
+
+    configura = _configura_la_app(fila)
     almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
     if configura:
-        almacen.poner_dos_pasos(conexion, fila["usuario_id"], secreto, paso)
-    else:
-        almacen.anotar_paso_usado(conexion, fila["usuario_id"], paso)
+        almacen.poner_dos_pasos(conexion, fila["usuario_id"], fila["secreto_propuesto"], fila["paso_confirmado"])
     almacen.cerrar_sesiones_de(conexion, fila["usuario_id"], ahora)
     almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
     if fila["enviado_a"] is not None and fila["enviado_a"] == fila["correo"]:
@@ -544,7 +568,7 @@ def poner_clave_con_enlace(conexion, token, clave, ahora=None, *, codigo=""):
         conexion, fila["usuario"], acciones.CLAVE_PUESTA_CON_ENLACE, f"usuario:{fila['usuario']}",
         {"tipo": fila["tipo"], "app": configura},
     )
-    return ClavePuesta(usuario=fila["usuario"])
+    return fila["usuario"]
 
 
 def mensaje_del_enlace(enlace):

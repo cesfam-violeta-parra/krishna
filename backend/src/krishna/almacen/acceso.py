@@ -185,6 +185,14 @@ def anotar_codigo_fallido(conexion, enlace_id):
     ).scalar()
 
 
+def confirmar_codigo(conexion, enlace_id, ahora, paso):
+    """Anota que con el enlace se escribio un codigo que coincidio, y de que tramo era."""
+    conexion.execute(
+        text("UPDATE nucleo.enlace_de_clave SET codigo_confirmado_en = :ahora, paso_confirmado = :paso WHERE id = :id"),
+        {"ahora": ahora, "paso": paso, "id": enlace_id},
+    )
+
+
 def poner_dos_pasos(conexion, usuario_id, secreto, paso):
     """Deja configurada la app de autenticacion, con el paso del codigo que lo confirmo."""
     conexion.execute(
@@ -231,6 +239,7 @@ def enlace_vigente(conexion, huella, ahora):
     return conexion.execute(
         text(
             "SELECT e.id, e.tipo, e.vence_en, e.enviado_a, e.del_administrador, e.secreto_propuesto,"
+            "       e.codigo_confirmado_en, e.paso_confirmado,"
             "       u.id AS usuario_id, u.usuario, u.nombre, u.correo, u.secreto_dos_pasos, u.ultimo_paso_dos_pasos"
             "  FROM nucleo.enlace_de_clave e JOIN nucleo.usuario u ON u.id = e.usuario_id"
             " WHERE e.huella = :huella AND e.cerrado_en IS NULL AND e.vence_en > :ahora AND u.activo"

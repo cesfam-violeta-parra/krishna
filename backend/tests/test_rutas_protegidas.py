@@ -43,7 +43,7 @@ from test_libros import MotorPrestado
 # quien no puede entrar.
 ABIERTAS = {
     ("GET", "/"), ("POST", "/sesion"), ("DELETE", "/sesion"),
-    ("POST", "/clave/olvido"), ("POST", "/clave/enlace"), ("POST", "/clave/nueva"),
+    ("POST", "/clave/olvido"), ("POST", "/clave/enlace"), ("POST", "/clave/codigo"), ("POST", "/clave/nueva"),
 }
 # Piden sesion pero ningun permiso: cualquiera que este adentro puede saber quien es, y
 # pedir un enlace para cambiar su propia contraseña.
