@@ -39,10 +39,15 @@ from test_catalogo import CATALOGO
 from test_libros import MotorPrestado
 
 # Las que atienden sin sesion: la que dice que el servicio responde, que el despliegue
-# consulta, y entrar y salir.
-ABIERTAS = {("GET", "/"), ("POST", "/sesion"), ("DELETE", "/sesion")}
-# Pide sesion pero ningun permiso: cualquiera que este adentro puede saber quien es.
-SOLO_CON_SESION = {("GET", "/sesion")}
+# consulta, entrar y salir, y las del enlace para poner la contraseña, que usa justo
+# quien no puede entrar.
+ABIERTAS = {
+    ("GET", "/"), ("POST", "/sesion"), ("DELETE", "/sesion"),
+    ("POST", "/clave/olvido"), ("POST", "/clave/enlace"), ("POST", "/clave/nueva"),
+}
+# Piden sesion pero ningun permiso: cualquiera que este adentro puede saber quien es, y
+# pedir un enlace para cambiar su propia contraseña.
+SOLO_CON_SESION = {("GET", "/sesion"), ("POST", "/clave/cambio")}
 CLAVE = "una clave de prueba"
 
 # El permiso de cada ruta, escrito aqui aparte del servicio. Que una ruta pida algun

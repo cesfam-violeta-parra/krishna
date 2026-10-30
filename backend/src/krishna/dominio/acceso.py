@@ -19,6 +19,7 @@
 # indicador, y el usuario, de cual es la persona. Los demas roles miran al establecimiento
 # entero.
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -90,7 +91,24 @@ DURACION_DE_LA_SESION = timedelta(hours=10)
 # meses solo ocupa lugar.
 RETENCION_DE_SESIONES = timedelta(days=90)
 
+# Los enlaces para poner la contraseña. El de activacion es para quien todavia no tiene
+# una; el de recuperacion, para quien la olvido o la quiere cambiar.
+#
+# El que manda el administrador dura tres dias: la persona puede no mirar el correo el
+# mismo dia. El que alguien pide para si mismo dura una hora, porque lo esta esperando.
+# Entre un pedido y el siguiente hay que esperar dos minutos: sin eso, cualquiera que
+# sepa un usuario podria llenarle el correo de enlaces.
+ACTIVACION = "activacion"
+RECUPERACION = "recuperacion"
+VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR = timedelta(days=3)
+VIGENCIA_DEL_ENLACE_PEDIDO = timedelta(hours=1)
+ESPERA_ENTRE_ENLACES = timedelta(minutes=2)
+
 CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
+# Algo antes de la arroba, y despues un dominio con punto. Si el correo existe no lo dice
+# su forma: lo dice el enlace, que llega o no llega.
+FORMA_DEL_CORREO = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s.]+")
+LARGO_MAXIMO_DEL_CORREO = 254
 
 
 def puede(rol: str, permiso: str) -> bool:
@@ -136,6 +154,21 @@ def problemas_del_usuario(usuario: str) -> list[str]:
     if set(usuario) - CARACTERES_DEL_USUARIO:
         problemas.append("El usuario solo puede tener letras sin tilde, números, punto, guion y guion bajo.")
     return problemas
+
+
+def correo_escrito(texto: str) -> str:
+    """El correo como se guarda: sin espacios alrededor y en minusculas.
+
+    En la practica las mayusculas no cambian a quien le llega, y asi nadie queda con dos
+    cuentas por escribirlo distinto.
+    """
+    return texto.strip().lower()
+
+
+def problemas_del_correo(correo: str) -> list[str]:
+    if len(correo) > LARGO_MAXIMO_DEL_CORREO or not FORMA_DEL_CORREO.fullmatch(correo):
+        return [f"«{correo}» no es un correo: tiene que ser como nombre@dominio.cl."]
+    return []
 
 
 def problemas_de_la_clave(clave: str, usuario: str) -> list[str]:

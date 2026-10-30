@@ -3,6 +3,7 @@ import type { KeyboardEvent as TecladoReact, PointerEvent as PunteroReact, React
 import { usePuede, useSesionActual } from '../datos/sesion'
 import { MESES, esTrabajoFuturo, familiasDe } from '../formatos'
 import type { Vista } from '../navegacion/rutas'
+import CambiarMiClave from './CambiarMiClave'
 import '../estilos/panel.css'
 
 // Lo minimo que el panel necesita saber de cada medicion para armar el arbol.
@@ -282,8 +283,9 @@ function iniciales(nombre: string) {
     .join('')
 }
 
-// El pie del panel: quien esta adentro y como salir. Colapsado no cabe el nombre: van
-// sus iniciales, y al tocarlas el panel se despliega y muestra el resto.
+// El pie del panel: quien esta adentro, como cambiar su contraseña y como salir.
+// Colapsado no cabe el nombre: van sus iniciales, y al tocarlas el panel se despliega y
+// muestra el resto.
 function PieDeUsuario({ colapsado, alDesplegar }: { colapsado: boolean; alDesplegar: () => void }) {
   const { sesion, salir } = useSesionActual()
   // Quien ve solo lo de su unidad la lleva al lado del rol: dice por que ve lo que ve.
@@ -308,6 +310,7 @@ function PieDeUsuario({ colapsado, alDesplegar }: { colapsado: boolean; alDesple
         <span className="pie-nombre">{sesion.nombre}</span>
         <span className="pie-rol">{rol}</span>
       </span>
+      <CambiarMiClave />
       <button className="boton-riel" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
         <Icono nombre="salir" />
       </button>

@@ -16,3 +16,7 @@ __pycache__/
 
 .env
 
+# Los correos que KRISHNA deja en una carpeta mientras se programa: llevan enlaces que
+# sirven para poner una contraseña.
+*.eml
+

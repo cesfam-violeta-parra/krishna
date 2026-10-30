@@ -4,6 +4,41 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.38 — 30 de octubre de 2026
+
+**Cada persona pone su propia contraseña**, y la puede cambiar sin pasar por el
+administrador. Para eso cada usuario tiene ahora un correo.
+
+- **Crear un usuario pide su correo y no una contraseña.** A ese correo le llega un enlace
+  para poner la suya, que sirve una sola vez y vence en tres días. Así nadie más la
+  conoce, y lo que la bitácora anota a su nombre lo hizo esa persona. Mientras no use el
+  enlace, no puede entrar.
+- **«¿Olvidaste tu contraseña?»** en la pantalla de inicio de sesión: se escribe el
+  usuario o el correo y llega un enlace, que vence en una hora. La respuesta es la misma
+  exista o no la cuenta, para que nadie averigüe quién tiene una, y entre un pedido y el
+  siguiente hay que esperar dos minutos.
+- **Cambiar la contraseña desde adentro**, con la llave del pie del panel: llega un enlace
+  al correo. Tener la sesión abierta no basta, porque puede ser un computador que otro dejó
+  abierto.
+- Poner la contraseña con un enlace cierra las sesiones abiertas y desbloquea la cuenta.
+  Si el enlace llegó al correo registrado, ese correo queda **verificado**.
+- El comando de usuarios tiene dos órdenes nuevas: `correo`, para registrar o cambiar el
+  correo, y `enlace`, para mandar uno nuevo. `listar` muestra el correo, si está
+  verificado y si la persona ya puso su contraseña. `clave` sigue sirviendo para ponerla a
+  mano cuando no hay otra salida.
+- El correo sale por un servidor SMTP cifrado, que se configura en el `.env` de parra
+  (`docs/DESPLIEGUE-PARRA.md`, «El correo»). Mientras no haya uno, el comando muestra el
+  enlace para pasarlo a mano.
+- En la base, como con las sesiones, queda solo la huella de cada enlace. El enlace lleva
+  el token después de `#`, así que tampoco queda en los registros de nginx, y pedirlos
+  tiene el mismo límite por computador que entrar.
+
+47 pruebas más; pasan las 595.
+
+Lo que cambia en pantalla: el inicio de sesión («¿Olvidaste tu contraseña?» y su ayuda),
+el pie del panel (la llave para cambiar la contraseña) y una página nueva, la que abre el
+enlace del correo. Las demás pantallas quedan igual.
+
 ## v0.1.37 — 29 de octubre de 2026
 
 **Revisión completa**: el sistema probado de punta a punta, medido, y cada pantalla

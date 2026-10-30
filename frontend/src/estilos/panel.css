@@ -573,3 +573,39 @@ button.avatar:focus-visible {
   background: rgb(6 42 74 / 35%);
   cursor: pointer;
 }
+
+/* El panel para cambiar la contraseña cuelga hacia arriba desde el pie y a todo su
+   ancho: abajo no hay espacio, y hacia un costado lo cortaria el borde del panel. */
+.pie-usuario {
+  position: relative;
+}
+
+.cambiar-clave {
+  flex: none;
+}
+
+.panel-clave {
+  top: auto;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  left: 8px;
+  width: auto;
+}
+
+.panel-clave-titulo,
+.panel-clave .panel-nota strong {
+  color: var(--texto);
+}
+
+.panel-clave-titulo {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* El panel es tan angosto como el pie: partido en dos lineas, «Mandar el enlace» se
+   leia como dos botones. */
+.panel-clave .panel-botones button {
+  padding-right: 12px;
+  padding-left: 12px;
+  white-space: nowrap;
+}

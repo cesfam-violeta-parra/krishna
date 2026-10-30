@@ -59,6 +59,9 @@ Son las mismas seis filas del acta.
 
    Contraseñas de demostración, que no se usen en ninguna otra parte: la pantalla viaja
    sin cifrar.
+
+   > Así se hizo para el I2. Desde la v0.1.38, `crear` pide además `--correo` y no pide
+   > contraseña: manda un enlace para ponerla (`docs/DESPLIEGUE-PARRA.md`, «Usuarios»).
 3. **Los libros sintéticos.** En el Mac:
 
    ```bash

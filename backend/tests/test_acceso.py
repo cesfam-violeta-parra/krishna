@@ -24,8 +24,10 @@ from krishna.dominio.acceso import (
     VER_INDICE,
     VER_SINTESIS,
     Intentos,
+    correo_escrito,
     donde_entra,
     problemas_de_la_clave,
+    problemas_del_correo,
     problemas_del_usuario,
     puede,
     usuario_escrito,
@@ -79,6 +81,21 @@ def test_el_usuario_tiene_largo_y_caracteres_simples():
     assert problemas_del_usuario("ao")
     assert problemas_del_usuario("alejandro ortiz")
     assert problemas_del_usuario("muñoz")
+
+
+def test_el_correo_no_distingue_mayusculas():
+    assert correo_escrito(" MPerez@CESFAM.cl ") == "mperez@cesfam.cl"
+
+
+@pytest.mark.parametrize("correo", ["mperez@cesfam.cl", "m.perez+krishna@salud.gob.cl", "a@b.co"])
+def test_un_correo_con_forma_de_correo_sirve(correo):
+    assert problemas_del_correo(correo) == []
+
+
+@pytest.mark.parametrize("correo", ["mperez", "mperez@", "@cesfam.cl", "mperez@cesfam", "m perez@cesfam.cl",
+                                    "m@p@cesfam.cl", "a@" + "b" * 250 + ".cl"])
+def test_un_correo_sin_forma_de_correo_no_sirve(correo):
+    assert problemas_del_correo(correo)
 
 
 def test_la_clave_corta_o_con_el_usuario_no_sirve():

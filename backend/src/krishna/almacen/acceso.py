@@ -1,10 +1,12 @@
-# El SQL de los usuarios y las sesiones. Que rol puede que, y cuando un usuario queda
-# bloqueado, lo decide dominio/acceso.py; aqui solo se guarda y se lee.
+# El SQL de los usuarios, las sesiones y los enlaces para poner la contraseña. Que rol
+# puede que, y cuando un usuario queda bloqueado, lo decide dominio/acceso.py; aqui solo
+# se guarda y se lee.
 
 from sqlalchemy import text
 
 _COLUMNAS_DEL_USUARIO = (
-    "SELECT id, usuario, nombre, rol, unidad, clave, activo, intentos_fallidos, bloqueado_hasta, creado_en"
+    "SELECT id, usuario, nombre, rol, unidad, correo, correo_verificado_en, clave, activo,"
+    "       intentos_fallidos, bloqueado_hasta, creado_en"
     "  FROM nucleo.usuario"
 )
 
@@ -17,6 +19,14 @@ def usuario(conexion, nombre_de_usuario):
     ).mappings().one_or_none()
 
 
+def usuario_por_correo(conexion, correo):
+    """La fila del usuario que tiene ese correo, o None."""
+    return conexion.execute(
+        text(_COLUMNAS_DEL_USUARIO + " WHERE correo = :correo"),
+        {"correo": correo},
+    ).mappings().one_or_none()
+
+
 def usuarios(conexion):
     """Todos los usuarios, activos primero y despues por nombre de usuario."""
     return conexion.execute(
@@ -24,15 +34,31 @@ def usuarios(conexion):
     ).mappings().all()
 
 
-def crear(conexion, nombre_de_usuario, nombre, rol, clave):
-    """Guarda un usuario nuevo y devuelve su id. clave es la ya procesada, nunca la escrita."""
+def crear(conexion, nombre_de_usuario, nombre, rol, clave, correo=None):
+    """Guarda un usuario nuevo y devuelve su id. clave es la ya procesada, nunca la escrita,
+    o None si la persona va a poner la suya con un enlace."""
     return conexion.execute(
         text(
-            "INSERT INTO nucleo.usuario (usuario, nombre, rol, clave)"
-            " VALUES (:usuario, :nombre, :rol, :clave) RETURNING id"
+            "INSERT INTO nucleo.usuario (usuario, nombre, rol, clave, correo)"
+            " VALUES (:usuario, :nombre, :rol, :clave, :correo) RETURNING id"
         ),
-        {"usuario": nombre_de_usuario, "nombre": nombre, "rol": rol, "clave": clave},
+        {"usuario": nombre_de_usuario, "nombre": nombre, "rol": rol, "clave": clave, "correo": correo},
     ).scalar()
+
+
+def cambiar_correo(conexion, usuario_id, correo):
+    """Cambia el correo, que queda sin verificar: nadie ha comprobado que el nuevo sea suyo."""
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET correo = :correo, correo_verificado_en = NULL WHERE id = :id"),
+        {"correo": correo, "id": usuario_id},
+    )
+
+
+def marcar_correo_verificado(conexion, usuario_id, ahora):
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET correo_verificado_en = :ahora WHERE id = :id"),
+        {"ahora": ahora, "id": usuario_id},
+    )
 
 
 def cambiar_unidad(conexion, usuario_id, unidad):
@@ -65,9 +91,11 @@ def anotar_intentos(conexion, usuario_id, intentos):
 
 
 def desactivar(conexion, usuario_id, ahora):
-    """Desactiva al usuario y cierra sus sesiones abiertas: no puede seguir adentro."""
+    """Desactiva al usuario y cierra sus sesiones y sus enlaces abiertos: no puede seguir
+    adentro, ni volver a entrar poniendo una contraseña nueva."""
     conexion.execute(text("UPDATE nucleo.usuario SET activo = false WHERE id = :id"), {"id": usuario_id})
     cerrar_sesiones_de(conexion, usuario_id, ahora)
+    cerrar_enlaces_de(conexion, usuario_id, ahora)
 
 
 def cerrar_sesiones_de(conexion, usuario_id, ahora):
@@ -93,7 +121,7 @@ def usuario_de_la_sesion(conexion, huella, ahora):
     """El usuario de una sesion abierta, vigente y de alguien activo; si no, None."""
     return conexion.execute(
         text(
-            "SELECT u.id, u.usuario, u.nombre, u.rol, u.unidad"
+            "SELECT u.id, u.usuario, u.nombre, u.rol, u.unidad, u.correo"
             "  FROM nucleo.sesion s JOIN nucleo.usuario u ON u.id = s.usuario_id"
             " WHERE s.huella = :huella AND s.cerrada_en IS NULL"
             "   AND s.expira_en > :ahora AND u.activo"
@@ -118,3 +146,66 @@ def cerrar_sesion(conexion, huella, ahora):
         text("UPDATE nucleo.sesion SET cerrada_en = :ahora WHERE huella = :huella AND cerrada_en IS NULL"),
         {"huella": huella, "ahora": ahora},
     )
+
+
+def abrir_enlace(conexion, usuario_id, huella, tipo, ahora, vence_en):
+    """Anota un enlace nuevo y devuelve su id. Se guarda la huella del token, nunca el token.
+
+    Los que el usuario tenia abiertos se cierran: sirve solo el ultimo que se pidio.
+    """
+    cerrar_enlaces_de(conexion, usuario_id, ahora)
+    return conexion.execute(
+        text(
+            "INSERT INTO nucleo.enlace_de_clave (usuario_id, huella, tipo, creado_en, vence_en)"
+            " VALUES (:usuario, :huella, :tipo, :ahora, :vence) RETURNING id"
+        ),
+        {"usuario": usuario_id, "huella": huella, "tipo": tipo, "ahora": ahora, "vence": vence_en},
+    ).scalar()
+
+
+def cerrar_enlaces_de(conexion, usuario_id, ahora):
+    """Cierra todos los enlaces abiertos de un usuario."""
+    conexion.execute(
+        text("UPDATE nucleo.enlace_de_clave SET cerrado_en = :ahora WHERE usuario_id = :id AND cerrado_en IS NULL"),
+        {"id": usuario_id, "ahora": ahora},
+    )
+
+
+def anotar_envio(conexion, enlace_id, correo):
+    """Anota a que correo se mando un enlace."""
+    conexion.execute(
+        text("UPDATE nucleo.enlace_de_clave SET enviado_a = :correo WHERE id = :id"),
+        {"id": enlace_id, "correo": correo},
+    )
+
+
+def ultimo_enlace(conexion, usuario_id):
+    """Cuando se pidio el enlace mas nuevo de un usuario, o None si nunca se pidio uno."""
+    return conexion.execute(
+        text("SELECT max(creado_en) FROM nucleo.enlace_de_clave WHERE usuario_id = :id"),
+        {"id": usuario_id},
+    ).scalar()
+
+
+def enlace_vigente(conexion, huella, ahora):
+    """El enlace con esa huella si todavia sirve —abierto, sin vencer y de alguien activo—,
+    con los datos de su usuario; si no, None."""
+    return conexion.execute(
+        text(
+            "SELECT e.id, e.tipo, e.vence_en, e.enviado_a, u.id AS usuario_id, u.usuario, u.nombre, u.correo"
+            "  FROM nucleo.enlace_de_clave e JOIN nucleo.usuario u ON u.id = e.usuario_id"
+            " WHERE e.huella = :huella AND e.cerrado_en IS NULL AND e.vence_en > :ahora AND u.activo"
+        ),
+        {"huella": huella, "ahora": ahora},
+    ).mappings().one_or_none()
+
+
+def borrar_enlaces_terminados(conexion, antes_de):
+    """Borra los enlaces que dejaron de servir —vencidos o cerrados— antes de esa fecha."""
+    return conexion.execute(
+        text(
+            "DELETE FROM nucleo.enlace_de_clave"
+            " WHERE vence_en < :antes OR (cerrado_en IS NOT NULL AND cerrado_en < :antes)"
+        ),
+        {"antes": antes_de},
+    ).rowcount
