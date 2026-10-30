@@ -4,6 +4,54 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.37 — 29 de octubre de 2026
+
+**Revisión completa**: el sistema probado de punta a punta, medido, y cada pantalla
+recorrida con cada uno de los cinco roles. El detalle está en `docs/REVISION-COMPLETA.md`.
+
+- **Una prueba que recorre el sistema entero**, rol por rol: Información para la Gestión
+  sube los libros, Gestión Estratégica pone la meta y cierra el corte, el referente anota
+  un compromiso, Dirección compara años y exporta, y el administrador encuentra cada
+  acción en la bitácora a nombre de quien la hizo. Corre sola en cada push.
+- **Los tiempos que pide RNF01**, con una herramienta nueva,
+  `herramientas/medir_tiempos.py`. En el Mac, el cuadro síntesis responde en 0,037 s en
+  el percentil 95 (el límite es 3 s), y un libro de la serie A completo se procesa en
+  3,3 s (el límite es 3 minutos). Falta medirlo en parra.
+- **Cinco arreglos en pantalla:**
+  - Una sección que no es del rol, escrita a mano en la barra de direcciones, ahora dice
+    «Esta sección no es de tu rol». Antes la barra cambiaba y la pantalla no.
+  - La ficha de un indicador de otra unidad, abierta por un referente con un enlace, ya no
+    dice «Todavía no tiene cifras»: dice que ese indicador no está entre los suyos.
+  - Plantillas dice por qué está vacía cuando la unidad del referente no tiene ninguna.
+  - Al comparar con un año sin metas puestas, el Índice dice que no se puede calcular la
+    nota, en vez de «0,00 a 100,00 puntos».
+  - En un teléfono, el aviso «Bajo lo esperado» del Índice ya no se sale de la tarjeta.
+- La ayuda de la pantalla «Indicadores» ya no habla de cuatro familias.
+- **Una segunda vuelta**, esta vez haciendo cada acción en pantalla —subir libros, poner
+  la población y las metas, cerrar un corte, anotar y cumplir un compromiso, exportar— y
+  midiendo cada pantalla en teléfono y en tablet. Encontró cinco cosas más:
+  - Después de cerrar un corte, la ficha de un indicador seguía mostrando el cierre
+    anterior hasta recargar la página. Ahora se entera al momento.
+  - Cuando falta la población, la cifra del corte decía «3.020 / 0», como si se dividiera
+    por cero. Ahora dice que falta el denominador.
+  - En un teléfono, la ficha de un mes se salía de la pantalla: el estado del libro de
+    origen no se partía en dos líneas, y la tabla del historial era más ancha que la
+    tarjeta. El numerador y el denominador se leían una palabra por línea.
+  - En un tablet, o con la ventana a media pantalla, las pestañas de Plantillas sacaban la
+    página de la pantalla. Ahora la fila se desliza de lado, como en un teléfono.
+  - Dos textos sin tilde: «¿Por qué se recalcula?» y «subió» o «bajó» al pasar sobre la
+    variación de un mes.
+- El README ahora explica cómo levantar el servicio en el computador, con su base y su
+  carpeta de libros. Antes llegaba hasta la pantalla, que sin el servicio no muestra nada.
+
+2 pruebas nuevas; pasan las 548.
+
+Lo que cambia en pantalla: el Índice IAAPS (la línea del otro año al comparar, y el aviso
+en un teléfono), Plantillas cuando está vacía y sus pestañas en una ventana angosta, la
+ficha de un indicador que no es de la unidad, la ficha de un mes (la cifra del corte sin
+denominador, y en un teléfono), y lo que se ve al escribir la dirección de una sección
+ajena. Las demás pantallas quedan igual.
+
 ## v0.1.36 — 29 de octubre de 2026
 
 **Comparar IAAPS completa entre dos años** (RF16, HU-07), para que el comité vea si lo que

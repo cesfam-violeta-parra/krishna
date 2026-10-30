@@ -344,21 +344,32 @@
     align-items: flex-start;
   }
 
-  /* Las dos pestañas no caben en una tarjeta de telefono: la fila se desliza de lado,
-     que es lo que se espera de unas pestañas ahi. */
   .pestanas {
     gap: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .pestana {
     flex: none;
+    padding: 8px 8px;
+    font-size: 13px;
+  }
+}
+
+/* Cuando las pestañas no caben, la fila se desliza de lado, que es lo que se espera de unas
+   pestañas. Pasa en un telefono, y tambien en un tablet o con la ventana a media pantalla:
+   las cuatro de Plantillas, con lo que falta anotar, sacaban la pagina de la pantalla. */
+@media (max-width: 1100px) {
+  /* La raya gris va por dentro de la fila: si la pestaña elegida se montara sobre el borde,
+     como en un computador, la fila deslizable le cortaria un pixel a su raya azul. */
+  .pestanas {
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--borde);
   }
 
   .pestana {
-    padding: 8px 8px;
-    font-size: 13px;
+    margin-bottom: 0;
   }
 }
 

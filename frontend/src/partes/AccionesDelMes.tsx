@@ -140,7 +140,7 @@ export default function AccionesDelMes(props: {
 
         {pidiendoMotivo && (
           <form className="panel-motivo" onSubmit={recalcular}>
-            <label htmlFor="motivo-del-recalculo">¿Por que se recalcula?</label>
+            <label htmlFor="motivo-del-recalculo">¿Por qué se recalcula?</label>
             <p className="panel-nota">
               Se vuelve a calcular desde el mismo libro, sin leerlo de nuevo. La medición de ahora
               no se borra: queda en el historial con este motivo al lado.

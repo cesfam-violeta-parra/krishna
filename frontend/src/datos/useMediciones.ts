@@ -53,6 +53,8 @@ export function useMeses() {
 // navegacion. Por eso si falla se avisa: sin el no hay nada que mostrar.
 export function useCatalogo() {
   const [catalogo, setCatalogo] = useState<IndicadorDelCatalogo[]>([])
+  // Si ya llego una vez. Antes, un catalogo vacio no dice que un indicador no este.
+  const [cargado, setCargado] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const recargar = useCallback(() => {
@@ -60,6 +62,7 @@ export function useCatalogo() {
       .indicadores()
       .then((filas) => {
         setCatalogo(filas)
+        setCargado(true)
         setError(null)
       })
       .catch((e: Error) => setError(e.message))
@@ -67,7 +70,7 @@ export function useCatalogo() {
 
   useEffect(() => recargar(), [recargar])
 
-  return { catalogo, error, recargar }
+  return { catalogo, cargado, error, recargar }
 }
 
 export function useFicha(elegida: number | null) {

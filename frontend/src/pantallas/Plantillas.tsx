@@ -14,7 +14,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { RechazoDelServicio, api } from '../datos/api'
-import { usePuede } from '../datos/sesion'
+import { usePuede, useSesionActual } from '../datos/sesion'
 import type { AnotacionDeCorte, IndicadorDePlantilla, PuntoDePlantilla } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { usePlantillas } from '../datos/usePlantillas'
@@ -221,6 +221,7 @@ function Formulario(props: {
 
 export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
+  const { sesion } = useSesionActual()
   const puedeAnotar = usePuede('anotar_plantillas')
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
@@ -318,7 +319,19 @@ export default function Plantillas({ alAnotar }: { alAnotar: () => void }) {
       )}
       {elegido !== null && plantillas === null && !falla && <p className="cargando">Cargando…</p>}
 
-      {plantillas && (
+      {/* Un referente ve solo las de su unidad, y puede que su unidad no tenga ninguna: sin
+          decirlo, la pantalla vacia parecia una falla. */}
+      {plantillas && ordenadas.length === 0 && (
+        <p className="formulario-nota">
+          {!sesion.ve_solo_su_unidad
+            ? `El catálogo de ${anio} no tiene indicadores que se anoten por plantilla.`
+            : sesion.unidad === null
+              ? 'Tu usuario todavía no tiene una unidad asignada, así que no ves ningún indicador.'
+              : `Ningún indicador de ${sesion.unidad} se anota por plantilla en ${anio}.`}
+        </p>
+      )}
+
+      {plantillas && ordenadas.length > 0 && (
         <ul className="lista-metas" role="tabpanel" aria-label={`Corte ${corte}`}>
           {ordenadas.map((indicador) => {
             const seEvalua = indicador.cortes.includes(corte)

@@ -195,10 +195,15 @@ function Resumen({ nota, comparado, con }: { nota: NotaDeCorte; comparado: Corte
         </span>
         <span className="indice-unidad">puntos de 100</span>
       </div>
+      {/* Si del otro año no se sabe ningun punto, «0,00 a 100,00 puntos» es cierto pero no
+          dice nada: pasa cuando a ese año le faltan sus metas. */}
       {comparado && con !== null && (
         <p className="indice-tramo">
-          En el mismo corte de {con}: {puntos(comparado.minima_entonces, comparado.maxima_entonces)} puntos
-          {comparado.cerrado_entonces ? ', como quedó al cerrarlo.' : '.'}
+          {comparado.maxima_entonces - comparado.minima_entonces >= 100
+            ? `En el mismo corte de ${con} no se puede decir la nota: a sus indicadores les faltan cifras o metas.`
+            : `En el mismo corte de ${con}: ${puntos(comparado.minima_entonces, comparado.maxima_entonces)} puntos${
+                comparado.cerrado_entonces ? ', como quedó al cerrarlo.' : '.'
+              }`}
         </p>
       )}
       <p className="indice-tramo">{tramo}</p>
@@ -271,7 +276,15 @@ function Fila({
   )
 }
 
-export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo: string) => void }) {
+// alCerrarUnCorte avisa que el estado de cada indicador en su corte cambio: la ficha de un
+// indicador y el panel dicen cuando se cerro, y sin el aviso seguian con el cierre anterior.
+export default function Indice({
+  alAbrirIndicador,
+  alCerrarUnCorte,
+}: {
+  alAbrirIndicador: (codigo: string) => void
+  alCerrarUnCorte: () => void
+}) {
   const { establecimientos, elegido, elegir, error: errorDeEstablecimientos } = useEstablecimientos()
   const anioActual = new Date().getFullYear()
   const [anio, setAnio] = useState(anioActual)
@@ -361,7 +374,15 @@ export default function Indice({ alAbrirIndicador }: { alAbrirIndicador: (codigo
       {nota && (
         <div role="tabpanel" aria-label={`Corte ${corte}`}>
           {elegido !== null && (
-            <CierreDelCorte establecimiento={elegido} anio={anio} nota={nota} alCerrar={recargar} />
+            <CierreDelCorte
+              establecimiento={elegido}
+              anio={anio}
+              nota={nota}
+              alCerrar={() => {
+                recargar()
+                alCerrarUnCorte()
+              }}
+            />
           )}
           <Resumen nota={nota} comparado={comparadoDelCorte} con={otro} />
 

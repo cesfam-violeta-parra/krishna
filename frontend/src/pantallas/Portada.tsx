@@ -62,7 +62,7 @@ export default function Portada(props: {
       <EncabezadoDePagina
         migas={[{ texto: 'Indicadores' }]}
         titulo="Indicadores"
-        ayuda="Cuatro familias, cada una con sus reglas y su calendario. Entra a una para ver sus indicadores."
+        ayuda="Cada familia tiene sus reglas y su calendario. Entra a una para ver sus indicadores. Hoy KRISHNA calcula IAAPS; las demás quedan como trabajo futuro."
       />
 
       {/* Un referente ve los indicadores de su unidad. Sin unidad no ve ninguno, y la
