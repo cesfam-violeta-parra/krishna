@@ -274,15 +274,24 @@ def _codigos_a_su_alcance(conexion, quien, anio):
 class EntradaPedida(BaseModel):
     usuario: str = Field(max_length=100)
     clave: str = Field(max_length=200)
+    # El de la app de autenticacion, para quien ya la configuro.
+    codigo: str | None = Field(default=None, max_length=20)
 
 
 @app.post("/sesion")
 def entrar(pedido: EntradaPedida, respuesta: Response):
-    """Abre una sesion. El intento fallido queda anotado aunque se rechace."""
+    """Abre una sesion. El intento fallido queda anotado aunque se rechace.
+
+    Si la contraseña coincide y la persona configuro la app, sin codigo responde
+    {"falta_codigo": true} y no abre nada: la pantalla pide el codigo y vuelve a enviar
+    todo junto.
+    """
     with motor.begin() as conexion:
-        entrada = iniciar_sesion(conexion, pedido.usuario, pedido.clave)
+        entrada = iniciar_sesion(conexion, pedido.usuario, pedido.clave, codigo=pedido.codigo)
     if entrada.rechazo:
         raise HTTPException(status_code=401, detail=entrada.rechazo)
+    if entrada.falta_codigo:
+        return {"falta_codigo": True}
     respuesta.set_cookie(
         COOKIE_DE_SESION,
         entrada.token,
@@ -359,31 +368,39 @@ class EnlaceRevisado(BaseModel):
 
 @app.post("/clave/enlace")
 def de_quien_es_el_enlace(pedido: EnlaceRevisado):
-    """De quien es un enlace, si todavia sirve. Es POST para que el token vaya en el cuerpo:
-    los registros guardan la direccion de cada pedido, pero no lo que lleva."""
-    with motor.connect() as conexion:
-        try:
+    """De quien es un enlace, si todavia sirve, y el codigo QR de la app si toca
+    configurarla. Es POST para que el token vaya en el cuerpo: los registros guardan la
+    direccion de cada pedido, pero no lo que lleva."""
+    try:
+        with motor.begin() as conexion:
             return revisar_enlace(conexion, pedido.token)
-        except EnlaceQueNoSirve as motivo:
-            raise HTTPException(status_code=410, detail=str(motivo)) from motivo
+    except EnlaceQueNoSirve as motivo:
+        raise HTTPException(status_code=410, detail=str(motivo)) from motivo
 
 
 class ClaveConEnlace(BaseModel):
     token: str = Field(max_length=200)
     clave: str = Field(max_length=200)
+    # El codigo de seis digitos de la app de autenticacion.
+    codigo: str = Field(default="", max_length=20)
 
 
 @app.post("/clave/nueva")
 def poner_la_clave(pedido: ClaveConEnlace):
-    """Pone la contraseña con un enlace. Despues se entra como siempre, con la nueva."""
+    """Pone la contraseña con un enlace y el codigo de la app. Despues se entra con los dos.
+
+    Un codigo equivocado responde 422, y el quinto, 410: el enlace dejo de servir.
+    """
     try:
         with motor.begin() as conexion:
-            usuario = poner_clave_con_enlace(conexion, pedido.token, pedido.clave)
+            puesta = poner_clave_con_enlace(conexion, pedido.token, pedido.clave, codigo=pedido.codigo)
     except EnlaceQueNoSirve as motivo:
         raise HTTPException(status_code=410, detail=str(motivo)) from motivo
     except UsuarioRechazado as motivo:
         raise HTTPException(status_code=422, detail=str(motivo)) from motivo
-    return {"usuario": usuario}
+    if puesta.rechazo:
+        raise HTTPException(status_code=410 if puesta.enlace_cerrado else 422, detail=puesta.rechazo)
+    return {"usuario": puesta.usuario}
 
 
 @app.post("/clave/cambio", status_code=202)

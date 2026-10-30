@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 _COLUMNAS_DEL_USUARIO = (
     "SELECT id, usuario, nombre, rol, unidad, correo, correo_verificado_en, clave, activo,"
-    "       intentos_fallidos, bloqueado_hasta, creado_en"
+    "       intentos_fallidos, bloqueado_hasta, creado_en, secreto_dos_pasos, ultimo_paso_dos_pasos"
     "  FROM nucleo.usuario"
 )
 
@@ -148,7 +148,7 @@ def cerrar_sesion(conexion, huella, ahora):
     )
 
 
-def abrir_enlace(conexion, usuario_id, huella, tipo, ahora, vence_en):
+def abrir_enlace(conexion, usuario_id, huella, tipo, ahora, vence_en, del_administrador=False):
     """Anota un enlace nuevo y devuelve su id. Se guarda la huella del token, nunca el token.
 
     Los que el usuario tenia abiertos se cierran: sirve solo el ultimo que se pidio.
@@ -156,11 +156,49 @@ def abrir_enlace(conexion, usuario_id, huella, tipo, ahora, vence_en):
     cerrar_enlaces_de(conexion, usuario_id, ahora)
     return conexion.execute(
         text(
-            "INSERT INTO nucleo.enlace_de_clave (usuario_id, huella, tipo, creado_en, vence_en)"
-            " VALUES (:usuario, :huella, :tipo, :ahora, :vence) RETURNING id"
+            "INSERT INTO nucleo.enlace_de_clave (usuario_id, huella, tipo, creado_en, vence_en, del_administrador)"
+            " VALUES (:usuario, :huella, :tipo, :ahora, :vence, :del_administrador) RETURNING id"
         ),
-        {"usuario": usuario_id, "huella": huella, "tipo": tipo, "ahora": ahora, "vence": vence_en},
+        {
+            "usuario": usuario_id, "huella": huella, "tipo": tipo, "ahora": ahora, "vence": vence_en,
+            "del_administrador": del_administrador,
+        },
     ).scalar()
+
+
+def proponer_secreto(conexion, enlace_id, secreto):
+    """Anota el secreto que muestra el codigo QR mientras se usa el enlace."""
+    conexion.execute(
+        text("UPDATE nucleo.enlace_de_clave SET secreto_propuesto = :secreto WHERE id = :id"),
+        {"secreto": secreto, "id": enlace_id},
+    )
+
+
+def anotar_codigo_fallido(conexion, enlace_id):
+    """Suma un codigo equivocado escrito con el enlace, y devuelve cuantos van."""
+    return conexion.execute(
+        text(
+            "UPDATE nucleo.enlace_de_clave SET codigos_fallidos = codigos_fallidos + 1"
+            " WHERE id = :id RETURNING codigos_fallidos"
+        ),
+        {"id": enlace_id},
+    ).scalar()
+
+
+def poner_dos_pasos(conexion, usuario_id, secreto, paso):
+    """Deja configurada la app de autenticacion, con el paso del codigo que lo confirmo."""
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET secreto_dos_pasos = :secreto, ultimo_paso_dos_pasos = :paso WHERE id = :id"),
+        {"secreto": secreto, "paso": paso, "id": usuario_id},
+    )
+
+
+def anotar_paso_usado(conexion, usuario_id, paso):
+    """Anota el paso del ultimo codigo que se uso: ese y los anteriores ya no sirven."""
+    conexion.execute(
+        text("UPDATE nucleo.usuario SET ultimo_paso_dos_pasos = :paso WHERE id = :id"),
+        {"paso": paso, "id": usuario_id},
+    )
 
 
 def cerrar_enlaces_de(conexion, usuario_id, ahora):
@@ -192,7 +230,8 @@ def enlace_vigente(conexion, huella, ahora):
     con los datos de su usuario; si no, None."""
     return conexion.execute(
         text(
-            "SELECT e.id, e.tipo, e.vence_en, e.enviado_a, u.id AS usuario_id, u.usuario, u.nombre, u.correo"
+            "SELECT e.id, e.tipo, e.vence_en, e.enviado_a, e.del_administrador, e.secreto_propuesto,"
+            "       u.id AS usuario_id, u.usuario, u.nombre, u.correo, u.secreto_dos_pasos, u.ultimo_paso_dos_pasos"
             "  FROM nucleo.enlace_de_clave e JOIN nucleo.usuario u ON u.id = e.usuario_id"
             " WHERE e.huella = :huella AND e.cerrado_en IS NULL AND e.vence_en > :ahora AND u.activo"
         ),

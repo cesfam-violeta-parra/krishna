@@ -3,8 +3,8 @@
 Dónde vive el sistema, cómo llega el código hasta allá y qué mirar cuando algo falla.
 Escrito el 18 de septiembre de 2026.
 
-> **Esto no es producción todavía.** Todos los datos son sintéticos, y la pantalla viaja
-> sin cifrar: la contraseña también. Lo que falta está al final.
+> **Esto no es producción todavía.** Todos los datos son sintéticos. Por la dirección con
+> HTTPS la pantalla viaja cifrada; por la 8006, todavía no. Lo que falta está al final.
 
 ---
 
@@ -15,12 +15,20 @@ Escrito el 18 de septiembre de 2026.
 | **Servidor** | `parra.chillan.ubiobio.cl`, de la Universidad del Bío-Bío |
 | **Usuario** | `alejandroortiz2101`, sin permisos de administrador |
 | **Sistema** | Rocky Linux 9.8, Podman 5.8 sin root, `Linger=yes` |
-| **Se entra por** | `http://parra.chillan.ubiobio.cl:8006` |
+| **Se entra por** | `https://parra.chillan.ubiobio.cl/cvp/`, con HTTPS |
+| **También** | `http://parra.chillan.ubiobio.cl:8006`, directo y sin cifrar |
 | **Código** | `~/krishna`, clonado con una llave de despliegue de solo lectura |
 
 El nombre público apunta a **146.83.196.166**, que es la entrada de la red de la
 universidad. Parra, por dentro, es **10.10.6.22**. La universidad deja pasar la 22 (SSH)
 y la 8006 (la pantalla).
+
+Desde el 30 de octubre de 2026 la universidad publica además KRISHNA con HTTPS, en una
+carpeta de su servidor: `https://parra.chillan.ubiobio.cl` es la página del laboratorio, y
+lo que va después de `/cvp` se lo pasa a la 8006 de parra sin el `/cvp`. Por eso la
+pantalla pide todo con direcciones relativas —`assets/…`, `api/…`—, que funcionan en la
+carpeta y en la raíz. Con direcciones que empezaban en `/`, la página quedaba en blanco:
+pedía sus archivos a la raíz de la universidad.
 
 > Desde el propio parra, pedir su nombre público no funciona: la entrada de la
 > universidad no devuelve al que sale por ella. Para saber si la puerta está abierta hay
@@ -185,7 +193,8 @@ cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usua
 ```
 
 Crear un usuario no le pone contraseña: le manda a su correo un enlace para que ponga la
-suya, y nadie más la conoce. El enlace sirve una sola vez y vence en tres días. Mientras
+suya, y nadie más la conoce; con el mismo enlace configura la app de autenticación (ver
+«Los dos pasos», más abajo). El enlace sirve una sola vez y vence en tres días. Mientras
 no lo use, la persona no puede entrar, y `listar` dice «todavía no pone su contraseña».
 Si KRISHNA no tiene cómo mandar correos (ver «El correo», más abajo), o el correo no sale,
 el comando muestra el enlace para pasárselo por otro medio.
@@ -245,6 +254,27 @@ una hora. Pedirlo responde lo mismo exista o no la cuenta, y entre un pedido y e
 siguiente hay que esperar dos minutos. Un correo queda **verificado** cuando su dueño usa
 un enlace que le llegó ahí; cambiarlo lo deja sin verificar.
 
+### Los dos pasos
+
+Con el enlace, además de la contraseña, la persona configura una app de autenticación en
+su teléfono —Google Authenticator, Microsoft Authenticator u otra parecida—: escanea un
+código QR y escribe el código de 6 dígitos que muestra la app. Desde ahí entra en dos
+pasos: la contraseña, y el código que la app muestra en ese momento, que cambia cada
+treinta segundos. Un código sirve una sola vez, y uno equivocado cuenta como un intento
+fallido, igual que una contraseña.
+
+- Un enlace que pide la persona misma —«¿Olvidaste tu contraseña?» o la llave del panel—
+  le pide el código de su app: quien entró a su correo sin tener su teléfono no puede
+  cambiarle la contraseña. Al quinto código equivocado, el enlace deja de servir.
+- Un enlace que manda el administrador con `enlace` vuelve a configurar la app. Es la
+  salida de quien **perdió el teléfono**.
+- Quien se creó antes de los dos pasos, o tiene una contraseña puesta a mano con `clave`,
+  entra solo con la contraseña hasta que use un enlace. `listar` lo dice: «sin app de
+  autenticación». Para que todos entren en dos pasos, mándale un `enlace` a cada uno.
+
+La herramienta que mide los tiempos (`herramientas/medir_tiempos.py`) pide el código
+cuando el usuario ya tiene la app.
+
 ### El correo
 
 KRISHNA manda los correos por un servidor SMTP, siempre cifrado: por el puerto 465 desde
@@ -263,7 +293,7 @@ Con Gmail, la clave no es la de la cuenta: es una «contraseña de aplicación»
 da solo a cuentas con verificación en dos pasos. Para que el cambio llegue al servicio hay
 que recrearlo: `podman compose up -d --force-recreate servicio`. `KRISHNA_URL` dice dónde
 se abre la pantalla, y de ahí sale la dirección de los enlaces; si no se dice, es
-`http://parra.chillan.ubiobio.cl:8006`.
+`https://parra.chillan.ubiobio.cl/cvp`, para que el enlace viaje cifrado.
 
 Sin `KRISHNA_CORREO_SERVIDOR`, KRISHNA no manda correos: el comando de usuarios muestra
 los enlaces, y «¿Olvidaste tu contraseña?» dice que hay que pedírselo al administrador.
@@ -385,9 +415,17 @@ servidor, se pierden con él.
 
 ## 8 · Qué falta para que esto sea producción
 
-- **HTTPS.** La pantalla viaja sin cifrar, y con ella la contraseña al iniciar sesión y
-  los enlaces para ponerla. Con datos sintéticos y contraseñas que no se usan en otra
-  parte es tolerable; con datos del establecimiento no.
+- **Solo HTTPS.** Por `https://parra.chillan.ubiobio.cl/cvp/` todo viaja cifrado, pero
+  la 8006 sigue abierta y sin cifrar. Falta que la universidad la cierre hacia afuera, y
+  entonces agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para que la sesión no viaje
+  nunca sin cifrar. Mientras alguien entre por la 8006, esa variable lo dejaría afuera.
+- **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
+  aplicaciones de estudiantes bajo el mismo nombre, y la cookie de la sesión, con ruta
+  `/`, también les llega a ellas. Con solo HTTPS conviene limitarla a `/cvp/`.
+- **El límite de intentos detrás de la universidad.** nginx cuenta los intentos por la
+  dirección de quien pide, y por HTTPS todos llegan desde el servidor de la universidad:
+  el límite pasa a ser uno solo para todos. Falta saber qué dirección usa la universidad y
+  si manda la de origen (`X-Forwarded-For`), para contarlos por persona.
 - **Una cuenta de correo para KRISHNA**, para que los enlaces salgan solos (ver «El
   correo»). Mientras no esté, el administrador los pasa a mano.
 - **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de

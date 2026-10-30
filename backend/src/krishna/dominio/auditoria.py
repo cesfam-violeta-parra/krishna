@@ -139,7 +139,8 @@ def resumir(accion, objeto, detalle):
         return f"{str(objeto or '').removeprefix('usuario:')}: {detalle.get('correo', '')}"
     if accion in (ENLACE_DE_CLAVE, CLAVE_PUESTA_CON_ENLACE):
         para = "crear la contraseña" if detalle.get("tipo") == "activacion" else "cambiar la contraseña"
-        return f"{str(objeto or '').removeprefix('usuario:')}, para {para}"
+        app = ", y configuró la app de autenticación" if detalle.get("app") else ""
+        return f"{str(objeto or '').removeprefix('usuario:')}, para {para}{app}"
     if accion == CORTE_CERRADO:
         corte = f"Corte {detalle.get('corte')} de {detalle.get('anio')}"
         if detalle.get("motivo"):

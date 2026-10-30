@@ -7,6 +7,11 @@
 //
 // La contraseña se escribe dos veces, porque no se ve al escribirla. Las reglas son las del
 // servicio: si no se cumplen, el servicio dice por que, y el enlace sigue sirviendo.
+//
+// En la misma tarjeta va la app de autenticacion. Si toca configurarla, se muestra el
+// codigo QR para escanearla; si ya esta, se pide el codigo que muestra. En los dos casos
+// la contraseña se guarda solo con un codigo que coincide: asi se sabe que la app quedo
+// bien antes de que la persona dependa de ella para entrar.
 
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -45,7 +50,7 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
   return (
     <main className="inicio-sesion">
       <div className="tarjeta-sesion">
-        <img className="sesion-marca" src="/icono-neon.png" alt="" width={56} height={56} />
+        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         {estado.cual === 'revisando' && <p className="sesion-bajada">Revisando el enlace…</p>}
 
         {estado.cual === 'no_sirve' && (
@@ -91,7 +96,8 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
           <>
             <h1 className="sesion-titulo">Contraseña guardada</h1>
             <p className="sesion-texto">
-              Ya puedes entrar con tu usuario <strong>{estado.usuario}</strong> y la contraseña que acabas de poner.
+              Ya puedes entrar con tu usuario <strong>{estado.usuario}</strong>, la contraseña que acabas de poner y el
+              código que muestra tu app. El código que acabas de usar ya no sirve: espera el siguiente.
             </p>
             <button type="button" className="boton sesion-entrar" onClick={alTerminar}>
               Ir a iniciar sesión
@@ -112,11 +118,13 @@ function Formulario(props: {
   const { token, enlace, alPonerla, alVencer } = props
   const [clave, setClave] = useState('')
   const [repetida, setRepetida] = useState('')
+  const [codigo, setCodigo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [rechazo, setRechazo] = useState<string | null>(null)
 
   const distintas = repetida !== '' && repetida !== clave
-  const lista = clave.length >= LARGO_MINIMO && repetida === clave && !enviando
+  const conCodigo = codigo.replace(/\s/g, '').length === 6
+  const lista = clave.length >= LARGO_MINIMO && repetida === clave && conCodigo && !enviando
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
@@ -124,12 +132,17 @@ function Formulario(props: {
     setEnviando(true)
     setRechazo(null)
     api
-      .ponerClave(token, clave)
+      .ponerClave(token, clave, codigo)
       .then((respuesta) => alPonerla(respuesta.usuario))
       .catch((e: Error) => {
-        // Pudo vencer mientras la escribia, o alguien pidio otro enlace entre medio.
+        // Pudo vencer mientras la escribia, alguien pidio otro enlace entre medio, o se
+        // equivoco el codigo demasiadas veces.
         if (e instanceof RechazoDelServicio && e.codigo === 410) alVencer()
-        else setRechazo(e.message)
+        else {
+          setRechazo(e.message)
+          // El codigo de la app cambia cada treinta segundos: el que fallo no sirve de nuevo.
+          setCodigo('')
+        }
       })
       .finally(() => setEnviando(false))
   }
@@ -169,6 +182,47 @@ function Formulario(props: {
       <p className={distintas ? 'sesion-regla sesion-regla-falla' : 'sesion-regla'}>
         {distintas ? 'Las dos no coinciden.' : `Al menos ${LARGO_MINIMO} caracteres, y que no contenga tu usuario.`}
       </p>
+
+      <section className="app-autenticacion" aria-labelledby="titulo-app">
+        <h2 id="titulo-app" className="app-titulo">
+          La app de autenticación
+        </h2>
+        {enlace.app ? (
+          <>
+            <p className="sesion-texto">
+              Para entrar vas a necesitar, además de la contraseña, el código de una app en tu teléfono, como Google
+              Authenticator o Microsoft Authenticator. Ábrela, agrega una cuenta y escanea este código:
+            </p>
+            <img
+              className="codigo-qr"
+              src={enlace.app.qr}
+              alt="Código QR para configurar la app de autenticación"
+              width={200}
+              height={200}
+            />
+            <p className="sesion-regla">
+              Si no puedes escanearlo, escribe esta clave en la app: <code className="secreto-app">{enlace.app.secreto}</code>
+            </p>
+          </>
+        ) : (
+          <p className="sesion-texto">
+            Escribe el código de 6 dígitos que muestra tu app de autenticación para KRISHNA. Si perdiste el teléfono,
+            pídele al administrador del sistema un enlace nuevo.
+          </p>
+        )}
+        <div className="campo">
+          <label htmlFor="clave-codigo">Código de la app</label>
+          <input
+            id="clave-codigo"
+            className="campo-codigo"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            value={codigo}
+            onChange={(evento) => setCodigo(evento.target.value)}
+          />
+        </div>
+      </section>
 
       {rechazo && (
         <div className="nota nota-rechazo" role="alert">

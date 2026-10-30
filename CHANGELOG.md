@@ -4,6 +4,40 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.39 — 30 de octubre de 2026
+
+**Se entra en dos pasos**: la contraseña, y el código de una app de autenticación en el
+teléfono, como Google Authenticator.
+
+- **El enlace del correo configura la app.** Además de la contraseña, la página muestra un
+  código QR. Se escanea con la app y se escribe el código de 6 dígitos que muestra; la
+  contraseña se guarda solo con un código que coincide, así se sabe que la app quedó bien.
+  Si no se puede escanear, la página da la clave para escribirla a mano.
+- **Al entrar**, con la contraseña bien, la pantalla pide el código de la app. Cambia cada
+  treinta segundos, sirve una sola vez, y uno equivocado cuenta como un intento fallido:
+  al quinto la cuenta se bloquea quince minutos, igual que con la contraseña.
+- **Un enlace que pide uno mismo pide el código de su app**: quien entró a un correo ajeno
+  sin tener el teléfono no puede cambiar la contraseña. Al quinto código equivocado, el
+  enlace deja de servir.
+- **Quien perdió el teléfono** le pide al administrador un `enlace`: con ese se vuelve a
+  configurar la app.
+- Quien se creó antes, o tiene una contraseña puesta a mano, entra solo con la contraseña
+  hasta que use un enlace; `listar` lo marca «sin app de autenticación».
+- El código QR lo arma `segno`, una librería nueva, sin dependencias propias. El cálculo
+  del código sigue el RFC 6238, y se prueba con sus valores de referencia.
+- `herramientas/medir_tiempos.py` pide el código cuando el usuario ya tiene la app.
+- **KRISHNA funciona con HTTPS, en `https://parra.chillan.ubiobio.cl/cvp/`**, la dirección
+  que dio la universidad. Ahí la página quedaba en blanco: pedía sus archivos a la raíz
+  del servidor de la universidad, donde no están. Ahora la pantalla pide todo desde su
+  propia carpeta, y funciona igual en esa dirección y en la 8006. Los enlaces del correo
+  apuntan a la dirección con HTTPS.
+
+24 pruebas más; pasan las 619.
+
+Lo que cambia en pantalla: la página que abre el enlace del correo (el código QR y el
+código de la app) y el inicio de sesión (un segundo paso para el código). Las demás
+pantallas quedan igual, y ahora también se ven por la dirección con HTTPS.
+
 ## v0.1.38 — 30 de octubre de 2026
 
 **Cada persona pone su propia contraseña**, y la puede cambiar sin pasar por el

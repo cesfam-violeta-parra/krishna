@@ -1,8 +1,13 @@
 // Las llamadas al servicio, en un solo lugar. Ninguna pantalla arma una direccion por
 // su cuenta: si el servicio se mueve, se corrige aqui.
 //
-// En parra las rutas las sirve nginx bajo /api; mientras se programa, el proxy de Vite
+// En parra las rutas las sirve nginx bajo api/; mientras se programa, el proxy de Vite
 // hace lo mismo. Por eso las direcciones son las mismas en los dos lados.
+//
+// Van sin «/» al comienzo: se resuelven desde donde esta la pagina. En
+// https://parra.chillan.ubiobio.cl/cvp/ «api/sesion» es /cvp/api/sesion, que la
+// universidad le pasa a parra como /api/sesion; en el puerto 8006 es /api/sesion. Con la
+// «/» se iba a la raiz del servidor de la universidad, donde KRISHNA no esta.
 
 import type {
   Carga,
@@ -14,6 +19,7 @@ import type {
   CuadroSintesis,
   DetalleDeLibro,
   EnlaceDeClave,
+  FaltaCodigo,
   Bitacora,
   Establecimiento,
   EstadoDelCorte,
@@ -125,15 +131,17 @@ async function enviar<T>(direccion: string, pedido?: object): Promise<T> {
 
 export const api = {
   // Quien esta adentro. Sin sesion responde 401, y eso no es un error: es el inicio.
-  sesion: () => pedir<Sesion>('/api/sesion'),
+  sesion: () => pedir<Sesion>('api/sesion'),
 
   // Entrar va sin llamar(): un 401 aqui es una contraseña equivocada, no una sesion
   // que se acabo.
-  async entrar(usuario: string, clave: string): Promise<Sesion> {
-    const respuesta = await fetch('/api/sesion', {
+  // Quien configuro la app de autenticacion entra en dos pasos: sin codigo, el servicio
+  // responde que falta, y la pantalla lo pide y vuelve a mandar todo junto.
+  async entrar(usuario: string, clave: string, codigo?: string): Promise<Sesion | FaltaCodigo> {
+    const respuesta = await fetch('api/sesion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usuario, clave }),
+      body: JSON.stringify({ usuario, clave, codigo }),
     }).catch(() => {
       throw new Error(SIN_RED)
     })
@@ -141,28 +149,29 @@ export const api = {
     return respuesta.json()
   },
 
-  salir: () => escribir('DELETE', '/api/sesion'),
+  salir: () => escribir('DELETE', 'api/sesion'),
 
   // La contraseña con un enlace que llega al correo. Las tres primeras van sin sesion:
   // las usa justo quien no puede entrar. El token va en el cuerpo y no en la direccion,
   // que queda anotada en los registros de nginx.
-  pedirEnlace: (usuario: string) => enviar<unknown>('/api/clave/olvido', { usuario }),
-  revisarEnlace: (token: string) => enviar<EnlaceDeClave>('/api/clave/enlace', { token }),
-  ponerClave: (token: string, clave: string) => enviar<{ usuario: string }>('/api/clave/nueva', { token, clave }),
+  pedirEnlace: (usuario: string) => enviar<unknown>('api/clave/olvido', { usuario }),
+  revisarEnlace: (token: string) => enviar<EnlaceDeClave>('api/clave/enlace', { token }),
+  ponerClave: (token: string, clave: string, codigo: string) =>
+    enviar<{ usuario: string }>('api/clave/nueva', { token, clave, codigo }),
   // Quien esta adentro pide que le llegue el enlace a su correo, para cambiar la suya.
-  cambiarMiClave: () => enviar<{ correo: string; vence_en: string }>('/api/clave/cambio'),
+  cambiarMiClave: () => enviar<{ correo: string; vence_en: string }>('api/clave/cambio'),
 
   // Los meses de un indicador. Se piden cuando se abre ese indicador, no todos al empezar.
   medicionesDe: (codigo: string) =>
-    pedir<Resumen[]>(`/api/mediciones?codigo=${encodeURIComponent(codigo)}`),
-  indicadores: () => pedir<IndicadorDelCatalogo[]>('/api/indicadores'),
-  ficha: (id: number) => pedir<Medicion>(`/api/mediciones/${id}`),
-  historial: (id: number) => pedir<Version[]>(`/api/mediciones/${id}/historial`),
-  linaje: (id: number) => pedir<Linaje>(`/api/mediciones/${id}/linaje`),
-  carga: (id: number) => pedir<Carga>(`/api/mediciones/${id}/carga`),
+    pedir<Resumen[]>(`api/mediciones?codigo=${encodeURIComponent(codigo)}`),
+  indicadores: () => pedir<IndicadorDelCatalogo[]>('api/indicadores'),
+  ficha: (id: number) => pedir<Medicion>(`api/mediciones/${id}`),
+  historial: (id: number) => pedir<Version[]>(`api/mediciones/${id}/historial`),
+  linaje: (id: number) => pedir<Linaje>(`api/mediciones/${id}/linaje`),
+  carga: (id: number) => pedir<Carga>(`api/mediciones/${id}/carga`),
 
-  libros: () => pedir<LibroGuardado[]>('/api/libros'),
-  libro: (id: number) => pedir<DetalleDeLibro>(`/api/libros/${id}`),
+  libros: () => pedir<LibroGuardado[]>('api/libros'),
+  libro: (id: number) => pedir<DetalleDeLibro>(`api/libros/${id}`),
 
   // Subir un libro responde apenas queda guardado; procesarlo es despues, en el
   // servicio. Un rechazo aqui es de los que no dejan nada: repetido, sin mes, de un
@@ -170,34 +179,34 @@ export const api = {
   async subirLibro(archivo: File): Promise<LibroRecibido> {
     const sobre = new FormData()
     sobre.append('archivo', archivo)
-    const respuesta = await llamar('/api/libros', { method: 'POST', body: sobre })
+    const respuesta = await llamar('api/libros', { method: 'POST', body: sobre })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
     return respuesta.json()
   },
 
   async reintentarLibro(id: number): Promise<void> {
-    const respuesta = await llamar(`/api/libros/${id}/reintentar`, { method: 'POST' })
+    const respuesta = await llamar(`api/libros/${id}/reintentar`, { method: 'POST' })
     if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
   },
 
   // Archivar no borra nada; eliminar si, y solo lo archivado.
-  archivarLibro: (id: number) => escribir('POST', `/api/libros/${id}/archivar`),
-  archivarTodos: () => escribir('POST', '/api/libros/archivar-todos'),
-  sacarDelArchivo: (id: number) => escribir('POST', `/api/libros/${id}/sacar-del-archivo`),
-  eliminarLibro: (id: number) => escribir('DELETE', `/api/libros/${id}`),
-  eliminarArchivados: () => escribir('DELETE', '/api/libros/archivados'),
+  archivarLibro: (id: number) => escribir('POST', `api/libros/${id}/archivar`),
+  archivarTodos: () => escribir('POST', 'api/libros/archivar-todos'),
+  sacarDelArchivo: (id: number) => escribir('POST', `api/libros/${id}/sacar-del-archivo`),
+  eliminarLibro: (id: number) => escribir('DELETE', `api/libros/${id}`),
+  eliminarArchivados: () => escribir('DELETE', 'api/libros/archivados'),
 
-  establecimientos: () => pedir<Establecimiento[]>('/api/establecimientos'),
+  establecimientos: () => pedir<Establecimiento[]>('api/establecimientos'),
   metas: (establecimiento: number) =>
-    pedir<IndicadorConSuMeta[]>(`/api/establecimientos/${establecimiento}/metas`),
+    pedir<IndicadorConSuMeta[]>(`api/establecimientos/${establecimiento}/metas`),
   historialDeMeta: (establecimiento: number, codigo: string, anio: number) =>
     pedir<MetaDelHistorial[]>(
-      `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}?anio=${anio}`,
+      `api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}?anio=${anio}`,
     ),
 
   async ponerMeta(establecimiento: number, codigo: string, pedido: MetaPedida): Promise<void> {
     const respuesta = await llamar(
-      `/api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}`,
+      `api/establecimientos/${establecimiento}/metas/${encodeURIComponent(codigo)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -210,21 +219,21 @@ export const api = {
   },
 
   plantillas: (establecimiento: number, anio: number) =>
-    pedir<IndicadorDePlantilla[]>(`/api/establecimientos/${establecimiento}/plantillas?anio=${anio}`),
+    pedir<IndicadorDePlantilla[]>(`api/establecimientos/${establecimiento}/plantillas?anio=${anio}`),
   indice: (establecimiento: number, anio: number) =>
-    pedir<IndiceDelAnio>(`/api/establecimientos/${establecimiento}/indice?anio=${anio}`),
-  sintesis: (establecimiento: number) => pedir<CuadroSintesis>(`/api/establecimientos/${establecimiento}/sintesis`),
+    pedir<IndiceDelAnio>(`api/establecimientos/${establecimiento}/indice?anio=${anio}`),
+  sintesis: (establecimiento: number) => pedir<CuadroSintesis>(`api/establecimientos/${establecimiento}/sintesis`),
   estadoDelCorte: (establecimiento: number) =>
-    pedir<EstadoDelCorte>(`/api/establecimientos/${establecimiento}/estado-del-corte`),
+    pedir<EstadoDelCorte>(`api/establecimientos/${establecimiento}/estado-del-corte`),
 
   // La bitacora de auditoria: los filtros y la pagina van en la direccion.
   bitacora(filtros: FiltrosDeLaBitacora, antesDe?: number) {
     const parametros = new URLSearchParams()
     for (const [clave, valor] of Object.entries(filtros)) if (valor) parametros.set(clave, valor)
     if (antesDe !== undefined) parametros.set('antes_de', String(antesDe))
-    return pedir<Bitacora>(`/api/auditoria?${parametros}`)
+    return pedir<Bitacora>(`api/auditoria?${parametros}`)
   },
-  integridadDeLaBitacora: () => pedir<IntegridadDeLaBitacora>('/api/auditoria/integridad'),
+  integridadDeLaBitacora: () => pedir<IntegridadDeLaBitacora>('api/auditoria/integridad'),
 
   // Baja un archivo que arma el servicio. Va por fetch y no por un enlace: asi un rechazo
   // se dice en palabras, en vez de bajar un archivo que adentro trae el error.
@@ -239,11 +248,11 @@ export const api = {
     enlace.click()
     URL.revokeObjectURL(enlace.href)
   },
-  plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`/api/mediciones/${id}/plantilla`),
+  plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {
     const respuesta = await llamar(
-      `/api/establecimientos/${establecimiento}/plantillas/${encodeURIComponent(codigo)}`,
+      `api/establecimientos/${establecimiento}/plantillas/${encodeURIComponent(codigo)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -256,10 +265,10 @@ export const api = {
   },
 
   poblacion: (establecimiento: number, anio: number) =>
-    pedir<PoblacionDelAnio>(`/api/establecimientos/${establecimiento}/poblacion?anio=${anio}`),
+    pedir<PoblacionDelAnio>(`api/establecimientos/${establecimiento}/poblacion?anio=${anio}`),
 
   async ponerPoblacion(establecimiento: number, pedido: PoblacionPedida): Promise<void> {
-    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/poblacion`, {
+    const respuesta = await llamar(`api/establecimientos/${establecimiento}/poblacion`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pedido),
@@ -270,7 +279,7 @@ export const api = {
   },
 
   async ponerPoblacionTotal(establecimiento: number, pedido: PoblacionTotalPedida): Promise<void> {
-    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/poblacion-total`, {
+    const respuesta = await llamar(`api/establecimientos/${establecimiento}/poblacion-total`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pedido),
@@ -288,7 +297,7 @@ export const api = {
     corte: number,
     pedido: { motivo: string | null; en_lugar_de: number | null },
   ): Promise<void> {
-    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierre`, {
+    const respuesta = await llamar(`api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierre`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pedido),
@@ -299,20 +308,20 @@ export const api = {
   },
 
   comparacion: (establecimiento: number, anio: number, con: number) =>
-    pedir<ComparacionDeIndices>(`/api/establecimientos/${establecimiento}/indice/${anio}/comparacion?con=${con}`),
+    pedir<ComparacionDeIndices>(`api/establecimientos/${establecimiento}/indice/${anio}/comparacion?con=${con}`),
 
   proyeccion: (establecimiento: number) =>
-    pedir<ProyeccionDelAnio>(`/api/establecimientos/${establecimiento}/proyeccion`),
+    pedir<ProyeccionDelAnio>(`api/establecimientos/${establecimiento}/proyeccion`),
 
   // Los compromisos de gestion y las observaciones. Con codigo, los de ese indicador.
   compromisos: (establecimiento: number, codigo?: string) =>
     pedir<Compromiso[]>(
-      `/api/establecimientos/${establecimiento}/compromisos` +
+      `api/establecimientos/${establecimiento}/compromisos` +
         (codigo ? `?codigo=${encodeURIComponent(codigo)}` : ''),
     ),
 
   async anotarCompromiso(establecimiento: number, pedido: CompromisoPedido): Promise<void> {
-    const respuesta = await llamar(`/api/establecimientos/${establecimiento}/compromisos`, {
+    const respuesta = await llamar(`api/establecimientos/${establecimiento}/compromisos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pedido),
@@ -323,7 +332,7 @@ export const api = {
   },
 
   async seguirCompromiso(id: number, estado: EstadoDelCompromiso, nota: string | null): Promise<void> {
-    const respuesta = await llamar(`/api/compromisos/${id}/seguimiento`, {
+    const respuesta = await llamar(`api/compromisos/${id}/seguimiento`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ estado, nota }),
@@ -334,12 +343,12 @@ export const api = {
   },
 
   cierresDelCorte: (establecimiento: number, anio: number, corte: number) =>
-    pedir<CierreGuardado[]>(`/api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),
+    pedir<CierreGuardado[]>(`api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),
 
   // El recalculo es el unico que escribe, y el unico que puede volver con un motivo
   // de rechazo que hay que mostrar tal cual lo dijo el servicio.
   async recalcular(cargaId: number, motivo: string): Promise<Recalculo> {
-    const respuesta = await llamar(`/api/cargas/${cargaId}/recalcular`, {
+    const respuesta = await llamar(`api/cargas/${cargaId}/recalcular`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ motivo }),

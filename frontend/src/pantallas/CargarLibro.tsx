@@ -67,7 +67,7 @@ function Chip({ estado, reemplazado = false }: { estado: EstadoDeLibro; reemplaz
 // El dibujo de un libro Excel, al lado de su nombre. Es decorativo: el nombre ya dice
 // que libro es.
 function IconoDeLibro({ tamano = 28 }: { tamano?: number }) {
-  return <img className="icono-libro" src="/icono-excel.png" alt="" width={tamano} height={tamano} />
+  return <img className="icono-libro" src="icono-excel.png" alt="" width={tamano} height={tamano} />
 }
 
 function cuantas(n: number, una: string, varias: string) {

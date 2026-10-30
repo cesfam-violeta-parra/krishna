@@ -25,8 +25,9 @@ services:
       # Dentro del contenedor el paquete esta copiado en site-packages, asi que el
       # comando no puede encontrar catalogo/ contando carpetas hacia arriba.
       KRISHNA_CATALOGO: /app/catalogo
-      # Donde se abre la pantalla: los enlaces para poner la contraseña apuntan aqui.
-      KRISHNA_URL: ${KRISHNA_URL:-http://parra.chillan.ubiobio.cl:8006}
+      # Donde se abre la pantalla: los enlaces para poner la contraseña apuntan aqui. Es la
+      # direccion con HTTPS que da la universidad, para que el enlace viaje cifrado.
+      KRISHNA_URL: ${KRISHNA_URL:-https://parra.chillan.ubiobio.cl/cvp}
       # Por donde salen los correos con esos enlaces. Sin servidor, KRISHNA no manda
       # correos y el comando de usuarios muestra el enlace para pasarlo a mano. Los valores
       # van en el .env de parra, que no esta en git: la clave del correo no puede quedar en

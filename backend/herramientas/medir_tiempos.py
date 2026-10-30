@@ -10,7 +10,8 @@
 #   en parra: python herramientas/medir_tiempos.py http://parra.chillan.ubiobio.cl:8006/api aortiz
 #
 # La contraseña se pide sin mostrarla. Nunca va en la linea del comando, donde quedaria en
-# el historial de la terminal.
+# el historial de la terminal. Si el usuario entra en dos pasos, pide tambien el codigo de
+# su app de autenticacion.
 
 import json
 import math
@@ -27,15 +28,24 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 LIMITE_DE_LA_SINTESIS = 3.0
 
 
-def abrir_sesion(direccion, usuario, clave):
-    navegador = build_opener(HTTPCookieProcessor(CookieJar()))
+def entrar(navegador, direccion, datos):
     pedido = Request(
         f"{direccion}/sesion",
-        data=json.dumps({"usuario": usuario, "clave": clave}).encode(),
+        data=json.dumps(datos).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    navegador.open(pedido).read()
+    return json.loads(navegador.open(pedido).read())
+
+
+def abrir_sesion(direccion, usuario, clave):
+    navegador = build_opener(HTTPCookieProcessor(CookieJar()))
+    respuesta = entrar(navegador, direccion, {"usuario": usuario, "clave": clave})
+    # Quien configuro su app de autenticacion entra en dos pasos: con la contraseña bien,
+    # el servicio pide el codigo de seis digitos antes de abrir la sesion.
+    if respuesta.get("falta_codigo"):
+        codigo = input("Código de la app de autenticación: ")
+        entrar(navegador, direccion, {"usuario": usuario, "clave": clave, "codigo": codigo})
     return navegador
 
 

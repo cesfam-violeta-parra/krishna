@@ -728,4 +728,11 @@ export type EnlaceDeClave = {
   nombre: string
   tipo: 'activacion' | 'recuperacion'
   vence_en: string
+  // Con el enlace se configura la app de autenticacion, o se pide el codigo de la que ya
+  // esta. Para configurarla llega el codigo QR, y el secreto para escribirlo a mano.
+  dos_pasos: 'configurar' | 'pedir_codigo'
+  app: { qr: string; secreto: string } | null
 }
+
+// Entrar responde la sesion, o que la contraseña coincide y falta el codigo de la app.
+export type FaltaCodigo = { falta_codigo: true }

@@ -111,6 +111,8 @@ esta base no existe. Para probar, se ponen en la pantalla «Metas».
 
 El usuario no tiene contraseña todavía. Como en el Mac KRISHNA no manda correos, el
 comando muestra el enlace para ponerla: se abre en el navegador con la pantalla andando.
+Ahí también se configura la app de autenticación, escaneando el código QR con el teléfono,
+y desde ahí se entra con la contraseña y el código de la app.
 Para probar «¿Olvidaste tu contraseña?», agrega `KRISHNA_CORREO_CARPETA=datos/correos` a
 `backend/.env`: cada correo queda ahí como un archivo `.eml`, que se abre con cualquier
 lector de correo y que git no sube.

@@ -43,9 +43,12 @@ export function useSesion() {
     return () => window.removeEventListener(SIN_SESION, echar)
   }, [])
 
-  async function entrar(usuario: string, clave: string) {
-    const sesion = await api.entrar(usuario, clave)
-    setEstado({ cual: 'adentro', sesion })
+  // Dice si entro, o si la contraseña esta bien y falta el codigo de la app.
+  async function entrar(usuario: string, clave: string, codigo?: string): Promise<'adentro' | 'falta_codigo'> {
+    const respuesta = await api.entrar(usuario, clave, codigo)
+    if ('falta_codigo' in respuesta) return 'falta_codigo'
+    setEstado({ cual: 'adentro', sesion: respuesta })
+    return 'adentro'
   }
 
   // Aunque el servicio no conteste, quien pidio salir sale de la pantalla. La direccion

@@ -189,7 +189,7 @@ export default function Indicador(props: {
         acciones={
           props.establecimiento !== null && (
             <BotonExportar
-              direccion={`/api/indicadores/${encodeURIComponent(codigo)}/exportar?establecimiento=${props.establecimiento}`}
+              direccion={`api/indicadores/${encodeURIComponent(codigo)}/exportar?establecimiento=${props.establecimiento}`}
               que={`el detalle de ${codigo}`}
             />
           )

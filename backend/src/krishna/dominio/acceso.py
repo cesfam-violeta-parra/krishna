@@ -103,6 +103,9 @@ RECUPERACION = "recuperacion"
 VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR = timedelta(days=3)
 VIGENCIA_DEL_ENLACE_PEDIDO = timedelta(hours=1)
 ESPERA_ENTRE_ENLACES = timedelta(minutes=2)
+# Un enlace pide el codigo de la app. Quien lo tiene sin tener el telefono podria probar
+# codigos hasta acertar; al quinto equivocado el enlace deja de servir.
+CODIGOS_FALLIDOS_POR_ENLACE = 5
 
 CARACTERES_DEL_USUARIO = frozenset("abcdefghijklmnopqrstuvwxyz0123456789._-")
 # Algo antes de la arroba, y despues un dominio con punto. Si el correo existe no lo dice

@@ -1,12 +1,20 @@
 # El comando que crea y administra usuarios desde la terminal.
 
 import re
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from krishna.comandos.usuarios import ClaveNoCoincide, ejecutar
+from krishna.dominio.dos_pasos import codigo_en
 from krishna.dominio.puertos import CorreoNoEnviado
-from krishna.servicio.acceso import EnlaceQueNoSirve, UsuarioRechazado, iniciar_sesion, poner_clave_con_enlace
+from krishna.servicio.acceso import (
+    EnlaceQueNoSirve,
+    UsuarioRechazado,
+    iniciar_sesion,
+    poner_clave_con_enlace,
+    revisar_enlace,
+)
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino.
 from test_libros import MotorPrestado
@@ -41,6 +49,21 @@ def token_de(texto):
     return re.search(r"#/clave/(\S+)", texto).group(1)
 
 
+def poner_con_la_app(conexion, token, clave, momento=None):
+    """Usa el enlace como la persona: abre la pagina, escanea el codigo QR y guarda la
+    contraseña con el codigo que muestra la app. Devuelve el secreto que quedo en su app."""
+    momento = momento or datetime.now(UTC)
+    secreto = revisar_enlace(conexion, token, momento)["app"]["secreto"].replace(" ", "")
+    puesta = poner_clave_con_enlace(conexion, token, clave, momento, codigo=codigo_en(secreto, momento))
+    assert puesta.usuario is not None, puesta.rechazo
+    return secreto
+
+
+def entra(conexion, usuario, clave, secreto, momento):
+    """Si entra con su contraseña y el codigo que muestra su app en ese momento."""
+    return iniciar_sesion(conexion, usuario, clave, momento, codigo=codigo_en(secreto, momento)).token is not None
+
+
 def linea_de(motor, usuario):
     [linea] = [linea for linea in ejecutar(motor, ["listar"]) if f" {usuario} " in linea]
     return linea
@@ -67,17 +90,19 @@ def test_crear_manda_el_enlace_y_con_el_se_pone_la_clave(conexion, motor):
     # Hasta que use el enlace no entra con nada: nadie le invento una contraseña.
     assert iniciar_sesion(conexion, "aortiz", CLAVE).rechazo is not None
 
-    poner_clave_con_enlace(conexion, token_de(mensaje.texto), CLAVE)
+    ahora = datetime.now(UTC)
+    secreto = poner_con_la_app(conexion, token_de(mensaje.texto), CLAVE, ahora)
 
-    assert iniciar_sesion(conexion, "aortiz", CLAVE).rechazo is None
+    assert entra(conexion, "aortiz", CLAVE, secreto, ahora + timedelta(minutes=1))
 
 
 def test_sin_correo_configurado_el_enlace_queda_en_la_terminal(conexion, motor):
     lineas = ejecutar(motor, CREAR_DIRECTORA)
 
     assert lineas[1] == "KRISHNA todavía no tiene cómo mandar correos."
-    poner_clave_con_enlace(conexion, token_de(lineas[-1]), CLAVE)
-    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is None
+    ahora = datetime.now(UTC)
+    secreto = poner_con_la_app(conexion, token_de(lineas[-1]), CLAVE, ahora)
+    assert entra(conexion, "directora", CLAVE, secreto, ahora + timedelta(minutes=1))
 
 
 def test_si_el_correo_no_sale_el_enlace_queda_en_la_terminal(motor):
@@ -116,17 +141,17 @@ def test_el_correo_queda_verificado_al_usar_un_enlace_que_llego_ahi(conexion, mo
     correo = CorreoDePrueba()
     ejecutar(motor, CREAR_DIRECTORA, correo=correo)
 
-    poner_clave_con_enlace(conexion, token_de(correo.mandados[0].texto), CLAVE)
+    poner_con_la_app(conexion, token_de(correo.mandados[0].texto), CLAVE)
 
     linea = linea_de(motor, "directora")
     assert "directora@ejemplo.cl" in linea
-    assert "sin verificar" not in linea and "todavía no pone" not in linea
+    assert "sin verificar" not in linea and "todavía no pone" not in linea and "sin app" not in linea
 
 
 def test_un_enlace_pasado_a_mano_no_verifica_el_correo(conexion, motor):
     lineas = ejecutar(motor, CREAR_DIRECTORA)
 
-    poner_clave_con_enlace(conexion, token_de(lineas[-1]), CLAVE)
+    poner_con_la_app(conexion, token_de(lineas[-1]), CLAVE)
 
     assert "directora@ejemplo.cl (sin verificar)" in linea_de(motor, "directora")
 
@@ -154,8 +179,9 @@ def test_enlace_manda_uno_nuevo_y_el_anterior_deja_de_servir(conexion, motor):
     primero, segundo = (token_de(mensaje.texto) for mensaje in correo.mandados)
     with pytest.raises(EnlaceQueNoSirve):
         poner_clave_con_enlace(conexion, primero, CLAVE)
-    poner_clave_con_enlace(conexion, segundo, CLAVE)
-    assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is None
+    ahora = datetime.now(UTC)
+    secreto = poner_con_la_app(conexion, segundo, CLAVE, ahora)
+    assert entra(conexion, "directora", CLAVE, secreto, ahora + timedelta(minutes=1))
 
 
 def test_clave_pone_una_contraseña_a_mano(conexion, motor):
@@ -163,7 +189,9 @@ def test_clave_pone_una_contraseña_a_mano(conexion, motor):
 
     ejecutar(motor, ["clave", "directora"], escribe("la clave nueva de hoy", "la clave nueva de hoy"))
 
-    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy").rechazo is None
+    # Puesta a mano no pasa por el enlace, asi que entra sin la app hasta que use uno.
+    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy").token is not None
+    assert "sin app de autenticación" in linea_de(motor, "directora")
 
 
 def test_si_las_dos_claves_no_coinciden_no_se_cambia(conexion, motor):
