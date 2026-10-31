@@ -18,6 +18,8 @@
 \RequirePackage{graphicx}
 \RequirePackage{amssymb}
 \RequirePackage{array,tabularx,multirow,longtable,makecell}
+% Tablas largas que siguen en la página siguiente, con columnas X como tabularx.
+\RequirePackage{xltabular}
 \RequirePackage{enumitem}
 \RequirePackage{setspace}
 \RequirePackage{etoolbox}
@@ -172,6 +174,12 @@
 \renewcommand{\arraystretch}{1.3}
 \AtBeginEnvironment{table}{\singlespacing}
 \AtBeginEnvironment{longtable}{\singlespacing}
+% Una tabla larga (xltabular) no espera a tener una página libre: empieza donde va y
+% sigue en la siguiente, repitiendo su encabezado. Su leyenda usa el ancho del texto y
+% deja arriba y abajo el mismo aire que una tabla fija.
+\setlength{\LTcapwidth}{\linewidth}
+\setlength{\LTpre}{\intextsep}
+\setlength{\LTpost}{\intextsep}
 \AtBeginEnvironment{figure}{\singlespacing}
 % Una página que solo tiene tablas o figuras las pone arriba, no centradas.
 \makeatletter
@@ -183,7 +191,7 @@
   labelsep=period, skip=6pt}
 
 % --- Bibliografía ----------------------------------------------------------
-% Citas autor-año. El título lo pone el capítulo 13; la lista no agrega otro.
+% Citas autor-año. El título lo pone referencias/bibliografia.tex; la lista no agrega otro.
 \renewcommand{\bibsection}{}
 % Guion simple para los rangos de páginas del .bib. El estilo plainnat convierte
 % cualquier «-» del campo pages en guion largo; dentro de una macro no lo ve.
