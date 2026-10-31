@@ -166,6 +166,11 @@
 % finos entre filas.
 \newcommand{\gruesa}{\noalign{{\color{azulubb}\hrule height 1pt}}}
 \arrayrulecolor{grisfilete}
+% Título de un grupo de filas: ocupa todas las columnas y lleva debajo un filete fino.
+% A diferencia de \hline, ese filete no deja cortar la página entre el título y su
+% primera fila. Uso: \grupo{número de columnas}{título}.
+\newcommand{\grupo}[2]{\multicolumn{#1}{@{}l}{\textbf{#2}}\\*%
+  \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}}
 \newcommand{\fuentetabla}{\singlespacing\footnotesize}
 \newcommand{\fuentecuadro}{\singlespacing\small}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -177,6 +182,8 @@
 % Una tabla larga (xltabular) no espera a tener una página libre: empieza donde va y
 % sigue en la siguiente, repitiendo su encabezado. Su leyenda usa el ancho del texto y
 % deja arriba y abajo el mismo aire que una tabla fija.
+% No se antepone \needspace a una tabla larga: si la página se corta en el punto que
+% sugiere, el encabezado de continuación de la tabla queda arriba del título.
 \setlength{\LTcapwidth}{\linewidth}
 \setlength{\LTpre}{\intextsep}
 \setlength{\LTpost}{\intextsep}
