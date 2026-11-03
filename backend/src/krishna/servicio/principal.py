@@ -145,8 +145,10 @@ log = logging.getLogger(__name__)
 
 # Si la base se reinicia, las conexiones guardadas quedan muertas, y sin pre_ping los
 # primeros pedidos responderian 500 hasta que se renovaran. Con pre_ping cada conexion
-# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas.
-motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800)
+# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas. El texto de
+# un error de la base trae la consulta y sus valores, que pueden ser huellas de contraseñas o
+# correos: con hide_parameters, los valores no llegan al registro del servicio.
+motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800, hide_parameters=True)
 
 
 def abrir_libro_guardado(ruta):

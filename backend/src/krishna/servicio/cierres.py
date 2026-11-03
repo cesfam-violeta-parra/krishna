@@ -17,6 +17,7 @@ from krishna.almacen.errores import es_por_unicidad
 from krishna.dominio.auditoria import CORTE_CERRADO
 from krishna.dominio.cierre import cambios_desde_el_cierre, por_que_no_se_puede_cerrar
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE
+from krishna.dominio.poblacion import ANIOS_POSIBLES
 from krishna.dominio.sintesis import termino
 from krishna.servicio.en_el_corte import en_vivo
 
@@ -95,6 +96,8 @@ def cerrar_corte(conexion, establecimiento_id, anio, corte, hoy, *, quien, motiv
         raise NoExiste("No existe ese establecimiento.")
     if corte not in ULTIMO_MES_DEL_CORTE:
         raise CierreRechazado("Los cortes son cuatro: del 1 al 4.")
+    if anio not in ANIOS_POSIBLES:
+        raise CierreRechazado(f"El año tiene que estar entre {ANIOS_POSIBLES.start} y {ANIOS_POSIBLES.stop - 1}.")
 
     vigente = almacen.vigente(conexion, establecimiento_id, anio, corte)
     if (vigente["id"] if vigente else None) != en_lugar_de:

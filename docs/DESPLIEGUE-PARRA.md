@@ -55,11 +55,22 @@ pedía sus archivos a la raíz de la universidad.
 
 | Caja | Puerta | Volumen |
 |---|---|---|
-| `krishna_base_1` | `127.0.0.1:8005`, cerrada hacia afuera | `krishna-datos`, los datos |
+| `krishna_base_1` | ninguna: solo la alcanza el servicio, por la red interna | `krishna-datos`, los datos |
 | `krishna_servicio_1` | ninguna: solo la alcanza la pantalla | `krishna-libros`, los libros REM originales |
 | `krishna_pantalla_1` | `8006`, abierta a la red | — |
 
-La clave de la base vive en `~/krishna/.env` (`KRISHNA_DB_CLAVE`), que no está en git.
+La base está en una red sin salida a internet (`interna`), y solo el servicio está en esa red
+y en la normal. Para mirarla, **en parra**:
+
+```bash
+podman exec -it krishna_base_1 psql -U krishna -d krishna
+```
+
+Hay dos claves, las dos en `~/krishna/.env`, que no está en git. `KRISHNA_DB_CLAVE` es la del
+dueño de la base, que solo usan las migraciones. `KRISHNA_DB_CLAVE_SERVICIO` es la del rol
+`krishna_servicio`, con el que entran el servicio y los comandos: la crea el despliegue y nadie
+tiene que conocerla. El porqué está en
+[SEGURIDAD-CONTRA-INYECCION-SQL.md](SEGURIDAD-CONTRA-INYECCION-SQL.md).
 
 ---
 
@@ -79,11 +90,14 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         ▼
    .github/workflows/cd.yml        entra por SSH a parra
         1. git reset --hard al commit que pasó el CI
-        2. podman compose build servicio pantalla
-        3. podman compose run --rm servicio alembic upgrade head
-        4. podman compose run --rm servicio python -m krishna.comandos.catalogo
-        5. podman compose up -d --force-recreate servicio pantalla
-        6. comprueba que 127.0.0.1:8006/api/ responde
+        2. crea la clave del servicio en el .env, si no está
+        3. podman compose build servicio pantalla
+        4. respalda la base
+        5. alembic upgrade head, con el dueño de la base
+        6. le pone su clave al rol krishna_servicio
+        7. python -m krishna.comandos.catalogo, ya con ese rol
+        8. podman compose up -d --force-recreate servicio pantalla
+        9. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
 ```
 
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
@@ -93,10 +107,11 @@ tocar parra.
 `SSH_PRIVATE_KEY` del repositorio. Es una llave creada solo para esto, sin frase de
 paso, y su parte pública está en `~/.ssh/authorized_keys` de parra.
 
-**Las migraciones.** El paso 3 las aplica dentro de parra. Nadie las corre a mano, y
-nunca se baja una migración en parra.
+**Las migraciones.** El paso 5 las aplica dentro de parra. Son lo único que entra con el dueño
+de la base, porque son lo único que cambia su estructura. Nadie las corre a mano, y nunca se
+baja una migración en parra.
 
-**El catálogo.** El paso 4 carga en parra lo que dice `catalogo/`: dónde está cada
+**El catálogo.** El paso 7 carga en parra lo que dice `catalogo/`: dónde está cada
 tabla del REM y la receta de cada indicador. Va en cada despliegue y no hace falta
 decidir si corresponde, porque si el catálogo no cambió no cambia nada. Va **después**
 de las migraciones, que son las que dejan las tablas al día, y **antes** de levantar el
@@ -450,6 +465,15 @@ gunzip -c ~/respaldos/krishna-2026-10-22-0915-1a2b3c4.sql.gz | podman exec -i kr
 
 El archivo se restaura sobre una base vacía: antes de correrlo hay que borrar y volver a
 crear la base, o restaurarlo en una base nueva y cambiar a ella.
+
+**En un servidor nuevo**, el respaldo no trae el rol, porque los roles son de toda la instalación
+de PostgreSQL y no de una base. Hay que crearlo antes de restaurar; si no, el respaldo no puede
+darle sus permisos. El respaldo tampoco trae el límite de tiempo del rol ni lo que se le quitó a
+la base entera, y por eso van en el mismo comando. La clave se la pone el siguiente despliegue:
+
+```bash
+podman exec krishna_base_1 psql -U krishna -d krishna -c "CREATE ROLE krishna_servicio LOGIN NOINHERIT" -c "ALTER ROLE krishna_servicio SET statement_timeout = '10min'" -c "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC"
+```
 
 Un respaldo a mano, cuando haga falta fuera de un despliegue:
 

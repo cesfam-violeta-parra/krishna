@@ -45,6 +45,13 @@ jobs:
             git fetch origin develop
             git reset --hard "$COMMIT"
 
+            # La clave con que el servicio entra a la base. Se crea una sola vez y queda en el
+            # .env, junto a las demas: nadie tiene que conocerla. Para cambiarla, se borra la
+            # linea y se despliega de nuevo.
+            if ! grep -q '^KRISHNA_DB_CLAVE_SERVICIO=' .env; then
+              printf '\nKRISHNA_DB_CLAVE_SERVICIO=%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
+            fi
+
             podman compose build servicio pantalla
 
             # Un respaldo de la base antes de tocarla. Las migraciones y la carga del
@@ -59,7 +66,19 @@ jobs:
             echo "Respaldo: $respaldo"
             ls -1t ~/respaldos/krishna-*.sql.gz | tail -n +31 | xargs -r rm --
 
-            podman compose run --rm servicio alembic upgrade head
+            # Las migraciones cambian la estructura de la base, asi que son lo unico que entra
+            # con su dueño. El resto corre con krishna_servicio, que no puede hacerlo. La clave
+            # del dueño se le pide a la caja de la base para no depender de como este escrita
+            # en el .env.
+            clave_del_dueno=$(podman exec krishna_base_1 printenv POSTGRES_PASSWORD)
+            podman compose run --rm -e KRISHNA_BD_URL="postgresql+psycopg://krishna:${clave_del_dueno}@base:5432/krishna" servicio alembic upgrade head
+
+            # El rol lo crea una migracion, sin clave, porque ahi quedaria en el historial. Se
+            # manda por la entrada estandar y no en la linea del comando, donde en un servidor
+            # compartido la ve cualquiera con ps.
+            clave_del_servicio=$(sed -n 's/^KRISHNA_DB_CLAVE_SERVICIO=//p' .env)
+            printf "ALTER ROLE krishna_servicio PASSWORD '%s'\n" "$clave_del_servicio" \
+              | podman exec -i krishna_base_1 psql -q -v ON_ERROR_STOP=1 -U krishna -d krishna
 
             # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.
             # Va despues de las migraciones porque necesita las tablas al dia, y antes
@@ -80,9 +99,12 @@ jobs:
             echo "Espacio de la cuenta despues del despliegue:"
             quota -s || true
 
+            # /sesion sin cookie responde 401 solo despues de abrir una conexion a la base: asi
+            # se sabe que el servicio llega a ella y que su rol puede entrar. /api/ respondia
+            # bien aunque la base estuviera perdida.
             for intento in $(seq 1 30); do
-              if curl -fsS http://127.0.0.1:8006/api/ > /dev/null; then
-                echo "KRISHNA responde."
+              if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8006/api/sesion)" = "401" ]; then
+                echo "KRISHNA responde y llega a la base."
                 exit 0
               fi
               sleep 2

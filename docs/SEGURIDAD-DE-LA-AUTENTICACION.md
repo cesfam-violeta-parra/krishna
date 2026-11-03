@@ -19,7 +19,37 @@ autenticación) y 0.1.40 (el código QR visible en parra).
 
 ---
 
-## 2 · Lo que ya había
+## 2 · Qué se guarda de cada clave
+
+**KRISHNA no guarda la contraseña de nadie: guarda una huella**, hecha con argon2id. Al
+entrar, procesa lo que la persona escribió y lo compara con esa huella. Con la huella no se
+puede ver la contraseña, solo probar una por una, y argon2id hace que eso sea demasiado
+lento. Por eso nadie puede leerla, ni el administrador ni quien abra la base. Y por eso
+quien la olvida no la recupera: pone una nueva con un enlace al correo.
+
+| Clave | Dónde queda | Cómo queda |
+|---|---|---|
+| La contraseña de cada persona | En la base, `nucleo.usuario.clave` | Solo su huella argon2id |
+| El token de la sesión | En la cookie del navegador y en la base, `nucleo.sesion.huella` | En la base, solo su huella sha256 |
+| El token del enlace del correo | En el enlace y en la base, `nucleo.enlace_de_clave.huella` | En la base, solo su huella sha256 |
+| El secreto de la app de autenticación | En la base, `nucleo.usuario.secreto_dos_pasos`; mientras se configura, `nucleo.enlace_de_clave.secreto_propuesto` | **Tal cual**: hace falta para calcular el código |
+| La contraseña de aplicación de Gmail | En `~/krishna/.env` de parra (`KRISHNA_CORREO_CLAVE`), fuera de git | **Tal cual**: hace falta para mandar los correos |
+| La clave del dueño de la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE`), fuera de git | **Tal cual**: la usan las migraciones |
+| La clave con que el servicio entra a la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE_SERVICIO`), fuera de git. La crea el despliegue | **Tal cual**: hace falta para conectarse a la base |
+| La llave con que el despliegue entra a parra | En los secretos de GitHub (`SSH_PRIVATE_KEY`), fuera del repositorio | Cifrada por GitHub |
+
+Las que quedan tal cual no se pueden cambiar por una huella, porque el sistema tiene que
+usarlas y no solo compararlas. Las protege lo mismo que protege a la base y al servidor.
+
+**El navegador es otra cosa.** Los campos de la entrada y de la página del enlace están
+marcados como usuario, contraseña y código de un solo uso (`autocomplete`), para que Chrome
+o Firefox ofrezcan guardar la contraseña. Si la persona acepta, queda en su navegador y no
+en KRISHNA. Todavía no se ha probado que lo ofrezcan. El código de la app no sirve
+guardarlo, porque cambia cada 30 segundos.
+
+---
+
+## 3 · Lo que ya había
 
 Desde el incremento 2, antes de este trabajo:
 
@@ -41,7 +71,7 @@ Desde el incremento 2, antes de este trabajo:
 
 ---
 
-## 3 · Lo que se propuso y lo que se decidió
+## 4 · Lo que se propuso y lo que se decidió
 
 La primera idea fue esta: registrar un correo principal, uno de respaldo y un teléfono;
 mandar por correo una contraseña generada; pedir el teléfono al entrar y compararlo con el
@@ -58,7 +88,7 @@ revisó parte por parte:
 
 ---
 
-## 4 · La contraseña con un enlace (v0.1.38)
+## 5 · La contraseña con un enlace (v0.1.38)
 
 **Crear un usuario** pide su correo y no una contraseña (`usuarios crear … --correo …`). A
 ese correo le llega un enlace que sirve una sola vez y vence en tres días. Mientras no lo
@@ -100,7 +130,7 @@ que pone una contraseña a mano (`docs/DESPLIEGUE-PARRA.md`, «Usuarios»).
 
 ---
 
-## 5 · Los dos pasos (v0.1.39)
+## 6 · Los dos pasos (v0.1.39)
 
 **El código es el TOTP del RFC 6238**: HMAC-SHA1, 6 dígitos, uno nuevo cada 30 segundos.
 Lo calculan KRISHNA y la app con un secreto de 160 bits al azar que comparten. El cálculo
@@ -142,7 +172,7 @@ permite desde la v0.1.40; antes las bloqueaba, y en parra el QR no se veía.
 
 ---
 
-## 6 · HTTPS
+## 7 · HTTPS
 
 Desde el 30 de octubre de 2026 la universidad publica KRISHNA con HTTPS en
 `https://parra.chillan.ubiobio.cl/cvp/`, y le pasa a parra lo que va después de `/cvp`.
@@ -153,7 +183,7 @@ abierta, sin cifrar.
 
 ---
 
-## 7 · Cómo se comprobó
+## 8 · Cómo se comprobó
 
 - **619 pruebas automáticas** del backend, que corren en cada push: los valores del RFC
   6238, la vida de cada enlace, los bloqueos, los códigos repetidos, qué rutas atienden
@@ -176,7 +206,7 @@ abierta, sin cifrar.
 
 ---
 
-## 8 · Lo que falta
+## 9 · Lo que falta
 
 - **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
   entren en dos pasos.
@@ -201,7 +231,7 @@ abierta, sin cifrar.
 
 ---
 
-## 9 · Dónde está cada cosa
+## 10 · Dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
