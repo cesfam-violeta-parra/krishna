@@ -4,6 +4,35 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.43 — 2 de noviembre de 2026
+
+**Los compromisos en un tablero**, además de la lista (RF12):
+
+- La pantalla «Compromisos» se puede ver como **tablero** o como **lista**, y cada navegador
+  recuerda cuál se eligió. La lista es la de antes, con sus filtros y dos más: Cumplidos y
+  No se cumplieron.
+- El tablero tiene tres columnas: Pendiente en azul, Cumplido en cian y No se cumplió en
+  rojo. Cumplido no es verde porque el verde dice que un indicador alcanzó su meta. Cada
+  columna termina donde termina su última tarjeta, y mientras se arrastra todas llegan
+  hasta abajo, para soltar sin subir. Un compromiso nuevo aparece solo en Pendiente. Vencido
+  no es columna: es una etiqueta en la tarjeta, y en Pendiente lo que vence primero va
+  arriba.
+- **El título de una columna la abre como lista**: la lista queda filtrada por esa columna,
+  con el mismo orden, y el botón Tablero vuelve.
+- **Arrastrar una tarjeta a otra columna** anota su seguimiento. Al soltarla pide una nota
+  opcional, y recién con Guardar queda anotado; Cancelar o Escape la devuelven. Se anota
+  igual que antes: el compromiso no cambia, y queda en su historial y en la bitácora.
+- El arrastre no funciona con teclado y en un teléfono es incómodo, así que cada tarjeta
+  lleva también sus botones (RNF06).
+- Mueven tarjetas los referentes, Gestión Estratégica y el administrador. Dirección ve el
+  tablero, pero sin arrastre y sin botones.
+- Las observaciones no tienen estado: en el tablero van en una lista debajo.
+
+Lo que cambia en pantalla: «Compromisos» parte en el tablero, con el botón para pasar a la
+lista, y en la lista cada compromiso lleva el color de su columna. En la ficha del
+indicador, el chip «No se cumplió» pasa de gris a rojo y la nota del seguimiento ya no trae
+un ejemplo; lo demás queda igual.
+
 ## v0.1.42 — 30 de octubre de 2026
 
 **Administrar un usuario ya creado**, con el comando de usuarios y sus atajos:

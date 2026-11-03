@@ -14,18 +14,9 @@ import { api } from '../datos/api'
 import { usePuede } from '../datos/sesion'
 import type { Compromiso, EstadoDelCompromiso, TipoDeCompromiso } from '../datos/tipos'
 import { useCompromisos } from '../datos/useCompromisos'
-import { corteDeHoy, fechaCorta, fechaDelDia } from '../formatos'
+import { ASPECTO_DEL_COMPROMISO, corteDeHoy, fechaCorta, fechaDelDia, QUE_SE_ANOTA } from '../formatos'
 import Ayuda, { Parrafo } from './Ayuda'
 import '../estilos/compromisos.css'
-
-// Lo que dice el estado de un compromiso, con un glifo que no depende del color. Verde y
-// rojo quedan para si un indicador alcanza su meta: aqui no se usan.
-const ASPECTO_DEL_COMPROMISO: Record<EstadoDelCompromiso | 'vencido', { clase: string; glifo: string; texto: string }> = {
-  pendiente: { clase: 'neutro', glifo: '○', texto: 'Pendiente' },
-  vencido: { clase: 'vencido', glifo: '!', texto: 'Vencido' },
-  cumplido: { clase: 'neutro', glifo: '✓', texto: 'Cumplido' },
-  no_cumplido: { clase: 'sin-dato', glifo: '✕', texto: 'No se cumplió' },
-}
 
 function hoyComoDia() {
   const hoy = new Date()
@@ -48,39 +39,73 @@ export function ChipDelCompromiso({ compromiso }: { compromiso: Compromiso }) {
   )
 }
 
-const QUE_SE_ANOTA: Record<EstadoDelCompromiso, string> = {
-  cumplido: 'Se cumplió',
-  no_cumplido: 'No se cumplió',
-  pendiente: 'Volver a pendiente',
+// Anotar lo que paso con un compromiso: lo que se eligio y una nota opcional. Escape lo
+// cancela.
+export function NotaDelSeguimiento(props: {
+  compromiso: Compromiso
+  estado: EstadoDelCompromiso
+  alGuardar: () => void
+  alCancelar: () => void
+}) {
+  const [nota, setNota] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [rechazo, setRechazo] = useState<string | null>(null)
+
+  function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    setEnviando(true)
+    setRechazo(null)
+    api
+      .seguirCompromiso(props.compromiso.id, props.estado, nota.trim() || null)
+      .then(props.alGuardar)
+      .catch((e: Error) => setRechazo(e.message))
+      .finally(() => setEnviando(false))
+  }
+
+  return (
+    <form
+      className="compromiso-seguimiento"
+      onSubmit={guardar}
+      onKeyDown={(evento) => evento.key === 'Escape' && props.alCancelar()}
+    >
+      <div className="campo">
+        <label htmlFor={`nota-${props.compromiso.id}`}>
+          {QUE_SE_ANOTA[props.estado]}. Una nota, si quieres
+        </label>
+        <input
+          id={`nota-${props.compromiso.id}`}
+          autoComplete="off"
+          maxLength={1000}
+          value={nota}
+          onChange={(evento) => setNota(evento.target.value)}
+          autoFocus
+        />
+      </div>
+      {rechazo && (
+        <div className="nota nota-rechazo" role="alert">
+          No se guardó: {rechazo}
+        </div>
+      )}
+      <div className="panel-botones">
+        <button type="button" className="boton-suave" onClick={props.alCancelar}>
+          Cancelar
+        </button>
+        <button type="submit" className="boton" disabled={enviando}>
+          {enviando ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+    </form>
+  )
 }
 
 // Lo que se puede anotar de un compromiso: si esta pendiente, que se cumplio o que no; si
 // ya se cerro, volverlo a pendiente. Con una nota opcional.
 export function Seguimiento({ compromiso, alAnotar }: { compromiso: Compromiso; alAnotar: () => void }) {
   const [eligiendo, setEligiendo] = useState<EstadoDelCompromiso | null>(null)
-  const [nota, setNota] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [rechazo, setRechazo] = useState<string | null>(null)
 
   if (compromiso.tipo !== 'compromiso' || compromiso.estado === null) return null
   const opciones: EstadoDelCompromiso[] =
     compromiso.estado === 'pendiente' ? ['cumplido', 'no_cumplido'] : ['pendiente']
-
-  function guardar(evento: FormEvent) {
-    evento.preventDefault()
-    if (eligiendo === null) return
-    setEnviando(true)
-    setRechazo(null)
-    api
-      .seguirCompromiso(compromiso.id, eligiendo, nota.trim() || null)
-      .then(() => {
-        setEligiendo(null)
-        setNota('')
-        alAnotar()
-      })
-      .catch((e: Error) => setRechazo(e.message))
-      .finally(() => setEnviando(false))
-  }
 
   if (eligiendo === null) {
     return (
@@ -94,35 +119,15 @@ export function Seguimiento({ compromiso, alAnotar }: { compromiso: Compromiso; 
     )
   }
   return (
-    <form className="compromiso-seguimiento" onSubmit={guardar}>
-      <div className="campo">
-        <label htmlFor={`nota-${compromiso.id}`}>
-          {QUE_SE_ANOTA[eligiendo]}. Una nota, si quieres
-        </label>
-        <input
-          id={`nota-${compromiso.id}`}
-          autoComplete="off"
-          maxLength={1000}
-          value={nota}
-          onChange={(evento) => setNota(evento.target.value)}
-          placeholder="Por ejemplo: se rescataron doce gestantes"
-          autoFocus
-        />
-      </div>
-      {rechazo && (
-        <div className="nota nota-rechazo" role="alert">
-          No se guardó: {rechazo}
-        </div>
-      )}
-      <div className="panel-botones">
-        <button type="button" className="boton-suave" onClick={() => setEligiendo(null)}>
-          Cancelar
-        </button>
-        <button type="submit" className="boton" disabled={enviando}>
-          {enviando ? 'Guardando…' : 'Guardar'}
-        </button>
-      </div>
-    </form>
+    <NotaDelSeguimiento
+      compromiso={compromiso}
+      estado={eligiendo}
+      alGuardar={() => {
+        setEligiendo(null)
+        alAnotar()
+      }}
+      alCancelar={() => setEligiendo(null)}
+    />
   )
 }
 
@@ -138,6 +143,44 @@ export function LoQuePaso({ compromiso }: { compromiso: Compromiso }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+// Lo que dice un compromiso. Fuera de su ficha lleva el indicador, que la abre; en el
+// tablero, la columna ya dice el estado, y el chip queda solo para el que vencio.
+export function CuerpoDelCompromiso(props: {
+  compromiso: Compromiso
+  alAbrirIndicador?: (codigo: string) => void
+  enTablero?: boolean
+}) {
+  const c = props.compromiso
+  const { alAbrirIndicador } = props
+  return (
+    <>
+      {alAbrirIndicador && (
+        <button
+          className="compromiso-indicador"
+          title={c.enunciado ?? undefined}
+          onClick={() => alAbrirIndicador(c.codigo)}
+        >
+          <span className="compromiso-codigo">{c.codigo}</span>
+          {c.enunciado && <span className="compromiso-enunciado">{c.enunciado}</span>}
+        </button>
+      )}
+      <div className="compromiso-cabeza">
+        {(!props.enTablero || c.vencido) && <ChipDelCompromiso compromiso={c} />}
+        <span className="compromiso-cuando">
+          Corte {c.corte} de {c.anio} · {c.anotado_por}, {fechaCorta.format(new Date(c.anotado_en))}
+        </span>
+      </div>
+      <p className="compromiso-que">{c.descripcion}</p>
+      {c.tipo === 'compromiso' && c.plazo && (
+        <p className="compromiso-quien">
+          {c.responsable} · para el {fechaDelDia(c.plazo)}
+        </p>
+      )}
+      <LoQuePaso compromiso={c} />
+    </>
   )
 }
 
@@ -321,19 +364,7 @@ export default function CompromisosDelIndicador(props: {
         <ul className="compromisos-lista">
           {compromisos.map((c) => (
             <li key={c.id} className="compromiso">
-              <div className="compromiso-cabeza">
-                <ChipDelCompromiso compromiso={c} />
-                <span className="compromiso-cuando">
-                  Corte {c.corte} de {c.anio} · {c.anotado_por}, {fechaCorta.format(new Date(c.anotado_en))}
-                </span>
-              </div>
-              <p className="compromiso-que">{c.descripcion}</p>
-              {c.tipo === 'compromiso' && c.plazo && (
-                <p className="compromiso-quien">
-                  {c.responsable} · para el {fechaDelDia(c.plazo)}
-                </p>
-              )}
-              <LoQuePaso compromiso={c} />
+              <CuerpoDelCompromiso compromiso={c} />
               {puedeAnotar && <Seguimiento compromiso={c} alAnotar={recargar} />}
             </li>
           ))}

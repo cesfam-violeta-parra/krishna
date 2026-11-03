@@ -99,9 +99,10 @@ a la primera dirección, «selva con niebla», que se descartó en septiembre de
 |---|---|
 | **Azul** | Identidad y navegación: panel lateral, títulos, acentos y botones |
 | **Blanco** | Las superficies donde viven las cifras: tarjetas, fichas y tablas |
-| **Rojo** | **Solo** el estado «bajo lo esperado». Nunca decoración ni color de marca |
+| **Rojo** | **Solo** el estado «bajo lo esperado» de un indicador y el compromiso que no se cumplió. Nunca decoración ni color de marca |
 | **Gris** | «No calculable». La falta de dato no es un error del establecimiento |
 | **Violeta** | Un tramo de serie que **baja**, frente al azul del que sube. Dirección, no estado |
+| **Cian** | El compromiso cumplido, en el tablero de compromisos, junto al azul de Pendiente y el rojo de No se cumplió. No es verde porque el verde dice que un indicador alcanzó su meta, y cumplir un compromiso no lo asegura |
 
 Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
 distintas y nadie sabría cuál mirar.
@@ -209,8 +210,8 @@ una forma o glifo distinto por estado. Orden consistente en toda leyenda.
 | **Bajo lo esperado** | rojo `#c0392b` | `#fcecea` |
 | **No calculable** | gris `#56646f` | `#f1f4f7` |
 
-El rojo indica distancia respecto de una meta, jamás falla de una persona, y nunca se usa como
-alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
+En un indicador, el rojo indica distancia respecto de una meta, jamás falla de una persona, y
+nunca se usa como alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
 establecimiento.
 
 **Un solo veredicto por indicador, el del corte** (25 de octubre de 2026). El estado sale del
@@ -509,7 +510,7 @@ mensaje técnico crudo frente a un usuario clínico.
 ## 8. Qué evitar
 
 - Un número grande de «cumplimiento general del establecimiento». No existe y no debe inventarse.
-- Rojo para cualquier cosa que no sea «bajo lo esperado».
+- Rojo para cualquier cosa que no sea «bajo lo esperado» o un compromiso que no se cumplió.
 - Colores de familia usados como estados, o colores de estado usados para familias.
 - Semáforos como único canal.
 - Vidrio esmerilado sobre tablas de datos.
