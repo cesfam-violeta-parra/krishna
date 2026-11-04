@@ -4,6 +4,32 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.44 — 3 de noviembre de 2026
+
+**Protección contra la inyección de SQL**, en banda, a ciegas y fuera de banda. El detalle está
+en `docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`:
+
+- **KRISHNA ya no entra a la base como superusuario.** Entra con el rol `krishna_servicio`, que
+  no puede ejecutar programas, leer archivos del servidor ni cambiar la estructura, y escribe
+  solo lo que el código escribe. La bitácora, los cierres y los compromisos solo admiten agregar.
+  El despliegue crea el rol y su clave; las migraciones siguen entrando con el dueño.
+- **La base ya no tiene salida a internet ni puerta abierta.** Está en una red interna donde solo
+  llega el servicio. Se quitó la puerta `127.0.0.1:8005`, que ya no se usaba.
+- **Un error de la base ya no llega a la pantalla.** Si fallaba al procesar un libro, el motivo
+  del rechazo mostraba la consulta SQL con sus valores, y quedaba igual en la bitácora. Ahora dice
+  que hubo un problema con la base, y el detalle queda solo en el registro del servicio, sin los
+  valores.
+- **Sin `pg_sleep`**, con que se pregunta a ciegas por el tiempo, y con un límite de 10 minutos
+  por consulta, para que nada se quede pegado.
+- **Pruebas nuevas:** revisan que ningún SQL se arme con datos, atacan cada entrada de cada ruta
+  y entran a la base con el rol para intentar lo que no debería poder. Una ruta o una tabla nueva
+  entra sola en la revisión.
+- El despliegue ahora comprueba que el servicio llega a la base: antes daba por bueno un servicio
+  que respondía sin alcanzarla.
+- Cerrar un corte con un año de treinta dígitos respondía 500; ahora explica el rango válido.
+
+En pantalla cambia solo el mensaje de un libro rechazado por un problema con la base.
+
 ## v0.1.43 — 2 de noviembre de 2026
 
 **Los compromisos en un tablero**, además de la lista (RF12):

@@ -4,7 +4,7 @@
 import pytest
 from sqlalchemy import text
 
-from krishna.dominio.acceso import GESTION_ESTRATEGICA
+from krishna.dominio.acceso import ADMINISTRADOR, GESTION_ESTRATEGICA
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. principal y usuarios son fixtures de alla.
 from test_rutas_protegidas import con_sesion, principal, usuarios  # noqa: F401
@@ -41,6 +41,16 @@ def test_un_año_imposible_no_es_un_conflicto_de_edicion(principal, usuarios, ce
     cliente = con_sesion(principal, GESTION_ESTRATEGICA)
 
     respuesta = cliente.post(f"/establecimientos/{cesfam}/poblacion", json=poblacion(anio=1800))
+
+    assert respuesta.status_code == 422
+    assert "entre 2000 y 2100" in respuesta.json()["detail"]
+
+
+def test_un_año_imposible_al_cerrar_un_corte_se_explica(principal, usuarios, cesfam):  # noqa: F811
+    """Con treinta digitos no se podia calcular desde cuando se cierra, y respondia 500."""
+    cliente = con_sesion(principal, ADMINISTRADOR)
+
+    respuesta = cliente.post(f"/establecimientos/{cesfam}/indice/{'9' * 30}/cortes/1/cierre", json={})
 
     assert respuesta.status_code == 422
     assert "entre 2000 y 2100" in respuesta.json()["detail"]
