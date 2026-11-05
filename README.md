@@ -35,8 +35,8 @@ los libros REM, sin instalar nada. El detalle está en
 [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md).
 
 **Cada push a `develop` se prueba y se despliega solo**: `.github/workflows/ci.yml` corre
-las pruebas y `.github/workflows/cd.yml` actualiza parra, migraciones incluidas. Nadie
-despliega a mano.
+las pruebas y `.github/workflows/cd.yml` actualiza parra, migraciones incluidas, desde un
+runner instalado allá. Nadie despliega a mano.
 
 ## Requisitos para programar
 

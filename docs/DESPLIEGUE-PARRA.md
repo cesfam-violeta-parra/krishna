@@ -23,6 +23,11 @@ El nombre público apunta a **146.83.196.166**, que es la entrada de la red de l
 universidad. Parra, por dentro, es **10.10.6.22**. La universidad deja pasar la 22 (SSH)
 y la 8006 (la pantalla).
 
+Desde el 4 de noviembre de 2026, parra no responde desde fuera de Chile. Se probó desde las
+máquinas de GitHub y desde más de 30 lugares de más de 20 países: no abren la 22, la 80, la 443
+ni la 8006, aunque `www.ubiobio.cl` y otro servidor de la misma red de parra sí responden. Desde
+Chile funciona igual que antes. La causa no está confirmada.
+
 Desde el 30 de octubre de 2026 la universidad publica además KRISHNA con HTTPS, en una
 carpeta de su servidor: `https://parra.chillan.ubiobio.cl` es la página del laboratorio, y
 lo que va después de `/cvp` se lo pasa a la 8006 de parra sin el `/cvp`. Por eso la
@@ -88,7 +93,7 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         │
         │  si queda en verde
         ▼
-   .github/workflows/cd.yml        entra por SSH a parra
+   .github/workflows/cd.yml        en el runner instalado en parra
         1. git reset --hard al commit que pasó el CI
         2. crea la clave del servicio en el .env, si no está
         3. podman compose build servicio pantalla
@@ -103,9 +108,33 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
 tocar parra.
 
-**La llave.** El CD entra a parra con `appleboy/ssh-action` y el secreto
-`SSH_PRIVATE_KEY` del repositorio. Es una llave creada solo para esto, sin frase de
-paso, y su parte pública está en `~/.ssh/authorized_keys` de parra.
+**El runner.** Un runner es el programa que ejecuta los trabajos de GitHub Actions. El del CD
+está instalado en parra: se conecta a GitHub, pide trabajo y lo ejecuta ahí mismo. Hasta el 4 de
+noviembre de 2026, una máquina de GitHub entraba a parra por SSH; desde entonces no lo alcanza
+(sección 1), pero parra sí alcanza a GitHub. Por eso no abre ninguna puerta. Es el servicio
+`krishna-runner` de la cuenta, y `Linger=yes` lo hace partir solo si parra se reinicia. El código
+lo sigue trayendo la llave de solo lectura de parra.
+
+**Sus dos candados.** El runner tiene a su disposición la cuenta entera de parra, y el repositorio
+admite pull requests desde forks, cuyos flujos podrían pedirlo. Para que no corra lo que no pasó
+por `develop`:
+
+- **Un guardia en parra.** `~/.config/krishna-runner/guardia.sh` corre antes de cada trabajo y solo
+  deja pasar `cd.yml` de `develop`. Si rechaza uno, cierra el proceso que lo ejecuta: según el
+  código del runner, salir con error no basta, porque un paso con `if: always()` correría igual.
+- **La aprobación en GitHub.** Los flujos de un PR desde un fork no parten hasta que alguien con
+  permiso de escritura los aprueba. Antes de aprobar hay que mirar si el PR toca `.github/workflows/`.
+
+**Para instalarlo**, en un servidor nuevo o si se pierde. Son dos comandos desde el Mac; el permiso
+de registro dura una hora y no se muestra. Se detiene si ya hay un runner instalado:
+
+```bash
+ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'cat > ~/instalar-runner.sh' < backend/herramientas/instalar-runner.sh
+```
+
+```bash
+gh api -X POST repos/cesfam-violeta-parra/krishna/actions/runners/registration-token --jq .token | ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'bash ~/instalar-runner.sh'
+```
 
 **Las migraciones.** El paso 5 las aplica dentro de parra. Son lo único que entra con el dueño
 de la base, porque son lo único que cambia su estructura. Nadie las corre a mano, y nunca se
@@ -403,8 +432,30 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8006/api/
 
 Un `200` significa que la pantalla alcanza al servicio y el servicio a la base.
 
-**Si parra se reinicia**, las cajas sin root no se levantan solas. Hay que volver a
-entrar y correr `cd ~/krishna && podman compose up -d`.
+**Si parra se reinicia**, las cajas sin root no se levantan solas, aunque el runner sí. Hay
+que volver a entrar y correr `cd ~/krishna && podman compose up -d`.
+
+**Si un despliegue queda esperando**, el runner no está conectado. GitHub espera hasta 24 horas
+a que vuelva, y después da el despliegue por fallido. Primero, si el servicio está andando:
+
+```bash
+systemctl --user status krishna-runner
+```
+
+Lo que dijo el runner:
+
+```bash
+journalctl --user -u krishna-runner -n 30
+```
+
+Para reiniciarlo, sin tocar las cajas:
+
+```bash
+systemctl --user restart krishna-runner
+```
+
+**Si hace falta desplegar sin el runner**, el comando `desplegar-krishna` corre los mismos pasos
+del CD con lo último de `develop`. No espera a que pasen las pruebas.
 
 **Si podman dice `disk quota exceeded`**, la cuenta se quedó sin espacio. La cuota es de
 8 GB blandos y 10 GB duros; pasado el blando hay un plazo de gracia, y cuando se vence no
