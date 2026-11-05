@@ -22,12 +22,12 @@ GUARDIA=$HOME/.config/krishna-runner/guardia.sh
 SERVICIO=krishna-runner.service
 
 read -r PERMISO || true
-if [ -z "${PERMISO:-}" ]; then
+if [[ -z "${PERMISO:-}" ]]; then
   echo "Falta el permiso de registro por la entrada estandar." >&2
   exit 1
 fi
 
-if [ -f "$CARPETA/.runner" ]; then
+if [[ -f "$CARPETA/.runner" ]]; then
   echo "El runner ya esta instalado en $CARPETA." >&2
   exit 1
 fi
@@ -66,7 +66,7 @@ chmod 700 "$GUARDIA"
 mkdir -p "$CARPETA"
 cd "$CARPETA"
 PAQUETE=actions-runner-linux-x64-$VERSION.tar.gz
-curl -fsSL -o "$PAQUETE" "https://github.com/actions/runner/releases/download/v$VERSION/$PAQUETE"
+curl --proto '=https' -fsSL -o "$PAQUETE" "https://github.com/actions/runner/releases/download/v$VERSION/$PAQUETE"
 echo "$SUMA  $PAQUETE" | sha256sum -c -
 tar xzf "$PAQUETE"
 rm "$PAQUETE"
