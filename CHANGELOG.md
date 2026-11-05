@@ -4,6 +4,21 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.45 — 4 de noviembre de 2026
+
+**El despliegue corre en un runner instalado en parra.** Desde el 4 de noviembre, las máquinas de
+GitHub no alcanzan a parra, que tampoco responde desde otros países, y el CD fallaba al conectarse:
+
+- `cd.yml` ya no entra por SSH: corre en un runner que está en parra, le pide el trabajo a GitHub y
+  lo ejecuta ahí. Los pasos del despliegue son los mismos, y no se abre ninguna puerta.
+- **Dos candados** para que en ese runner no corra lo que no pasó por `develop`, como un pull request
+  desde un fork: un guardia en parra rechaza cualquier otro trabajo, y los flujos de un fork esperan
+  aprobación en GitHub.
+- `backend/herramientas/instalar-runner.sh` lo instala sin permisos de administrador.
+- `desplegar-krishna` despliega a mano lo último de `develop`, para cuando el runner no pueda.
+
+En pantalla no cambia nada.
+
 ## v0.1.44 — 3 de noviembre de 2026
 
 **Protección contra la inyección de SQL**, en banda, a ciegas y fuera de banda. El detalle está

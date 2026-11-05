@@ -36,7 +36,7 @@ quien la olvida no la recupera: pone una nueva con un enlace al correo.
 | La contraseña de aplicación de Gmail | En `~/krishna/.env` de parra (`KRISHNA_CORREO_CLAVE`), fuera de git | **Tal cual**: hace falta para mandar los correos |
 | La clave del dueño de la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE`), fuera de git | **Tal cual**: la usan las migraciones |
 | La clave con que el servicio entra a la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE_SERVICIO`), fuera de git. La crea el despliegue | **Tal cual**: hace falta para conectarse a la base |
-| La llave con que el despliegue entra a parra | En los secretos de GitHub (`SSH_PRIVATE_KEY`), fuera del repositorio | Cifrada por GitHub |
+| La credencial con que el runner de parra se conecta a GitHub | En `~/actions-runner/` de parra, fuera de git, en una cuenta que solo su dueño puede leer | **Tal cual**: la usa para pedir trabajo |
 
 Las que quedan tal cual no se pueden cambiar por una huella, porque el sistema tiene que
 usarlas y no solo compararlas. Las protege lo mismo que protege a la base y al servidor.

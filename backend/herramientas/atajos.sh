@@ -39,6 +39,16 @@ correo-de-krishna() {
   )
 }
 
+# El mismo despliegue del CD, con lo ultimo de develop, para cuando el runner no puede correrlo.
+# No espera al CI: se usa cuando las pruebas de ese commit ya pasaron.
+desplegar-krishna() {
+  (
+    cd ~/krishna || exit 1
+    git fetch origin develop || exit 1
+    COMMIT=$(git rev-parse FETCH_HEAD) bash <(git show FETCH_HEAD:.github/workflows/cd.yml | sed -n '/run: |/,$p' | sed '1d;s/^          //')
+  )
+}
+
 ayuda() {
   cat <<'AYUDA'
 
@@ -80,7 +90,10 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
   correo-de-krishna
       Cambia el Gmail por donde KRISHNA manda los correos, o su contraseña de aplicación.
 
-Roles:     direccion, referente, informacion_para_la_gestion,
+  desplegar-krishna
+      Despliega lo último de develop a mano, si el runner no puede. No espera las pruebas.
+
+Roles:    direccion, referente, informacion_para_la_gestion,
            gestion_estrategica, administrador
 Unidades:  Curso de Vida, Gestión Estratégica, Condiciones de Salud,
            Vacunatorio, Farmacia, Cuidados Integrales
