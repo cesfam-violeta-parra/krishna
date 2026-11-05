@@ -1,6 +1,6 @@
 // El armazon. Primero la puerta: sin sesion se muestra el inicio de sesion, y nada mas
-// se pide al servicio. Adentro, el panel lateral a la izquierda y a la derecha la
-// pantalla que diga la ruta. Aqui no hay contenido propio ni cromo: cada piso del
+// se pide al servicio. Adentro, arriba la barra con las secciones, el buscador y la
+// persona, y debajo la pantalla que diga la ruta, a todo el ancho. Cada piso del
 // recorrido vive en pantallas/ y trae su propio encabezado.
 
 import { useCallback, useEffect, useState } from 'react'
@@ -17,9 +17,10 @@ import type { Vista } from './navegacion/rutas'
 import { useNavegacion } from './navegacion/useNavegacion'
 import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
+import BarraSuperior from './partes/BarraSuperior'
 import BarreraDeErrores from './partes/BarreraDeErrores'
-import PanelLateral from './partes/PanelLateral'
 import CargarLibro from './pantallas/CargarLibro'
+import Inicio from './pantallas/Inicio'
 import Familia from './pantallas/Familia'
 import Indicador from './pantallas/Indicador'
 import Indice from './pantallas/Indice'
@@ -34,20 +35,19 @@ import Sintesis from './pantallas/Sintesis'
 import Auditoria from './pantallas/Auditoria'
 import Compromisos from './pantallas/Compromisos'
 
-// El panel parte colapsado; su ancho lo informa el, y aqui solo se guarda para armar
-// la columna de la grilla.
-const ANCHO_DEL_PANEL_COLAPSADO = 60
-
-// Donde entra cada rol, en las vistas de la pantalla.
+// Donde entra cada rol, en las vistas de la pantalla. Casi todos entran al Inicio, que
+// junta lo de cada uno; la Unidad de Información para la Gestión entra a Libros REM,
+// donde trabaja.
 const VISTA_DE_ENTRADA: Record<Sesion['entra_en'], Vista> = {
-  sintesis: 'sintesis',
+  sintesis: 'inicio',
   libros: 'carga',
-  indicadores: 'indicadores',
+  indicadores: 'inicio',
 }
 
 // Como se llama cada seccion desde la que se puede llegar a un indicador, para el boton
 // de volver.
 const NOMBRE_DE_LA_SECCION: Partial<Record<Vista, string>> = {
+  inicio: 'Volver al inicio',
   sintesis: 'Volver al cuadro síntesis',
   indice: 'Volver al índice IAAPS',
   carga: 'Volver a Libros REM',
@@ -105,9 +105,8 @@ export default function App() {
 }
 
 function Sistema({ sesion }: { sesion: Sesion }) {
-  const [anchoDelPanel, setAnchoDelPanel] = useState(ANCHO_DEL_PANEL_COLAPSADO)
   // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
-  // ese indicador, en el panel o en su pantalla, y quedan guardados.
+  // ese indicador, o cuando el Inicio lo muestra, y quedan guardados.
   const { catalogo, cargado: catalogoCargado, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
   const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
 
@@ -148,10 +147,6 @@ function Sistema({ sesion }: { sesion: Sesion }) {
 
   const error = errorDelCatalogo ?? errorDeFicha
 
-  // El arbol muestra todos los indicadores. Los que todavia no tienen cifras van
-  // marcados: se encuentran al buscar y abren su ficha, que dice que les falta.
-  const delArbol = catalogo.map((i) => ({ ...i, sinCifra: i.medicion === null }))
-
   // Los meses que hacen falta en pantalla: los del indicador abierto, o los del
   // indicador del mes abierto, para las flechas de mes anterior y siguiente. Depende de
   // los guardados para volver a pedirlos cuando se vacian.
@@ -183,7 +178,8 @@ function Sistema({ sesion }: { sesion: Sesion }) {
   }
 
   function cambiarVista(cual: Vista) {
-    if (cual === 'carga') nav.irACargar()
+    if (cual === 'inicio') nav.irAInicio()
+    else if (cual === 'carga') nav.irACargar()
     else if (cual === 'metas') nav.irAMetas()
     else if (cual === 'poblacion') nav.irAPoblacion()
     else if (cual === 'plantillas') nav.irAPlantillas()
@@ -208,27 +204,16 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     !catalogo.some((i) => i.codigo === nav.codigoAbierto)
 
   return (
-    // La columna del panel se escribe aqui, en la propia hoja de estilos del elemento,
-    // y no a traves de una variable: el navegador no dispara la transicion de una
-    // propiedad cuando lo que cambio fue una variable de la que depende. Esta medido.
-    <div className="app" style={{ gridTemplateColumns: `${anchoDelPanel}px minmax(0, 1fr)` }}>
-      <PanelLateral
-        alCambiarAncho={setAnchoDelPanel}
-        indicadores={delArbol}
-        mesesDe={(codigo) => meses.get(codigo)}
-        alPedirMeses={pedirMeses}
-        elegida={nav.elegida}
-        alElegir={nav.irAMes}
-        vista={nav.vista}
-        alCambiarVista={cambiarVista}
-        familiaAbierta={nav.familiaAbierta}
-        alAbrirFamilia={nav.irAFamilia}
-        codigoAbierto={nav.codigoAbierto}
-        alAbrirIndicador={nav.irAIndicador}
-        librosPorProcesar={libros.porProcesar}
-      />
-
+    <div className="app sin-panel">
       <main className="contenido">
+        <BarraSuperior
+          vista={nav.vista}
+          alIr={cambiarVista}
+          librosPorProcesar={libros.porProcesar}
+          catalogo={catalogo}
+          alAbrirIndicador={nav.irAIndicador}
+        />
+
         {/* La clave cambia con la pantalla: al ir a otra, la barrera parte de nuevo. */}
         <BarreraDeErrores
           key={`${nav.vista}:${nav.familiaAbierta}:${nav.codigoAbierto}:${nav.elegida}`}
@@ -247,6 +232,18 @@ function Sistema({ sesion }: { sesion: Sesion }) {
                 Ir a mi inicio
               </button>
             </section>
+          )}
+
+          {nav.vista === 'inicio' && (
+            <Inicio
+              catalogo={catalogo}
+              estadoDelCorte={estadoDelCorte}
+              mesesDe={(codigo) => meses.get(codigo)}
+              alPedirMeses={pedirMeses}
+              alAbrirIndicador={nav.irAIndicador}
+              alAbrirMes={nav.irAMes}
+              alIrA={cambiarVista}
+            />
           )}
 
           {nav.vista === 'carga' && !vedada && (

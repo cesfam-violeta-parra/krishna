@@ -4,6 +4,41 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.46 — 5 de noviembre de 2026
+
+**Diseño oscuro, la navegación en una barra arriba y una pantalla de Inicio**, a partir de dos
+videos de referencia:
+
+- **Todo oscuro:** fondo casi negro con cintas de luz azul, tarjetas de vidrio oscuro con un
+  filo claro, texto claro y acentos en azul luminoso. Es una capa sobre las hojas de siempre
+  (`estilos/oscuro.css`, que cuelga de la clase `oscuro` de `<html>`): sin ella vuelve el
+  diseño anterior. Los estados del indicador siguen siendo los mismos, con su nombre y su
+  glifo, en tonos claros; la matriz de los meses brilla más donde el valor es más alto.
+- **La barra de arriba es la navegación:** el logotipo, las secciones del rol en una pastilla
+  (las de vez en cuando, en «Más»), el buscador de indicadores, que se abre con la tecla `/`, y
+  el menú de la persona, con cambiar la contraseña y cerrar sesión. Se quitó el panel lateral
+  con el árbol de indicadores: con la barra solo repetía lo mismo, y el recorrido de familias,
+  indicadores y meses lo hacen las pantallas de Indicadores, con sus migas.
+- **Inicio**, pantalla nueva: un saludo con el corte que se mira; cuatro indicadores con su
+  última cifra, cómo se movió y su año en una línea; el mes a mes del que se elija, con el mes
+  más nuevo encendido; lo que pide atención; los días que faltan para el próximo corte; IAAPS
+  en el corte, y hasta dónde llegan los datos. Sin una nota del establecimiento, como en el
+  cuadro síntesis.
+- **La verificación del código de la app**, a pantalla completa: al escribir el sexto dígito,
+  las casillas se ordenan en una grilla, se conectan, se funden y estallan en un visto verde, o
+  vuelven a su fila y tiemblan si el código no sirve. Es la misma al entrar y en el enlace del
+  correo. La entrada y el olvido de la contraseña llevan la misma tarjeta de esquinas cortadas.
+- **El tablero de compromisos** conserva sus tres tonos —Pendiente azul, Cumplido cian, No se
+  cumplió rojo—, ahora como acento: la cabeza de cada columna es del mismo vidrio que el resto,
+  con un filo de luz de su tono arriba, y el círculo y la cuenta van teñidos de él.
+- **Contraste medido** contra el peor fondo posible de cada texto, con el filo de luz más claro
+  detrás: 14 pantallas, unos 2.700 textos, todos sobre 4,5:1.
+
+Lo que cambia en pantalla: todo el aspecto. Dirección, Gestión Estratégica, la administración
+y los referentes entran ahora a Inicio; la Unidad de Información para la Gestión sigue
+entrando a Libros REM. Las secciones pasan del panel lateral a la barra de arriba, y el árbol
+de indicadores ya no está.
+
 ## v0.1.45 — 4 de noviembre de 2026
 
 **El despliegue corre en un runner instalado en parra.** Desde el 4 de noviembre, las máquinas de

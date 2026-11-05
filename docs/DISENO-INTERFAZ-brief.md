@@ -5,6 +5,54 @@ hay preguntas abiertas. Lo que sigue es contexto, restricciones y dirección.
 
 ---
 
+## 0. Dirección vigente desde el 5 de noviembre de 2026
+
+El usuario pidió llevar KRISHNA a la estética de dos videos de referencia: un tablero de vidrio
+oscuro y una verificación de código. Se hizo en la v0.1.46, y **reemplaza lo que este documento
+dice más abajo sobre el tema claro, el vidrio, el panel lateral y la pantalla de acceso**. Lo
+demás sigue en pie: las reglas innegociables (§2), los estados del indicador (§4) y lo que hace
+cada pantalla (§6).
+
+**Tema oscuro.** Fondo casi negro con cintas de luz azul (`frontend/src/imagenes/luces.svg`),
+superficies de vidrio oscuro con un filo claro arriba, texto claro, acentos en azul luminoso.
+Es una capa sobre las hojas de siempre (`estilos/oscuro.css`, clase `oscuro` en `<html>`): casi
+todo cambia con redefinir los colores generales, y sin la clase vuelve el diseño anterior.
+
+| | |
+|---|---|
+| **Texto** | `#eaf4ff`, medio `#b3c4d6`, tenue `#9db0c4` |
+| **Azul de acento** | `#6dbdff` para enlaces, líneas y bordes; el botón principal, azul hondo `#2470d6 → #1655b3` para que el blanco pase 4,5:1 |
+| **Vidrio** | Degradado `rgb(20 37 60 / 90%) → rgb(8 15 27 / 94%)`, filo `rgb(143 211 255 / 16%)`. **Sin desenfoque en vivo**: el fondo queda quieto y las tarjetas se mueven, y recalcularlo en cada cuadro del scroll pesa en un computador modesto. Lo que flota (menús, ayudas, globos) es opaco |
+| **Estados** | Los mismos, con su nombre y su glifo, en tonos claros sobre un fondo apenas teñido: alcanza `#86efac`, bajo lo esperado `#fca5a5`, en riesgo `#fcd34d`, sin dato `#b6c3cf` |
+| **Matriz de meses** | La intensidad va de un azul hondo, el valor más bajo, a uno luminoso, el más alto |
+| **Movimiento** | Cada pantalla entra de a poco, pieza por pieza. Con `prefers-reduced-motion`, nada; con `prefers-reduced-transparency`, superficies opacas y sin luces |
+
+**El contraste se mide contra el peor fondo posible**: el filo de luz más claro asomando detrás
+del vidrio. En la v0.1.46, 14 pantallas y unos 2.700 textos, todos sobre 4,5:1.
+
+**Navegación: una sola barra arriba.** Pegada arriba al hacer scroll: el logotipo (lleva al
+Inicio), las secciones del rol en una pastilla —Inicio, Síntesis, Indicadores, Índice, Libros
+REM, Compromisos, y en «Más» Metas, Población, Plantillas y Auditoría—, el buscador de
+indicadores (tecla `/`) y el menú de la persona, con cambiar la contraseña y cerrar sesión.
+**Ya no hay panel lateral ni árbol de indicadores**: con la barra solo repetía lo mismo, y el
+recorrido de familias, indicadores y meses lo hacen las pantallas de Indicadores, con sus migas.
+El contenido va a todo el ancho.
+
+**Inicio**, donde entran todos menos la Unidad de Información para la Gestión, que sigue
+entrando a Libros REM: saludo con el corte que se mira; cuatro indicadores con su última cifra,
+cómo se movió y su año en una línea (primero los que quedaron bajo lo esperado); el mes a mes
+del que se elija, con barras desde cero y el mes más nuevo encendido; lo que pide atención; un
+anillo con los días al próximo corte; IAAPS en el corte, y hasta dónde llegan los datos. Como en
+el cuadro síntesis, sin nota del establecimiento.
+
+**Acceso.** Tarjeta de vidrio con dos esquinas cortadas sobre el fondo de luces. El código de
+la app se escribe en seis casillas que, al completarse, forman una grilla, se conectan con
+líneas, se funden en un núcleo y estallan en un visto **verde**, o vuelven a su fila y tiemblan
+si el código no sirve. El verde del visto no es el de un indicador: en esa pantalla no hay
+indicadores.
+
+---
+
 ## 1. Qué es el producto
 
 **KRISHNA — Plataforma de Gobernanza de Indicadores para la Atención Primaria de Salud**, para
@@ -88,7 +136,7 @@ No son preferencias. Salen de la especificación del proyecto y varias son requi
 
 ---
 
-## 3. Dirección visual: azul, blanco y rojo
+## 3. Dirección visual: azul, blanco y rojo (anterior a la v0.1.46; ver §0)
 
 La dirección es **limpia e institucional, reconocible como de un servicio de salud**. Reemplaza
 a la primera dirección, «selva con niebla», que se descartó en septiembre de 2026.
@@ -119,7 +167,7 @@ subir es lo malo. La dirección es un hecho —la resta entre dos cifras publica
 es un juicio que necesita una meta. Donde se usa va siempre con su leyenda, y la flecha dice
 lo mismo sin depender del color.
 
-### El panel lateral
+### El panel lateral (ya no existe desde la v0.1.46; ver §0)
 
 - **Flota.** No se pega a los bordes de la ventana: se separa de ellos y el fondo de la página
   se ve alrededor, lo que le da el aire y deja que sus esquinas se redondeen. El contenido se
@@ -180,9 +228,9 @@ esta paleta, el texto tenue y el chip de «no calculable» no llegaban al mínim
 
 | | |
 |---|---|
-| **Tema** | Claro. El tema oscuro no está definido |
+| **Tema** | Oscuro desde la v0.1.46 (§0). Antes, claro |
 | **Tipografía** | Sans neutra moderna (Inter, o la del sistema). **Cifras tabulares obligatorias** |
-| **Vidrio** | No se usa. Estaba previsto para la barra superior adherida, y esa barra ya no existe |
+| **Vidrio** | Oscuro y casi opaco en todas las superficies desde la v0.1.46 (§0) |
 | **Movimiento** | Transiciones cortas, de unos 160 ms, al pasar el mouse y al abrir ramas. Respetar `prefers-reduced-motion` |
 | **Elevación** | Sombras suaves de baja opacidad. Tres niveles: base, tarjeta y flotante |
 | **Radios** | 12 px tarjetas, 8 px controles, 6 px chips |
@@ -513,7 +561,7 @@ mensaje técnico crudo frente a un usuario clínico.
 - Rojo para cualquier cosa que no sea «bajo lo esperado» o un compromiso que no se cumplió.
 - Colores de familia usados como estados, o colores de estado usados para familias.
 - Semáforos como único canal.
-- Vidrio esmerilado sobre tablas de datos.
+- Vidrio que deje leer el fondo a través de las cifras: va casi opaco y su contraste se mide (§0).
 - Vocabulario de evaluación de personas.
 - Gráficos circulares, donas, medidores tipo velocímetro, cualquier cosa en 3D.
 - Barras que no parten en cero, o un eje recortado sin decirlo.

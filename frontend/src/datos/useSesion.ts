@@ -43,10 +43,18 @@ export function useSesion() {
     return () => window.removeEventListener(SIN_SESION, echar)
   }, [])
 
-  // Dice si entro, o si la contraseña esta bien y falta el codigo de la app.
-  async function entrar(usuario: string, clave: string, codigo?: string): Promise<'adentro' | 'falta_codigo'> {
+  // Dice si entro, o si la contraseña esta bien y falta el codigo de la app. «antes» corre
+  // con la sesion ya abierta y antes de mostrar lo de adentro: la verificacion del codigo
+  // lo usa para alcanzar a mostrar que el codigo estaba bien.
+  async function entrar(
+    usuario: string,
+    clave: string,
+    codigo?: string,
+    antes?: () => Promise<void>,
+  ): Promise<'adentro' | 'falta_codigo'> {
     const respuesta = await api.entrar(usuario, clave, codigo)
     if ('falta_codigo' in respuesta) return 'falta_codigo'
+    if (antes) await antes()
     setEstado({ cual: 'adentro', sesion: respuesta })
     return 'adentro'
   }
