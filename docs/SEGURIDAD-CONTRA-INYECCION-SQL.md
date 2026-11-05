@@ -17,7 +17,7 @@ qué se cambió y cómo se comprobó. Escrito el 3 de noviembre de 2026, con la 
 - **Ahora hay tres capas:** el SQL no se arma con datos, un ataque no cambia la respuesta, y aunque
   uno entrara, el usuario de la base no alcanza para sacar nada ni ejecutar nada.
 - **En parra no hay nada que hacer a mano:** el despliegue crea el rol y su clave, y aísla la
-  base. Falta comprobarlo allá cuando se despliegue (sección 7).
+  base. Se desplegó y se comprobó allá el 4 de noviembre de 2026 (sección 8).
 
 ---
 
@@ -160,14 +160,15 @@ base sin molestar a nadie.
 **Un cuidado solo en este primer despliegue.** Cuando cambia `compose.yaml`, `podman-compose` baja
 las cajas apenas parte la migración y las levanta recién al final, según su código. Si el despliegue
 fallara justo entre medio, KRISHNA quedaría caído hasta revertir. Los despliegues que no cambian ese
-archivo no tienen este cuidado: si fallan, la versión anterior sigue en pie.
+archivo no tienen este cuidado: si fallan, la versión anterior sigue en pie. Ese primer despliegue ya
+se hizo y terminó bien.
 
 ---
 
 ## 8 · Cómo se comprobó
 
-Todo se probó **en el Mac, con datos sintéticos**. Prueba que las defensas funcionan; no prueba
-nada todavía sobre parra.
+Los ataques se probaron **en el Mac, con datos sintéticos**. Lo comprobado en parra está al final de
+esta sección.
 
 | Qué se probó | Cómo | Resultado |
 |---|---|---|
@@ -206,16 +207,18 @@ contenedor de infraestructura y las cajas con sus redes.
 | La pantalla | El servicio | Lo ve |
 | La pantalla | La base | **No la ve** |
 
+**En parra, el 4 de noviembre de 2026.** Esta versión se desplegó a mano, con los mismos pasos del
+CD, porque las máquinas de GitHub ya no alcanzaban a parra. La migración creó el rol, `podman-compose`
+armó las redes `krishna_default` y `krishna_interna`, y el despliegue terminó con «KRISHNA responde y
+llega a la base». Las comprobaciones salieron bien: la base no tiene salida a internet, el servicio
+entra con el rol sin ser superusuario, y sigue llegando a `smtp.gmail.com:587` para mandar los correos.
+
 ---
 
 ## 9 · Lo que no está comprobado
 
-- **Nada de esto ha corrido en parra.** Cuando se anotó, parra tenía Podman 5.8, y el ensayo fue en
-  6.1. Los comandos de la sección 7 son para comprobarlo allá.
-- **`podman-compose` no se ejecutó:** en el Mac `podman compose` usa otro programa. Se leyó el código
-  de la versión 1.5 para confirmar cómo arma las redes, cómo reemplaza la dirección de la base en las
-  migraciones y que recrea la base en cada despliegue. Eso último también aparece en el registro del
-  último despliegue.
+- **Los ataques no se corrieron en parra.** Allá se comprobaron el rol y las redes; los 3.048 pedidos
+  de la sección 8 corrieron en el Mac.
 - **No es una auditoría externa.** Los ataques son una lista escrita aquí, no una herramienta como
   sqlmap, ni una persona buscando lo que a nadie se le ocurrió.
 
