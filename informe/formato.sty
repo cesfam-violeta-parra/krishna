@@ -206,6 +206,16 @@
 \setlength{\bibsep}{6pt}
 \renewcommand{\bibfont}{\small}
 
+% --- Fichas de casos de uso ------------------------------------------------
+% Etiqueta en negrita de una parte de una ficha, como «Precondiciones.». Se comporta
+% como un título: no queda sola al pie de una página, sino pegada a lo que la sigue.
+% Sin esto, una lista justo después ofrece un corte atractivo entre la etiqueta y la lista.
+% Va entre \makeatletter y \makeatother porque más arriba este archivo ya devolvió la @
+% a su categoría normal.
+\makeatletter
+\newcommand{\etiquetaficha}[1]{\par\noindent\textbf{#1}\par\nobreak\@afterheading}
+\makeatother
+
 % --- Diagramas -------------------------------------------------------------
 % Texto de caja sin cortar palabras con guion, para nombres largos en diagramas.
 \newcommand{\singuiones}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}

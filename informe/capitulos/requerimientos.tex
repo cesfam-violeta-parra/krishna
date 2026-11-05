@@ -55,7 +55,7 @@ Quedan como trabajo futuro, sobre el mismo núcleo de cálculo:
   \item \textbf{Las otras familias de indicadores}: COMGES, Metas Sanitarias y PRAPS (sección~\ref{sec:familias}).
   \item \textbf{Las series BS y D del REM}, que ningún indicador IAAPS necesita.
   \item \textbf{La conexión con sistemas externos}: el registro de garantías GES, el Registro Nacional de Inmunizaciones, la base del registro COMGES y los egresos hospitalarios del DEIS. Mientras no estén conectados, los cuatro indicadores IAAPS que dependen de ellos se muestran como no calculables.
-  \item \textbf{La búsqueda y los filtros de indicadores} por familia, subdirección, tipo, estado y período (RF11).
+  \item \textbf{Los filtros de indicadores} por familia, subdirección, tipo, estado y período (RF11).
   \item \textbf{Las pantallas para administrar el catálogo y los usuarios}, que hoy se administran con comandos en el servidor (RF05 y RF14).
 \end{itemize}
 
@@ -165,6 +165,65 @@ Queda una tarea pendiente antes de operar con datos reales: el servidor también
 \section{Requerimientos Específicos}
 \label{sec:requerimientos-especificos}
 
+\subsection{Historias de usuario}
+\label{sec:historias}
+
+El proyecto se trabaja sobre historias de usuario: cada una dice qué necesita una persona del CESFAM y para qué. La tabla~\ref{tab:historias} lista las treinta y dos historias del producto, agrupadas por el rol que las pide, con los requerimientos funcionales que las cubren (sección~\ref{sec:requerimientos-funcionales}) y su estado hoy. Su numeración es la que cita el código. De las treinta y dos, veintidós están hechas, dos lo están en parte y una cambió de forma; seis quedan pendientes y una está fuera del alcance de este proyecto.
+
+{\fuentecuadro
+\begin{xltabular}{\linewidth}{@{}L{1.3cm}>{\raggedright\arraybackslash}XL{1.9cm}L{4.4cm}@{}}
+\caption{Historias de usuario de KRISHNA, agrupadas por rol, y su estado.}\label{tab:historias}\\
+\gruesa
+\textbf{Id} & \textbf{Historia} & \textbf{RF} & \textbf{Hoy} \\ \hline
+\endfirsthead
+\caption[]{Historias de usuario de KRISHNA, agrupadas por rol, y su estado (continuación).}\\
+\gruesa
+\textbf{Id} & \textbf{Historia} & \textbf{RF} & \textbf{Hoy} \\ \hline
+\endhead
+\grupo{4}{Usuario institucional}
+HU-01 & Quiero iniciar sesión con mis credenciales, para acceder a la información según mi rol y mi unidad. & RF14, RF20 & Hecha. \\ \hline
+HU-02 & Quiero que el sistema me muestre solo la información de mi alcance, para no exponerme a datos que no me corresponden. & RF14 & Hecha: el referente ve solo los indicadores de su unidad. \\ \hline
+HU-31 & Quiero filtrar los indicadores por familia, subdirección responsable, tipo de indicador, estado y período, para acotar la vista a lo que necesito revisar. & RF11 & Pendiente. \\ \hline
+HU-32 & Quiero buscar un indicador por su nombre o su código y llegar directamente a su ficha. & RF11 & Hecha: es el buscador del panel. \\ \hline
+\grupo{4}{Dirección}
+HU-03 & Quiero ver un cuadro síntesis con el estado de todas las familias de indicadores, para conocer la situación global del establecimiento. & RF09 & Hecha para IAAPS; las demás familias aparecen como trabajo futuro. \\ \hline
+HU-04 & Quiero ver cuántos indicadores hay en cada estado, para dimensionar dónde concentrar la atención. & RF08, RF09 & Hecha, con los estados del corte y de la proyección. \\ \hline
+HU-05 & Quiero saber cuánto falta para el próximo corte de evaluación, para anticipar la exigencia. & RF09 & Hecha. \\ \hline
+HU-06 & Quiero identificar los indicadores con mayor brecha, para priorizar la intervención de la Dirección. & RF08, RF09 & Hecha. \\ \hline
+\grupo{4}{Comité Directivo}
+HU-07 & Quiero comparar la evolución de una familia entre períodos, para evaluar si las decisiones adoptadas tuvieron efecto. & RF16 & Hecha: compara dos años, corte por corte. \\ \hline
+HU-08 & Quiero exportar el cuadro síntesis para incorporarlo al acta de la sesión, y que quede registro de quién exportó y cuándo. & RF13 & Hecha. \\ \hline
+\grupo{4}{Subdirección}
+HU-09 & Quiero entrar directamente a los indicadores que dependen de mi área, sin recorrer el resto. & RF14 & En parte: cada rol entra donde trabaja, pero no hay un rol de subdirección. \\ \hline
+HU-10 & Quiero ver qué unidad o referente responde por cada indicador de mi ámbito, para coordinar la respuesta. & RF11 & Pendiente: la unidad está en el catálogo y limita el acceso, pero la ficha no la muestra. \\ \hline
+HU-11 & Quiero registrar una observación o un compromiso de gestión sobre un indicador con brecha, con responsable y plazo. & RF12 & Hecha: lo anotan el referente y la Unidad de Gestión Estratégica. \\ \hline
+HU-12 & Quiero consultar el estado de los compromisos de períodos anteriores, para darles seguimiento. & RF12 & Hecha. \\ \hline
+\grupo{4}{Unidad de Gestión Estratégica}
+HU-13 & Quiero crear y editar la definición de un indicador, con su numerador, su denominador, sus cortes y su meta, sin apoyo de desarrollo. & RF05 & Pendiente: hoy el catálogo lo edita el equipo. \\ \hline
+HU-14 & Quiero versionar una definición por año normativo, para que los períodos pasados conserven la regla que regía entonces. & RF05 & En parte: el catálogo versiona las definiciones, pero lo edita el equipo. \\ \hline
+HU-15 & Quiero registrar las metas que el Servicio de Salud asigna al establecimiento, distinguiéndolas de las metas nacionales. & RF17 & Hecha. \\ \hline
+HU-16 & Quiero definir un indicador local propio del establecimiento, con las mismas fuentes del REM. & RF05 & Pendiente. \\ \hline
+HU-17 & Quiero simular el resultado de una definición antes de publicarla, para verificar que da el valor esperado. & RF05 & Pendiente: el comando del catálogo solo revisa la forma de los archivos. \\ \hline
+HU-18 & Quiero publicar el cuadro síntesis de un período, dejando registro de la fecha y del responsable. & RF19 & Hecha: es el cierre de corte. \\ \hline
+HU-19 & Quiero configurar los umbrales que determinan el estado de cada indicador. & RF08 & Pendiente: hoy un indicador alcanza su meta o no, sin margen. \\ \hline
+\grupo{4}{Unidad de Información para la Gestión}
+HU-20 & Quiero cargar el libro REM de una serie y un período, y que el sistema valide su estructura antes de aceptarlo. & RF01, RF02 & Hecha. \\ \hline
+HU-21 & Quiero un informe de observaciones por sección, que separe las que bloquean de las advertencias, para corregir antes de publicar. & RF02 & Hecha. \\ \hline
+HU-22 & Quiero reemplazar la carga de un período cuando detecto un error, conservando el registro de la anterior. & RF03 & Hecha. \\ \hline
+HU-23 & Quiero consultar qué indicadores quedaron sin calcular por falta de una fuente, para gestionar su obtención. & RF06 & Hecha. \\ \hline
+\grupo{4}{Responsable de datos}
+HU-24 & Quiero descargar la plantilla de mi ámbito, para completar los datos de estructura y proceso que se me piden. & RF04 & Cambió: la plantilla se completa en la pantalla. \\ \hline
+HU-25 & Quiero cargar la plantilla completada y recibir la confirmación de su validación. & RF04 & Hecha, en la pantalla. \\ \hline
+\grupo{4}{Referente de programa}
+HU-26 & Quiero revisar los indicadores de mi programa y su avance acumulado, para anticipar incumplimientos. & RF08, RF10 & Hecha. \\ \hline
+HU-27 & Quiero ver la descomposición de un valor hasta las casillas del REM que lo componen, para verificar si la cifra es correcta. & RF07 & Hecha. \\ \hline
+HU-28 & Quiero discrepar de un valor calculado y dejar registrada la observación, para que se revise. & RF12 & Hecha. \\ \hline
+\grupo{4}{Unidad de Calidad}
+HU-29 & Quiero registrar el estado de los verificadores de acreditación y consultar su evolución. & & Fuera del alcance: es de la familia Calidad. \\ \hline
+\grupo{4}{Administrador}
+HU-30 & Quiero administrar usuarios, roles y unidades, y consultar la bitácora de auditoría. & RF14, RF15 & Hecha: los usuarios, con un comando en el servidor. \\ \gruesa
+\end{xltabular}}
+
 \subsection{Requerimientos Funcionales del sistema}
 \label{sec:requerimientos-funcionales}
 
@@ -195,6 +254,7 @@ RF17 & Registrar la población y las metas & Registrar en la pantalla la poblaci
 RF08 & Proyectar el cierre del año & Estimar la cifra de cada indicador al cierre del año, suponiendo que sigue al ritmo que lleva, y decir con ella si ya cumplió su meta, si va en trayectoria de cumplirla o si está en riesgo. Lo que se acumula durante el año se lleva a los doce meses; una proporción se proyecta con su valor actual. Un indicador queda en riesgo apenas su proyección no alcanza la meta, porque la orientación técnica no fija un margen de tolerancia. La proyección se muestra siempre como estimación, distinta de la cifra medida. \\ \hline
 RF09 & Mostrar el cuadro síntesis & Mostrar a la Dirección y a la Unidad de Gestión Estratégica cuántos indicadores de cada familia están en cada estado en el último corte terminado (alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa), y las brechas mayores. El estado se mide como lo mide la orientación técnica: el acumulado del corte contra lo esperado a esa fecha. \\ \hline
 RF10 & Navegar hasta el detalle & Permitir recorrer los indicadores de lo general a lo particular: de una familia a sus indicadores, de un indicador a sus meses y de un mes a las casillas de origen (RF07). Desde el cuadro síntesis se llega directamente a cada indicador. \\ \hline
+RF11 & Buscar y filtrar indicadores & Buscar un indicador por su código o su enunciado desde el panel, sin importar mayúsculas ni tildes, y llegar a su ficha. Los filtros por familia, subdirección, tipo de indicador (estructura, proceso o resultado), estado y período quedan como trabajo futuro. \\ \hline
 RF16 & Comparar dos años & Mostrar el índice IAAPS de un año al lado del de otro, corte por corte, con la cifra de cada indicador en los dos años, calculada cada una con la definición que regía en su año. La comparación advierte cuando la definición cambió de un año a otro, o cuando el indicador no existía o no se calculaba, y muestra los compromisos que tuvo cada indicador en ese intervalo. \\ \hline
 RF18 & Calcular el índice IAAPS & Calcular la nota IAAPS de cada corte con el procedimiento de la orientación técnica: cada indicador evaluado aporta su porcentaje de cumplimiento, con tope de cien, multiplicado por su peso. Lo esperado en cada corte es la meta completa o, en los indicadores de cumplimiento progresivo, la parte de la meta que corresponde a ese corte. Si a un indicador evaluado le falta la cifra o la meta, la nota no se completa con un supuesto: se entrega como un rango, entre lo que daría si ese indicador obtuviera cero y lo que daría si obtuviera cien. \\ \hline
 \grupo{3}{OS5. Seguimiento de acciones}
@@ -206,8 +266,6 @@ RF14 & Administrar usuarios & Crear usuarios con su rol (Dirección, referente d
 RF15 & Llevar la bitácora de auditoría & Registrar cada acción hecha en KRISHNA, como las cargas, los cambios del catálogo, las metas, la población, las plantillas, los cierres, los compromisos, las exportaciones y las entradas al sistema, con quién la hizo, cuándo, sobre qué y con qué detalle. La base no permite cambiar ni borrar un registro, y cada uno guarda una huella encadenada con la del anterior, de modo que una alteración se puede detectar. El administrador consulta la bitácora por acción, usuario y fecha, y revisa que la cadena siga intacta. \\ \hline
 RF20 & Entrar con contraseña y segundo paso & Permitir que cada persona ponga su contraseña con un enlace que le llega al correo, y que la recupere de la misma forma si la olvida; la contraseña se guarda procesada, nunca en claro. Al entrar, pedir además el código de seis dígitos de una app de autenticación, que se configura escaneando un código QR. Después de cinco intentos fallidos seguidos, la cuenta se bloquea por quince minutos. \\ \gruesa
 \end{xltabular}}
-
-El número RF11 queda sin usar. Correspondía a filtrar y buscar indicadores por familia, subdirección, tipo de indicador (estructura, proceso o resultado), estado y período, que no está implementado y queda como trabajo futuro. Su número no se reasigna, para que la numeración siga coincidiendo con la del código.
 
 \subsection{Interfaces externas de entrada}
 \label{sec:interfaces-entrada}

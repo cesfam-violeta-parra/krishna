@@ -1,0 +1,85 @@
+% Estilos del modelo entidad-relación, en notación de Chen, sobre TikZ.
+% Se carga dentro del entorno figure (\input{figuras/mer-estilos}), igual que
+% bpmn-estilos y uml-estilos, así que los estilos valen solo para esa figura.
+% La paleta es la misma del resto del informe: el azul UBB y los grises.
+
+% --------------------------------------------------------------------------
+%  1. PALETA
+% --------------------------------------------------------------------------
+\colorlet{merLinea}{black!78}     % trazo general y texto
+\colorlet{merBorde}{azulubb}      % borde de las entidades
+\colorlet{merEntidad}{azulubb!8}  % relleno de las entidades
+\colorlet{merAjena}{black!3}      % relleno de una entidad que se detalla en otra área
+\colorlet{merArea}{azulubb!3}     % fondo de las áreas del mapa general
+
+% --------------------------------------------------------------------------
+%  2. ESTILOS
+% --------------------------------------------------------------------------
+\tikzset{
+  % evita cortes de palabra dentro de las figuras
+  singuiones/.style={execute at begin node={%
+    \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
+  % entidad: rectángulo con el nombre en mayúsculas
+  entidad/.style={singuiones, rectangle, draw=merBorde, line width=0.9pt, fill=merEntidad,
+    minimum width=3.0cm, minimum height=1.0cm, align=center, font=\bfseries,
+    text=merLinea},
+  % entidad débil: depende de otra para existir y se identifica a través de ella
+  entidaddebil/.style={entidad, double, double distance=1.4pt},
+  % entidad de otra área: se dibuja para mostrar la relación y se detalla en su figura
+  ajena/.style={entidad, dashed, draw=merLinea, fill=merAjena, font=\bfseries\itshape},
+  % relación: rombo con un verbo
+  relacion/.style={singuiones, diamond, aspect=2.2, draw=merLinea, line width=0.7pt,
+    fill=white, inner sep=0.5pt, align=center, font=\footnotesize, text=merLinea},
+  % relación que identifica a una entidad débil
+  relaciondebil/.style={relacion, double, double distance=1.1pt},
+  % atributo: elipse; el que identifica va subrayado
+  atributo/.style={singuiones, ellipse, draw=merLinea, line width=0.5pt, fill=white,
+    inner sep=1pt, minimum height=0.62cm, font=\footnotesize, text=merLinea, align=center},
+  % ---- conectores --------------------------------------------------------
+  linea/.style={draw=merLinea, line width=0.6pt},
+  % cardinalidad: número junto al extremo de una línea, del lado de la entidad
+  card/.style={font=\footnotesize\bfseries, text=merBorde, inner sep=1.2pt},
+  % ---- mapa general --------------------------------------------------------
+  area/.style={singuiones, draw=merBorde, line width=0.8pt, rounded corners=4pt,
+    fill=merArea, align=center, text width=5.0cm, inner sep=6pt, font=\small,
+    text=merLinea},
+  enlacearea/.style={draw=merLinea, line width=0.7pt},
+  etiquetaenlace/.style={singuiones, font=\scriptsize, text=merLinea, fill=white,
+    inner sep=1.5pt, align=center},
+}
+
+% \clave{<texto>}: atributo que identifica a la entidad, subrayado.
+% \clavedebil{<texto>}: identifica a una entidad débil dentro de su dueña, con subrayado
+% discontinuo.
+\newcommand{\clave}[1]{\underline{#1}}
+\newcommand{\clavedebil}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt] (t) {#1};
+  \draw[dashed, line width=0.4pt] ([yshift=-1.6pt]t.south west) -- ([yshift=-1.6pt]t.south east);}}
+
+% \une{<entidad>}{<relación>}{<cardinalidad>}{<lado de la etiqueta>}: línea entre una
+% entidad y una relación, con la cardinalidad del lado de la entidad, a un tercio del
+% camino: más cerca, en una línea horizontal, pisaría el borde de la entidad. El lado es
+% left o right de la línea, mirando desde la entidad hacia la relación.
+\newcommand{\une}[4]{\draw[linea] (#1) -- node[card, pos=0.35, auto=#4] {#3} (#2);}
+
+% \recursiva{<entidad>}{<nombre del rombo>}{<punto del rombo>}{<verbo>}: una relación de
+% una entidad consigo misma. El rombo va unido dos veces a la entidad, y cada lado admite
+% a lo más uno. Las cardinalidades van junto al rombo: junto a la entidad, las dos líneas
+% salen casi del mismo punto y se pisarían.
+\newcommand{\recursiva}[4]{%
+  \node[relacion] (#2) at (#3) {#4};
+  \draw[linea] (#1) -- node[card, pos=0.75, auto=left] {0..1} (#2.north);
+  \draw[linea] (#1) -- node[card, pos=0.75, auto=right] {0..1} (#2.south);}
+
+% \reemplaza{<entidad>}{<nombre del rombo>}{<punto del rombo>}: el historial por
+% reemplazo. Cada versión reemplaza a lo más a una anterior y la reemplaza a lo más
+% una posterior.
+\newcommand{\reemplaza}[3]{\recursiva{#1}{#2}{#3}{reemplaza\\a}}
+
+% \recursivaarriba y \reemplazaarriba: lo mismo, con el rombo arriba a la derecha de la
+% entidad, para cuando sus cuatro lados ya están ocupados. Las líneas llegan a los
+% vértices izquierdo e inferior del rombo; al de arriba, una lo cruzaría.
+\newcommand{\recursivaarriba}[4]{%
+  \node[relacion] (#2) at (#3) {#4};
+  \draw[linea] (#1) -- node[card, pos=0.75, auto=left] {0..1} (#2.west);
+  \draw[linea] (#1) -- node[card, pos=0.75, auto=right] {0..1} (#2.south);}
+\newcommand{\reemplazaarriba}[3]{\recursivaarriba{#1}{#2}{#3}{reemplaza\\a}}

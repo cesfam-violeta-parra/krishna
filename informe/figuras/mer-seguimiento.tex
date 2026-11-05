@@ -1,0 +1,54 @@
+% Modelo entidad-relación del área Seguimiento, en notación de Chen.
+% Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. La definición, de
+% otra área, va con borde discontinuo y sin sus atributos.
+\begin{tikzpicture}[x=0.86cm, y=0.86cm]
+
+% Entidades
+\node[entidad]      (cierre) at (1.8,5.0)   {CIERRE DE\\CORTE};
+\node[entidaddebil] (ind)    at (1.8,0.6)   {INDICADOR\\CERRADO};
+\node[entidad]      (comp)   at (12.6,5.0)  {COMPROMISO};
+\node[entidaddebil] (seg)    at (12.6,0.6)  {SEGUIMIENTO};
+\node[ajena]        (def)    at (18.6,8.6)  {DEFINICIÓN};
+
+% Relaciones
+\node[relaciondebil] (r1) at (1.8,2.8)   {fija};
+\node[relaciondebil] (r2) at (12.6,2.8)  {tiene};
+\node[relacion]      (r3) at (15.6,6.8)  {se anota\\sobre};
+
+\une{cierre}{r1}{1}{left}  \une{ind}{r1}{N}{right}
+\une{comp}{r2}{1}{left}    \une{seg}{r2}{N}{right}
+\une{def}{r3}{1}{right}    \une{comp}{r3}{N}{left}
+
+\reemplaza{cierre}{rc}{6.0,5.0}
+
+% Atributos
+\node[atributo] (a1) at (-1.4,6.4) {año};
+\node[atributo] (a2) at (-1.6,5.0) {corte};
+\node[atributo] (a3) at (-1.4,3.6) {cerrado en};
+\node[atributo] (a4) at (0.6,7.0)  {cerrado por};
+\node[atributo] (a5) at (3.4,7.0)  {motivo};
+\foreach \a in {a1,a2,a3,a4,a5} {\draw[linea] (\a) -- (cierre);}
+
+\node[atributo] (a6)  at (-1.5,1.3)  {\clavedebil{código}};
+\node[atributo] (a7)  at (-1.5,-0.3) {cifra};
+\node[atributo] (a8)  at (0.6,-1.4)  {meta};
+\node[atributo] (a9)  at (3.2,-1.4)  {población};
+\node[atributo] (a10) at (5.0,-0.1)  {estado};
+\foreach \a in {a6,a7,a8,a9,a10} {\draw[linea] (\a) -- (ind);}
+
+\node[atributo] (a11) at (9.2,6.4) {tipo};
+\node[atributo] (a12) at (9.2,5.0) {corte};
+\node[atributo] (a13) at (9.4,3.6) {plazo};
+\node[atributo] (a14) at (11.4,7.0) {descripción};
+\node[atributo] (a15) at (16.2,4.4) {responsable};
+\foreach \a in {a11,a12,a13,a14,a15} {\draw[linea] (\a) -- (comp);}
+
+\node[atributo] (a16) at (9.4,-0.4) {estado};
+\node[atributo] (a17) at (12.6,-1.4) {nota};
+\node[atributo] (a18) at (15.8,-0.4) {anotado en};
+\foreach \a in {a16,a17,a18} {\draw[linea] (\a) -- (seg);}
+
+% Mismo ancho en los cinco diagramas del modelo, para que se vean a la misma escala.
+\path (-3.2,0) (20.6,0);
+
+\end{tikzpicture}
