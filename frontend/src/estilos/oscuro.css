@@ -1,0 +1,493 @@
+/* El diseno oscuro: fondo casi negro con cintas de luz azul, tarjetas de vidrio oscuro
+   con un filo claro, texto claro y acentos en azul luminoso. Es el mismo lenguaje de la
+   verificacion del codigo (verificacion.css), llevado a toda la aplicacion.
+
+   Es una capa sobre las demas hojas, que no se tocan: todo cuelga de la clase «oscuro»
+   que main.tsx le pone a <html>. Casi todo cambia solo con redefinir los colores
+   generales de base.css; aqui va eso y lo poco que estaba escrito a mano. Para comparar
+   con el diseno anterior, en la consola del navegador:
+   document.documentElement.classList.toggle('oscuro')
+
+   Contraste (RNF06): se mide contra el peor fondo posible de cada texto, que en este
+   diseno es el filo de luz mas claro asomando detras del vidrio. Todo el texto queda
+   sobre 4,5:1; el gris tenue, el mas justo, sobre 5. */
+
+html.oscuro {
+  color-scheme: dark;
+
+  /* Identidad. El azul de los acentos se aclara para leerse sobre oscuro; donde va de
+     fondo con texto blanco encima, abajo se pone uno mas hondo. */
+  --azul: #6dbdff;
+  --azul-oscuro: #cfe6ff;
+  --azul-profundo: #04101f;
+  --panel: linear-gradient(180deg, #0f2036 0%, #050c17 100%);
+  --azul-claro: rgb(62 166 255 / 12%);
+  --azul-borde: rgb(143 211 255 / 32%);
+
+  /* Superficies. «superficie» es lo opaco que flota —menus, ayudas, globos de los
+     graficos— y las tarjetas llevan el vidrio, que es translucido. */
+  --fondo: #050b14;
+  --superficie: #0f1c2c;
+  --superficie-2: #13243a;
+  --borde: rgb(143 190 240 / 20%);
+  --borde-suave: rgb(143 190 240 / 11%);
+  --texto: #eaf4ff;
+  --texto-medio: #b3c4d6;
+  --texto-tenue: #9db0c4;
+
+  /* Estados del indicador: los mismos cinco, en tonos claros sobre un fondo apenas
+     tenido de su color. Siguen yendo siempre con etiqueta y glifo. */
+  --cumplido: #5eead4;
+  --cumplido-bg: rgb(20 184 166 / 15%);
+  --cumplido-bd: rgb(94 234 212 / 35%);
+  --en-rango: #86efac;
+  --en-rango-bg: rgb(34 197 94 / 15%);
+  --en-rango-bd: rgb(134 239 172 / 35%);
+  --riesgo: #fcd34d;
+  --riesgo-bg: rgb(245 158 11 / 15%);
+  --riesgo-bd: rgb(252 211 77 / 35%);
+  --bajo: #fca5a5;
+  --bajo-bg: rgb(239 68 68 / 16%);
+  --bajo-bd: rgb(252 165 165 / 38%);
+  --sin-dato: #b6c3cf;
+  --sin-dato-bg: rgb(148 163 184 / 12%);
+  --sin-dato-bd: rgb(182 195 207 / 28%);
+
+  --direccion-sube: #5cb4ff;
+  --direccion-baja: #b794f6;
+
+  /* Las lineas de varios años a la vez (Filtros.tsx): claras y distintas entre si. */
+  --serie-1: #5cb4ff;
+  --serie-2: #b794f6;
+  --serie-3: #2dd4bf;
+  --serie-4: #f0abfc;
+  --serie-5: #93c5fd;
+  --serie-6: #fbbf24;
+
+  /* El vidrio de las tarjetas. */
+  --vidrio: linear-gradient(165deg, rgb(20 37 60 / 90%), rgb(8 15 27 / 94%));
+  --vidrio-borde: rgb(143 211 255 / 16%);
+  --vidrio-sombra: 0 18px 44px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  --r-tarjeta: 18px;
+}
+
+/* El fondo queda fijo y el contenido pasa por encima. Las luces son un dibujo quieto
+   (imagenes/luces.svg): se pinta una vez. */
+html.oscuro body {
+  background: var(--fondo);
+}
+
+html.oscuro body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    url('../imagenes/luces.svg') center / cover no-repeat,
+    radial-gradient(ellipse 80% 70% at 55% 40%, #0c1b2e 0%, #060c16 55%, #020409 100%);
+}
+
+/* Las superficies: vidrio oscuro con un filo claro arriba. Sin desenfoque en vivo: el
+   vidrio casi no deja ver el fondo, y un desenfoque detras de cada tarjeta habria que
+   recalcularlo en cada cuadro del scroll, porque el fondo queda quieto y la tarjeta se
+   mueve. Sin el, ademas, las ayudas «i» y los menus, que van en posicion fija, siguen
+   ubicandose contra la ventana y no contra la tarjeta. */
+html.oscuro .tarjeta,
+html.oscuro .encabezado,
+html.oscuro .atencion,
+html.oscuro .familia-cuadro,
+html.oscuro .lista-indicadores,
+html.oscuro .mas-graficos > summary {
+  border: 1px solid var(--vidrio-borde);
+  background: var(--vidrio);
+  box-shadow: var(--vidrio-sombra);
+}
+
+/* El cuadro de una familia se levanta al pasar el mouse; la regla de arriba le habia
+   quitado el borde y la sombra de ese momento. */
+html.oscuro .familia-cuadro:hover {
+  border-color: var(--azul-borde);
+  box-shadow: 0 22px 50px rgb(0 0 0 / 45%), 0 0 0 1px rgb(92 180 255 / 18%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/* El encabezado de cada pantalla tambien va sobre vidrio: sobre el fondo solo, las migas
+   no llegaban al contraste. */
+html.oscuro .encabezado {
+  margin-bottom: 0;
+  padding: 16px 24px 18px;
+  border-radius: var(--r-tarjeta);
+}
+
+/* La fila con los titulos de las columnas se pega arriba de la lista de indicadores,
+   como la cabecera de una tabla. El margen negativo anula la separacion entre piezas del
+   contenido; el relleno de los lados descuenta el borde, para que los titulos sigan
+   alineados con sus columnas. */
+html.oscuro .cabecera-lista {
+  margin-bottom: -20px;
+  padding: 14px 20px 10px;
+  border: 1px solid var(--vidrio-borde);
+  border-bottom-color: var(--borde-suave);
+  border-radius: var(--r-tarjeta) var(--r-tarjeta) 0 0;
+  background: var(--vidrio);
+}
+
+html.oscuro .cabecera-lista + .lista-indicadores {
+  border-top: 0;
+  border-radius: 0 0 var(--r-tarjeta) var(--r-tarjeta);
+}
+
+/* Un parrafo suelto entre las tarjetas —el pie de una lista, el aviso de trabajo futuro,
+   «Cargando…», un error, una pantalla todavia vacia— va en una pastilla de vidrio. Las
+   notas no, porque traen su propio fondo. */
+html.oscuro .contenido > p:not(.nota) {
+  width: fit-content;
+  padding: 7px 14px;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: 16px;
+  background: var(--vidrio);
+}
+
+/* Lo de adentro de una tarjeta que tenia fondo propio pasa a un velo apenas mas claro que
+   el vidrio. Se cambia el color de la superficie y no el fondo, asi cada caja conserva
+   sus estados: el azul al pasar el mouse, el rojo de una cadena alterada. */
+html.oscuro .sintesis-contexto > div,
+html.oscuro .sintesis-brechas,
+html.oscuro .sintesis-brecha,
+html.oscuro .atencion-item,
+html.oscuro .compromiso,
+html.oscuro .bloque,
+html.oscuro .indice-resumen,
+html.oscuro .barra-nota,
+html.oscuro .zona-de-arrastre,
+html.oscuro .integridad,
+html.oscuro .registro-detalle dl {
+  --superficie: rgb(255 255 255 / 4%);
+  --superficie-2: rgb(255 255 255 / 3%);
+}
+
+/* Lo que flota sobre otras cosas sigue opaco aunque nazca dentro de una de esas cajas: un
+   menu o una ayuda translucidos dejarian ver a traves el texto que tapan. */
+html.oscuro .ayuda-ventana,
+html.oscuro .globo,
+html.oscuro .desplegable-panel,
+html.oscuro .menu-acciones,
+html.oscuro .panel-motivo {
+  --superficie: #0f1c2c;
+  --superficie-2: #13243a;
+
+  border-color: rgb(143 211 255 / 24%);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 55%);
+}
+
+/* Botones. El principal es un azul hondo con brillo, para que el texto blanco pase 4,5:1;
+   los chicos que se encienden en azul claro llevan el texto oscuro. */
+html.oscuro .boton {
+  background: linear-gradient(180deg, #2470d6, #1655b3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 6px 18px rgb(36 112 214 / 30%);
+}
+
+html.oscuro .boton:hover {
+  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+}
+
+html.oscuro .panel-botones .boton:disabled {
+  background: rgb(143 190 240 / 16%);
+  box-shadow: none;
+  color: var(--texto-tenue);
+}
+
+html.oscuro .ayuda:hover,
+html.oscuro .ayuda.abierta,
+html.oscuro .matriz-mes.abierto .matriz-mes-boton,
+html.oscuro .matriz-anio.abierto .matriz-anio-boton,
+html.oscuro .filtro-de-compromisos .boton-chico[aria-pressed='true'] {
+  color: #04101c;
+}
+
+html.oscuro .matriz-mes.abierto .matriz-mes-flecha,
+html.oscuro .matriz-anio.abierto .matriz-mes-flecha {
+  color: #04101c;
+}
+
+html.oscuro .boton-icono:disabled,
+html.oscuro .ata-flecha:disabled {
+  color: rgb(255 255 255 / 25%);
+}
+
+/* La matriz de todos los meses: la intensidad va de un azul hondo, el valor mas bajo, a
+   uno luminoso, el mas alto. Sobre fondo oscuro lo alto brilla. El texto de cada paso
+   esta elegido para pasar 4,5:1 sobre su color. */
+html.oscuro .matriz-celda button.paso-1 { background: #11243b; color: #d4e6f7; }
+html.oscuro .matriz-celda button.paso-2 { background: #153356; color: #e2efff; }
+html.oscuro .matriz-celda button.paso-3 { background: #184a7c; color: #fff; }
+html.oscuro .matriz-celda button.paso-4 { background: #1e64a6; color: #fff; }
+html.oscuro .matriz-celda button.paso-5 { background: #3a8fd6; color: #04101c; }
+html.oscuro .matriz-celda button.paso-6 { background: #7cc4ff; color: #04101c; }
+
+html.oscuro .matriz-degradado {
+  background: linear-gradient(
+    90deg,
+    #11243b 0%, #11243b 16%,
+    #153356 16%, #153356 33%,
+    #184a7c 33%, #184a7c 50%,
+    #1e64a6 50%, #1e64a6 66%,
+    #3a8fd6 66%, #3a8fd6 83%,
+    #7cc4ff 83%
+  );
+}
+
+html.oscuro .matriz-celda.vacia {
+  color: rgb(255 255 255 / 50%);
+}
+
+/* La flecha de los menus y las del recorrido de un mes: mas claras que en el diseno
+   claro, porque el tenue sobre el azul de un boton abierto quedaba justo bajo 4,5:1. */
+html.oscuro .desplegable-flecha {
+  color: var(--texto-medio);
+}
+
+html.oscuro .recorrido .flecha {
+  color: rgb(143 211 255 / 80%);
+}
+
+/* El tablero de compromisos. Cada columna conserva su tono —Pendiente azul, Cumplido cian,
+   No se cumplio rojo—, pero como acento y no como banda: la cabeza es del mismo vidrio que
+   el resto, con un filo de luz del tono arriba, y el circulo del glifo y la cuenta van
+   tenidos de el. --tono es el filo y el borde al soltar; --tono-fuerte, el texto teñido,
+   claro para leerse sobre oscuro; la columna lleva apenas un tinte. */
+html.oscuro .tono-pendiente {
+  --tono: #6dbdff;
+  --tono-fuerte: #b3dcff;
+  --tono-fondo: rgb(62 166 255 / 6%);
+  --tono-tinte: rgb(62 166 255 / 18%);
+  --tono-borde: rgb(143 211 255 / 22%);
+}
+
+html.oscuro .tono-cumplido {
+  --tono: #22d3ee;
+  --tono-fuerte: #a5f3fc;
+  --tono-fondo: rgb(34 211 238 / 6%);
+  --tono-tinte: rgb(34 211 238 / 18%);
+  --tono-borde: rgb(34 211 238 / 26%);
+}
+
+html.oscuro .tono-no_cumplido {
+  --tono: var(--bajo);
+  --tono-fuerte: #fecaca;
+  --tono-fondo: rgb(239 68 68 / 7%);
+  --tono-tinte: rgb(239 68 68 / 20%);
+  --tono-borde: rgb(252 165 165 / 30%);
+}
+
+html.oscuro .columna-de-compromisos {
+  background:
+    linear-gradient(180deg, var(--tono-fondo), transparent 70%),
+    rgb(255 255 255 / 2%);
+}
+
+html.oscuro .columna-titulo {
+  border-bottom: 1px solid var(--tono-borde);
+  background: linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 2%));
+  box-shadow:
+    inset 0 2px 0 var(--tono),
+    inset 0 14px 18px -14px var(--tono);
+  color: var(--texto);
+}
+
+html.oscuro .columna-titulo:hover {
+  background: linear-gradient(180deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 4%));
+  filter: none;
+}
+
+html.oscuro .columna-titulo:focus-visible {
+  outline-color: var(--tono);
+}
+
+html.oscuro .columna-glifo {
+  border: 1px solid var(--tono-borde);
+  background: var(--tono-tinte);
+  color: var(--tono-fuerte);
+  box-shadow: 0 0 12px var(--tono-tinte);
+}
+
+html.oscuro .columna-cuenta {
+  border: 1px solid var(--tono-borde);
+  background: var(--tono-tinte);
+  color: var(--tono-fuerte);
+}
+
+html.oscuro .columna-flecha {
+  color: var(--texto-medio);
+  opacity: 1;
+}
+
+/* Las tarjetas del tablero van hundidas en su columna, un poco mas oscuras que ella: con
+   el velo claro de las demas cajas, la fecha gris quedaba en 4,2:1. */
+html.oscuro .tablero-de-compromisos .compromiso {
+  --superficie: rgb(5 12 22 / 45%);
+}
+
+/* Guardar lo anotado al mover una tarjeta es el boton principal de siempre: en el diseno
+   claro llevaba el tono de la columna, que sobre oscuro dejaba el blanco sin contraste. */
+html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton {
+  background: linear-gradient(180deg, #2470d6, #1655b3);
+}
+
+html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton:hover {
+  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+}
+
+html.oscuro .columna-de-compromisos.donde-cae .columna-tarjetas::before {
+  background: rgb(92 180 255 / 10%);
+}
+
+/* Los botones de tablero o lista: el que se pasa con el mouse ya no se aclara hasta casi
+   blanco, porque su texto claro se perderia. */
+html.oscuro .vistas-de-compromisos button:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+/* El tramo de «no se evalua en este corte» de la barra de cada familia: en el diseno claro
+   era blanco con borde punteado, y sobre oscuro casi desaparecia. */
+html.oscuro .sintesis-tramo.no_se_evalua,
+html.oscuro .sintesis-muestra.no_se_evalua {
+  border-color: rgb(182 195 207 / 60%);
+}
+
+/* Lo que estaba escrito a mano en los graficos. */
+html.oscuro .ata-dibujo .g-eje {
+  fill: var(--texto-tenue);
+}
+
+html.oscuro .ata-franja-anio {
+  fill: rgb(143 190 240 / 12%);
+}
+
+html.oscuro .ata-leyenda-franja {
+  background: rgb(143 190 240 / 18%);
+}
+
+html.oscuro .zona-mes:hover {
+  background: rgb(92 180 255 / 8%);
+}
+
+html.oscuro .g-sin-dato {
+  stroke: var(--texto-tenue);
+}
+
+/* La entrada y las pantallas sin sesion: el mismo fondo y la misma tarjeta de esquinas
+   cortadas de la verificacion del codigo. Como alla, el borde y el relleno van en dos
+   capas con el mismo corte, y el desenfoque va en la del relleno: esta pantalla no hace
+   scroll, asi que no cuesta. */
+html.oscuro .inicio-sesion {
+  background:
+    url('../imagenes/luces.svg') center / cover no-repeat,
+    radial-gradient(ellipse 80% 70% at 50% 42%, #0c1b2e 0%, #060c16 55%, #020409 100%);
+}
+
+html.oscuro .tarjeta-sesion {
+  --corte: 26px;
+
+  position: relative;
+  max-width: 400px;
+  padding: 36px 32px 28px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html.oscuro .tarjeta-sesion::before,
+html.oscuro .tarjeta-sesion::after {
+  content: '';
+  position: absolute;
+  clip-path: polygon(
+    var(--corte) 0,
+    100% 0,
+    100% calc(100% - var(--corte)),
+    calc(100% - var(--corte)) 100%,
+    0 100%,
+    0 var(--corte)
+  );
+}
+
+html.oscuro .tarjeta-sesion::before {
+  inset: 0;
+  background: linear-gradient(
+    140deg,
+    rgb(143 211 255 / 55%),
+    rgb(143 211 255 / 7%) 38%,
+    rgb(143 211 255 / 5%) 62%,
+    rgb(143 211 255 / 40%)
+  );
+}
+
+html.oscuro .tarjeta-sesion::after {
+  inset: 1px;
+  background:
+    radial-gradient(120% 80% at 18% 0%, rgb(62 166 255 / 16%), transparent 60%),
+    linear-gradient(165deg, rgb(20 38 60 / 86%), rgb(7 14 24 / 92%));
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+html.oscuro .tarjeta-sesion > :not(.esquirla) {
+  position: relative;
+  z-index: 1;
+}
+
+html.oscuro .sesion-titulo {
+  color: var(--texto);
+}
+
+/* Cada pantalla entra de a poco: las piezas suben, se aclaran y se enfocan, una detras
+   de otra. El efecto va solo hacia atras («backwards») y no se queda puesto al terminar:
+   si se quedara, la tarjeta seguiria transformada y las ayudas «i», que van en posicion
+   fija, se ubicarian contra ella y no contra la ventana. */
+@media (prefers-reduced-motion: no-preference) {
+  html.oscuro .contenido > * {
+    animation: oscuro-entrar 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  html.oscuro .contenido > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  html.oscuro .contenido > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+
+  html.oscuro .contenido > :nth-child(4) {
+    animation-delay: 0.15s;
+  }
+
+  html.oscuro .contenido > :nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+}
+
+@keyframes oscuro-entrar {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(14px) scale(0.99);
+  }
+}
+
+/* Quien pidio menos transparencia en su sistema ve las superficies opacas y sin luces. */
+@media (prefers-reduced-transparency: reduce) {
+  html.oscuro {
+    --vidrio: var(--superficie);
+  }
+
+  html.oscuro body::before {
+    background: var(--fondo);
+  }
+
+  html.oscuro .inicio-sesion {
+    background: var(--fondo);
+  }
+
+  html.oscuro .tarjeta-sesion::after {
+    background: var(--superficie);
+  }
+}

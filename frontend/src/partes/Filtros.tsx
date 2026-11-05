@@ -26,7 +26,16 @@ export const TODOS_LOS_MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 // Los colores con que se distingue una serie de otra en los graficos. Son tonos de azul
 // y violeta: los del estado del indicador —verde, ambar, rojo— no se usan para otra cosa.
-export const COLORES_DE_SERIE = ['#0e5a9c', '#8b5cf6', '#0e7c8f', '#b45cc9', '#3f6fb5', '#7a5a2e']
+// Van como variables para que el diseno oscuro ponga los suyos (oscuro.css); el segundo
+// valor es el del diseno claro.
+export const COLORES_DE_SERIE = [
+  'var(--serie-1, #0e5a9c)',
+  'var(--serie-2, #8b5cf6)',
+  'var(--serie-3, #0e7c8f)',
+  'var(--serie-4, #b45cc9)',
+  'var(--serie-5, #3f6fb5)',
+  'var(--serie-6, #7a5a2e)',
+]
 
 export function colorDeSerie(posicion: number) {
   return COLORES_DE_SERIE[(posicion < 0 ? 0 : posicion) % COLORES_DE_SERIE.length]

@@ -7,6 +7,7 @@
 // sintesis, el indice, los libros REM, las metas, la poblacion, las plantillas y los
 // compromisos, que no son pisos de nada.
 export type Vista =
+  | 'inicio'
   | 'indicadores'
   | 'familia'
   | 'indicador'
@@ -26,6 +27,7 @@ export function rutaDeLaDireccion(): Ruta | null {
   const partes = window.location.hash.replace(/^#\//, '').split('/')
   const que = partes[1] === undefined ? undefined : decodeURIComponent(partes[1])
 
+  if (partes[0] === 'inicio') return { vista: 'inicio' }
   if (partes[0] === 'indicadores') return { vista: 'indicadores' }
   if (partes[0] === 'carga') return { vista: 'carga' }
   if (partes[0] === 'metas') return { vista: 'metas' }
@@ -51,6 +53,7 @@ export function tokenDeClave(): string | null {
 }
 
 export function direccionDe(ruta: Ruta): string | null {
+  if (ruta.vista === 'inicio') return '#/inicio'
   if (ruta.vista === 'indicadores') return '#/indicadores'
   if (ruta.vista === 'carga') return '#/carga'
   if (ruta.vista === 'metas') return '#/metas'

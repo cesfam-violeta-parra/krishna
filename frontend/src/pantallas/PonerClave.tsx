@@ -13,6 +13,7 @@ import type { FormEvent } from 'react'
 import '../estilos/sesion.css'
 import { RechazoDelServicio, api } from '../datos/api'
 import type { EnlaceDeClave } from '../datos/tipos'
+import VerificacionDelCodigo, { Esquirla } from '../partes/VerificacionDelCodigo'
 
 // La misma regla del servicio, solo para no ofrecer «Guardar» antes de tiempo.
 const LARGO_MINIMO = 10
@@ -43,9 +44,54 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
       )
   }, [token, vuelta])
 
+  // El codigo de la app va en la misma verificacion que se usa al entrar, a pantalla
+  // completa. Al configurar la app, arriba de las casillas va el codigo QR.
+  if (estado.cual === 'codigo') {
+    const enlace = estado.enlace
+    return (
+      <VerificacionDelCodigo
+        titulo={enlace.app ? { antes: 'Configura tu', destacado: 'app' } : { antes: 'Verifica tu', destacado: 'identidad' }}
+        texto={
+          enlace.app
+            ? 'Escanea el código con Google Authenticator y escribe los 6 dígitos.'
+            : 'Escribe los 6 dígitos de Google Authenticator.'
+        }
+        nota="Se revisa al escribir el último."
+        extra={
+          enlace.app && (
+            <div className="verificacion-qr">
+              <img src={enlace.app.qr} alt="Código QR para configurar la app de autenticación" width={168} height={168} />
+              <p>
+                ¿No puedes escanearlo? Clave: <code>{enlace.app.secreto}</code>
+              </p>
+            </div>
+          )
+        }
+        pie={enlace.app ? undefined : '¿Perdiste el teléfono? Pídele un enlace al administrador.'}
+        exito={{ titulo: { antes: 'Código', destacado: 'verificado' }, texto: 'Ahora, tu contraseña.' }}
+        alRevisar={(codigo, celebrar) =>
+          api
+            .confirmarCodigo(token, codigo)
+            .then(celebrar)
+            .then(
+              () => setEstado({ cual: 'clave', enlace }),
+              (e: Error) => {
+                // Pudo vencer, alguien pidio otro enlace entre medio, o fue el quinto codigo
+                // equivocado: ahi el enlace ya no sirve.
+                if (e instanceof RechazoDelServicio && e.codigo === 410) setEstado({ cual: 'no_sirve' })
+                throw e
+              },
+            )
+        }
+      />
+    )
+  }
+
   return (
     <main className="inicio-sesion">
       <div className="tarjeta-sesion">
+        <Esquirla lado="arriba" />
+        <Esquirla lado="abajo" />
         <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
         {estado.cual === 'revisando' && <p className="sesion-bajada">Revisando el enlace…</p>}
 
@@ -76,15 +122,6 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
           </>
         )}
 
-        {estado.cual === 'codigo' && (
-          <PasoDelCodigo
-            token={token}
-            enlace={estado.enlace}
-            alConfirmar={() => setEstado({ cual: 'clave', enlace: estado.enlace })}
-            alVencer={() => setEstado({ cual: 'no_sirve' })}
-          />
-        )}
-
         {estado.cual === 'clave' && (
           <PasoDeLaClave
             token={token}
@@ -106,88 +143,6 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
         )}
       </div>
     </main>
-  )
-}
-
-// La primera pantalla: la app de autenticacion.
-function PasoDelCodigo(props: {
-  token: string
-  enlace: EnlaceDeClave
-  alConfirmar: () => void
-  alVencer: () => void
-}) {
-  const { token, enlace, alConfirmar, alVencer } = props
-  const [codigo, setCodigo] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [rechazo, setRechazo] = useState<string | null>(null)
-
-  const listo = codigo.replace(/\s/g, '').length === 6 && !enviando
-
-  function confirmar(evento: FormEvent) {
-    evento.preventDefault()
-    if (!listo) return
-    setEnviando(true)
-    setRechazo(null)
-    api
-      .confirmarCodigo(token, codigo)
-      .then(alConfirmar)
-      .catch((e: Error) => {
-        // Pudo vencer, alguien pidio otro enlace entre medio, o fue el quinto codigo equivocado.
-        if (e instanceof RechazoDelServicio && e.codigo === 410) alVencer()
-        else {
-          setRechazo(e.message)
-          // El codigo cambia cada treinta segundos: el que fallo no sirve de nuevo.
-          setCodigo('')
-        }
-      })
-      .finally(() => setEnviando(false))
-  }
-
-  return (
-    <form className="formulario-clave" onSubmit={confirmar}>
-      <h1 className="sesion-titulo">{enlace.app ? 'Configura tu app' : 'Código de la app'}</h1>
-      {enlace.app ? (
-        <>
-          <p className="sesion-texto">Escanea el código con Google Authenticator y escribe los 6 dígitos.</p>
-          <img
-            className="codigo-qr"
-            src={enlace.app.qr}
-            alt="Código QR para configurar la app de autenticación"
-            width={200}
-            height={200}
-          />
-          <p className="sesion-regla">
-            ¿No puedes escanearlo? Clave: <code className="secreto-app">{enlace.app.secreto}</code>
-          </p>
-        </>
-      ) : (
-        <p className="sesion-texto">Escribe los 6 dígitos de Google Authenticator.</p>
-      )}
-      <div className="campo">
-        <label htmlFor="clave-codigo">Código</label>
-        <input
-          id="clave-codigo"
-          className="campo-codigo"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={7}
-          autoFocus
-          value={codigo}
-          onChange={(evento) => setCodigo(evento.target.value)}
-        />
-      </div>
-
-      {rechazo && (
-        <div className="nota nota-rechazo" role="alert">
-          {rechazo}
-        </div>
-      )}
-
-      <button type="submit" className="boton sesion-entrar" disabled={!listo}>
-        {enviando ? 'Revisando…' : 'Continuar'}
-      </button>
-      {!enlace.app && <p className="sesion-ayuda">¿Perdiste el teléfono? Pídele un enlace al administrador.</p>}
-    </form>
   )
 }
 
