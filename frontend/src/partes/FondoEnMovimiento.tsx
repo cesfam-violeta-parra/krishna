@@ -7,7 +7,7 @@
 //
 // Los videos se prepararon a 30 cuadros por segundo y sin audio, desde los originales de
 // 120 cuadros: fondo-paleta1.mp4 (Medianoche) quedo en 0,77 MB y fondo-paleta2.mp4 (Jinx),
-// que tiene mucha mas textura, en 2,5 MB. Los dos empalman el bucle sin salto visible.
+// que tiene mucha mas textura, en 2,4 MB. Los dos empalman el bucle sin salto visible.
 
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import '../estilos/fondo.css'

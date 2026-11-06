@@ -54,6 +54,12 @@
   bottom: calc(100% + 12px);
   display: grid;
   width: 288px;
+  /* Con muchos temas, o en una ventana baja, la lista no pasa del borde de arriba: se
+     desplaza. Abajo quedan el boton y su margen, 84 px, y arriba otros 24. */
+  max-height: calc(100vh - 108px);
+  max-height: calc(100dvh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--vidrio-borde);
