@@ -22,6 +22,7 @@ import '../estilos/sesion.css'
 import { api } from '../datos/api'
 import Ayuda from '../partes/Ayuda'
 import CampoDeVidrio, { IconoFlecha, TituloDeVidrio } from '../partes/CampoDeVidrio'
+import CitaAlAzar from '../partes/CitaAlAzar'
 import VerificacionDelCodigo from '../partes/VerificacionDelCodigo'
 import VidrioCortado from '../partes/VidrioCortado'
 import { useCambioDelVidrio } from '../partes/useCambioDelVidrio'
@@ -156,6 +157,7 @@ export default function IniciarSesion({
             <div className="sesion-cabeza">
               <TituloDeVidrio ref={tituloEntrar} id="titulo-entrar" destacado="KRISHNA" />
               <p className="sesion-bajada">Cuadro de Mando Integral</p>
+              <CitaAlAzar />
             </div>
 
             <div className="sesion-campos">

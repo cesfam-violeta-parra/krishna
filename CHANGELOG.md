@@ -4,6 +4,20 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.50 — 6 de noviembre de 2026
+
+**Una cita al azar bajo el título de la entrada.**
+
+- Bajo «KRISHNA» y «Cuadro de Mando Integral» va una frase corta del *Bhagavad Gita*, de
+  donde sale el nombre del sistema (`docs/NOMBRE-DEL-SISTEMA.md`), con su capítulo y su verso
+  (`partes/CitaAlAzar.tsx`). Hay nueve, sobre mirar con calma, actuar y que decida quien
+  dirige. Se elige una al abrir la página y no cambia mientras se escribe. Las traducciones
+  son propias, desde el sánscrito.
+- Usa el gris medio de cada tema (`estilos/cita.css`). En los cuatro, ese gris es más claro
+  que las pistas de los campos, que ya pasaban 4,8:1 sobre el vidrio de la entrada.
+- La tarjeta toma el alto de su cara más larga, así que la de «¿Olvidaste tu contraseña?»
+  queda con más espacio entre el título y el campo.
+
 ## v0.1.49 — 6 de noviembre de 2026
 
 **Fondos nuevos para Jinx y Fiestas Patrias.**

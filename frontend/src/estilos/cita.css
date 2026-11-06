@@ -1,0 +1,30 @@
+/* La cita al azar bajo el titulo de la entrada (CitaAlAzar). Toma el gris medio de cada tema.
+
+   Contraste (RNF06): en los cuatro temas ese gris es mas claro que las pistas de los campos,
+   que ya se midieron sobre el vidrio de la entrada y quedan sobre 4,8 a 1 (sesion.css y
+   tema-*.css), asi que la cita queda por encima. Si un tema oscurece su --texto-medio, hay
+   que medir de nuevo. */
+
+.sesion-cita {
+  margin: 12px 0 0;
+  color: var(--texto-medio, #bfcddc);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sesion-cita blockquote {
+  margin: 0;
+  font-style: italic;
+}
+
+.sesion-cita figcaption {
+  margin-top: 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+/* Al cambiar de cara, las piezas llegan y se van en orden (vidrio-cortado.css): la cita va
+   junto con la bajada. */
+.sesion-cabeza > .sesion-cita {
+  --paso: 1;
+}
