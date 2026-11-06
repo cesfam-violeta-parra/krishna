@@ -87,10 +87,10 @@ export default function IniciarSesion({
   }
 
   // Lo que hace cada cara en el cambio: la que llega entra, la otra se va. Al irse al
-  // codigo de la app, se va la que esta.
+  // codigo de la app, o al cerrarse la tarjeta para cambiar de tema, se va la que esta.
   function rolDe(esta: Cara): 'entra' | 'sale' | undefined {
     if (!vidrio.cambio) return undefined
-    if (vidrio.cambio.modo === 'se-va') return esta === cara ? 'sale' : undefined
+    if (vidrio.cambio.modo === 'se-va' || vidrio.cambio.modo === 'se-cierra') return esta === cara ? 'sale' : undefined
     if (esta === cara) return 'entra'
     return esta === saliente ? 'sale' : undefined
   }
@@ -291,7 +291,7 @@ function OlvideLaClave({
       aria-labelledby="titulo-olvido"
     >
       <div className="sesion-cabeza">
-        <TituloDeVidrio ref={titulo} id="titulo-olvido" antes="¿Olvidaste tu" destacado="contraseña" despues="?" />
+        <TituloDeVidrio ref={titulo} id="titulo-olvido" destacado="¿Olvidaste tu contraseña?" />
         <p className="sesion-bajada">Te llega al correo un enlace para poner otra.</p>
       </div>
 

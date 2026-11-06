@@ -82,8 +82,8 @@
 .ayuda-ventana::before {
   inset: 0;
   background:
-    repeating-linear-gradient(180deg, rgb(150 225 255 / 22%) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, rgb(80 200 255 / 22%), rgb(80 200 255 / 6%));
+    repeating-linear-gradient(180deg, rgb(var(--luz-clara, 150 225 255) / 22%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(var(--luz-media, 80 200 255) / 22%), rgb(var(--luz-media, 80 200 255) / 6%));
 }
 
 /* La franja de luz que recorre la ventana de arriba abajo. */
@@ -92,7 +92,7 @@
   right: 0;
   left: 0;
   height: 45%;
-  background: linear-gradient(180deg, transparent, rgb(170 235 255 / 42%), transparent);
+  background: linear-gradient(180deg, transparent, rgb(var(--luz-clara, 170 235 255) / 42%), transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -138,7 +138,7 @@
 @keyframes holograma-abre {
   0% {
     opacity: 0;
-    filter: brightness(2.6) saturate(1.8) drop-shadow(0 0 10px rgb(80 200 255 / 90%));
+    filter: brightness(2.6) saturate(1.8) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 90%));
     text-shadow:
       -3px 0 rgb(255 70 210 / 70%),
       3px 0 rgb(70 230 255 / 70%);
@@ -156,7 +156,7 @@
 
   62% {
     opacity: 0.85;
-    filter: brightness(1.6) saturate(1.4) drop-shadow(0 0 8px rgb(80 200 255 / 60%));
+    filter: brightness(1.6) saturate(1.4) drop-shadow(0 0 8px rgb(var(--luz-media, 80 200 255) / 60%));
     text-shadow:
       -2px 0 rgb(255 70 210 / 55%),
       2px 0 rgb(70 230 255 / 55%);
@@ -180,7 +180,7 @@
 
   100% {
     opacity: 1;
-    filter: brightness(1) saturate(1) drop-shadow(0 0 0 rgb(80 200 255 / 0%));
+    filter: brightness(1) saturate(1) drop-shadow(0 0 0 rgb(var(--luz-media, 80 200 255) / 0%));
     text-shadow: none;
     transform: none;
   }
@@ -218,14 +218,14 @@
 @keyframes holograma-cierra {
   0% {
     opacity: 1;
-    filter: brightness(1) drop-shadow(0 0 0 rgb(80 200 255 / 0%));
+    filter: brightness(1) drop-shadow(0 0 0 rgb(var(--luz-media, 80 200 255) / 0%));
     text-shadow: none;
     transform: none;
   }
 
   20% {
     opacity: 0.55;
-    filter: brightness(1.7) drop-shadow(0 0 8px rgb(80 200 255 / 60%));
+    filter: brightness(1.7) drop-shadow(0 0 8px rgb(var(--luz-media, 80 200 255) / 60%));
     text-shadow:
       -2px 0 rgb(255 70 210 / 60%),
       2px 0 rgb(70 230 255 / 60%);
@@ -239,13 +239,13 @@
 
   72% {
     opacity: 1;
-    filter: brightness(2.4) drop-shadow(0 0 10px rgb(80 200 255 / 85%));
+    filter: brightness(2.4) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 85%));
     transform: scale(1, 0.03);
   }
 
   100% {
     opacity: 0;
-    filter: brightness(2.6) drop-shadow(0 0 10px rgb(80 200 255 / 0%));
+    filter: brightness(2.6) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 0%));
     transform: scale(0.2, 0.03);
   }
 }

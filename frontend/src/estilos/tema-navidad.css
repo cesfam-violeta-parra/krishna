@@ -1,0 +1,113 @@
+/* Tema Navidad (docs/TEMAS.md; el nombre es provisorio): noche de pino, el dorado de las luces
+   y blanco nieve, sobre el video del bosque nevado con el árbol iluminado (fondo-paleta3.mp4).
+   Como Jinx, redefine los colores generales de oscuro.css y las luces que las otras hojas usan
+   con el azul de Medianoche de respaldo.
+
+   El rojo y el verde de la Navidad son también los de dos estados: rojo es Bajo y verde es En
+   rango. Por eso quedan solo en el video, y todo lo demás —título, botones, acento, luces y
+   gráficos— es dorado. Contraste medido contra el video: todo el texto sobre 4,5:1. */
+
+html.oscuro[data-tema='navidad'] {
+  /* Los cinco principales. */
+  --fondo: #0c1a14;
+  --superficie: #12221a;
+  --superficie-2: #16291f;
+  --azul: #f4cf6b;
+  --texto: #f7f4ea;
+
+  /* Lo que sale de ellos. */
+  --azul-oscuro: #ffe7a8;
+  --azul-profundo: #0c1a14;
+  --panel: linear-gradient(180deg, #14261d 0%, #08120d 100%);
+  --azul-claro: rgb(244 207 107 / 12%);
+  --azul-borde: rgb(244 207 107 / 32%);
+  --borde: rgb(220 232 214 / 18%);
+  --borde-suave: rgb(220 232 214 / 10%);
+  --texto-medio: #c9d3c8;
+  --texto-tenue: #a8b5ad;
+
+  /* Estados, con el tono que tienen en todos los temas. */
+  --cumplido: #3ddcb8;
+  --cumplido-bg: rgb(61 220 184 / 15%);
+  --cumplido-bd: rgb(61 220 184 / 35%);
+  --en-rango: #8fe388;
+  --en-rango-bg: rgb(143 227 136 / 14%);
+  --en-rango-bd: rgb(143 227 136 / 35%);
+  --riesgo: #ff9a3c;
+  --riesgo-bg: rgb(255 154 60 / 15%);
+  --riesgo-bd: rgb(255 154 60 / 35%);
+  --bajo: #ff7b7b;
+  --bajo-bg: rgb(239 68 68 / 16%);
+  --bajo-bd: rgb(255 123 123 / 38%);
+  --sin-dato: #a8b5ad;
+  --sin-dato-bg: rgb(168 181 173 / 12%);
+  --sin-dato-bd: rgb(168 181 173 / 28%);
+
+  /* Gráficos: sube en azul hielo y baja en violeta; los años, dorado, rosa baya, canela y
+     plata. */
+  --direccion-sube: #7cc4ff;
+  --direccion-baja: #b9a2ff;
+  --serie-1: #7cc4ff;
+  --serie-2: #b9a2ff;
+  --serie-3: #f4cf6b;
+  --serie-4: #f48fd6;
+  --serie-5: #e0a070;
+  --serie-6: #e3e9ef;
+
+  /* El vidrio de las tarjetas, con un filo dorado. El video llega a blanco puro en la nieve y
+     en la estrella: con el 90 % de Medianoche, Bajo quedaba en 4,49:1 sobre ese punto. Con
+     94 %: Bajo 5,11, baja 5,91, sube 6,84 y el dorado del acento 8,54. */
+  --vidrio: linear-gradient(165deg, rgb(22 41 31 / 94%), rgb(12 26 20 / 96%));
+  --vidrio-borde: rgb(244 207 107 / 18%);
+
+  /* Las luces son doradas, como las del árbol. */
+  --luz: 244 207 107;
+  --luz-media: 248 218 140;
+  --luz-clara: 252 232 175;
+  --luz-blanca: 255 246 220;
+  --luz-apagada: 155 141 77;
+  --luz-apagada-2: 133 124 69;
+
+  /* Los trozos de vidrio de la entrada, cuando se encienden y se juntan al cambiar de cara. */
+  --trozo-1: #f8d985;
+  --trozo-2: #dca23a;
+  --trozo-3: #8a5d12;
+
+  /* La noche de las superficies que flotan, en verde pino: la barra, los trozos de vidrio, el
+     botón de temas. */
+  --noche: 8 18 13;
+  --noche-media: 20 40 30;
+  --noche-clara: 36 64 48;
+
+  /* El título de la entrada va del dorado intenso al dorado claro, elegido entre cuatro opciones
+     doradas después de probar rojo y verde. Sobre el peor punto del vidrio, el extremo más oscuro
+     queda en 4,58:1. */
+  --titulo-1: #e8b13a;
+  --titulo-2: #ffe7a8;
+
+  /* Los botones principales son dorados, con el texto oscuro. */
+  --boton-1: #f0bd4a;
+  --boton-2: #d99e2b;
+  --boton-1-encima: #f5c95f;
+  --boton-2-encima: #e3aa36;
+  --boton-texto: #0c1a14;
+  --boton-sombra: 232 177 58;
+  --boton-entrada-1: #f6cd62;
+  --boton-entrada-2: #e0a530;
+  --texto-sobre-luz: #0c1a14;
+
+  /* La sección abierta de la barra. */
+  --pastilla-1: #fffaf0;
+  --pastilla-2: #f6e3b4;
+}
+
+/* El vidrio de la entrada, más tapado que en Medianoche. El punto más claro del video
+   desenfocado como el vidrio es la nieve iluminada, rgb(209 167 101): con el 60 % de
+   Medianoche, el gris de la entrada quedaba en 3,93:1. Con 76 %: gris 5,51, aviso de rechazo
+   5,47, pistas de los campos 5,30 y el dorado del título 4,58. */
+html.oscuro[data-tema='navidad'] .vidrio-relleno {
+  background:
+    radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(var(--luz) / 5%), transparent 70%),
+    linear-gradient(170deg, rgb(12 26 20 / 76%), rgb(8 18 13 / 84%));
+}

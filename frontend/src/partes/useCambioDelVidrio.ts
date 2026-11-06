@@ -16,20 +16,24 @@
 // - «se-va»: la tarjeta junta sus trozos y, en ese momento, se pasa a otra pantalla.
 // - «llega»: la otra pantalla aparece con los trozos juntos, desde la mitad de la
 //   animacion, y los separa. Asi el paso al codigo de la app se ve como un solo cambio.
+// - «se-cierra»: al elegir otro tema, la tarjeta se cierra en una linea de luz; ahi cambia
+//   el tema y la tarjeta vuelve a proyectarse («aparece»), ya con sus colores.
 //
 // Con «menos movimiento» en el sistema no hay animacion: todo pasa de inmediato.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { animarCambiosDeTema } from '../temas/temas'
 
-export type ModoDelCambio = 'aparece' | 'cambia' | 'se-va' | 'llega'
+export type ModoDelCambio = 'aparece' | 'cambia' | 'se-va' | 'llega' | 'se-cierra'
 export type Cambio = { n: number; modo: ModoDelCambio }
 type Avisos = { alAparecer?: () => void; alTerminar?: () => void }
 
 // En milisegundos desde el clic. «mitad» es cuando los trozos ya estan juntos y aparece el
 // primer anillo; «aparece», cuando empieza a verse lo nuevo; «total», cuando ya llego lo
-// ultimo; «proyeccion», lo que dura la aparicion al entrar. Son los de vidrio-cortado.css:
-// si cambian alla, cambian aqui.
-const TIEMPOS = { mitad: 620, aparece: 780, total: 1400, proyeccion: 1150 }
+// ultimo; «proyeccion», lo que dura la aparicion al entrar; «cierre», lo que tarda la
+// tarjeta en quedar como una linea al cambiar de tema. Son los de vidrio-cortado.css: si
+// cambian alla, cambian aqui.
+const TIEMPOS = { mitad: 620, aparece: 780, total: 1400, proyeccion: 1150, cierre: 620 }
 
 // Como nace la tarjeta: quieta, llegando con los trozos juntos o proyectandose.
 export function useCambioDelVidrio(inicio: 'quieta' | 'llega' | 'aparece' = 'quieta') {
@@ -120,6 +124,32 @@ export function useCambioDelVidrio(inicio: 'quieta' | 'llega' | 'aparece' = 'qui
     setEnCurso(true)
     programar(TIEMPOS.proyeccion, () => setEnCurso(false))
   }, [limpiar, programar, quieto])
+
+  // Cambiar de tema: la tarjeta se cierra en una linea, el tema cambia cuando ya es solo la
+  // linea, y la tarjeta se vuelve a proyectar con los colores nuevos. Si se pide otro tema
+  // mientras tanto, el cierre parte de nuevo y queda el ultimo.
+  const cerrarYAbrir = useCallback(
+    (cambiarTema: () => void) => {
+      if (quieto) {
+        cambiarTema()
+        return
+      }
+      limpiar()
+      vuelta.current += 1
+      setCambio({ n: vuelta.current, modo: 'se-cierra' })
+      setEnCurso(true)
+      programar(TIEMPOS.cierre, () => {
+        cambiarTema()
+        vuelta.current += 1
+        setCambio({ n: vuelta.current, modo: 'aparece' })
+        programar(TIEMPOS.proyeccion, () => setEnCurso(false))
+      })
+    },
+    [limpiar, programar, quieto],
+  )
+
+  // Mientras esta tarjeta este montada, los cambios de tema pasan por ella.
+  useEffect(() => animarCambiosDeTema(cerrarYAbrir), [cerrarYAbrir])
 
   return { cambio, enCurso, cambiar, llegar, irse, aparecer }
 }

@@ -19,6 +19,7 @@ import { useSesion } from './datos/useSesion'
 import AccionesDelMes from './partes/AccionesDelMes'
 import BarraSuperior from './partes/BarraSuperior'
 import BarreraDeErrores from './partes/BarreraDeErrores'
+import ElegirTema from './partes/ElegirTema'
 import CargarLibro from './pantallas/CargarLibro'
 import Inicio from './pantallas/Inicio'
 import Familia from './pantallas/Familia'
@@ -76,25 +77,43 @@ export default function App() {
     return () => window.removeEventListener('hashchange', alCambiar)
   }, [])
 
+  // En las pantallas de la entrada, el boton de los temas va en la esquina de abajo.
   if (token !== null) {
     return (
-      <PonerClave
-        key={token}
-        token={token}
-        alTerminar={() => {
-          // El enlace ya no sirve: se saca de la direccion, y la puerta pregunta de nuevo
-          // si hay sesion, porque poner la contraseña cerro las que habia.
-          window.history.replaceState(null, '', window.location.pathname + window.location.search)
-          setToken(null)
-          revisar()
-        }}
-      />
+      <>
+        <PonerClave
+          key={token}
+          token={token}
+          alTerminar={() => {
+            // El enlace ya no sirve: se saca de la direccion, y la puerta pregunta de nuevo
+            // si hay sesion, porque poner la contraseña cerro las que habia.
+            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+            setToken(null)
+            revisar()
+          }}
+        />
+        <ElegirTema />
+      </>
     )
   }
 
   if (estado.cual === 'revisando') return <p className="cargando">Cargando…</p>
-  if (estado.cual === 'sin_servicio') return <SinServicio motivo={estado.motivo} alReintentar={revisar} />
-  if (estado.cual === 'afuera') return <IniciarSesion alEntrar={entrar} />
+  if (estado.cual === 'sin_servicio') {
+    return (
+      <>
+        <SinServicio motivo={estado.motivo} alReintentar={revisar} />
+        <ElegirTema />
+      </>
+    )
+  }
+  if (estado.cual === 'afuera') {
+    return (
+      <>
+        <IniciarSesion alEntrar={entrar} />
+        <ElegirTema />
+      </>
+    )
+  }
 
   // Con otro usuario todo parte de cero: nada de lo que se pidio para el anterior sirve.
   return (

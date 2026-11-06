@@ -11,8 +11,21 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #050b16 url('../imagenes/fondo-paleta1.jpg') center / cover no-repeat;
+  /* La imagen es el primer cuadro del video del tema: la pone FondoEnMovimiento. */
+  background: #050b16 center / cover no-repeat;
   pointer-events: none;
+}
+
+html[data-tema='jinx'] .fondo {
+  background-color: #101827;
+}
+
+html[data-tema='navidad'] .fondo {
+  background-color: #0c1a14;
+}
+
+html[data-tema='fiestas-patrias'] .fondo {
+  background-color: #0b1433;
 }
 
 .fondo-video {
@@ -25,7 +38,7 @@
 /* Quien pidio menos transparencia ve un fondo liso, sin luces. */
 @media (prefers-reduced-transparency: reduce) {
   .fondo {
-    background: #050b16;
+    background-image: none !important;
   }
 
   .fondo-video {

@@ -199,11 +199,12 @@ export default function VidrioCortado({ cambio = null }: { cambio?: Cambio | nul
           <div className="vidrio-relleno" style={{ clipPath: `path('${formas.relleno}')` }} />
           <svg className="vidrio-borde" viewBox={`0 0 ${formas.ancho} ${formas.alto}`}>
             <defs>
+              {/* Los colores de los degradados los pone vidrio-cortado.css, segun el tema. */}
               <linearGradient id={`${nombre}-borde`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#a8dcff" stopOpacity="0.62" />
-                <stop offset="0.38" stopColor="#a8dcff" stopOpacity="0.16" />
-                <stop offset="0.62" stopColor="#a8dcff" stopOpacity="0.13" />
-                <stop offset="1" stopColor="#a8dcff" stopOpacity="0.5" />
+                <stop className="vidrio-borde-tono" offset="0" stopOpacity="0.62" />
+                <stop className="vidrio-borde-tono" offset="0.38" stopOpacity="0.16" />
+                <stop className="vidrio-borde-tono" offset="0.62" stopOpacity="0.13" />
+                <stop className="vidrio-borde-tono" offset="1" stopOpacity="0.5" />
               </linearGradient>
             </defs>
             <path d={formas.borde} stroke={`url(#${nombre}-borde)`} />
@@ -228,9 +229,9 @@ export default function VidrioCortado({ cambio = null }: { cambio?: Cambio | nul
                 <svg className="vidrio-trozo-dibujo" viewBox={`0 0 ${formas.lado} ${formas.lado}`}>
                   <defs>
                     <linearGradient id={`${nombre}-${lado}`} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#47acf5" />
-                      <stop offset="0.5" stopColor="#1b80d8" />
-                      <stop offset="1" stopColor="#0b4a90" />
+                      <stop className="vidrio-trozo-tono-1" offset="0" />
+                      <stop className="vidrio-trozo-tono-2" offset="0.5" />
+                      <stop className="vidrio-trozo-tono-3" offset="1" />
                     </linearGradient>
                     <linearGradient id={`${nombre}-${lado}-brillo`} x1="0" y1="0" x2="1" y2="1">
                       <stop offset="0.2" stopColor="#ffffff" stopOpacity="0" />

@@ -4,6 +4,47 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.48 — 6 de noviembre de 2026
+
+**Temas: Medianoche, Jinx, Navidad y Fiestas Patrias.** Cada tema trae su paleta y su fondo de
+video, y se elige en la entrada (`docs/TEMAS.md`).
+
+- **El botón de los temas** va en la esquina de abajo a la derecha de la entrada, de la
+  verificación del código y de la página del enlace del correo (`partes/ElegirTema.tsx`). Se
+  abre hacia arriba con cada tema: su nombre y una miniatura de su fondo. Al elegir uno, la
+  tarjeta se cierra hasta quedar en una línea de luz, el tema cambia ahí y la tarjeta se vuelve a
+  proyectar con los colores nuevos, como al entrar al sitio (modo «se-cierra» de
+  `partes/useCambioDelVidrio.ts`). La lista queda abierta, para comparar; se cierra con el mismo botón, tocando afuera o
+  con Escape, y las flechas la recorren. El tema elegido queda guardado en el navegador
+  (`temas/temas.ts`), y otra pestaña abierta cambia junto con esta.
+- **Medianoche** es el diseño oscuro tal cual. Los azules que estaban escritos a mano en las
+  hojas de la entrada, la verificación, la barra, el Inicio y las ayudas pasaron a variables
+  (`--luz`, `--luz-media`, `--luz-clara`, `--luz-blanca`, los botones y el título), cada una
+  con el azul de antes como respaldo. Sin otro tema puesto se compararon los 321 colores de la
+  entrada antes y después, y ninguno cambió.
+- **Jinx** (`estilos/tema-jinx.css`): rosa y cian neón sobre azul noche, con los 16 colores de
+  `docs/TEMAS.md`, y de fondo una pared con grafitis (`fondo-paleta2.mp4`, de 120 a 30 cuadros
+  por segundo y sin audio: de 8,9 MB a 2,5 MB). Las luces, el foco de los campos y los gráficos
+  son rosados; el título va del cian al rosa; los botones son cian con el texto oscuro.
+- **El contraste de Jinx se midió contra su video**, que llega a blanco puro: el vidrio de la
+  entrada sube al 76 % y las tarjetas de adentro al 97 %. Así el gris de la entrada queda en
+  5,77:1, el rosa del acento en 4,52 y el título, que es letra grande, en 3,28.
+- **Navidad** (`estilos/tema-navidad.css`, nombre provisorio): noche de pino, el dorado de las
+  luces y blanco nieve, sobre un bosque nevado con el árbol iluminado (`fondo-paleta3.mp4`, de
+  5,3 MB a 1,6 MB). El rojo y el verde navideños son los de Bajo y En rango, así que quedan solo
+  en el video y todo lo demás es dorado, también el título. Contra su video: vidrio de la entrada
+  al 76 % y tarjetas al 94 %.
+- **Fiestas Patrias** (`estilos/tema-fiestas-patrias.css`): el azul de la bandera, el blanco de
+  la estrella y el cielo de septiembre, sobre una fonda al atardecer con la bandera y la
+  cordillera (`fondo-paleta4.mp4`, de 2,5 MB a 0,6 MB). El rojo de la bandera es el de Bajo, así
+  que va solo en el título; los botones son blancos y el resto, azul cielo. Es el fondo más
+  claro: vidrio de la entrada al 84 % y tarjetas al 94 %.
+- Las superficies que flotan y eran azul marino —la barra de arriba, los trozos de vidrio de la
+  entrada, el botón de los temas— toman la noche de cada tema (`--noche`, `--noche-media`,
+  `--noche-clara`), también con el valor de Medianoche de respaldo.
+- El fondo toma el video y el primer cuadro del tema elegido (`partes/FondoEnMovimiento.tsx`).
+  Al cambiar de tema se carga el video nuevo y, mientras tanto, se ve su primer cuadro.
+
 ## v0.1.47 — 6 de noviembre de 2026
 
 **La entrada, como un tercer video de referencia, y un fondo de video para toda la
@@ -51,6 +92,9 @@ abren como hologramas.
   (1920×1080 a 120 cuadros, 3,8 MB): a 30 cuadros y sin audio pesa 0,77 MB, y el bucle empalma
   sin salto. Su primer cuadro se ve mientras carga y es todo el fondo con «menos movimiento»;
   con «menos transparencia», el fondo es liso. Se monta una vez y no se recarga entre pantallas.
+  En Safari quedaba quieto: React deja «muted» solo como propiedad y Safari exige el atributo
+  para que un video arranque solo; ahora se pone a mano, y si el navegador igual no deja
+  (ahorro de energía), arranca con el primer toque o tecla.
 - **Las «i» de ayuda, en toda la aplicación:** con el mouse, la ventana se ve solo mientras el
   cursor está sobre el círculo y se cierra al salir de él; con el teclado, mientras el círculo
   tiene el foco; en un teléfono, con un toque, hasta tocar afuera. Se abre como un holograma

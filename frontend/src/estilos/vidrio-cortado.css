@@ -39,8 +39,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(85% 55% at 34% 0%, rgb(62 166 255 / 15%), transparent 70%),
-    radial-gradient(60% 50% at 100% 55%, rgb(62 166 255 / 7%), transparent 70%),
+    radial-gradient(85% 55% at 34% 0%, rgb(var(--luz, 62 166 255) / 15%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(var(--luz, 62 166 255) / 7%), transparent 70%),
     linear-gradient(170deg, rgb(19 34 54 / 60%), rgb(6 12 21 / 72%));
   -webkit-backdrop-filter: blur(22px) saturate(1.35);
   backdrop-filter: blur(22px) saturate(1.35);
@@ -57,6 +57,25 @@
 .vidrio-borde path {
   fill: none;
   stroke-width: 1;
+}
+
+/* Los colores de los degradados SVG de VidrioCortado: el filo de la tarjeta y los trozos que se
+   encienden al cambiar de cara. Van aqui y no en el SVG para que cada tema ponga los suyos;
+   sin tema, los de Medianoche. */
+.vidrio-borde-tono {
+  stop-color: rgb(var(--luz-clara, 168 220 255));
+}
+
+.vidrio-trozo-tono-1 {
+  stop-color: var(--trozo-1, #47acf5);
+}
+
+.vidrio-trozo-tono-2 {
+  stop-color: var(--trozo-2, #1b80d8);
+}
+
+.vidrio-trozo-tono-3 {
+  stop-color: var(--trozo-3, #0b4a90);
 }
 
 /* La inclinacion hacia el cursor: VidrioCortado escribe los grados en la tarjeta. Una
@@ -85,13 +104,13 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg 18deg,
-    rgb(110 190 255 / 0%) 18deg,
-    rgb(150 210 255 / 45%) 46deg,
-    rgb(235 247 255 / 95%) 56deg,
+    rgb(var(--luz-media, 110 190 255) / 0%) 18deg,
+    rgb(var(--luz-clara, 150 210 255) / 45%) 46deg,
+    rgb(var(--luz-blanca, 235 247 255) / 95%) 56deg,
     transparent 60deg 198deg,
-    rgb(110 190 255 / 0%) 198deg,
-    rgb(150 210 255 / 45%) 226deg,
-    rgb(235 247 255 / 95%) 236deg,
+    rgb(var(--luz-media, 110 190 255) / 0%) 198deg,
+    rgb(var(--luz-clara, 150 210 255) / 45%) 226deg,
+    rgb(var(--luz-blanca, 235 247 255) / 95%) 236deg,
     transparent 240deg
   );
 }
@@ -145,7 +164,7 @@
 }
 
 .vidrio-trozo-pieza {
-  background: linear-gradient(150deg, rgb(34 54 80 / 62%), rgb(8 15 26 / 78%));
+  background: linear-gradient(150deg, rgb(var(--noche-clara, 34 54 80) / 62%), rgb(var(--noche, 8 15 26) / 78%));
   -webkit-backdrop-filter: blur(12px) saturate(1.25);
   backdrop-filter: blur(12px) saturate(1.25);
 }
@@ -161,7 +180,7 @@
 
 .vidrio-trozo-filo {
   fill: none;
-  stroke: rgb(176 218 252 / 48%);
+  stroke: rgb(var(--luz-clara, 176 218 252) / 48%);
   stroke-width: 1;
 }
 
@@ -172,12 +191,12 @@
   left: 50%;
   width: calc(var(--trozo) * 4.3);
   aspect-ratio: 1;
-  border: 3px solid rgb(96 182 255 / 55%);
+  border: 3px solid rgb(var(--luz-media, 96 182 255) / 55%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(4 10 20 / 35%) 30%, rgb(62 166 255 / 8%) 62%, transparent 71%);
+  background: radial-gradient(circle, rgb(var(--noche, 4 10 20) / 35%) 30%, rgb(var(--luz, 62 166 255) / 8%) 62%, transparent 71%);
   box-shadow:
-    0 0 18px 4px rgb(62 166 255 / 36%),
-    inset 0 0 18px 4px rgb(62 166 255 / 30%);
+    0 0 18px 4px rgb(var(--luz, 62 166 255) / 36%),
+    inset 0 0 18px 4px rgb(var(--luz, 62 166 255) / 30%);
   opacity: 0;
   translate: -50% -50%;
 }
@@ -189,8 +208,8 @@
   width: calc(var(--trozo) * 1.5);
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgb(236 248 255 / 95%), transparent);
-  box-shadow: 0 0 14px 2px rgb(150 215 255 / 55%);
+  background: linear-gradient(90deg, transparent, rgb(var(--luz-blanca, 236 248 255) / 95%), transparent);
+  box-shadow: 0 0 14px 2px rgb(var(--luz-clara, 150 215 255) / 55%);
   opacity: 0;
   translate: -50% -50%;
   rotate: -45deg;
@@ -215,47 +234,47 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo {
     animation: 1100ms linear var(--desde, 0ms) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo.arriba {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo.arriba {
     animation-name: trozo-arriba;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo.abajo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo.abajo {
     animation-name: trozo-abajo;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-luz {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo-luz {
     animation: trozo-luz 1100ms linear var(--desde, 0ms) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-brillo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo-brillo {
     animation: trozo-brillo 1100ms linear var(--desde, 0ms) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-filo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo-filo {
     animation: trozo-filo 1100ms linear var(--desde, 0ms) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-dibujo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-trozo-dibujo {
     animation: trozo-halo 1100ms linear var(--desde, 0ms) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-anillo {
     animation: vidrio-onda 420ms cubic-bezier(0.25, 0.6, 0.35, 1) both;
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo.uno {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-anillo.uno {
     animation-delay: calc(var(--desde, 0ms) + 610ms);
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo.dos {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-anillo.dos {
     animation-delay: calc(var(--desde, 0ms) + 700ms);
   }
 
-  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-destello {
+  .vidrio[data-cambio]:not([data-cambio='aparece'], [data-cambio='se-cierra']) .vidrio-destello {
     animation: vidrio-destello 1100ms linear var(--desde, 0ms) both;
   }
 }
@@ -348,36 +367,36 @@
 
 @keyframes trozo-filo {
   0% {
-    stroke: rgb(176 218 252 / 48%);
+    stroke: rgb(var(--luz-clara, 176 218 252) / 48%);
   }
 
   7%,
   74% {
-    stroke: rgb(214 238 255 / 90%);
+    stroke: rgb(var(--luz-blanca, 214 238 255) / 90%);
   }
 
   84% {
-    stroke: rgb(240 248 255 / 90%);
+    stroke: rgb(var(--luz-blanca, 240 248 255) / 90%);
   }
 
   100% {
-    stroke: rgb(176 218 252 / 48%);
+    stroke: rgb(var(--luz-clara, 176 218 252) / 48%);
   }
 }
 
 @keyframes trozo-halo {
   0% {
-    filter: drop-shadow(0 0 0 rgb(62 166 255 / 0%));
+    filter: drop-shadow(0 0 0 rgb(var(--luz, 62 166 255) / 0%));
   }
 
   7%,
   73% {
-    filter: drop-shadow(0 0 10px rgb(62 166 255 / 70%));
+    filter: drop-shadow(0 0 10px rgb(var(--luz, 62 166 255) / 70%));
   }
 
   84%,
   100% {
-    filter: drop-shadow(0 0 0 rgb(62 166 255 / 0%));
+    filter: drop-shadow(0 0 0 rgb(var(--luz, 62 166 255) / 0%));
   }
 }
 
@@ -443,8 +462,8 @@
 .vidrio-proyeccion {
   inset: 0;
   background:
-    repeating-linear-gradient(180deg, rgb(170 232 255 / 26%) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, rgb(120 210 255 / 40%), rgb(70 180 255 / 16%));
+    repeating-linear-gradient(180deg, rgb(var(--luz-clara, 170 232 255) / 26%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(var(--luz-media, 120 210 255) / 40%), rgb(var(--luz, 70 180 255) / 16%));
 }
 
 .vidrio-linea {
@@ -454,10 +473,10 @@
   height: 2px;
   margin-top: -1px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgb(214 244 255) 12%, rgb(214 244 255) 88%, transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--luz-blanca, 214 244 255)) 12%, rgb(var(--luz-blanca, 214 244 255)) 88%, transparent);
   box-shadow:
-    0 0 14px 3px rgb(90 200 255 / 75%),
-    0 0 40px 8px rgb(62 166 255 / 45%);
+    0 0 14px 3px rgb(var(--luz-media, 90 200 255) / 75%),
+    0 0 40px 8px rgb(var(--luz, 62 166 255) / 45%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -549,6 +568,95 @@
   }
 }
 
+/* El cambio de tema: la tarjeta se cierra en una linea de luz y, cuando ya es solo la linea,
+   cambia el tema y se vuelve a proyectar como al entrar («aparece»), con los colores nuevos.
+   Primero se va lo de adentro; despues el vidrio se cierra a lo alto, con un velo de barrido
+   que parpadea, y la linea que queda se encoge hacia el centro, justo hasta donde nace la
+   proyeccion. En milisegundos: lo de adentro 0–160, el cierre 100–390, la linea se enciende
+   en 420 y se encoge hasta 620 («cierre» en useCambioDelVidrio.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  .vidrio[data-cambio='se-cierra'] .vidrio-trozo {
+    transform-origin: 50% 50%;
+  }
+
+  .vidrio[data-cambio='se-cierra'] :is(.vidrio-relleno, .vidrio-borde, .vidrio-luz, .vidrio-trozo) {
+    animation: vidrio-cerrar 520ms linear 100ms both;
+  }
+
+  .vidrio[data-cambio='se-cierra'] .vidrio-proyeccion {
+    animation:
+      vidrio-cerrar 520ms linear 100ms both,
+      vidrio-velo 620ms linear both;
+  }
+
+  .vidrio[data-cambio='se-cierra'] .vidrio-linea {
+    animation: vidrio-linea-cierre 620ms linear both;
+  }
+
+  /* Las tarjetas de una sola cara (la pagina del enlace, KRISHNA no responde). */
+  .con-vidrio[data-cambio='se-cierra'] > .cara
+    :is(.sesion-cabeza > *, .sesion-campos > *, .sesion-revisando, .cara > .sesion-aviso, .cara > .sesion-boton, .cara > .sesion-pie) {
+    animation: vidrio-salir 100ms ease-in calc((7 - var(--paso, 0)) * 8ms) forwards;
+  }
+}
+
+@keyframes vidrio-cerrar {
+  0% {
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+
+  56% {
+    scale: 1 0.004;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.3);
+  }
+
+  100% {
+    scale: 0.3 0.004;
+  }
+}
+
+@keyframes vidrio-velo {
+  0% {
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 0.55;
+  }
+
+  28% {
+    opacity: 0.2;
+  }
+
+  40% {
+    opacity: 0.7;
+  }
+
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes vidrio-linea-cierre {
+  0%,
+  52% {
+    opacity: 0;
+    scale: 1 1;
+  }
+
+  64% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  100% {
+    opacity: 1;
+    scale: 0.3 1;
+  }
+}
+
 /* Lo de adentro. Se va rapido, desenfocandose, lo de abajo primero; lo nuevo llega de
    arriba hacia abajo, una pieza cada 40 ms. Cada pantalla dice en --paso el orden de sus
    piezas (sesion.css, verificacion.css). Las animaciones no dejan filtros puestos al
@@ -572,11 +680,11 @@
    transparencia en su sistema. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vidrio-relleno {
-    background: #0f1c2c;
+    background: var(--superficie, #0f1c2c);
   }
 
   .vidrio-trozo-pieza {
-    background: #13243a;
+    background: var(--superficie-2, #13243a);
   }
 }
 
@@ -588,10 +696,10 @@
   }
 
   .vidrio-relleno {
-    background: #0f1c2c;
+    background: var(--superficie, #0f1c2c);
   }
 
   .vidrio-trozo-pieza {
-    background: #13243a;
+    background: var(--superficie-2, #13243a);
   }
 }

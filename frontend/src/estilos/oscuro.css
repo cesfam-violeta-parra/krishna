@@ -97,7 +97,7 @@ html.oscuro .mas-graficos > summary {
    quitado el borde y la sombra de ese momento. */
 html.oscuro .familia-cuadro:hover {
   border-color: var(--azul-borde);
-  box-shadow: 0 22px 50px rgb(0 0 0 / 45%), 0 0 0 1px rgb(92 180 255 / 18%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  box-shadow: 0 22px 50px rgb(0 0 0 / 45%), 0 0 0 1px rgb(var(--luz-media, 92 180 255) / 18%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
 /* El encabezado de cada pantalla tambien va sobre vidrio: sobre el fondo solo, las migas
@@ -165,23 +165,24 @@ html.oscuro .panel-motivo {
   --superficie: #0f1c2c;
   --superficie-2: #13243a;
 
-  border-color: rgb(143 211 255 / 24%);
+  border-color: rgb(var(--luz-clara, 143 211 255) / 24%);
   box-shadow: 0 18px 40px rgb(0 0 0 / 55%);
 }
 
 /* Botones. El principal es un azul hondo con brillo, para que el texto blanco pase 4,5:1;
    los chicos que se encienden en azul claro llevan el texto oscuro. */
 html.oscuro .boton {
-  background: linear-gradient(180deg, #2470d6, #1655b3);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 6px 18px rgb(36 112 214 / 30%);
+  background: linear-gradient(180deg, var(--boton-1, #2470d6), var(--boton-2, #1655b3));
+  color: var(--boton-texto, #fff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 6px 18px rgb(var(--boton-sombra, 36 112 214) / 30%);
 }
 
 html.oscuro .boton:hover {
-  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+  background: linear-gradient(180deg, var(--boton-1-encima, #2a7ae6), var(--boton-2-encima, #185cc2));
 }
 
 html.oscuro .panel-botones .boton:disabled {
-  background: rgb(143 190 240 / 16%);
+  background: rgb(var(--luz-clara, 143 190 240) / 16%);
   box-shadow: none;
   color: var(--texto-tenue);
 }
@@ -191,18 +192,18 @@ html.oscuro .ayuda.abierta,
 html.oscuro .matriz-mes.abierto .matriz-mes-boton,
 html.oscuro .matriz-anio.abierto .matriz-anio-boton,
 html.oscuro .filtro-de-compromisos .boton-chico[aria-pressed='true'] {
-  color: #04101c;
+  color: var(--texto-sobre-luz, #04101c);
 }
 
 /* El icono de lo que pide atencion, en Inicio: sobre su fondo teñido y con el punto mas
    claro del video detras del vidrio, el azul de acento quedaba justo bajo 4,5:1. */
 html.oscuro .inicio-atencion-icono {
-  color: #8fd3ff;
+  color: rgb(var(--luz-clara, 143 211 255));
 }
 
 html.oscuro .matriz-mes.abierto .matriz-mes-flecha,
 html.oscuro .matriz-anio.abierto .matriz-mes-flecha {
-  color: #04101c;
+  color: var(--texto-sobre-luz, #04101c);
 }
 
 html.oscuro .boton-icono:disabled,
@@ -217,8 +218,8 @@ html.oscuro .matriz-celda button.paso-1 { background: #11243b; color: #d4e6f7; }
 html.oscuro .matriz-celda button.paso-2 { background: #153356; color: #e2efff; }
 html.oscuro .matriz-celda button.paso-3 { background: #184a7c; color: #fff; }
 html.oscuro .matriz-celda button.paso-4 { background: #1e64a6; color: #fff; }
-html.oscuro .matriz-celda button.paso-5 { background: #3a8fd6; color: #04101c; }
-html.oscuro .matriz-celda button.paso-6 { background: #7cc4ff; color: #04101c; }
+html.oscuro .matriz-celda button.paso-5 { background: #3a8fd6; color: var(--texto-sobre-luz, #04101c); }
+html.oscuro .matriz-celda button.paso-6 { background: #7cc4ff; color: var(--texto-sobre-luz, #04101c); }
 
 html.oscuro .matriz-degradado {
   background: linear-gradient(
@@ -243,7 +244,7 @@ html.oscuro .desplegable-flecha {
 }
 
 html.oscuro .recorrido .flecha {
-  color: rgb(143 211 255 / 80%);
+  color: rgb(var(--luz-clara, 143 211 255) / 80%);
 }
 
 /* El tablero de compromisos. Cada columna conserva su tono —Pendiente azul, Cumplido cian,
@@ -326,15 +327,15 @@ html.oscuro .tablero-de-compromisos .compromiso {
 /* Guardar lo anotado al mover una tarjeta es el boton principal de siempre: en el diseno
    claro llevaba el tono de la columna, que sobre oscuro dejaba el blanco sin contraste. */
 html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton {
-  background: linear-gradient(180deg, #2470d6, #1655b3);
+  background: linear-gradient(180deg, var(--boton-1, #2470d6), var(--boton-2, #1655b3));
 }
 
 html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton:hover {
-  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+  background: linear-gradient(180deg, var(--boton-1-encima, #2a7ae6), var(--boton-2-encima, #185cc2));
 }
 
 html.oscuro .columna-de-compromisos.donde-cae .columna-tarjetas::before {
-  background: rgb(92 180 255 / 10%);
+  background: rgb(var(--luz-media, 92 180 255) / 10%);
 }
 
 /* Los botones de tablero o lista: el que se pasa con el mouse ya no se aclara hasta casi
@@ -356,15 +357,15 @@ html.oscuro .ata-dibujo .g-eje {
 }
 
 html.oscuro .ata-franja-anio {
-  fill: rgb(143 190 240 / 12%);
+  fill: rgb(var(--luz-clara, 143 190 240) / 12%);
 }
 
 html.oscuro .ata-leyenda-franja {
-  background: rgb(143 190 240 / 18%);
+  background: rgb(var(--luz-clara, 143 190 240) / 18%);
 }
 
 html.oscuro .zona-mes:hover {
-  background: rgb(92 180 255 / 8%);
+  background: rgb(var(--luz-media, 92 180 255) / 8%);
 }
 
 html.oscuro .g-sin-dato {

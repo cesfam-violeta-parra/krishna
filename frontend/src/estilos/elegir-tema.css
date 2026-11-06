@@ -1,0 +1,131 @@
+/* El boton de los temas y su lista (partes/ElegirTema.tsx): un circulo de vidrio fijo en la
+   esquina de abajo a la derecha, y una ventana de vidrio que se abre hacia arriba. Toma los
+   colores del tema puesto, asi que cambia junto con el. */
+
+.elegir-tema {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+}
+
+.temas-boton {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: 50%;
+  background: rgb(var(--noche, 8 15 27) / 62%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  color: var(--texto);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.temas-boton:hover,
+.temas-boton[aria-expanded='true'] {
+  border-color: rgb(var(--luz-clara, 143 211 255) / 50%);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 35%),
+    0 0 20px rgb(var(--luz, 62 166 255) / 40%);
+  transform: translateY(-1px);
+}
+
+.temas-icono {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.temas-boton:focus-visible,
+.temas-opcion:focus-visible {
+  outline: 2px solid var(--azul-oscuro);
+  outline-offset: 3px;
+}
+
+.temas-lista {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: grid;
+  width: 288px;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: 16px;
+  background: var(--vidrio);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 45%);
+  transform-origin: bottom right;
+  backdrop-filter: blur(16px);
+  animation: temas-abrir 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes temas-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+.temas-opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.temas-opcion:hover {
+  border-color: rgb(var(--luz-clara, 143 211 255) / 28%);
+  background: rgb(255 255 255 / 5%);
+}
+
+.temas-opcion[aria-checked='true'] {
+  border-color: rgb(var(--luz, 62 166 255) / 60%);
+  background: rgb(var(--luz, 62 166 255) / 12%);
+}
+
+.temas-nombre {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.temas-visto {
+  color: var(--azul-oscuro);
+}
+
+.temas-miniatura {
+  display: block;
+  width: 112px;
+  height: 63px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .temas-lista {
+    animation: none;
+  }
+
+  .temas-boton {
+    transition: none;
+  }
+}
