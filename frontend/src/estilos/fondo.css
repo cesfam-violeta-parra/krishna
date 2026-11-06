@@ -1,0 +1,34 @@
+/* El fondo de video de toda la aplicacion (partes/FondoEnMovimiento.tsx). Fijo, detras de
+   todo y del tamaño de la ventana; el video la cubre entera, recortando lo que sobre.
+   Debajo esta su primer cuadro quieto: se ve mientras el video carga, y es todo el fondo
+   para quien pidio menos movimiento.
+
+   Las tarjetas de adentro no desenfocan: lo que se mueve detras no cuesta nada al hacer
+   scroll. La de la entrada si desenfoca, y esa pantalla no hace scroll. */
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #050b16 url('../imagenes/fondo-paleta1.jpg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+.fondo-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Quien pidio menos transparencia ve un fondo liso, sin luces. */
+@media (prefers-reduced-transparency: reduce) {
+  .fondo {
+    background: #050b16;
+  }
+
+  .fondo-video {
+    display: none;
+  }
+}

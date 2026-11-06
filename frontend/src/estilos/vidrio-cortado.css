@@ -1,0 +1,597 @@
+/* La tarjeta de vidrio con dos esquinas cortadas (partes/VidrioCortado.tsx).
+
+   La tarjeta no se recorta ni forma capa —sin filter, opacity ni clip-path—: si lo
+   hiciera, el desenfoque de su relleno no alcanzaria a ver las luces de atras. Lo que se
+   recorta es la capa del vidrio, que va detras de todo lo demas y del mismo tamaño. */
+
+.con-vidrio {
+  position: relative;
+}
+
+.con-vidrio > :not(.vidrio) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mientras dura un cambio, lo de adentro no responde al mouse: una pieza que todavia no se
+   ve —la «i» de la cara que llega— no debe abrirse al pasar por encima. El teclado sigue. */
+.con-vidrio[data-en-curso] > :not(.vidrio) {
+  pointer-events: none;
+}
+
+.vidrio {
+  /* Donde queda cada trozo con los dos juntos: en su mitad de un cuadrado partido en
+     diagonal al centro de la tarjeta, un poco mas grandes, con una ranura fina entre los
+     dos. 50% es la mitad de la tarjeta: cada trozo vive en una capa de su tamaño. */
+  --junto: calc(var(--trozo) * 0.56 + 1px);
+  --junto-arriba: translate(calc(50% - var(--junto)), calc(50% - var(--junto))) scale(1.12);
+  --junto-abajo: translate(calc(-50% + var(--junto)), calc(-50% + var(--junto))) scale(1.12);
+
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* El relleno: oscuro, con una luz azul que entra por arriba, y lo de atras desenfocado.
+   Deja ver el video de fondo: cuanto, lo limita el contraste del texto gris (sesion.css). */
+.vidrio-relleno {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(85% 55% at 34% 0%, rgb(62 166 255 / 15%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(62 166 255 / 7%), transparent 70%),
+    linear-gradient(170deg, rgb(19 34 54 / 60%), rgb(6 12 21 / 72%));
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+.vidrio-borde {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.vidrio-borde path {
+  fill: none;
+  stroke-width: 1;
+}
+
+/* La inclinacion hacia el cursor: VidrioCortado escribe los grados en la tarjeta. Una
+   transformacion no le quita el desenfoque al relleno, que sigue viendo lo de atras. */
+.con-vidrio {
+  transform: perspective(900px) rotateX(var(--inclina-x, 0deg)) rotateY(var(--inclina-y, 0deg));
+}
+
+/* Las dos luces que recorren el borde, medidas en el video: dos cometas opuestos, con la
+   cabeza brillante y la cola hacia atras, que dan una vuelta cada diez segundos en el
+   sentido del reloj. Es un degradado conico que gira detras de una mascara con la forma
+   del borde; sobresale 10 px (MARGEN_DE_LUZ) para que el resplandor no se corte. */
+.vidrio-luz {
+  position: absolute;
+  inset: -10px;
+  overflow: hidden;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.vidrio-luz > span {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 18deg,
+    rgb(110 190 255 / 0%) 18deg,
+    rgb(150 210 255 / 45%) 46deg,
+    rgb(235 247 255 / 95%) 56deg,
+    transparent 60deg 198deg,
+    rgb(110 190 255 / 0%) 198deg,
+    rgb(150 210 255 / 45%) 226deg,
+    rgb(235 247 255 / 95%) 236deg,
+    transparent 240deg
+  );
+}
+
+.vidrio-luz.ancha {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vidrio-luz > span {
+    animation: vidrio-girar 10s linear infinite;
+  }
+}
+
+@keyframes vidrio-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Los trozos sueltos, cada uno en una capa del tamaño de la tarjeta. */
+.vidrio-trozo {
+  position: absolute;
+  inset: 0;
+}
+
+.vidrio-trozo.arriba {
+  transform-origin: 0 0;
+}
+
+.vidrio-trozo.abajo {
+  transform-origin: 100% 100%;
+}
+
+.vidrio-trozo-pieza,
+.vidrio-trozo-dibujo {
+  position: absolute;
+  width: var(--trozo);
+  height: var(--trozo);
+}
+
+.vidrio-trozo.arriba > * {
+  top: 0;
+  left: 0;
+}
+
+.vidrio-trozo.abajo > * {
+  right: 0;
+  bottom: 0;
+  rotate: 180deg;
+}
+
+.vidrio-trozo-pieza {
+  background: linear-gradient(150deg, rgb(34 54 80 / 62%), rgb(8 15 26 / 78%));
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+}
+
+.vidrio-trozo-dibujo {
+  overflow: visible;
+}
+
+.vidrio-trozo-luz,
+.vidrio-trozo-brillo {
+  opacity: 0;
+}
+
+.vidrio-trozo-filo {
+  fill: none;
+  stroke: rgb(176 218 252 / 48%);
+  stroke-width: 1;
+}
+
+/* Los anillos y el destello: quietos no se ven. */
+.vidrio-anillo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--trozo) * 4.3);
+  aspect-ratio: 1;
+  border: 3px solid rgb(96 182 255 / 55%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(4 10 20 / 35%) 30%, rgb(62 166 255 / 8%) 62%, transparent 71%);
+  box-shadow:
+    0 0 18px 4px rgb(62 166 255 / 36%),
+    inset 0 0 18px 4px rgb(62 166 255 / 30%);
+  opacity: 0;
+  translate: -50% -50%;
+}
+
+.vidrio-destello {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--trozo) * 1.5);
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(236 248 255 / 95%), transparent);
+  box-shadow: 0 0 14px 2px rgb(150 215 255 / 55%);
+  opacity: 0;
+  translate: -50% -50%;
+  rotate: -45deg;
+}
+
+/* El cambio, medido cuadro a cuadro en el video de referencia. En milisegundos desde el
+   clic:
+     0–80      los trozos se encienden
+     0–160     lo de adentro se va, desenfocandose, lo de abajo primero
+     20–540    los trozos viajan en diagonal al centro: arrancan lento, cruzan rapido y
+               llegan despacio
+     540–730   juntos, un cuadrado partido; a los 610 sale el primer anillo y a los 700 el
+               segundo, y se abren como ondas
+     730–1100  el cuadrado se parte con un destello y los trozos vuelven a sus esquinas,
+               rapido al principio y despacio al final; a mitad de camino se apagan y les
+               pasa un brillo
+     780–1360  lo nuevo aparece de arriba hacia abajo
+   «llega» es lo mismo desde los 620: la pantalla nueva aparece con los trozos ya juntos.
+   Los tiempos de useCambioDelVidrio.ts son estos. */
+.con-vidrio[data-cambio='llega'] {
+  --desde: -620ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo {
+    animation: 1100ms linear var(--desde, 0ms) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo.arriba {
+    animation-name: trozo-arriba;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo.abajo {
+    animation-name: trozo-abajo;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-luz {
+    animation: trozo-luz 1100ms linear var(--desde, 0ms) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-brillo {
+    animation: trozo-brillo 1100ms linear var(--desde, 0ms) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-filo {
+    animation: trozo-filo 1100ms linear var(--desde, 0ms) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-trozo-dibujo {
+    animation: trozo-halo 1100ms linear var(--desde, 0ms) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo {
+    animation: vidrio-onda 420ms cubic-bezier(0.25, 0.6, 0.35, 1) both;
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo.uno {
+    animation-delay: calc(var(--desde, 0ms) + 610ms);
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-anillo.dos {
+    animation-delay: calc(var(--desde, 0ms) + 700ms);
+  }
+
+  .vidrio[data-cambio]:not([data-cambio='aparece']) .vidrio-destello {
+    animation: vidrio-destello 1100ms linear var(--desde, 0ms) both;
+  }
+}
+
+@keyframes trozo-arriba {
+  0% {
+    transform: none;
+    animation-timing-function: linear;
+  }
+
+  2% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.35, 1);
+  }
+
+  49% {
+    transform: var(--junto-arriba);
+    animation-timing-function: linear;
+  }
+
+  66% {
+    transform: var(--junto-arriba);
+    animation-timing-function: cubic-bezier(0.1, 0.1, 0.45, 1);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes trozo-abajo {
+  0% {
+    transform: none;
+    animation-timing-function: linear;
+  }
+
+  2% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.35, 1);
+  }
+
+  49% {
+    transform: var(--junto-abajo);
+    animation-timing-function: linear;
+  }
+
+  66% {
+    transform: var(--junto-abajo);
+    animation-timing-function: cubic-bezier(0.1, 0.1, 0.45, 1);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+/* Encendidos hasta que van de vuelta a medio camino; ahi quedan como vidrio claro, con un
+   brillo blanco que se apaga al llegar. */
+@keyframes trozo-luz {
+  0% {
+    opacity: 0;
+  }
+
+  7%,
+  73% {
+    opacity: 1;
+  }
+
+  79%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes trozo-brillo {
+  0%,
+  73% {
+    opacity: 0;
+  }
+
+  80% {
+    opacity: 0.75;
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes trozo-filo {
+  0% {
+    stroke: rgb(176 218 252 / 48%);
+  }
+
+  7%,
+  74% {
+    stroke: rgb(214 238 255 / 90%);
+  }
+
+  84% {
+    stroke: rgb(240 248 255 / 90%);
+  }
+
+  100% {
+    stroke: rgb(176 218 252 / 48%);
+  }
+}
+
+@keyframes trozo-halo {
+  0% {
+    filter: drop-shadow(0 0 0 rgb(62 166 255 / 0%));
+  }
+
+  7%,
+  73% {
+    filter: drop-shadow(0 0 10px rgb(62 166 255 / 70%));
+  }
+
+  84%,
+  100% {
+    filter: drop-shadow(0 0 0 rgb(62 166 255 / 0%));
+  }
+}
+
+/* Cada anillo nace pegado al cuadrado y se abre hasta casi cuatro veces su lado. */
+@keyframes vidrio-onda {
+  0% {
+    opacity: 0;
+    scale: 0.34;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 0.75;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+/* El destello corre por la ranura cuando el cuadrado se parte. */
+@keyframes vidrio-destello {
+  0%,
+  66% {
+    opacity: 0;
+    scale: 0.4 1;
+  }
+
+  70% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  80%,
+  100% {
+    opacity: 0;
+    scale: 1.3 1;
+  }
+}
+
+/* La aparicion, al entrar al sitio: la tarjeta se proyecta como un holograma. Nace como
+   una linea de luz al medio, que se estira a lo ancho y se abre a lo alto con lineas de
+   barrido y un parpadeo; despues aparece lo de adentro, de arriba hacia abajo. Se escala
+   cada capa del vidrio y no la tarjeta, que tiene su propia inclinacion; la linea de luz no
+   se escala, para que su resplandor no se aplaste. En milisegundos: la linea 0–180, la
+   apertura 180–510, el parpadeo hasta 820 y lo de adentro 560–1140 («proyeccion» en
+   useCambioDelVidrio.ts). */
+.con-vidrio[data-cambio='aparece'] {
+  --desde: -220ms;
+}
+
+.vidrio-proyeccion,
+.vidrio-linea {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.vidrio-proyeccion {
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, rgb(170 232 255 / 26%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(120 210 255 / 40%), rgb(70 180 255 / 16%));
+}
+
+.vidrio-linea {
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(214 244 255) 12%, rgb(214 244 255) 88%, transparent);
+  box-shadow:
+    0 0 14px 3px rgb(90 200 255 / 75%),
+    0 0 40px 8px rgb(62 166 255 / 45%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vidrio[data-cambio='aparece'] .vidrio-trozo {
+    transform-origin: 50% 50%;
+  }
+
+  .vidrio[data-cambio='aparece'] :is(.vidrio-relleno, .vidrio-borde, .vidrio-luz, .vidrio-trozo) {
+    animation: vidrio-proyectar 820ms linear both;
+  }
+
+  .vidrio[data-cambio='aparece'] .vidrio-proyeccion {
+    animation:
+      vidrio-proyectar 820ms linear both,
+      vidrio-barrido 900ms linear both;
+  }
+
+  .vidrio[data-cambio='aparece'] .vidrio-linea {
+    animation: vidrio-linea 520ms linear both;
+  }
+}
+
+@keyframes vidrio-proyectar {
+  0% {
+    scale: 0.3 0.004;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  22% {
+    scale: 1 0.004;
+    animation-timing-function: cubic-bezier(0.3, 0.75, 0.2, 1);
+  }
+
+  62%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+@keyframes vidrio-barrido {
+  0%,
+  25% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+
+  56% {
+    opacity: 0.3;
+  }
+
+  62% {
+    opacity: 0.75;
+  }
+
+  72% {
+    opacity: 0.2;
+  }
+
+  80% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes vidrio-linea {
+  0% {
+    opacity: 0;
+    scale: 0.3 1;
+  }
+
+  6% {
+    opacity: 1;
+  }
+
+  35% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+
+/* Lo de adentro. Se va rapido, desenfocandose, lo de abajo primero; lo nuevo llega de
+   arriba hacia abajo, una pieza cada 40 ms. Cada pantalla dice en --paso el orden de sus
+   piezas (sesion.css, verificacion.css). Las animaciones no dejan filtros puestos al
+   terminar: las ventanas flotantes se ubican contra la pagina, no contra la pieza. */
+@keyframes vidrio-salir {
+  to {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+@keyframes vidrio-aparecer {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+
+/* Sin desenfoque, lo de atras se veria nitido a traves del relleno y el contraste del
+   texto ya no seria el medido: el vidrio va opaco. Igual para quien pidio menos
+   transparencia en su sistema. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vidrio-relleno {
+    background: #0f1c2c;
+  }
+
+  .vidrio-trozo-pieza {
+    background: #13243a;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vidrio-relleno,
+  .vidrio-trozo-pieza {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .vidrio-relleno {
+    background: #0f1c2c;
+  }
+
+  .vidrio-trozo-pieza {
+    background: #13243a;
+  }
+}

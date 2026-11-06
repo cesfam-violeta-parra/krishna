@@ -13,7 +13,10 @@ import type { FormEvent } from 'react'
 import '../estilos/sesion.css'
 import { RechazoDelServicio, api } from '../datos/api'
 import type { EnlaceDeClave } from '../datos/tipos'
-import VerificacionDelCodigo, { Esquirla } from '../partes/VerificacionDelCodigo'
+import CampoDeVidrio, { IconoFlecha, TituloDeVidrio } from '../partes/CampoDeVidrio'
+import VerificacionDelCodigo from '../partes/VerificacionDelCodigo'
+import VidrioCortado from '../partes/VidrioCortado'
+import { useCambioDelVidrio } from '../partes/useCambioDelVidrio'
 
 // La misma regla del servicio, solo para no ofrecer «Guardar» antes de tiempo.
 const LARGO_MINIMO = 10
@@ -30,19 +33,25 @@ type Estado =
 export default function PonerClave({ token, alTerminar }: { token: string; alTerminar: () => void }) {
   const [estado, setEstado] = useState<Estado>({ cual: 'revisando' })
   const [vuelta, setVuelta] = useState(0)
+  // Al volver de la verificacion del codigo, la tarjeta llega con los trozos juntos y los
+  // separa, como al pasar de una cara a otra en el inicio de sesion. Si el enlace no sirve,
+  // el aviso se proyecta como la entrada.
+  const vidrio = useCambioDelVidrio()
+  const { aparecer } = vidrio
 
   useEffect(() => {
     api
       .revisarEnlace(token)
       .then((enlace) => setEstado({ cual: 'codigo', enlace }))
-      .catch((e: Error) =>
+      .catch((e: Error) => {
         setEstado(
           e instanceof RechazoDelServicio && e.codigo === 410
             ? { cual: 'no_sirve' }
             : { cual: 'sin_respuesta', motivo: e.message },
-        ),
-      )
-  }, [token, vuelta])
+        )
+        aparecer()
+      })
+  }, [token, vuelta, aparecer])
 
   // El codigo de la app va en la misma verificacion que se usa al entrar, a pantalla
   // completa. Al configurar la app, arriba de las casillas va el codigo QR.
@@ -74,11 +83,17 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
             .confirmarCodigo(token, codigo)
             .then(celebrar)
             .then(
-              () => setEstado({ cual: 'clave', enlace }),
+              () => {
+                setEstado({ cual: 'clave', enlace })
+                vidrio.llegar()
+              },
               (e: Error) => {
                 // Pudo vencer, alguien pidio otro enlace entre medio, o fue el quinto codigo
                 // equivocado: ahi el enlace ya no sirve.
-                if (e instanceof RechazoDelServicio && e.codigo === 410) setEstado({ cual: 'no_sirve' })
+                if (e instanceof RechazoDelServicio && e.codigo === 410) {
+                  setEstado({ cual: 'no_sirve' })
+                  vidrio.llegar()
+                }
                 throw e
               },
             )
@@ -89,29 +104,36 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
 
   return (
     <main className="inicio-sesion">
-      <div className="tarjeta-sesion">
-        <Esquirla lado="arriba" />
-        <Esquirla lado="abajo" />
-        <img className="sesion-marca" src="icono-neon.png" alt="" width={56} height={56} />
-        {estado.cual === 'revisando' && <p className="sesion-bajada">Revisando el enlace…</p>}
+      <div className="tarjeta-sesion con-vidrio" data-cambio={vidrio.cambio?.modo} data-en-curso={vidrio.enCurso || undefined}>
+        <VidrioCortado cambio={vidrio.cambio} />
+
+        {estado.cual === 'revisando' && (
+          <div className="cara">
+            <p className="sesion-bajada sesion-revisando">Revisando el enlace…</p>
+          </div>
+        )}
 
         {estado.cual === 'no_sirve' && (
-          <>
-            <h1 className="sesion-titulo">Este enlace ya no sirve</h1>
-            <p className="sesion-texto">Pide otro con «¿Olvidaste tu contraseña?».</p>
-            <button type="button" className="boton sesion-entrar" onClick={alTerminar}>
-              Ir a iniciar sesión
+          <div className="cara">
+            <div className="sesion-cabeza">
+              <TituloDeVidrio antes="Este enlace ya no" destacado="sirve" />
+              <p className="sesion-bajada">Pide otro con «¿Olvidaste tu contraseña?».</p>
+            </div>
+            <button type="button" className="sesion-boton" onClick={alTerminar}>
+              Ir a iniciar sesión <IconoFlecha />
             </button>
-          </>
+          </div>
         )}
 
         {estado.cual === 'sin_respuesta' && (
-          <>
-            <h1 className="sesion-titulo">No se pudo abrir el enlace</h1>
-            <p className="sesion-texto">{estado.motivo}</p>
+          <div className="cara">
+            <div className="sesion-cabeza">
+              <TituloDeVidrio antes="No se pudo abrir el" destacado="enlace" />
+              <p className="sesion-bajada">{estado.motivo}</p>
+            </div>
             <button
               type="button"
-              className="boton sesion-entrar"
+              className="sesion-boton"
               onClick={() => {
                 setEstado({ cual: 'revisando' })
                 setVuelta((antes) => antes + 1)
@@ -119,7 +141,7 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
             >
               Volver a intentar
             </button>
-          </>
+          </div>
         )}
 
         {estado.cual === 'clave' && (
@@ -133,20 +155,23 @@ export default function PonerClave({ token, alTerminar }: { token: string; alTer
         )}
 
         {estado.cual === 'lista' && (
-          <>
-            <h1 className="sesion-titulo">Contraseña guardada</h1>
-            <p className="sesion-texto">Ya puedes entrar.</p>
-            <button type="button" className="boton sesion-entrar" onClick={alTerminar}>
-              Ir a iniciar sesión
+          <div className="cara">
+            <div className="sesion-cabeza">
+              <TituloDeVidrio antes="Contraseña" destacado="guardada" />
+              <p className="sesion-bajada">Ya puedes entrar.</p>
+            </div>
+            <button type="button" className="sesion-boton" onClick={alTerminar}>
+              Ir a iniciar sesión <IconoFlecha />
             </button>
-          </>
+          </div>
         )}
       </div>
     </main>
   )
 }
 
-// La segunda pantalla: la contraseña. Se escribe dos veces, porque no se ve al escribirla.
+// La segunda pantalla: la contraseña. Se escribe dos veces, porque al escribirla no se ve,
+// salvo que se abra el ojo del campo.
 function PasoDeLaClave(props: {
   token: string
   enlace: EnlaceDeClave
@@ -181,49 +206,64 @@ function PasoDeLaClave(props: {
   }
 
   return (
-    <form className="formulario-clave" onSubmit={guardar}>
-      <h1 className="sesion-titulo">
-        {enlace.tipo === 'activacion' ? 'Crea tu contraseña' : 'Cambia tu contraseña'}
-      </h1>
-      <p className="sesion-texto">
-        Usuario: <strong>{enlace.usuario}</strong>
-      </p>
+    <form className="cara" onSubmit={guardar} aria-labelledby="titulo-clave">
+      <div className="sesion-cabeza">
+        <TituloDeVidrio
+          id="titulo-clave"
+          antes={enlace.tipo === 'activacion' ? 'Crea tu' : 'Cambia tu'}
+          destacado="contraseña"
+        />
+        <p className="sesion-bajada">Escríbela dos veces.</p>
+      </div>
 
-      {/* Para que el administrador de contraseñas del navegador la guarde junto al usuario. */}
-      <input type="text" autoComplete="username" value={enlace.usuario} readOnly hidden />
-      <div className="campo">
-        <label htmlFor="clave-nueva">Contraseña nueva</label>
-        <input
+      <div className="sesion-campos">
+        {/* A la vista y sin poder cambiarse: dice de quien es la cuenta, y deja que el
+            administrador de contraseñas del navegador la guarde junto al usuario. */}
+        <CampoDeVidrio
+          id="clave-usuario"
+          etiqueta="Usuario"
+          icono="persona"
+          autoComplete="username"
+          value={enlace.usuario}
+          readOnly
+        />
+        <CampoDeVidrio
           id="clave-nueva"
+          etiqueta="Contraseña nueva"
+          icono="candado"
           type="password"
           autoComplete="new-password"
-          autoFocus
           value={clave}
           onChange={(evento) => setClave(evento.target.value)}
         />
-      </div>
-      <div className="campo">
-        <label htmlFor="clave-repetida">Repítela</label>
-        <input
+        <CampoDeVidrio
           id="clave-repetida"
+          etiqueta="Repítela"
+          icono="candado"
           type="password"
           autoComplete="new-password"
           value={repetida}
           onChange={(evento) => setRepetida(evento.target.value)}
         />
+        <p className={distintas ? 'sesion-regla sesion-regla-falla' : 'sesion-regla'}>
+          {distintas ? 'Las dos no coinciden.' : `Mínimo ${LARGO_MINIMO} caracteres, sin tu usuario.`}
+        </p>
       </div>
-      <p className={distintas ? 'sesion-regla sesion-regla-falla' : 'sesion-regla'}>
-        {distintas ? 'Las dos no coinciden.' : `Mínimo ${LARGO_MINIMO} caracteres, sin tu usuario.`}
-      </p>
 
       {rechazo && (
-        <div className="nota nota-rechazo" role="alert">
+        <div className="sesion-aviso" role="alert">
           {rechazo}
         </div>
       )}
 
-      <button type="submit" className="boton sesion-entrar" disabled={!lista}>
-        {enviando ? 'Guardando…' : 'Guardar'}
+      <button type="submit" className="sesion-boton" disabled={!lista}>
+        {enviando ? (
+          'Guardando…'
+        ) : (
+          <>
+            Guardar <IconoFlecha />
+          </>
+        )}
       </button>
     </form>
   )

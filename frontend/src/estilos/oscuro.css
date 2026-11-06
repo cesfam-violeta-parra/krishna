@@ -71,20 +71,10 @@ html.oscuro {
   --r-tarjeta: 18px;
 }
 
-/* El fondo queda fijo y el contenido pasa por encima. Las luces son un dibujo quieto
-   (imagenes/luces.svg): se pinta una vez. */
+/* El fondo es un video fijo detras de todo (partes/FondoEnMovimiento.tsx, fondo.css); el
+   contenido pasa por encima. Debajo de el queda este color. */
 html.oscuro body {
   background: var(--fondo);
-}
-
-html.oscuro body::before {
-  content: '';
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background:
-    url('../imagenes/luces.svg') center / cover no-repeat,
-    radial-gradient(ellipse 80% 70% at 55% 40%, #0c1b2e 0%, #060c16 55%, #020409 100%);
 }
 
 /* Las superficies: vidrio oscuro con un filo claro arriba. Sin desenfoque en vivo: el
@@ -202,6 +192,12 @@ html.oscuro .matriz-mes.abierto .matriz-mes-boton,
 html.oscuro .matriz-anio.abierto .matriz-anio-boton,
 html.oscuro .filtro-de-compromisos .boton-chico[aria-pressed='true'] {
   color: #04101c;
+}
+
+/* El icono de lo que pide atencion, en Inicio: sobre su fondo teñido y con el punto mas
+   claro del video detras del vidrio, el azul de acento quedaba justo bajo 4,5:1. */
+html.oscuro .inicio-atencion-icono {
+  color: #8fd3ff;
 }
 
 html.oscuro .matriz-mes.abierto .matriz-mes-flecha,
@@ -375,69 +371,8 @@ html.oscuro .g-sin-dato {
   stroke: var(--texto-tenue);
 }
 
-/* La entrada y las pantallas sin sesion: el mismo fondo y la misma tarjeta de esquinas
-   cortadas de la verificacion del codigo. Como alla, el borde y el relleno van en dos
-   capas con el mismo corte, y el desenfoque va en la del relleno: esta pantalla no hace
-   scroll, asi que no cuesta. */
-html.oscuro .inicio-sesion {
-  background:
-    url('../imagenes/luces.svg') center / cover no-repeat,
-    radial-gradient(ellipse 80% 70% at 50% 42%, #0c1b2e 0%, #060c16 55%, #020409 100%);
-}
-
-html.oscuro .tarjeta-sesion {
-  --corte: 26px;
-
-  position: relative;
-  max-width: 400px;
-  padding: 36px 32px 28px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-html.oscuro .tarjeta-sesion::before,
-html.oscuro .tarjeta-sesion::after {
-  content: '';
-  position: absolute;
-  clip-path: polygon(
-    var(--corte) 0,
-    100% 0,
-    100% calc(100% - var(--corte)),
-    calc(100% - var(--corte)) 100%,
-    0 100%,
-    0 var(--corte)
-  );
-}
-
-html.oscuro .tarjeta-sesion::before {
-  inset: 0;
-  background: linear-gradient(
-    140deg,
-    rgb(143 211 255 / 55%),
-    rgb(143 211 255 / 7%) 38%,
-    rgb(143 211 255 / 5%) 62%,
-    rgb(143 211 255 / 40%)
-  );
-}
-
-html.oscuro .tarjeta-sesion::after {
-  inset: 1px;
-  background:
-    radial-gradient(120% 80% at 18% 0%, rgb(62 166 255 / 16%), transparent 60%),
-    linear-gradient(165deg, rgb(20 38 60 / 86%), rgb(7 14 24 / 92%));
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-}
-
-html.oscuro .tarjeta-sesion > :not(.esquirla) {
-  position: relative;
-  z-index: 1;
-}
-
-html.oscuro .sesion-titulo {
-  color: var(--texto);
-}
+/* La entrada y las pantallas sin sesion tienen su propio diseno, oscuro siempre:
+   sesion.css y vidrio-cortado.css. */
 
 /* Cada pantalla entra de a poco: las piezas suben, se aclaran y se enfocan, una detras
    de otra. El efecto va solo hacia atras («backwards») y no se queda puesto al terminar:
@@ -477,17 +412,5 @@ html.oscuro .sesion-titulo {
 @media (prefers-reduced-transparency: reduce) {
   html.oscuro {
     --vidrio: var(--superficie);
-  }
-
-  html.oscuro body::before {
-    background: var(--fondo);
-  }
-
-  html.oscuro .inicio-sesion {
-    background: var(--fondo);
-  }
-
-  html.oscuro .tarjeta-sesion::after {
-    background: var(--superficie);
   }
 }
