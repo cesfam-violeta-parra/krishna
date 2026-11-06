@@ -80,7 +80,7 @@ html.oscuro[data-tema='fiestas-patrias'] {
   --noche-clara: 38 56 110;
 
   /* El título de la entrada, en el rojo de la bandera hacia un rojo claro: es el único lugar
-     con rojo. Sobre el peor punto del vidrio, el extremo más oscuro queda en 3,23:1. */
+     con rojo. Sobre el peor punto del vidrio, el extremo más oscuro queda en 3,24:1. */
   --titulo-1: #ff5a4f;
   --titulo-2: #ff9d94;
 
@@ -101,9 +101,9 @@ html.oscuro[data-tema='fiestas-patrias'] {
 }
 
 /* El vidrio de la entrada, el más tapado de todos los temas. El punto más claro del video
-   desenfocado como el vidrio es el blanco de la bandera, rgb(243 220 221): con el 76 % de
-   Jinx, el rojo del título quedaba en 2,57:1. Con 84 %: gris 6,15, aviso de rechazo 6,10,
-   pistas de los campos 5,59 y el rojo del título 3,23. */
+   desenfocado como el vidrio es el blanco de la bandera, rgb(240 219 221): con el 76 % de
+   Jinx, el rojo del título quedaba en 2,59:1. Con 84 %: gris 6,17, aviso de rechazo 6,12,
+   pistas de los campos 5,60 y el rojo del título 3,24. */
 html.oscuro[data-tema='fiestas-patrias'] .vidrio-relleno {
   background:
     radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),

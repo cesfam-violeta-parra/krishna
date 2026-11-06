@@ -4,6 +4,18 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.49 — 6 de noviembre de 2026
+
+**Fondos nuevos para Jinx y Fiestas Patrias.**
+
+- **Jinx** (`fondo-paleta2.mp4`): la misma pared con grafitis, pero ya no aparece el dibujo del
+  personaje; en su lugar hay un afiche con una cara. Quedó en 2,4 MB, desde 9,5 MB.
+- **Fiestas Patrias** (`fondo-paleta4.mp4`): la misma fonda, con otro movimiento; el volantín
+  vuela más alto. Quedó en 0,55 MB, desde 2,3 MB.
+- El contraste se midió de nuevo contra los dos videos y sigue pasando con el mismo vidrio. En
+  Jinx, el gris de la entrada queda en 5,82:1 y el rosa del título en 3,31; en Fiestas Patrias,
+  6,17 y 3,24. Adentro no cambia: los dos videos llegan a blanco puro, igual que antes.
+
 ## v0.1.48 — 6 de noviembre de 2026
 
 **Temas: Medianoche, Jinx, Navidad y Fiestas Patrias.** Cada tema trae su paleta y su fondo de

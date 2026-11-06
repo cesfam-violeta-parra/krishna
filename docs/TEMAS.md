@@ -93,7 +93,7 @@ de luz que late. Su primer cuadro es `fondo-paleta2.jpg`.
 **Contra el video.** Este video llega a blanco puro, cinco veces más luminoso que el de
 Medianoche. Por eso el vidrio de la entrada tapa el 76 % (Medianoche, 60 %) y las tarjetas de
 adentro el 97 % (Medianoche, 90 %). Medido en el peor punto: el gris de la entrada queda en
-5,77:1, el rosa del acento sobre una tarjeta en 4,52 y el título, letra grande, en 3,28.
+5,82:1, el rosa del acento sobre una tarjeta en 4,52 y el título, letra grande, en 3,31.
 
 | Principal | Color | Contraste |
 |---|---|---|
@@ -177,7 +177,7 @@ cordillera, una chupalla, una manta y un volantín. Su primer cuadro es `fondo-p
 
 **Contra el video.** Es el fondo más claro de todos: el blanco de la bandera llega a blanco
 puro. El vidrio de la entrada tapa el 84 % y las tarjetas de adentro el 94 %. Medido en el peor
-punto: el gris de la entrada queda en 6,15:1, el rojo del título en 3,23 (letra grande) y Bajo,
+punto: el gris de la entrada queda en 6,17:1, el rojo del título en 3,24 (letra grande) y Bajo,
 sobre una tarjeta, en 5,12.
 
 **El rojo, fuera de los datos.** El rojo de la bandera es también el de Bajo. Por eso va solo en

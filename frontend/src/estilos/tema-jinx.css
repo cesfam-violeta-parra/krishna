@@ -102,10 +102,10 @@ html.oscuro[data-tema='jinx'] {
 }
 
 /* El vidrio de la entrada, más tapado que en Medianoche. El punto más claro del video
-   desenfocado como el vidrio es rgb(255 156 238), cinco veces más luminoso que el de
-   Medianoche: con el 60 % de Medianoche, el gris de la entrada (#bfcddc) quedaba en 3,56:1 y
-   el rosa del título en 2,03. Con 76 % y la luz de arriba al 10 %: gris 5,77, aviso de rechazo
-   5,73, pistas de los campos 5,44 y el rosa del título 3,28, que basta por ser letra grande. */
+   desenfocado como el vidrio es rgb(255 152 237), cinco veces más luminoso que el de
+   Medianoche: con el 60 % de Medianoche, el gris de la entrada (#bfcddc) quedaba en 3,61:1 y
+   el rosa del título en 2,05. Con 76 % y la luz de arriba al 10 %: gris 5,82, aviso de rechazo
+   5,78, pistas de los campos 5,46 y el rosa del título 3,31, que basta por ser letra grande. */
 html.oscuro[data-tema='jinx'] .vidrio-relleno {
   background:
     radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),
