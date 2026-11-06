@@ -1,0 +1,47 @@
+/* El fondo de video de toda la aplicacion (partes/FondoEnMovimiento.tsx). Fijo, detras de
+   todo y del tamaño de la ventana; el video la cubre entera, recortando lo que sobre.
+   Debajo esta su primer cuadro quieto: se ve mientras el video carga, y es todo el fondo
+   para quien pidio menos movimiento.
+
+   Las tarjetas de adentro no desenfocan: lo que se mueve detras no cuesta nada al hacer
+   scroll. La de la entrada si desenfoca, y esa pantalla no hace scroll. */
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  /* La imagen es el primer cuadro del video del tema: la pone FondoEnMovimiento. */
+  background: #050b16 center / cover no-repeat;
+  pointer-events: none;
+}
+
+html[data-tema='jinx'] .fondo {
+  background-color: #101827;
+}
+
+html[data-tema='navidad'] .fondo {
+  background-color: #0c1a14;
+}
+
+html[data-tema='fiestas-patrias'] .fondo {
+  background-color: #0b1433;
+}
+
+.fondo-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Quien pidio menos transparencia ve un fondo liso, sin luces. */
+@media (prefers-reduced-transparency: reduce) {
+  .fondo {
+    background-image: none !important;
+  }
+
+  .fondo-video {
+    display: none;
+  }
+}

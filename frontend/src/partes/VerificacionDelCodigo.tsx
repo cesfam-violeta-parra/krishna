@@ -1,5 +1,5 @@
-// La verificacion del codigo de la app de autenticacion, a pantalla completa: una tarjeta
-// de vidrio oscuro con seis casillas sobre un fondo con luces azules.
+// La verificacion del codigo de la app de autenticacion, a pantalla completa: la tarjeta
+// de vidrio de la entrada (VidrioCortado) con seis casillas, sobre el video de fondo.
 //
 // Al escribir el sexto digito el codigo se manda solo. Mientras el servicio lo revisa, las
 // casillas se ordenan en una grilla, se conectan con lineas y se funden en un nucleo. Si
@@ -16,6 +16,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import '../estilos/verificacion.css'
+import VidrioCortado from './VidrioCortado'
+import { useCambioDelVidrio } from './useCambioDelVidrio'
 
 const DIGITOS = 6
 
@@ -100,13 +102,19 @@ export default function VerificacionDelCodigo(props: {
   exito: { titulo: Titulo; texto: string }
   alRevisar: (codigo: string, celebrar: () => Promise<void>) => Promise<unknown>
   alVolver?: () => void
+  // Se llega desde el inicio de sesion, que junto los trozos de su tarjeta: esta aparece
+  // con ellos juntos y los separa.
+  llegaJunto?: boolean
 }) {
-  const { titulo, texto, nota, extra, pie, exito, alRevisar, alVolver } = props
+  const { titulo, texto, nota, extra, pie, exito, alRevisar, alVolver, llegaJunto = false } = props
   const [codigo, setCodigo] = useState('')
   const [fase, setFase] = useState<Fase>('escribiendo')
   const [rechazo, setRechazo] = useState<string | null>(null)
   const [enfocado, setEnfocado] = useState(false)
   const entrada = useRef<HTMLInputElement>(null)
+  // Desde el inicio de sesion llega con los trozos juntos; si es lo primero que se abre (el
+  // enlace del correo), se proyecta como la entrada.
+  const vidrio = useCambioDelVidrio(llegaJunto ? 'llega' : 'aparece')
 
   // Cada intento lleva su numero. Lo que termina de un intento viejo, o despues de que la
   // pantalla se fue, no toca nada.
@@ -187,9 +195,13 @@ export default function VerificacionDelCodigo(props: {
 
   return (
     <main className="verificacion" data-fase={fase}>
-      <section className="verificacion-tarjeta" aria-labelledby="verificacion-titulo">
-        <Esquirla lado="arriba" />
-        <Esquirla lado="abajo" />
+      <section
+        className="verificacion-tarjeta con-vidrio"
+        data-cambio={vidrio.cambio?.modo}
+        data-en-curso={vidrio.enCurso || undefined}
+        aria-labelledby="verificacion-titulo"
+      >
+        <VidrioCortado cambio={vidrio.cambio} />
 
         <div className="verificacion-icono" aria-hidden="true">
           {fase === 'exito' ? <IconoEscudo /> : <IconoTelefono />}
@@ -271,7 +283,12 @@ export default function VerificacionDelCodigo(props: {
             </p>
             {pie && <p className="verificacion-pie">{pie}</p>}
             {alVolver && (
-              <button type="button" className="verificacion-volver" onClick={alVolver} disabled={!escribible}>
+              <button
+                type="button"
+                className="verificacion-volver"
+                onClick={() => vidrio.irse(alVolver)}
+                disabled={!escribible}
+              >
                 Volver
               </button>
             )}
@@ -279,16 +296,6 @@ export default function VerificacionDelCodigo(props: {
         )}
       </section>
     </main>
-  )
-}
-
-// Dos trozos de vidrio sueltos en las esquinas cortadas de la tarjeta. Tambien los usan las
-// tarjetas de la entrada, que en el diseno oscuro tienen el mismo corte.
-export function Esquirla({ lado }: { lado: 'arriba' | 'abajo' }) {
-  return (
-    <svg className={`esquirla ${lado}`} viewBox="0 0 44 44" aria-hidden="true">
-      <path d="M1 1 H38 L1 38 Z" />
-    </svg>
   )
 }
 

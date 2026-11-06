@@ -4,6 +4,117 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.48 — 6 de noviembre de 2026
+
+**Temas: Medianoche, Jinx, Navidad y Fiestas Patrias.** Cada tema trae su paleta y su fondo de
+video, y se elige en la entrada (`docs/TEMAS.md`).
+
+- **El botón de los temas** va en la esquina de abajo a la derecha de la entrada, de la
+  verificación del código y de la página del enlace del correo (`partes/ElegirTema.tsx`). Se
+  abre hacia arriba con cada tema: su nombre y una miniatura de su fondo. Al elegir uno, la
+  tarjeta se cierra hasta quedar en una línea de luz, el tema cambia ahí y la tarjeta se vuelve a
+  proyectar con los colores nuevos, como al entrar al sitio (modo «se-cierra» de
+  `partes/useCambioDelVidrio.ts`). La lista queda abierta, para comparar; se cierra con el mismo botón, tocando afuera o
+  con Escape, y las flechas la recorren. El tema elegido queda guardado en el navegador
+  (`temas/temas.ts`), y otra pestaña abierta cambia junto con esta.
+- **Medianoche** es el diseño oscuro tal cual. Los azules que estaban escritos a mano en las
+  hojas de la entrada, la verificación, la barra, el Inicio y las ayudas pasaron a variables
+  (`--luz`, `--luz-media`, `--luz-clara`, `--luz-blanca`, los botones y el título), cada una
+  con el azul de antes como respaldo. Sin otro tema puesto se compararon los 321 colores de la
+  entrada antes y después, y ninguno cambió.
+- **Jinx** (`estilos/tema-jinx.css`): rosa y cian neón sobre azul noche, con los 16 colores de
+  `docs/TEMAS.md`, y de fondo una pared con grafitis (`fondo-paleta2.mp4`, de 120 a 30 cuadros
+  por segundo y sin audio: de 8,9 MB a 2,5 MB). Las luces, el foco de los campos y los gráficos
+  son rosados; el título va del cian al rosa; los botones son cian con el texto oscuro.
+- **El contraste de Jinx se midió contra su video**, que llega a blanco puro: el vidrio de la
+  entrada sube al 76 % y las tarjetas de adentro al 97 %. Así el gris de la entrada queda en
+  5,77:1, el rosa del acento en 4,52 y el título, que es letra grande, en 3,28.
+- **Navidad** (`estilos/tema-navidad.css`, nombre provisorio): noche de pino, el dorado de las
+  luces y blanco nieve, sobre un bosque nevado con el árbol iluminado (`fondo-paleta3.mp4`, de
+  5,3 MB a 1,6 MB). El rojo y el verde navideños son los de Bajo y En rango, así que quedan solo
+  en el video y todo lo demás es dorado, también el título. Contra su video: vidrio de la entrada
+  al 76 % y tarjetas al 94 %.
+- **Fiestas Patrias** (`estilos/tema-fiestas-patrias.css`): el azul de la bandera, el blanco de
+  la estrella y el cielo de septiembre, sobre una fonda al atardecer con la bandera y la
+  cordillera (`fondo-paleta4.mp4`, de 2,5 MB a 0,6 MB). El rojo de la bandera es el de Bajo, así
+  que va solo en el título; los botones son blancos y el resto, azul cielo. Es el fondo más
+  claro: vidrio de la entrada al 84 % y tarjetas al 94 %.
+- Las superficies que flotan y eran azul marino —la barra de arriba, los trozos de vidrio de la
+  entrada, el botón de los temas— toman la noche de cada tema (`--noche`, `--noche-media`,
+  `--noche-clara`), también con el valor de Medianoche de respaldo.
+- El fondo toma el video y el primer cuadro del tema elegido (`partes/FondoEnMovimiento.tsx`).
+  Al cambiar de tema se carga el video nuevo y, mientras tanto, se ve su primer cuadro.
+
+## v0.1.47 — 6 de noviembre de 2026
+
+**La entrada, como un tercer video de referencia, y un fondo de video para toda la
+aplicación:** la tarjeta de vidrio con sus esquinas cortadas, el cambio animado entre entrar y
+pedir el enlace, la inclinación hacia el cursor, la luz que recorre el borde y las «i» que se
+abren como hologramas.
+
+- **Una sola tarjeta de vidrio para toda la entrada** (`partes/VidrioCortado.tsx`), con las
+  proporciones de la referencia: dos esquinas cortadas grandes, casi un quinto del ancho, y en
+  cada corte un trozo de vidrio suelto. La usan el inicio de sesión, la verificación del código
+  y la página del enlace del correo. Su forma se dibuja con las medidas reales de la tarjeta.
+- **Entrar y «¿Olvidaste tu contraseña?» son dos caras de la misma tarjeta**, y el paso de una a
+  otra copia el del video, medido cuadro a cuadro: lo de adentro se desenfoca y se va, de abajo
+  hacia arriba; los trozos de las esquinas se encienden y viajan en diagonal al centro, donde se
+  juntan en un cuadrado partido; salen dos anillos de luz, uno tras otro; el cuadrado se parte
+  con un destello y los trozos vuelven a sus esquinas, con un brillo al llegar, mientras la otra
+  cara aparece de arriba hacia abajo. Dura un segundo y medio. El paso al código de la app, y la
+  vuelta, son el mismo cambio entre dos pantallas. Con «menos movimiento» en el sistema, el
+  cambio es inmediato.
+- **La tarjeta se inclina hacia el cursor** cuando pasa por encima —el lado donde está el
+  cursor se acerca, hasta 7 grados— y vuelve sola al salir. Solo con mouse.
+- **Dos luces recorren el borde** de la tarjeta, como cometas opuestos: una vuelta cada diez
+  segundos, en el sentido del reloj.
+- **Al entrar al sitio, la tarjeta se proyecta como un holograma:** nace como una línea de luz
+  al medio, se estira a lo ancho, se abre a lo alto con líneas de barrido y un parpadeo, y lo de
+  adentro aparece de arriba hacia abajo. Igual se abren el aviso de que KRISHNA no responde, el
+  de un enlace que no sirve y la verificación del código cuando es lo primero que se abre.
+- **Al abrir la página no hay foco en ningún campo**, tampoco en la del enlace del correo. Si el
+  navegador lo deja en el primero por su cuenta —Safari lo hacía al cargar o al volver a su
+  ventana—, se quita mientras la persona no haya tocado ni tecleado nada. Al cambiar de cara, el
+  foco pasa al título, sin encender nada, para que quien usa el teclado siga desde ahí.
+- **Los campos** llevan un ícono —persona, candado, sobre— y la contraseña, un ojo para verla
+  mientras se escribe. El botón principal es azul claro con el texto oscuro y una flecha, y se
+  enciende cuando ya no falta nada por escribir.
+- El título es solo «KRISHNA», en el azul de la luz, y debajo «Cuadro de Mando Integral». El logotipo ya no va dentro de la tarjeta. El vidrio deja ver bastante
+  del video de fondo, desenfocado.
+- **La «i» de la entrada** se resumió a una línea —pedir un enlace al correo, o al
+  administrador—; el bloqueo tras cinco intentos lo sigue diciendo el aviso de rechazo. Ya no
+  se abre si el cursor pasa por donde
+  estará mientras la tarjeta cambia de cara: durante el cambio, lo de adentro no responde al
+  mouse.
+- **Fondo de video en toda la aplicación**, en la entrada y adentro: ondas de luz azul que se
+  mueven lento sobre un azul casi negro, con estrellas, en bucle (`partes/FondoEnMovimiento.tsx`).
+  Reemplaza al dibujo quieto de cintas, que se borró. Se preparó desde `fondo-paleta1.mp4`
+  (1920×1080 a 120 cuadros, 3,8 MB): a 30 cuadros y sin audio pesa 0,77 MB, y el bucle empalma
+  sin salto. Su primer cuadro se ve mientras carga y es todo el fondo con «menos movimiento»;
+  con «menos transparencia», el fondo es liso. Se monta una vez y no se recarga entre pantallas.
+  En Safari quedaba quieto: React deja «muted» solo como propiedad y Safari exige el atributo
+  para que un video arranque solo; ahora se pone a mano, y si el navegador igual no deja
+  (ahorro de energía), arranca con el primer toque o tecla.
+- **Las «i» de ayuda, en toda la aplicación:** con el mouse, la ventana se ve solo mientras el
+  cursor está sobre el círculo y se cierra al salir de él; con el teclado, mientras el círculo
+  tiene el foco; en un teléfono, con un toque, hasta tocar afuera. Se abre como un holograma
+  —una línea de luz junto al círculo que se despliega con líneas de barrido, los colores
+  corridos y un parpadeo— y se cierra igual, al revés.
+- **Contraste medido** contra lo que de verdad queda detrás. En la entrada, el video
+  desenfocado como lo ve la tarjeta, en el punto más claro de todos sus cuadros, en pantallas de
+  375 a 2.560 px: las cuatro pantallas, con sus avisos y sus pasos, quedan sobre 4,5:1 (lo más
+  justo, 4,6); para eso se aclararon los grises. Adentro, donde las tarjetas no desenfocan,
+  con el punto más claro del video detrás: 2.821 textos en 13 vistas, todos sobre 4,5:1, después
+  de aclarar el ícono de «Lo que pide atención» en Inicio. Donde no hay desenfoque, el vidrio de
+  la entrada va opaco.
+
+Lo que no se tomó del video: entrar con Google o Apple, crear una cuenta y «Recordarme», que
+KRISHNA no tiene; las cuentas las crea el administrador.
+
+Lo que cambia en pantalla: la entrada, el olvido de la contraseña, la verificación del código,
+la página del enlace del correo y el aviso de que KRISHNA no responde. En todas las pantallas,
+el fondo, que ahora se mueve, y las ventanas de las «i».
+
 ## v0.1.46 — 5 de noviembre de 2026
 
 **Diseño oscuro, la navegación en una barra arriba y una pantalla de Inicio**, a partir de dos

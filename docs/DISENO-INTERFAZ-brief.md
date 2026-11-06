@@ -13,8 +13,10 @@ dice más abajo sobre el tema claro, el vidrio, el panel lateral y la pantalla d
 demás sigue en pie: las reglas innegociables (§2), los estados del indicador (§4) y lo que hace
 cada pantalla (§6).
 
-**Tema oscuro.** Fondo casi negro con cintas de luz azul (`frontend/src/imagenes/luces.svg`),
-superficies de vidrio oscuro con un filo claro arriba, texto claro, acentos en azul luminoso.
+**Tema oscuro.** De fondo, un video en bucle de ondas de luz azul sobre un azul casi negro,
+con estrellas (`frontend/src/imagenes/fondo-paleta1.mp4`, desde la v0.1.47; antes era un dibujo
+quieto de cintas); superficies de vidrio oscuro con un filo claro arriba, texto claro, acentos
+en azul luminoso.
 Es una capa sobre las hojas de siempre (`estilos/oscuro.css`, clase `oscuro` en `<html>`): casi
 todo cambia con redefinir los colores generales, y sin la clase vuelve el diseño anterior.
 
@@ -27,8 +29,18 @@ todo cambia con redefinir los colores generales, y sin la clase vuelve el diseñ
 | **Matriz de meses** | La intensidad va de un azul hondo, el valor más bajo, a uno luminoso, el más alto |
 | **Movimiento** | Cada pantalla entra de a poco, pieza por pieza. Con `prefers-reduced-motion`, nada; con `prefers-reduced-transparency`, superficies opacas y sin luces |
 
-**El contraste se mide contra el peor fondo posible**: el filo de luz más claro asomando detrás
-del vidrio. En la v0.1.46, 14 pantallas y unos 2.700 textos, todos sobre 4,5:1.
+**El contraste se mide contra el peor fondo posible**: el punto más claro de todos los cuadros
+del video asomando detrás del vidrio —desenfocado, en la entrada, que es la única tarjeta que
+desenfoca—. En la v0.1.47, 13 vistas de adentro con 2.821 textos y las cuatro pantallas de la
+entrada, todo sobre 4,5:1.
+
+**Las «i» de ayuda** se abren mientras el cursor está sobre el círculo y se cierran al salir de
+él (con teclado, mientras tienen el foco; en un teléfono, con un toque), y aparecen y desaparecen
+como un holograma. **Decisión tomada (6 nov 2026):** se cierran al salir del círculo, por
+decisión del usuario, sabiendo que así no se cumple el criterio 1.4.13 de WCAG 2.1 AA (ver §3),
+que pide que la ventana siga abierta si el cursor pasa del círculo a ella, por quienes leen con
+lupa de pantalla. Es una excepción a AA hecha a conciencia; volver a cumplirlo es dejar 150 ms
+para alcanzar a pasar (`partes/Ayuda.tsx`).
 
 **Navegación: una sola barra arriba.** Pegada arriba al hacer scroll: el logotipo (lleva al
 Inicio), las secciones del rol en una pastilla —Inicio, Síntesis, Indicadores, Índice, Libros
@@ -45,11 +57,44 @@ del que se elija, con barras desde cero y el mes más nuevo encendido; lo que pi
 anillo con los días al próximo corte; IAAPS en el corte, y hasta dónde llegan los datos. Como en
 el cuadro síntesis, sin nota del establecimiento.
 
-**Acceso.** Tarjeta de vidrio con dos esquinas cortadas sobre el fondo de luces. El código de
-la app se escribe en seis casillas que, al completarse, forman una grilla, se conectan con
-líneas, se funden en un núcleo y estallan en un visto **verde**, o vuelven a su fila y tiemblan
-si el código no sirve. El verde del visto no es el de un indicador: en esa pantalla no hay
-indicadores.
+**Acceso** (v0.1.47, con un tercer video de referencia). Una tarjeta de vidrio sobre el fondo
+de luces, con dos esquinas cortadas en diagonal —el corte mide casi un quinto del ancho— y, en
+cada corte, un trozo de vidrio suelto. Es una sola pieza (`partes/VidrioCortado.tsx`) para la
+entrada, la verificación del código y la página del enlace del correo. Esta tarjeta **sí lleva
+desenfoque en vivo**: la pantalla no hace scroll, así que no cuesta.
+
+- **Entrar** tiene de título solo «KRISHNA», en el azul de la luz, y debajo «Cuadro de Mando
+  Integral», por decisión del usuario (6 nov 2026). Ojo para la defensa: ese es también
+  el nombre de un método de gestión (Kaplan y Norton) que pondera indicadores por objetivos
+  estratégicos, y `docs/NOMBRE-DEL-SISTEMA.md` dice que KRISHNA no pondera ni evalúa. Campos con ícono —persona, candado, sobre— y la contraseña con un
+  ojo para verla; «¿Olvidaste tu contraseña?» a la derecha, bajo los campos; un botón azul claro
+  con texto oscuro y una flecha, que se enciende cuando ya no falta nada; abajo, «¿Problemas para
+  entrar?» con su «i». Sin logotipo dentro de la tarjeta.
+- **Entrar y pedir el enlace son dos caras de la misma tarjeta**, apiladas: la tarjeta toma el
+  alto de la más larga y no cambia de tamaño. El paso de una a otra está medido cuadro a cuadro
+  en el video y escrito como una sola línea de tiempo (`estilos/vidrio-cortado.css`): lo de
+  adentro se va desenfocándose (0–160 ms); los trozos se encienden y viajan en diagonal al
+  centro (20–540 ms, lento al salir y al llegar); juntos son un cuadrado partido, del que salen
+  dos anillos de luz (610 y 700 ms); se parte con un destello y los trozos vuelven, con un
+  brillo al llegar (730–1.100 ms); lo nuevo aparece de arriba hacia abajo (780–1.360 ms). El
+  paso al código de la app es el mismo cambio entre dos pantallas: una se va con los trozos
+  juntos y la otra llega con ellos. Al abrir la página, la tarjeta se proyecta como un
+  holograma: nace de una línea de luz al medio, se abre a lo alto con barrido y parpadeo
+  (820 ms) y lo de adentro aparece después; ningún campo toma el foco. Con
+  `prefers-reduced-motion`, todo es inmediato.
+- **La tarjeta se inclina hacia el cursor** (hasta 7°, el lado del cursor se acerca, con un
+  seguimiento suave) y **dos luces recorren su borde** como cometas, una vuelta cada 10 s. Sin
+  foco en ningún campo al abrir; al cambiar de cara el foco va al título.
+- **El código de la app** se escribe en seis casillas que, al completarse, forman una grilla, se
+  conectan con líneas, se funden en un núcleo y estallan en un visto **verde**, o vuelven a su
+  fila y tiemblan si el código no sirve. El verde del visto no es el de un indicador: en esa
+  pantalla no hay indicadores.
+- **No se tomó del video** lo que KRISHNA no tiene: entrar con Google o Apple, crear una cuenta
+  —las crea el administrador— ni «Recordarme».
+- **El contraste de la entrada se mide con el fondo desenfocado**, que es lo que de verdad queda
+  detrás del vidrio: las luces desenfocadas como las ve la tarjeta, en su punto más claro, en
+  pantallas de 375 a 2.560 px, bajo el relleno en su parte más clara. Todo sobre 4,5:1. Donde no
+  hay desenfoque —un navegador que no lo hace, o menos transparencia pedida— el vidrio va opaco.
 
 ---
 
@@ -230,7 +275,7 @@ esta paleta, el texto tenue y el chip de «no calculable» no llegaban al mínim
 |---|---|
 | **Tema** | Oscuro desde la v0.1.46 (§0). Antes, claro |
 | **Tipografía** | Sans neutra moderna (Inter, o la del sistema). **Cifras tabulares obligatorias** |
-| **Vidrio** | Oscuro y casi opaco en todas las superficies desde la v0.1.46 (§0) |
+| **Vidrio** | Oscuro y casi opaco en todas las superficies desde la v0.1.46 (§0); la tarjeta de la entrada, desde la v0.1.47, desenfoca lo de atrás |
 | **Movimiento** | Transiciones cortas, de unos 160 ms, al pasar el mouse y al abrir ramas. Respetar `prefers-reduced-motion` |
 | **Elevación** | Sombras suaves de baja opacidad. Tres niveles: base, tarjeta y flotante |
 | **Radios** | 12 px tarjetas, 8 px controles, 6 px chips |
@@ -358,8 +403,7 @@ selector existe en el diseño, pero permanece oculto mientras haya uno solo. Cre
 ## 6. Las pantallas
 
 ### 6.1 Acceso
-Pendiente de diseñar con la dirección azul y blanca. La propuesta anterior, un bosque con niebla a
-pantalla completa, se descartó junto con esa dirección.
+Diseñado en la v0.1.47: ver «Acceso» en §0.
 
 ### 6.2 Cuadro síntesis institucional
 La vista de Dirección y del Comité Directivo.

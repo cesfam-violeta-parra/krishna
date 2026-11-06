@@ -56,7 +56,69 @@
   text-transform: none;
   letter-spacing: normal;
   white-space: normal;
-  animation: ayuda-aparece 120ms ease-out;
+  overflow: hidden;
+  transform-origin: var(--origen-x, 50%) top;
+}
+
+/* Arriba del circulo, el holograma se proyecta desde abajo. */
+.ayuda-ventana.hacia-arriba {
+  transform-origin: var(--origen-x, 50%) bottom;
+}
+
+/* El holograma: al abrir, la ventana nace como una linea de luz junto al circulo, se
+   estira a lo ancho y se despliega a lo alto, con lineas de barrido, los colores corridos
+   y un parpadeo antes de quedar firme. Al cerrar hace lo mismo al reves, mas rapido
+   (220 ms, DURA_EL_CIERRE en Ayuda.tsx). Quieta es la ventana de siempre, opaca: el
+   efecto es solo de paso y no toca el contraste del texto. */
+.ayuda-ventana::before,
+.ayuda-ventana::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Las lineas de barrido y el tinte celeste. */
+.ayuda-ventana::before {
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, rgb(var(--luz-clara, 150 225 255) / 22%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(var(--luz-media, 80 200 255) / 22%), rgb(var(--luz-media, 80 200 255) / 6%));
+}
+
+/* La franja de luz que recorre la ventana de arriba abajo. */
+.ayuda-ventana::after {
+  top: -45%;
+  right: 0;
+  left: 0;
+  height: 45%;
+  background: linear-gradient(180deg, transparent, rgb(var(--luz-clara, 170 235 255) / 42%), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ayuda-ventana[data-estado='abierta'] {
+    animation: holograma-abre 380ms linear both;
+  }
+
+  .ayuda-ventana[data-estado='abierta']::before {
+    animation: holograma-lineas 380ms linear both;
+  }
+
+  .ayuda-ventana[data-estado='abierta']::after {
+    animation: holograma-franja 380ms cubic-bezier(0.3, 0, 0.3, 1) 120ms both;
+  }
+
+  .ayuda-ventana[data-estado='cerrando'] {
+    animation: holograma-cierra 220ms linear both;
+  }
+
+  .ayuda-ventana[data-estado='cerrando']::before {
+    animation: holograma-lineas-cierre 220ms linear both;
+  }
+}
+
+.ayuda-ventana[data-estado='cerrando'] {
+  pointer-events: none;
 }
 
 /* La «i» suele ir dentro de un titulo o de un parrafo, donde no cabe un <p>: los parrafos
@@ -73,15 +135,128 @@
   color: var(--azul-oscuro);
 }
 
-@keyframes ayuda-aparece {
-  from {
+@keyframes holograma-abre {
+  0% {
     opacity: 0;
-    transform: translateY(-2px);
+    filter: brightness(2.6) saturate(1.8) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 90%));
+    text-shadow:
+      -3px 0 rgb(255 70 210 / 70%),
+      3px 0 rgb(70 230 255 / 70%);
+    transform: scale(0.35, 0.03);
+  }
+
+  14% {
+    opacity: 1;
+  }
+
+  32% {
+    transform: scale(1, 0.03);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  62% {
+    opacity: 0.85;
+    filter: brightness(1.6) saturate(1.4) drop-shadow(0 0 8px rgb(var(--luz-media, 80 200 255) / 60%));
+    text-shadow:
+      -2px 0 rgb(255 70 210 / 55%),
+      2px 0 rgb(70 230 255 / 55%);
+    transform: none;
+  }
+
+  70% {
+    opacity: 0.45;
+  }
+
+  76% {
+    opacity: 0.95;
+  }
+
+  82% {
+    opacity: 0.6;
+    text-shadow:
+      -1px 0 rgb(255 70 210 / 40%),
+      1px 0 rgb(70 230 255 / 40%);
+  }
+
+  100% {
+    opacity: 1;
+    filter: brightness(1) saturate(1) drop-shadow(0 0 0 rgb(var(--luz-media, 80 200 255) / 0%));
+    text-shadow: none;
+    transform: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ayuda-ventana {
-    animation: none;
+@keyframes holograma-lineas {
+  0%,
+  10% {
+    opacity: 1;
+    background-position: 0 0;
+  }
+
+  70% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: 0 24px;
+  }
+}
+
+@keyframes holograma-franja {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0.2;
+    transform: translateY(330%);
+  }
+}
+
+@keyframes holograma-cierra {
+  0% {
+    opacity: 1;
+    filter: brightness(1) drop-shadow(0 0 0 rgb(var(--luz-media, 80 200 255) / 0%));
+    text-shadow: none;
+    transform: none;
+  }
+
+  20% {
+    opacity: 0.55;
+    filter: brightness(1.7) drop-shadow(0 0 8px rgb(var(--luz-media, 80 200 255) / 60%));
+    text-shadow:
+      -2px 0 rgb(255 70 210 / 60%),
+      2px 0 rgb(70 230 255 / 60%);
+  }
+
+  32% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+
+  72% {
+    opacity: 1;
+    filter: brightness(2.4) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 85%));
+    transform: scale(1, 0.03);
+  }
+
+  100% {
+    opacity: 0;
+    filter: brightness(2.6) drop-shadow(0 0 10px rgb(var(--luz-media, 80 200 255) / 0%));
+    transform: scale(0.2, 0.03);
+  }
+}
+
+@keyframes holograma-lineas-cierre {
+  0% {
+    opacity: 0;
+  }
+
+  25%,
+  100% {
+    opacity: 1;
   }
 }

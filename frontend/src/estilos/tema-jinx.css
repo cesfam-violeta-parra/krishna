@@ -1,0 +1,114 @@
+/* Tema Jinx (docs/TEMAS.md): rosa y cian neón sobre azul noche, sobre el video de la pared
+   con grafitis (fondo-paleta2.mp4). Redefine los colores generales de oscuro.css y las luces
+   que las hojas de la entrada, la barra y el Inicio usan con una variable y, de respaldo, el
+   azul de Medianoche: sin este tema puesto, todo queda exactamente como estaba.
+
+   Los estados conservan el tono que tienen en todos los temas (turquesa, verde, ámbar, rojo
+   y gris), y sube y baja son azul y violeta, que no son de ningún estado. Contraste medido
+   contra lo que de verdad queda detrás: el punto más claro del video, desenfocado bajo el
+   vidrio de la entrada y sin desenfocar bajo las tarjetas de adentro. Todo el texto queda
+   sobre 4,5:1; el título de la entrada, letra grande, sobre 3:1. */
+
+html.oscuro[data-tema='jinx'] {
+  /* Los cinco principales. */
+  --fondo: #101827;
+  --superficie: #1a2438;
+  --superficie-2: #202c40;
+  --azul: #ff5cad;
+  --texto: #f2f7ff;
+
+  /* Lo que sale de ellos. «azul-oscuro» es el acento fuerte, claro sobre lo oscuro. */
+  --azul-oscuro: #ffc2e1;
+  --azul-profundo: #101827;
+  --panel: linear-gradient(180deg, #1c2740 0%, #0c121f 100%);
+  --azul-claro: rgb(255 92 173 / 12%);
+  --azul-borde: rgb(255 150 205 / 32%);
+  --borde: rgb(205 190 240 / 20%);
+  --borde-suave: rgb(205 190 240 / 11%);
+  --texto-medio: #b9c4d6;
+  --texto-tenue: #a6b0c0;
+
+  /* Estados. */
+  --cumplido: #24d6a6;
+  --cumplido-bg: rgb(36 214 166 / 15%);
+  --cumplido-bd: rgb(36 214 166 / 35%);
+  --en-rango: #8cf08a;
+  --en-rango-bg: rgb(140 240 138 / 14%);
+  --en-rango-bd: rgb(140 240 138 / 35%);
+  --riesgo: #ffb347;
+  --riesgo-bg: rgb(255 179 71 / 15%);
+  --riesgo-bd: rgb(255 179 71 / 35%);
+  --bajo: #ff8080;
+  --bajo-bg: rgb(255 84 104 / 16%);
+  --bajo-bd: rgb(255 128 128 / 38%);
+  --sin-dato: #a6b0c0;
+  --sin-dato-bg: rgb(166 176 192 / 12%);
+  --sin-dato-bd: rgb(166 176 192 / 28%);
+
+  /* Gráficos. */
+  --direccion-sube: #33b5ff;
+  --direccion-baja: #b69aff;
+  --serie-1: #33b5ff;
+  --serie-2: #b69aff;
+  --serie-3: #ff5cad;
+  --serie-4: #ffcb66;
+  --serie-5: #31d5b0;
+  --serie-6: #7487ff;
+
+  /* El vidrio de las tarjetas, con un filo rosado. Casi opaco: el video de Jinx llega a
+     blanco puro, y con el 90 % de Medianoche el rosa del acento quedaba en 3,62:1 sobre ese
+     punto. Con 97 %: acento 4,52, bajo 5,29, baja 5,54 y sube 5,62. */
+  --vidrio: linear-gradient(165deg, rgb(32 44 64 / 97%), rgb(16 24 39 / 98%));
+  --vidrio-borde: rgb(255 150 205 / 18%);
+
+  /* Las luces: brillos, filos, focos y hologramas. Van como tres números para poder
+     ponerles transparencia: rgb(var(--luz) / 30%). */
+  --luz: 255 92 173;
+  --luz-media: 255 120 190;
+  --luz-clara: 255 170 214;
+  --luz-blanca: 255 232 244;
+  --luz-apagada: 166 73 129;
+  --luz-apagada-2: 140 58 110;
+
+  /* Los trozos de vidrio de la entrada, cuando se encienden y se juntan al cambiar de cara. */
+  --trozo-1: #ff8cc6;
+  --trozo-2: #e8338f;
+  --trozo-3: #8c1656;
+
+  /* La noche de las superficies que flotan: la barra, los trozos de vidrio, el botón de temas. */
+  --noche: 10 14 26;
+  --noche-media: 26 36 56;
+  --noche-clara: 44 56 84;
+
+  /* El título de la entrada va del cian de su pelo al rosa. */
+  --titulo-1: #00cfff;
+  --titulo-2: #ff5cad;
+
+  /* Los botones principales son cian, con el texto oscuro: con texto blanco el cian no se
+     lee (1,85). */
+  --boton-1: #33d9ff;
+  --boton-2: #00b4e0;
+  --boton-1-encima: #5ce1ff;
+  --boton-2-encima: #00c2ef;
+  --boton-texto: #101827;
+  --boton-sombra: 0 207 255;
+  --boton-entrada-1: #5ce1ff;
+  --boton-entrada-2: #00b8e6;
+  --texto-sobre-luz: #101827;
+
+  /* La sección abierta de la barra. */
+  --pastilla-1: #fff4fa;
+  --pastilla-2: #ffd3ea;
+}
+
+/* El vidrio de la entrada, más tapado que en Medianoche. El punto más claro del video
+   desenfocado como el vidrio es rgb(255 156 238), cinco veces más luminoso que el de
+   Medianoche: con el 60 % de Medianoche, el gris de la entrada (#bfcddc) quedaba en 3,56:1 y
+   el rosa del título en 2,03. Con 76 % y la luz de arriba al 10 %: gris 5,77, aviso de rechazo
+   5,73, pistas de los campos 5,44 y el rosa del título 3,28, que basta por ser letra grande. */
+html.oscuro[data-tema='jinx'] .vidrio-relleno {
+  background:
+    radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(var(--luz) / 5%), transparent 70%),
+    linear-gradient(170deg, rgb(16 24 39 / 76%), rgb(10 14 26 / 84%));
+}

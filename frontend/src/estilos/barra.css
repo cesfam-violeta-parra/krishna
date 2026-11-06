@@ -39,8 +39,8 @@
 .barra-pastilla,
 .barra-boton,
 .barra-avatar {
-  border: 1px solid rgb(143 211 255 / 18%);
-  background: linear-gradient(180deg, rgb(16 32 54 / 95%), rgb(7 15 27 / 97%));
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 18%);
+  background: linear-gradient(180deg, rgb(var(--noche-media, 16 32 54) / 95%), rgb(var(--noche, 7 15 27) / 97%));
   box-shadow:
     0 14px 34px rgb(0 0 0 / 45%),
     inset 0 1px 0 rgb(255 255 255 / 7%);
@@ -62,7 +62,7 @@
   display: block;
   width: auto;
   height: 36px;
-  filter: drop-shadow(0 4px 14px rgb(47 140 255 / 30%));
+  filter: drop-shadow(0 4px 14px rgb(var(--luz, 47 140 255) / 30%));
 }
 
 .barra-icono {
@@ -110,10 +110,10 @@
 }
 
 .barra-seccion[aria-current='page'] {
-  background: linear-gradient(180deg, #f4f9ff, #d6e8ff);
+  background: linear-gradient(180deg, var(--pastilla-1, #f4f9ff), var(--pastilla-2, #d6e8ff));
   color: #071322;
   box-shadow:
-    0 4px 16px rgb(92 180 255 / 32%),
+    0 4px 16px rgb(var(--luz-media, 92 180 255) / 32%),
     inset 0 -1px 0 rgb(7 19 34 / 12%);
 }
 
@@ -134,7 +134,7 @@
   padding: 0 5px;
   border-radius: 9px;
   background: var(--azul);
-  color: #04101c;
+  color: var(--texto-sobre-luz, #04101c);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 18px;
@@ -175,7 +175,7 @@
 .barra-boton kbd {
   min-width: 20px;
   padding: 1px 6px;
-  border: 1px solid rgb(143 211 255 / 25%);
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 25%);
   border-radius: 6px;
   color: var(--texto-medio);
   font-family: inherit;
@@ -207,9 +207,9 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  border: 1px solid rgb(143 211 255 / 22%);
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 22%);
   border-radius: 14px;
-  background: #0f1c2c;
+  background: var(--superficie, #0f1c2c);
   box-shadow: 0 18px 40px rgb(0 0 0 / 55%);
   animation: barra-menu 0.16s ease-out;
 }
@@ -235,7 +235,7 @@
 
 .barra-menu > button:hover,
 .barra-menu > button[aria-current='page'] {
-  background: rgb(92 180 255 / 12%);
+  background: rgb(var(--luz-media, 92 180 255) / 12%);
   color: var(--texto);
 }
 
@@ -322,7 +322,7 @@
 }
 
 .barra-busqueda li[aria-selected='true'] button {
-  background: rgb(92 180 255 / 12%);
+  background: rgb(var(--luz-media, 92 180 255) / 12%);
 }
 
 .barra-busqueda li strong {

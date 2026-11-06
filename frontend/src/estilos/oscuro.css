@@ -71,20 +71,10 @@ html.oscuro {
   --r-tarjeta: 18px;
 }
 
-/* El fondo queda fijo y el contenido pasa por encima. Las luces son un dibujo quieto
-   (imagenes/luces.svg): se pinta una vez. */
+/* El fondo es un video fijo detras de todo (partes/FondoEnMovimiento.tsx, fondo.css); el
+   contenido pasa por encima. Debajo de el queda este color. */
 html.oscuro body {
   background: var(--fondo);
-}
-
-html.oscuro body::before {
-  content: '';
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background:
-    url('../imagenes/luces.svg') center / cover no-repeat,
-    radial-gradient(ellipse 80% 70% at 55% 40%, #0c1b2e 0%, #060c16 55%, #020409 100%);
 }
 
 /* Las superficies: vidrio oscuro con un filo claro arriba. Sin desenfoque en vivo: el
@@ -107,7 +97,7 @@ html.oscuro .mas-graficos > summary {
    quitado el borde y la sombra de ese momento. */
 html.oscuro .familia-cuadro:hover {
   border-color: var(--azul-borde);
-  box-shadow: 0 22px 50px rgb(0 0 0 / 45%), 0 0 0 1px rgb(92 180 255 / 18%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  box-shadow: 0 22px 50px rgb(0 0 0 / 45%), 0 0 0 1px rgb(var(--luz-media, 92 180 255) / 18%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
 /* El encabezado de cada pantalla tambien va sobre vidrio: sobre el fondo solo, las migas
@@ -175,23 +165,24 @@ html.oscuro .panel-motivo {
   --superficie: #0f1c2c;
   --superficie-2: #13243a;
 
-  border-color: rgb(143 211 255 / 24%);
+  border-color: rgb(var(--luz-clara, 143 211 255) / 24%);
   box-shadow: 0 18px 40px rgb(0 0 0 / 55%);
 }
 
 /* Botones. El principal es un azul hondo con brillo, para que el texto blanco pase 4,5:1;
    los chicos que se encienden en azul claro llevan el texto oscuro. */
 html.oscuro .boton {
-  background: linear-gradient(180deg, #2470d6, #1655b3);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 6px 18px rgb(36 112 214 / 30%);
+  background: linear-gradient(180deg, var(--boton-1, #2470d6), var(--boton-2, #1655b3));
+  color: var(--boton-texto, #fff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 6px 18px rgb(var(--boton-sombra, 36 112 214) / 30%);
 }
 
 html.oscuro .boton:hover {
-  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+  background: linear-gradient(180deg, var(--boton-1-encima, #2a7ae6), var(--boton-2-encima, #185cc2));
 }
 
 html.oscuro .panel-botones .boton:disabled {
-  background: rgb(143 190 240 / 16%);
+  background: rgb(var(--luz-clara, 143 190 240) / 16%);
   box-shadow: none;
   color: var(--texto-tenue);
 }
@@ -201,12 +192,18 @@ html.oscuro .ayuda.abierta,
 html.oscuro .matriz-mes.abierto .matriz-mes-boton,
 html.oscuro .matriz-anio.abierto .matriz-anio-boton,
 html.oscuro .filtro-de-compromisos .boton-chico[aria-pressed='true'] {
-  color: #04101c;
+  color: var(--texto-sobre-luz, #04101c);
+}
+
+/* El icono de lo que pide atencion, en Inicio: sobre su fondo teñido y con el punto mas
+   claro del video detras del vidrio, el azul de acento quedaba justo bajo 4,5:1. */
+html.oscuro .inicio-atencion-icono {
+  color: rgb(var(--luz-clara, 143 211 255));
 }
 
 html.oscuro .matriz-mes.abierto .matriz-mes-flecha,
 html.oscuro .matriz-anio.abierto .matriz-mes-flecha {
-  color: #04101c;
+  color: var(--texto-sobre-luz, #04101c);
 }
 
 html.oscuro .boton-icono:disabled,
@@ -221,8 +218,8 @@ html.oscuro .matriz-celda button.paso-1 { background: #11243b; color: #d4e6f7; }
 html.oscuro .matriz-celda button.paso-2 { background: #153356; color: #e2efff; }
 html.oscuro .matriz-celda button.paso-3 { background: #184a7c; color: #fff; }
 html.oscuro .matriz-celda button.paso-4 { background: #1e64a6; color: #fff; }
-html.oscuro .matriz-celda button.paso-5 { background: #3a8fd6; color: #04101c; }
-html.oscuro .matriz-celda button.paso-6 { background: #7cc4ff; color: #04101c; }
+html.oscuro .matriz-celda button.paso-5 { background: #3a8fd6; color: var(--texto-sobre-luz, #04101c); }
+html.oscuro .matriz-celda button.paso-6 { background: #7cc4ff; color: var(--texto-sobre-luz, #04101c); }
 
 html.oscuro .matriz-degradado {
   background: linear-gradient(
@@ -247,7 +244,7 @@ html.oscuro .desplegable-flecha {
 }
 
 html.oscuro .recorrido .flecha {
-  color: rgb(143 211 255 / 80%);
+  color: rgb(var(--luz-clara, 143 211 255) / 80%);
 }
 
 /* El tablero de compromisos. Cada columna conserva su tono —Pendiente azul, Cumplido cian,
@@ -330,15 +327,15 @@ html.oscuro .tablero-de-compromisos .compromiso {
 /* Guardar lo anotado al mover una tarjeta es el boton principal de siempre: en el diseno
    claro llevaba el tono de la columna, que sobre oscuro dejaba el blanco sin contraste. */
 html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton {
-  background: linear-gradient(180deg, #2470d6, #1655b3);
+  background: linear-gradient(180deg, var(--boton-1, #2470d6), var(--boton-2, #1655b3));
 }
 
 html.oscuro .tablero-de-compromisos .compromiso-seguimiento .boton:hover {
-  background: linear-gradient(180deg, #2a7ae6, #185cc2);
+  background: linear-gradient(180deg, var(--boton-1-encima, #2a7ae6), var(--boton-2-encima, #185cc2));
 }
 
 html.oscuro .columna-de-compromisos.donde-cae .columna-tarjetas::before {
-  background: rgb(92 180 255 / 10%);
+  background: rgb(var(--luz-media, 92 180 255) / 10%);
 }
 
 /* Los botones de tablero o lista: el que se pasa con el mouse ya no se aclara hasta casi
@@ -360,84 +357,23 @@ html.oscuro .ata-dibujo .g-eje {
 }
 
 html.oscuro .ata-franja-anio {
-  fill: rgb(143 190 240 / 12%);
+  fill: rgb(var(--luz-clara, 143 190 240) / 12%);
 }
 
 html.oscuro .ata-leyenda-franja {
-  background: rgb(143 190 240 / 18%);
+  background: rgb(var(--luz-clara, 143 190 240) / 18%);
 }
 
 html.oscuro .zona-mes:hover {
-  background: rgb(92 180 255 / 8%);
+  background: rgb(var(--luz-media, 92 180 255) / 8%);
 }
 
 html.oscuro .g-sin-dato {
   stroke: var(--texto-tenue);
 }
 
-/* La entrada y las pantallas sin sesion: el mismo fondo y la misma tarjeta de esquinas
-   cortadas de la verificacion del codigo. Como alla, el borde y el relleno van en dos
-   capas con el mismo corte, y el desenfoque va en la del relleno: esta pantalla no hace
-   scroll, asi que no cuesta. */
-html.oscuro .inicio-sesion {
-  background:
-    url('../imagenes/luces.svg') center / cover no-repeat,
-    radial-gradient(ellipse 80% 70% at 50% 42%, #0c1b2e 0%, #060c16 55%, #020409 100%);
-}
-
-html.oscuro .tarjeta-sesion {
-  --corte: 26px;
-
-  position: relative;
-  max-width: 400px;
-  padding: 36px 32px 28px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-html.oscuro .tarjeta-sesion::before,
-html.oscuro .tarjeta-sesion::after {
-  content: '';
-  position: absolute;
-  clip-path: polygon(
-    var(--corte) 0,
-    100% 0,
-    100% calc(100% - var(--corte)),
-    calc(100% - var(--corte)) 100%,
-    0 100%,
-    0 var(--corte)
-  );
-}
-
-html.oscuro .tarjeta-sesion::before {
-  inset: 0;
-  background: linear-gradient(
-    140deg,
-    rgb(143 211 255 / 55%),
-    rgb(143 211 255 / 7%) 38%,
-    rgb(143 211 255 / 5%) 62%,
-    rgb(143 211 255 / 40%)
-  );
-}
-
-html.oscuro .tarjeta-sesion::after {
-  inset: 1px;
-  background:
-    radial-gradient(120% 80% at 18% 0%, rgb(62 166 255 / 16%), transparent 60%),
-    linear-gradient(165deg, rgb(20 38 60 / 86%), rgb(7 14 24 / 92%));
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-}
-
-html.oscuro .tarjeta-sesion > :not(.esquirla) {
-  position: relative;
-  z-index: 1;
-}
-
-html.oscuro .sesion-titulo {
-  color: var(--texto);
-}
+/* La entrada y las pantallas sin sesion tienen su propio diseno, oscuro siempre:
+   sesion.css y vidrio-cortado.css. */
 
 /* Cada pantalla entra de a poco: las piezas suben, se aclaran y se enfocan, una detras
    de otra. El efecto va solo hacia atras («backwards») y no se queda puesto al terminar:
@@ -477,17 +413,5 @@ html.oscuro .sesion-titulo {
 @media (prefers-reduced-transparency: reduce) {
   html.oscuro {
     --vidrio: var(--superficie);
-  }
-
-  html.oscuro body::before {
-    background: var(--fondo);
-  }
-
-  html.oscuro .inicio-sesion {
-    background: var(--fondo);
-  }
-
-  html.oscuro .tarjeta-sesion::after {
-    background: var(--superficie);
   }
 }

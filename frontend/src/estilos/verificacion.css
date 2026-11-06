@@ -1,24 +1,24 @@
-/* La verificacion del codigo de la app (partes/VerificacionDelCodigo.tsx): pantalla
-   oscura con luces azules, y una tarjeta de vidrio con dos esquinas cortadas.
+/* La verificacion del codigo de la app (partes/VerificacionDelCodigo.tsx): sobre el video
+   de fondo, una tarjeta de vidrio con dos esquinas cortadas.
 
    Los tiempos de las transiciones son los mismos de TIEMPOS en el componente: grilla
    420 ms, lineas 380, nucleo 440, estallido 1500, temblor 460. Si cambian aqui, cambian
    alla.
 
-   Contraste (RNF06), medido sobre el relleno de la tarjeta con el filo de luz mas claro
-   detras: el texto gris queda sobre 5 a 1, el blanco sobre 14, y los degradados del
-   titulo parten en colores que pasan 7 a 1. */
+   Contraste (RNF06), medido como en la entrada (sesion.css): detras del vidrio, el video
+   de fondo desenfocado en su punto mas claro. El gris mas tenue queda sobre 4,7 a 1, el
+   aviso rosado del codigo que no sirvio sobre 4,6, el blanco sobre 8, y los degradados del titulo parten en colores que pasan 4 a 1, que es lo que
+   pide un texto de ese tamaño. */
 
 .verificacion {
-  --v-azul: #3ea6ff;
-  --v-azul-claro: #8fd3ff;
+  --v-azul: rgb(var(--luz, 62 166 255));
+  --v-azul-claro: rgb(var(--luz-clara, 143 211 255));
   --v-verde: #34d399;
   --v-verde-claro: #86efac;
   --v-texto: #eaf4ff;
-  --v-texto-medio: #a9bccf;
-  --v-texto-tenue: #8ea3b8;
+  --v-texto-medio: #c8d5e3;
+  --v-texto-tenue: #c0cedd;
   --v-error: #fb7185;
-  --v-corte: 28px;
 
   position: relative;
   display: grid;
@@ -27,90 +27,54 @@
   place-items: center;
   padding: 32px 16px;
   overflow: hidden;
-  /* Las luces son las mismas del fondo de toda la aplicacion (oscuro.css). */
-  background:
-    url('../imagenes/luces.svg') center / cover no-repeat,
-    radial-gradient(ellipse 80% 70% at 50% 42%, #0c1b2e 0%, #060c16 55%, #020409 100%);
+  /* Sin fondo propio: detras esta el video de toda la aplicacion (fondo.css). */
   color: var(--v-texto);
   color-scheme: dark;
 }
 
-/* La tarjeta no se recorta ni forma capa: si lo hiciera, el desenfoque de su relleno no
-   alcanzaria a ver las luces de atras. Lo recortado son sus dos capas, el borde y el
-   relleno, con el mismo corte; un borde comun no sigue la diagonal de las esquinas. Lo de
-   adentro va por encima de las dos. */
+/* La tarjeta es la de vidrio de la entrada (VidrioCortado, vidrio-cortado.css): aqui va
+   solo lo de adentro. Mide lo mismo que la del inicio de sesion, que es de donde se llega:
+   el ancho justo para la fila de seis casillas. */
 .verificacion-tarjeta {
-  position: relative;
   display: grid;
   justify-items: center;
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   padding: 40px 40px 30px;
   text-align: center;
 }
 
-.verificacion-tarjeta::before,
-.verificacion-tarjeta::after {
-  content: '';
-  position: absolute;
-  clip-path: polygon(
-    var(--v-corte) 0,
-    100% 0,
-    100% calc(100% - var(--v-corte)),
-    calc(100% - var(--v-corte)) 100%,
-    0 100%,
-    0 var(--v-corte)
-  );
+/* Al llegar desde el inicio de sesion, las piezas aparecen de arriba hacia abajo mientras
+   los trozos de la tarjeta se separan, y al volver se van (vidrio-cortado.css). */
+.verificacion-tarjeta > :nth-child(2) {
+  --paso: 0;
 }
 
-.verificacion-tarjeta::before {
-  inset: 0;
-  background: linear-gradient(
-    140deg,
-    rgb(143 211 255 / 55%),
-    rgb(143 211 255 / 7%) 38%,
-    rgb(143 211 255 / 5%) 62%,
-    rgb(143 211 255 / 40%)
-  );
+.verificacion-tarjeta > :nth-child(3) {
+  --paso: 1;
 }
 
-.verificacion-tarjeta::after {
-  inset: 1px;
-  background:
-    radial-gradient(120% 80% at 18% 0%, rgb(62 166 255 / 16%), transparent 60%),
-    linear-gradient(165deg, rgb(20 38 60 / 80%), rgb(7 14 24 / 88%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
+.verificacion-tarjeta > :nth-child(4) {
+  --paso: 2;
 }
 
-.verificacion-tarjeta > :not(.esquirla) {
-  position: relative;
-  z-index: 1;
+.verificacion-tarjeta > :nth-child(5) {
+  --paso: 3;
 }
 
-.esquirla {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  overflow: visible;
+.verificacion-tarjeta > :nth-child(n + 6) {
+  --paso: 4;
 }
 
-.esquirla path {
-  fill: rgb(143 211 255 / 9%);
-  stroke: rgb(143 211 255 / 45%);
-  stroke-width: 1;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .verificacion-tarjeta:is([data-cambio='llega'], [data-cambio='aparece']) > :not(.vidrio) {
+    animation: vidrio-aparecer 300ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--desde, 0ms) + 780ms + var(--paso, 0) * 40ms)
+      backwards;
+  }
 
-.esquirla.arriba {
-  top: -12px;
-  left: -12px;
-}
-
-.esquirla.abajo {
-  right: -12px;
-  bottom: -12px;
-  rotate: 180deg;
+  .verificacion-tarjeta:is([data-cambio='se-va'], [data-cambio='se-cierra']) > :not(.vidrio) {
+    animation: vidrio-salir 100ms ease-in calc((4 - var(--paso, 0)) * 8ms) forwards;
+  }
 }
 
 /* Encabezado: el icono, el titulo con su palabra destacada y lo que hay que hacer. */
@@ -120,11 +84,11 @@
   height: 40px;
   margin-bottom: 18px;
   place-items: center;
-  border: 1px solid rgb(143 211 255 / 35%);
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 35%);
   border-radius: 12px;
-  background: rgb(62 166 255 / 10%);
+  background: rgb(var(--luz, 62 166 255) / 10%);
   color: var(--v-azul-claro);
-  box-shadow: 0 0 20px rgb(62 166 255 / 25%);
+  box-shadow: 0 0 20px rgb(var(--luz, 62 166 255) / 25%);
   transition: color 0.3s, border-color 0.3s, background 0.3s, box-shadow 0.3s;
 }
 
@@ -156,7 +120,7 @@
 }
 
 .verificacion-destacado {
-  background: linear-gradient(90deg, #4fb3ff, #a5dcff);
+  background: linear-gradient(90deg, var(--titulo-1, #4fb3ff), var(--titulo-2, #a5dcff));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -192,7 +156,7 @@
   padding: 8px;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 0 0 1px rgb(143 211 255 / 35%), 0 0 24px rgb(62 166 255 / 25%);
+  box-shadow: 0 0 0 1px rgb(var(--luz-clara, 143 211 255) / 35%), 0 0 24px rgb(var(--luz, 62 166 255) / 25%);
 }
 
 .verificacion-qr p {
@@ -245,7 +209,7 @@
   height: var(--alto);
   margin: calc(var(--alto) / -2) 0 0 calc(var(--ancho) / -2);
   place-items: center;
-  border: 1px solid rgb(143 190 240 / 24%);
+  border: 1px solid rgb(var(--luz-clara, 143 190 240) / 24%);
   border-radius: 11px;
   background: linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 2%));
   color: var(--v-texto);
@@ -262,15 +226,15 @@
 }
 
 .casilla.llena {
-  border-color: rgb(143 211 255 / 55%);
-  box-shadow: inset 0 0 12px rgb(62 166 255 / 10%);
+  border-color: rgb(var(--luz-clara, 143 211 255) / 55%);
+  box-shadow: inset 0 0 12px rgb(var(--luz, 62 166 255) / 10%);
 }
 
 .casilla.activa {
   border-color: var(--v-azul);
   box-shadow:
-    0 0 0 3px rgb(62 166 255 / 18%),
-    0 0 22px rgb(62 166 255 / 45%);
+    0 0 0 3px rgb(var(--luz, 62 166 255) / 18%),
+    0 0 22px rgb(var(--luz, 62 166 255) / 45%);
 }
 
 .casilla.activa:empty::after {
@@ -287,8 +251,8 @@
   --x: calc((var(--col) - 1) * 86px);
   --y: calc((var(--fil) - 0.5) * 82px);
 
-  border-color: rgb(143 211 255 / 75%);
-  box-shadow: 0 0 16px rgb(62 166 255 / 35%);
+  border-color: rgb(var(--luz-clara, 143 211 255) / 75%);
+  box-shadow: 0 0 16px rgb(var(--luz, 62 166 255) / 35%);
 }
 
 .verificacion[data-fase='nucleo'] .casilla,
@@ -326,7 +290,7 @@
   stroke-dashoffset: 1;
   stroke-linecap: round;
   stroke-width: 1.6;
-  filter: drop-shadow(0 0 4px rgb(62 166 255 / 80%));
+  filter: drop-shadow(0 0 4px rgb(var(--luz, 62 166 255) / 80%));
   transition:
     stroke-dashoffset 0.3s ease-out calc(var(--j) * 35ms),
     opacity 0.25s;
@@ -351,10 +315,10 @@
   margin: -23px 0 0 -23px;
   border: 1px solid rgb(134 239 172 / 45%);
   border-radius: 13px;
-  background: radial-gradient(circle, rgb(52 211 153 / 20%), rgb(8 20 30 / 92%) 70%);
+  background: radial-gradient(circle, rgb(52 211 153 / 20%), rgb(var(--noche, 8 20 30) / 92%) 70%);
   box-shadow:
     0 0 26px rgb(52 211 153 / 35%),
-    0 0 46px rgb(62 166 255 / 25%);
+    0 0 46px rgb(var(--luz, 62 166 255) / 25%);
   opacity: 0;
   transform: scale(0.4);
   transition:
@@ -494,7 +458,7 @@
 
 .verificacion-rechazo {
   min-height: 20px;
-  color: #fda4af;
+  color: #ffb8c2;
   font-size: 13.5px;
   font-weight: 500;
 }

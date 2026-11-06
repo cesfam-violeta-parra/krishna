@@ -1,0 +1,112 @@
+/* Tema Fiestas Patrias (docs/TEMAS.md): el azul de la bandera, el blanco de la estrella y el
+   cielo de septiembre, sobre el video de la fonda al atardecer con la bandera, la cordillera y
+   un volantín (fondo-paleta4.mp4). Como los otros temas, redefine los colores generales de
+   oscuro.css y las luces que las demás hojas usan con el azul de Medianoche de respaldo.
+
+   El rojo de la bandera es también el de Bajo. Por eso va solo en el título y en el video:
+   los botones son blancos, como la estrella, y el acento, las luces y los gráficos son azul
+   cielo. Contraste medido contra el video: todo el texto sobre 4,5:1; el título de la
+   entrada, letra grande, sobre 3:1. */
+
+html.oscuro[data-tema='fiestas-patrias'] {
+  /* Los cinco principales. */
+  --fondo: #0b1433;
+  --superficie: #101a40;
+  --superficie-2: #15204a;
+  --azul: #8fbaff;
+  --texto: #f2f5fc;
+
+  /* Lo que sale de ellos. */
+  --azul-oscuro: #d6e4ff;
+  --azul-profundo: #0b1433;
+  --panel: linear-gradient(180deg, #16224f 0%, #080f29 100%);
+  --azul-claro: rgb(143 186 255 / 12%);
+  --azul-borde: rgb(143 186 255 / 32%);
+  --borde: rgb(214 226 255 / 18%);
+  --borde-suave: rgb(214 226 255 / 10%);
+  --texto-medio: #c6cfe2;
+  --texto-tenue: #a9b3c9;
+
+  /* Estados, con el tono que tienen en todos los temas. */
+  --cumplido: #3dd6c0;
+  --cumplido-bg: rgb(61 214 192 / 15%);
+  --cumplido-bd: rgb(61 214 192 / 35%);
+  --en-rango: #8ee08f;
+  --en-rango-bg: rgb(142 224 143 / 14%);
+  --en-rango-bd: rgb(142 224 143 / 35%);
+  --riesgo: #ffb547;
+  --riesgo-bg: rgb(255 181 71 / 15%);
+  --riesgo-bd: rgb(255 181 71 / 35%);
+  --bajo: #ff7676;
+  --bajo-bg: rgb(239 68 68 / 16%);
+  --bajo-bd: rgb(255 118 118 / 38%);
+  --sin-dato: #a9b3c9;
+  --sin-dato-bg: rgb(169 179 201 / 12%);
+  --sin-dato-bd: rgb(169 179 201 / 28%);
+
+  /* Gráficos: sube en azul cielo y baja en violeta; los años, plata, chupalla, copihue y
+     volantín. */
+  --direccion-sube: #8fbaff;
+  --direccion-baja: #b8a3ff;
+  --serie-1: #8fbaff;
+  --serie-2: #b8a3ff;
+  --serie-3: #e6ebf5;
+  --serie-4: #e8c37a;
+  --serie-5: #f27fb0;
+  --serie-6: #5fd3e0;
+
+  /* El vidrio de las tarjetas, con un filo celeste. El video llega a blanco puro en la
+     bandera: con 94 %, Bajo queda en 5,12:1 sobre ese punto, el acento en 6,72 y baja en 6,14. */
+  --vidrio: linear-gradient(165deg, rgb(21 32 74 / 94%), rgb(11 20 51 / 96%));
+  --vidrio-borde: rgb(143 186 255 / 20%);
+
+  /* Las luces son azul cielo, más claras hacia el blanco de la estrella. */
+  --luz: 143 186 255;
+  --luz-media: 172 204 255;
+  --luz-clara: 205 222 255;
+  --luz-blanca: 245 248 255;
+  --luz-apagada: 92 116 176;
+  --luz-apagada-2: 74 94 146;
+
+  /* Los trozos de vidrio de la entrada, cuando se encienden: del blanco de la estrella al azul
+     de la bandera. */
+  --trozo-1: #f4f6fb;
+  --trozo-2: #6f9cf0;
+  --trozo-3: #1f3d8f;
+
+  /* La noche de las superficies que flotan, en azul bandera. */
+  --noche: 8 14 38;
+  --noche-media: 20 32 74;
+  --noche-clara: 38 56 110;
+
+  /* El título de la entrada, en el rojo de la bandera hacia un rojo claro: es el único lugar
+     con rojo. Sobre el peor punto del vidrio, el extremo más oscuro queda en 3,23:1. */
+  --titulo-1: #ff5a4f;
+  --titulo-2: #ff9d94;
+
+  /* Los botones principales son blancos, como la estrella, con el texto azul noche. */
+  --boton-1: #f4f6fb;
+  --boton-2: #dfe5f2;
+  --boton-1-encima: #ffffff;
+  --boton-2-encima: #e9eef8;
+  --boton-texto: #0b1433;
+  --boton-sombra: 143 186 255;
+  --boton-entrada-1: #f7f9fe;
+  --boton-entrada-2: #dde4f3;
+  --texto-sobre-luz: #0b1433;
+
+  /* La sección abierta de la barra. */
+  --pastilla-1: #ffffff;
+  --pastilla-2: #dce7ff;
+}
+
+/* El vidrio de la entrada, el más tapado de todos los temas. El punto más claro del video
+   desenfocado como el vidrio es el blanco de la bandera, rgb(243 220 221): con el 76 % de
+   Jinx, el rojo del título quedaba en 2,57:1. Con 84 %: gris 6,15, aviso de rechazo 6,10,
+   pistas de los campos 5,59 y el rojo del título 3,23. */
+html.oscuro[data-tema='fiestas-patrias'] .vidrio-relleno {
+  background:
+    radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(var(--luz) / 5%), transparent 70%),
+    linear-gradient(170deg, rgb(11 20 51 / 84%), rgb(8 14 38 / 90%));
+}
