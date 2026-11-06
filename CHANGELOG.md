@@ -4,6 +4,19 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.51 — 6 de noviembre de 2026
+
+**Tema Halloween.** El quinto tema, elegido desde el botón de la entrada (`docs/TEMAS.md`).
+
+- **Halloween** (`estilos/tema-halloween.css`): noche morada, naranja calabaza y blanco hueso,
+  sobre un camino con niebla hacia un castillo, con la luna y calabazas encendidas
+  (`fondo-paleta5.mp4`, de 2,4 MB a 0,9 MB). El naranja se parece a Riesgo y el morado es el
+  color de baja: el morado queda en el fondo y las tarjetas, muy oscuro, el naranja es el acento
+  y Riesgo va en amarillo, como en Medianoche. El título va del naranja intenso al naranja claro.
+- Es el fondo más oscuro después de Medianoche: el vidrio de la entrada tapa el 70 % y las
+  tarjetas de adentro el 90 %. El gris de la entrada queda en 6,00:1 y el título en 3,72.
+- La lista de temas ya no pasa del borde de arriba en una ventana baja: se desplaza.
+
 ## v0.1.50 — 6 de noviembre de 2026
 
 **Una cita al azar bajo el título de la entrada.**

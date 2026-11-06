@@ -28,6 +28,10 @@ html[data-tema='fiestas-patrias'] .fondo {
   background-color: #0b1433;
 }
 
+html[data-tema='halloween'] .fondo {
+  background-color: #0f0a17;
+}
+
 .fondo-video {
   display: block;
   width: 100%;

@@ -1,6 +1,7 @@
 # Temas de KRISHNA
 
-Medianoche, Jinx, Navidad y Fiestas Patrias están aplicados desde la v0.1.48. Lo que dice **por decidir** todavía no
+Medianoche, Jinx, Navidad y Fiestas Patrias están aplicados desde la v0.1.48, y Halloween desde la
+v0.1.51. Lo que dice **por decidir** todavía no
 está acordado.
 
 Un tema cambia el aspecto de KRISHNA: sus colores y su fondo. No cambia qué se muestra, dónde
@@ -204,7 +205,45 @@ Gráficos: sube `#8fbaff`, azul cielo, y baja `#b8a3ff`, violeta. Años: `#8fbaf
 `#e6ebf5` (plata), `#e8c37a` (chupalla), `#f27fb0` (copihue) y `#5fd3e0` (volantín), todos
 sobre 6,3:1 contra una tarjeta.
 
-## Tema 5 · Claro (por definir)
+## Tema 5 · Halloween
+
+Noche morada, naranja calabaza y blanco hueso. Paleta del 6 de noviembre de 2026.
+
+**Fondo:** `frontend/src/imagenes/fondo-paleta5.mp4`, un camino con niebla hacia un castillo,
+con la luna, un farol, un gato blanco y calabazas encendidas. Su primer cuadro es
+`fondo-paleta5.jpg`.
+
+**Contra el video.** Es el fondo más oscuro después de Medianoche: lo más claro, desenfocado, es
+la luna entre las nubes. El vidrio de la entrada tapa el 70 % y las tarjetas de adentro el 90 %,
+como en Medianoche. Medido en el peor punto: el gris de la entrada queda en 6,00:1, el naranja
+del título en 3,72 (letra grande) y Bajo, sobre una tarjeta, en 4,85.
+
+**El naranja y el morado, sin confundirse con los datos.** El naranja de Halloween se parece a
+Riesgo y el morado es el color de baja. Por eso el morado queda en el fondo y las tarjetas, muy
+oscuro, y baja conserva su violeta; el naranja es el acento y Riesgo va en amarillo, como en
+Medianoche. El acento y Riesgo quedan tan separados como el dorado y Riesgo en Navidad.
+
+| Principal | Color | Contraste |
+|---|---|---|
+| Fondo | `#0f0a17` | |
+| Tarjetas | `#1c1428` | |
+| Botón principal | `#ff8a1f`, con texto `#0f0a17` | 8,28 |
+| Acento | `#ff9a3c` | Sobre una tarjeta: 8,42 |
+| Texto | `#f4eefb` | Sobre una tarjeta: 15,65 |
+
+| Estado | Color | Sobre su fondo de estado |
+|---|---|---|
+| Cumplido | `#3ddbc0` | 7,59 |
+| En rango | `#9be38a` | 8,33 |
+| Riesgo | `#fcd34d` | 8,65 |
+| Bajo | `#ff6b6b` | 5,15 |
+| Sin dato | `#aea4bf` | 5,76 |
+
+Gráficos: sube `#7ab8ff`, luz de luna, y baja `#c39bff`, violeta. Años: `#7ab8ff`, `#c39bff`,
+`#ff9a3c` (calabaza), `#efe6d2` (hueso), `#c6f25a` (baba) y `#ff8fd1` (caramelo), todos sobre
+8:1 contra una tarjeta.
+
+## Tema 6 · Claro (por definir)
 
 El mismo vidrio, pero blanco, sobre un fondo claro. Usa los colores del diseño claro anterior
 de KRISHNA, que ya estaban medidos, y el mismo botón del Tema 1.
@@ -241,7 +280,7 @@ contra él.
 ## Para agregar un tema
 
 1. Su nombre.
-2. Su fondo: un video o una imagen, como `fondo-paleta5.mp4`.
+2. Su fondo: un video o una imagen, como `fondo-paleta6.mp4`.
 3. Sus cinco colores principales, o una imagen de referencia de donde sacarlos.
 
 Lo demás —derivados, estados y gráficos— sale de eso y se mide antes de publicarlo.
@@ -260,5 +299,6 @@ Lo demás —derivados, estados y gráficos— sale de eso y se mide antes de pu
 - [x] Navidad: su fondo, `fondo-paleta3.mp4`, y su paleta, aplicados en la v0.1.48.
 - [ ] Navidad: su nombre definitivo.
 - [x] Fiestas Patrias: su fondo, `fondo-paleta4.mp4`, y su paleta, aplicados en la v0.1.48.
-- [ ] El Tema 5, claro: su aspecto primero, y después su nombre.
+- [x] Halloween: su fondo, `fondo-paleta5.mp4`, y su paleta, aplicados en la v0.1.51.
+- [ ] El Tema 6, claro: su aspecto primero, y después su nombre.
 - [ ] Los temas que vengan después.

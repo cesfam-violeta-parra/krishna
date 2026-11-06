@@ -18,6 +18,9 @@ import miniaturaNavidad from '../imagenes/fondo-paleta3-mini.jpg'
 import videoFiestasPatrias from '../imagenes/fondo-paleta4.mp4'
 import cuadroFiestasPatrias from '../imagenes/fondo-paleta4.jpg'
 import miniaturaFiestasPatrias from '../imagenes/fondo-paleta4-mini.jpg'
+import videoHalloween from '../imagenes/fondo-paleta5.mp4'
+import cuadroHalloween from '../imagenes/fondo-paleta5.jpg'
+import miniaturaHalloween from '../imagenes/fondo-paleta5-mini.jpg'
 
 export type Tema = {
   id: string
@@ -45,6 +48,13 @@ export const TEMAS: Tema[] = [
     video: videoFiestasPatrias,
     cuadro: cuadroFiestasPatrias,
     miniatura: miniaturaFiestasPatrias,
+  },
+  {
+    id: 'halloween',
+    nombre: 'Halloween',
+    video: videoHalloween,
+    cuadro: cuadroHalloween,
+    miniatura: miniaturaHalloween,
   },
 ]
 

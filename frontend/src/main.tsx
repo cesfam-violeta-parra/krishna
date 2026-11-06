@@ -12,6 +12,7 @@ import './estilos/oscuro.css'
 import './estilos/tema-jinx.css'
 import './estilos/tema-navidad.css'
 import './estilos/tema-fiestas-patrias.css'
+import './estilos/tema-halloween.css'
 import { ponerElTemaGuardado } from './temas/temas'
 
 document.documentElement.classList.add('oscuro')

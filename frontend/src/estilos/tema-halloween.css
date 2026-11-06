@@ -1,0 +1,113 @@
+/* Tema Halloween (docs/TEMAS.md): noche morada, naranja calabaza y blanco hueso, sobre el video
+   del camino con niebla, el castillo, la luna y las calabazas encendidas (fondo-paleta5.mp4).
+   Como los otros temas, redefine los colores generales de oscuro.css y las luces que las demás
+   hojas usan con el azul de Medianoche de respaldo.
+
+   El naranja y el morado de Halloween son también los de Riesgo y de baja. Por eso el morado
+   queda en el fondo y en las tarjetas, muy oscuro, y baja conserva su violeta; el naranja es el
+   acento y Riesgo va en amarillo, como en Medianoche. Contraste medido contra el video: todo el
+   texto sobre 4,5:1; el título de la entrada, letra grande, sobre 3:1. */
+
+html.oscuro[data-tema='halloween'] {
+  /* Los cinco principales. */
+  --fondo: #0f0a17;
+  --superficie: #160f20;
+  --superficie-2: #1c1428;
+  --azul: #ff9a3c;
+  --texto: #f4eefb;
+
+  /* Lo que sale de ellos. */
+  --azul-oscuro: #ffd3a8;
+  --azul-profundo: #0f0a17;
+  --panel: linear-gradient(180deg, #1e1530 0%, #0a0710 100%);
+  --azul-claro: rgb(255 154 60 / 12%);
+  --azul-borde: rgb(255 154 60 / 32%);
+  --borde: rgb(222 210 240 / 18%);
+  --borde-suave: rgb(222 210 240 / 10%);
+  --texto-medio: #cbc2da;
+  --texto-tenue: #aea4bf;
+
+  /* Estados, con el tono que tienen en todos los temas; Riesgo en amarillo, lejos del naranja
+     del acento. */
+  --cumplido: #3ddbc0;
+  --cumplido-bg: rgb(61 219 192 / 15%);
+  --cumplido-bd: rgb(61 219 192 / 35%);
+  --en-rango: #9be38a;
+  --en-rango-bg: rgb(155 227 138 / 14%);
+  --en-rango-bd: rgb(155 227 138 / 35%);
+  --riesgo: #fcd34d;
+  --riesgo-bg: rgb(252 211 77 / 14%);
+  --riesgo-bd: rgb(252 211 77 / 35%);
+  --bajo: #ff6b6b;
+  --bajo-bg: rgb(239 68 68 / 16%);
+  --bajo-bd: rgb(255 107 107 / 38%);
+  --sin-dato: #aea4bf;
+  --sin-dato-bg: rgb(174 164 191 / 12%);
+  --sin-dato-bd: rgb(174 164 191 / 28%);
+
+  /* Gráficos: sube en luz de luna y baja en violeta; los años, calabaza, hueso, baba y
+     caramelo. */
+  --direccion-sube: #7ab8ff;
+  --direccion-baja: #c39bff;
+  --serie-1: #7ab8ff;
+  --serie-2: #c39bff;
+  --serie-3: #ff9a3c;
+  --serie-4: #efe6d2;
+  --serie-5: #c6f25a;
+  --serie-6: #ff8fd1;
+
+  /* El vidrio de las tarjetas, con un filo naranja. Este video es más oscuro que los otros:
+     con el 90 % de Medianoche, sobre su punto más claro Bajo queda en 4,85:1, el acento en
+     6,37 y baja en 6,06. */
+  --vidrio: linear-gradient(165deg, rgb(28 20 40 / 90%), rgb(15 10 23 / 94%));
+  --vidrio-borde: rgb(255 154 60 / 18%);
+
+  /* Las luces son naranja calabaza. */
+  --luz: 255 154 60;
+  --luz-media: 255 178 102;
+  --luz-clara: 255 206 156;
+  --luz-blanca: 255 240 224;
+  --luz-apagada: 164 100 52;
+  --luz-apagada-2: 142 87 50;
+
+  /* Los trozos de vidrio de la entrada, cuando se encienden: una calabaza encendida. */
+  --trozo-1: #ffc078;
+  --trozo-2: #ff7a18;
+  --trozo-3: #8a3a06;
+
+  /* La noche de las superficies que flotan, en morado. */
+  --noche: 12 8 20;
+  --noche-media: 30 20 46;
+  --noche-clara: 52 36 78;
+
+  /* El título de la entrada, del naranja intenso al naranja claro. Sobre el peor punto del
+     vidrio, el extremo más oscuro queda en 3,72:1. */
+  --titulo-1: #ff7a18;
+  --titulo-2: #ffc078;
+
+  /* Los botones principales son naranja calabaza, con el texto oscuro. */
+  --boton-1: #ffa54d;
+  --boton-2: #ff8424;
+  --boton-1-encima: #ffb366;
+  --boton-2-encima: #ff9238;
+  --boton-texto: #0f0a17;
+  --boton-sombra: 255 122 24;
+  --boton-entrada-1: #ffb05c;
+  --boton-entrada-2: #ff8a2a;
+  --texto-sobre-luz: #0f0a17;
+
+  /* La sección abierta de la barra. */
+  --pastilla-1: #fff4e8;
+  --pastilla-2: #ffd9b0;
+}
+
+/* El vidrio de la entrada. El punto más claro del video desenfocado como el vidrio es la luna
+   entre las nubes, rgb(181 148 209): con el 60 % de Medianoche, el naranja del título quedaba
+   justo en 3,01:1. Con 70 %: gris 6,00, aviso de rechazo 5,96, pistas de los campos 5,54 y el
+   naranja del título 3,72. */
+html.oscuro[data-tema='halloween'] .vidrio-relleno {
+  background:
+    radial-gradient(85% 55% at 34% 0%, rgb(var(--luz) / 10%), transparent 70%),
+    radial-gradient(60% 50% at 100% 55%, rgb(var(--luz) / 5%), transparent 70%),
+    linear-gradient(170deg, rgb(15 10 23 / 70%), rgb(10 7 16 / 80%));
+}
