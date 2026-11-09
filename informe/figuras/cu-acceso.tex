@@ -1,0 +1,32 @@
+% Casos de uso del paquete Acceso y administración (CU14 a CU17).
+% Lo usa la sección «Casos de uso y descripción» del capítulo de Análisis.
+% «Usuario» agrupa a los cinco roles, que entran y ponen su contraseña igual; el
+% administrador es un usuario más, con dos casos propios.
+\begin{tikzpicture}
+
+\umlsistema{3.0}{-3.6}{11.0}{4.0}{KRISHNA}
+
+\node[caso] (cu14) at (7.0, 2.6)   {\textbf{CU14} Entrar en dos pasos};
+\node[caso] (cu15) at (7.0, 0.875) {\textbf{CU15} Poner o recuperar la contraseña con un enlace};
+\node[caso] (cu16) at (7.0,-0.875) {\textbf{CU16} Administrar usuarios};
+\node[caso] (cu17) at (7.0,-2.6)   {\textbf{CU17} Consultar la bitácora de auditoría};
+
+\umlactor{usuario}{-0.4}{1.75}{Usuario}
+\umlactor{admin}{-0.4}{-1.75}{Administrador}
+\node[actorsistema] (correo) at (13.6,0.0) {«sistema»\\Servicio de correo};
+
+\node[nota] (nota) at (-0.4,3.75)
+  {Cualquier persona con cuenta, en uno de los cinco roles de la tabla~\ref{tab:actores}.};
+\draw[anclanota] (nota) -- (usuario);
+
+\foreach \c in {cu14, cu15} {\draw[asociacion] (usuario) -- (\c.west);}
+\foreach \c in {cu16, cu17} {\draw[asociacion] (admin) -- (\c.west);}
+\foreach \c in {cu15, cu16} {\draw[asociacion] (correo) -- (\c.east);}
+% El administrador es un caso particular de usuario.
+\draw[generalizacion] (admin.north) -- (usuario-nombre.south);
+
+% Trazo invisible que fija el mismo ancho en los tres diagramas, para que se vean a
+% la misma escala.
+\path (-2.3,0) (16.7,0);
+
+\end{tikzpicture}

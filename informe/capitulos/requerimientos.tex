@@ -111,56 +111,6 @@ Los requisitos de la interfaz de usuario provienen del documento de diseño de l
   \item \textbf{Lenguaje de proceso}: no hay rankings ni puntajes por persona. Cada pantalla dice en una línea qué hacer, y cada rol ve solo las opciones que le corresponden.
 \end{itemize}
 
-\subsection{Interfaz de hardware}
-\label{sec:interfaz-hardware}
-
-KRISHNA no maneja periféricos ni requiere hardware especial. Del lado de los usuarios basta un dispositivo con navegador. Para el segundo paso al entrar, cada persona necesita además un teléfono con una app de autenticación, en la que registra KRISHNA escaneando un código QR con la cámara o escribiendo a mano la clave que lo acompaña.
-
-Del lado del servidor, KRISHNA corre hoy en el servidor \texttt{parra} de la Universidad, con datos sintéticos. Para operar con datos reales del establecimiento debe correr en la infraestructura de la Unidad TIC del CESFAM, de modo que esos datos no salgan del establecimiento.
-
-% El título, su frase de entrada y la tabla van en la misma página.
-\needspace{22\baselineskip}
-\subsection{Interfaz de software}
-\label{sec:interfaz-software}
-
-La tabla~\ref{tab:interfaz-software} lista los programas con que KRISHNA se relaciona mientras funciona. Las herramientas con que se desarrolla están en la tabla~\ref{tab:herramientas}.
-
-\begin{table}[H]
-\centering
-\caption{Programas con que KRISHNA se relaciona al funcionar.}
-\label{tab:interfaz-software}
-{\fuentecuadro
-\begin{tabularx}{\linewidth}{@{}L{3.3cm}L{2.5cm}L{2.6cm}X@{}}
-\gruesa
-\textbf{Programa} & \textbf{Versión} & \textbf{Fuente} & \textbf{Para qué} \\ \hline
-Navegador web & Actual & Varios & Mostrar la interfaz de KRISHNA \\ \hline
-Libros REM en Excel (.xlsx y .xlsm) & Formatos 2025 y 2026 & Ministerio de Salud & Son los datos de entrada: KRISHNA lee los libros de las series A y P \\ \hline
-PostgreSQL & 16 & PostgreSQL Global Development Group & Guardar los datos del sistema \\ \hline
-Rocky Linux & 9.8 & Rocky Enterprise Software Foundation & Sistema operativo del servidor \\ \hline
-Podman & 5.8 & Red Hat & Ejecutar la base, el servicio y la pantalla como contenedores \\ \hline
-nginx & 1.29 & F5 & Entregar la pantalla y pasar sus consultas al servicio \\ \hline
-App de autenticación & Compatible con TOTP (RFC 6238) & Google, Microsoft u otros & Generar el código del segundo paso al entrar \\ \hline
-Correo electrónico (Gmail) & Protocolo SMTP & Google & Enviar los enlaces para crear o recuperar la contraseña \\ \hline
-Planillas exportadas & Excel (.xlsx) y CSV & KRISHNA & Llevar las cifras al acta, en Excel, o a otros sistemas, en CSV \\ \gruesa
-\end{tabularx}}
-\end{table}
-
-KRISHNA no tiene hoy conexión directa con los sistemas del Ministerio de Salud, como el sistema de cargas del DEIS, SIGGES o el Registro Nacional de Inmunizaciones. Esa conexión es trabajo futuro (sección~\ref{sec:fuera-alcance}).
-
-\subsection{Interfaces de comunicación}
-\label{sec:interfaz-comunicacion}
-
-La comunicación de KRISHNA usa protocolos estándar:
-
-\begin{itemize}
-  \item \textbf{Navegador y servidor}: los usuarios entran por HTTPS, en \url{https://parra.chillan.ubiobio.cl/cvp/}. El servidor de la Universidad cifra la conexión y la pasa a \texttt{parra}.
-  \item \textbf{Pantalla y servicio}: dentro de \texttt{parra}, la pantalla y el servicio se comunican por HTTP e intercambian los datos en formato JSON.
-  \item \textbf{Servicio y base de datos}: el servicio se conecta a PostgreSQL dentro del mismo servidor, y la base no acepta conexiones desde fuera de él.
-  \item \textbf{Correo}: los correos salen por SMTP, con la conexión cifrada.
-  \item \textbf{Segundo paso}: no usa la red. La app de autenticación y KRISHNA comparten una clave, y con ella y la hora calculan el mismo código de seis dígitos.
-\end{itemize}
-
-Queda una tarea pendiente antes de operar con datos reales: el servidor también acepta conexiones directas por el puerto 8006, sin cifrar, que deben cerrarse para que todo el tráfico pase por HTTPS.
 
 \section{Requerimientos Específicos}
 \label{sec:requerimientos-especificos}
@@ -168,8 +118,10 @@ Queda una tarea pendiente antes de operar con datos reales: el servidor también
 \subsection{Requerimientos Funcionales del sistema}
 \label{sec:requerimientos-funcionales}
 
-La tabla~\ref{tab:requerimientos-funcionales} especifica los requerimientos funcionales de KRISHNA, agrupados según el objetivo del software al que contribuyen (sección~\ref{sec:objetivo-software}). Cada descripción incluye las condiciones o restricciones del requerimiento. La numeración es la misma que usa el código de KRISHNA, de modo que cada requerimiento se puede seguir hasta el código que lo implementa; por eso los números no son correlativos dentro de cada grupo.
+Los requerimientos funcionales de KRISHNA describen las capacidades que debe ofrecer el sistema para cumplir los objetivos del software establecidos en la sección~3.2.2. Se organizan según dichos objetivos para facilitar la trazabilidad entre las necesidades identificadas y las funcionalidades previstas.
 
+Se utiliza una especificación basada en requerimientos funcionales y casos de uso, evitando duplicar las mismas necesidades mediante historias de usuario. Los requerimientos establecen qué debe hacer el sistema, mientras que los casos de uso del capítulo~4 describen la interacción de los actores con KRISHNA, sus flujos y las condiciones alternativas.
+La tabla~\ref{tab:requerimientos-funcionales} presenta los requerimientos funcionales agrupados por objetivo del software.
 {\fuentecuadro
 \begin{xltabular}{\linewidth}{@{}L{1.1cm}L{3.1cm}X@{}}
 \caption{Requerimientos funcionales de KRISHNA, agrupados por objetivo del software.}\label{tab:requerimientos-funcionales}\\
@@ -272,54 +224,103 @@ IS\_12 & Código QR & Código para registrar KRISHNA en la app de autenticación
 IS\_13 & Avisos de los comandos & Resultado de cargar el catálogo, con sus cambios y avisos, y de administrar los usuarios. & Terminal del servidor \\ \gruesa
 \end{xltabular}}
 
-\subsection{Atributos del producto}
-\label{sec:atributos}
 
-La tabla~\ref{tab:atributos} especifica los atributos de calidad críticos de KRISHNA según el modelo de calidad de la norma ISO/IEC 9126 \citep{iso2001calidad}, cada uno con el criterio que permite comprobarlo. Como la de los requerimientos funcionales, la numeración es la que usa el código. La columna «Hoy» separa lo que ya está demostrado de lo que falta; las mediciones se hicieron con datos sintéticos.
+\subsection{Atributos del producto}
+
+La tabla~\ref{tab:rnf} presenta los requerimientos no funcionales de KRISHNA, definidos a partir de las características y subcaracterísticas del modelo de calidad de producto ISO/IEC 25010:2023 \citep{iso25010_2023}.
+
+Se seleccionan los atributos relevantes para el funcionamiento del sistema, considerando el procesamiento de los registros REM, la seguridad de la información, la continuidad operacional, la interacción con los usuarios y la capacidad de adaptación a cambios normativos.
+
+Cada requerimiento establece una condición que debe satisfacer el software y que puede ser evaluada mediante pruebas o verificaciones específicas. Las decisiones de arquitectura utilizadas para abordar estos atributos se documentarán en el capítulo de diseño, mientras que las evidencias y los resultados de su cumplimiento se presentarán en el capítulo de pruebas.
 
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\caption{Atributos de calidad de KRISHNA y su estado.}\label{tab:atributos}\\
+\begin{xltabular}{\linewidth}{@{}L{1.1cm}L{3.8cm}X@{}}
+
+\caption{Requerimientos no funcionales de KRISHNA según ISO/IEC 25010:2023.}
+\label{tab:rnf}\\
+
 \gruesa
-\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Hoy} \\ \hline
+\textbf{Id} & \textbf{Atributo de calidad} & \textbf{Condición exigida} \\ \hline
 \endfirsthead
-\caption[]{Atributos de calidad de KRISHNA y su estado (continuación).}\\
+
+\caption[]{Requerimientos no funcionales de KRISHNA (continuación).}\\
 \gruesa
-\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Hoy} \\ \hline
+\textbf{Id} & \textbf{Atributo de calidad} & \textbf{Condición exigida} \\ \hline
 \endhead
-RNF01 & Eficiencia: comportamiento en el tiempo & Un libro de la serie A completo se guarda, se valida y se calcula en menos de 3 minutos, y el cuadro síntesis responde en menos de 3 segundos en el percentil 95. & Cumple en el computador de desarrollo: 3,3 segundos por libro (11\,422 casillas) y 0,037 segundos la síntesis. Falta medirlo en el servidor \texttt{parra}. \\ \hline
-RNF02 & Funcionalidad: seguridad & Cada rol accede solo a las funciones que le corresponden, y un referente, solo a los indicadores de su unidad. Lo confirman pruebas que intentan lo prohibido. & Cumple: lo verifican la prueba de punta a punta, en que un referente intenta abrir lo de otra unidad, y la revisión de que cada ruta del servicio pide su permiso. \\ \hline
-RNF03 & Fiabilidad: madurez y recuperabilidad & KRISHNA está disponible durante el horario de funcionamiento del CESFAM, con una meta acordada con la Unidad TIC y medida durante la marcha blanca. & Pendiente: requiere la puesta en marcha en la infraestructura del CESFAM. \\ \hline
-RNF04 & Usabilidad: operabilidad & La Unidad de Gestión Estratégica opera el sistema y suma un indicador nuevo sin intervención de los desarrolladores ni cambios en el código. & En parte: las metas, la población y las plantillas se manejan desde la pantalla. Un indicador nuevo se suma sin cambiar el código, editando el catálogo, pero hoy eso lo hace el equipo de desarrollo (RF05). \\ \hline
-RNF05 & Mantenibilidad: cambiabilidad & Un formato anual nuevo de una serie del REM se incorpora declarándolo en el catálogo, sin modificar el motor de cálculo. & Cumple: así conviven hoy los formatos 2025 y 2026 de la serie A y el de 2026 de la serie P. \\ \hline
-RNF06 & Usabilidad: comprensibilidad & Las pantallas tienen etiquetas, contraste según las pautas WCAG 2.1 de nivel AA, texto alternativo y uso con teclado, y el color nunca es la única señal de un estado (sección~\ref{sec:interfaz-usuario}). & Aplicado en el diseño; falta una revisión formal de accesibilidad. \\ \hline
-RNF07 & Portabilidad: adaptabilidad e instalabilidad & KRISHNA funciona sin instalar nada en las versiones vigentes de Chrome, Firefox y Edge. & En parte: se revisó en un navegador de escritorio y en el ancho de un teléfono y de una tablet; falta probarlo en cada uno de los tres navegadores. \\ \hline
-RNF08 & Mantenibilidad: cambiabilidad & La fuente de los datos se puede sustituir sin modificar el núcleo: una fuente alternativa se conecta por el mismo puerto. & Cumple: una prueba automática conecta una fuente en memoria, en lugar del libro Excel, sin tocar el núcleo. \\ \hline
-RNF09 & Funcionalidad: seguridad; Fiabilidad: recuperabilidad & La conexión va cifrada, los respaldos se verifican, la bitácora es inalterable y cada cifra publicada se puede reconstruir hasta sus casillas de origen. & En parte: la bitácora y el linaje cumplen. Se entra por HTTPS, pero el puerto 8006 sigue abierto sin cifrar. Cada despliegue respalda la base, pero nunca se ha probado restaurar un respaldo, y los respaldos quedan en el mismo servidor. \\ \gruesa
+
+RNF01
+& Eficiencia de desempeño: comportamiento temporal
+& Un libro REM completo de la serie A deberá almacenarse, validarse y procesarse en menos de tres minutos. La consulta del cuadro síntesis deberá responder en menos de tres segundos en el percentil 95. \\ \hline
+
+RNF02
+& Seguridad: confidencialidad
+& El acceso a las funciones del sistema deberá estar restringido según el rol del usuario. Los referentes solamente podrán consultar los indicadores correspondientes a su unidad. Se deberá impedir el acceso no autorizado a funciones e información. \\ \hline
+
+RNF03
+& Fiabilidad: disponibilidad y recuperabilidad
+& KRISHNA deberá permanecer disponible durante el horario de funcionamiento del CESFAM, conforme a una meta de disponibilidad acordada con la Unidad TIC. El sistema deberá contar con procedimientos de recuperación ante fallos. \\ \hline
+
+RNF04
+& Capacidad de interacción: operabilidad
+& La Unidad de Gestión Estratégica deberá poder operar el sistema y registrar un indicador nuevo sin intervención de los desarrolladores ni modificaciones en el código fuente. \\ \hline
+
+RNF05
+& Mantenibilidad: modificabilidad
+& La incorporación de un nuevo formato anual de una serie REM deberá realizarse mediante su declaración en el catálogo, sin modificar el motor de cálculo. \\ \hline
+
+RNF06
+& Capacidad de interacción: inclusividad y operabilidad
+& Las pantallas deberán presentar etiquetas comprensibles, texto alternativo cuando corresponda, navegación mediante teclado y contraste conforme a los criterios aplicables del nivel AA de WCAG 2.1. El color no deberá ser el único medio para comunicar información o estados. \\ \hline
+
+RNF07
+& Flexibilidad: adaptabilidad
+& KRISHNA deberá funcionar desde un navegador web, sin instalación de software adicional en el dispositivo del usuario, y ser compatible con las versiones vigentes de Chrome, Firefox y Edge. \\ \hline
+
+RNF08
+& Mantenibilidad: modularidad y modificabilidad
+& Deberá ser posible sustituir una fuente de datos por otra que cumpla el mismo contrato de entrada, sin modificar el núcleo de cálculo del sistema. \\ \hline
+
+RNF09
+& Seguridad: confidencialidad, integridad y responsabilidad. Fiabilidad: recuperabilidad
+& Las comunicaciones deberán utilizar conexiones cifradas. El sistema deberá mantener registros de auditoría protegidos frente a modificaciones no autorizadas, permitir reconstruir el origen de las cifras publicadas y disponer de respaldos verificables y procedimientos de restauración. \\ \gruesa
+
 \end{xltabular}}
 
 \subsection{Reglas de negocio}
 \label{sec:reglas-negocio}
 
-La tabla~\ref{tab:reglas} lista las reglas de negocio que KRISHNA cumple en todas sus funciones, con la misma numeración que usa el código, y qué asegura que cada una se cumpla.
+
+La tabla~\ref{tab:reglas} presenta las reglas de negocio que condicionan el funcionamiento de KRISHNA. Estas reglas establecen restricciones que deben respetarse durante el procesamiento, cálculo, consulta y seguimiento de los indicadores. Los mecanismos técnicos utilizados para garantizar su cumplimiento se describirán en el capítulo de diseño.
 
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{1.1cm}XL{5.4cm}@{}}
+\begin{xltabular}{\linewidth}{@{}L{1.1cm}X@{}}
 \caption{Reglas de negocio de KRISHNA.}\label{tab:reglas}\\
 \gruesa
-\textbf{Id} & \textbf{Regla} & \textbf{Qué la asegura} \\ \hline
+\textbf{Id} & \textbf{Regla} \\ \hline
 \endfirsthead
+
 \caption[]{Reglas de negocio de KRISHNA (continuación).}\\
 \gruesa
-\textbf{Id} & \textbf{Regla} & \textbf{Qué la asegura} \\ \hline
+\textbf{Id} & \textbf{Regla} \\ \hline
 \endhead
-RN1 & Toda medición queda asociada a su establecimiento, período, corte, indicador (con su familia), versión de la definición y fecha de cálculo. & La base de datos no acepta una medición sin esos datos. \\ \hline
-RN2 & Las definiciones de los indicadores se versionan por año normativo, y un cambio de definición no altera las mediciones ya publicadas. & Cada medición apunta a la versión de la definición con que se calculó. \\ \hline
-RN3 & Una medición publicada no se modifica: una corrección crea una medición nueva, con su motivo, y la anterior se conserva. & El historial por reemplazo: cada medición nueva apunta a la que reemplaza, que queda guardada. \\ \hline
-RN4 & KRISHNA no modifica los datos cargados: para corregir un dato de origen hay que cargar de nuevo el libro del período, y el anterior queda registrado. & El libro original se guarda tal como llegó. Un libro solo se elimina después de archivarlo, y de lo eliminado queda registro (RF03). \\ \hline
-RN5 & Un indicador al que le falta una fuente se muestra como no calculable, con su causa; nunca como cero ni con un valor inventado. & La base exige la causa cuando una medición no tiene valor. \\ \hline
-RN6 & Una proyección se muestra siempre como estimación, nunca con el mismo estatus que una cifra medida. & Es una regla de todas las pantallas (sección~\ref{sec:interfaz-usuario}). \\ \hline
-RN7 & El acceso a un indicador depende del rol y de la unidad de quien consulta. El cuadro síntesis y el índice IAAPS los ven solo la Dirección y su comité, la Unidad de Gestión Estratégica y el administrador. & Cada ruta del servicio revisa el permiso del rol y la unidad de quien consulta. \\ \hline
-RN8 & La población bajo control, que informa la serie P, es un dato de estado: no se suma entre meses y se trata distinto de lo que se acumula durante el año. & El catálogo marca la serie P como no sumable, y la proyección la deja como está. \\ \hline
-RN9 & Toda exportación queda registrada con quién la hizo, qué exportó y cuándo. & La bitácora de auditoría (RF13 y RF15). \\ \gruesa
+
+RN1 & Toda medición queda asociada a su establecimiento, período, corte, indicador (con su familia), versión de la definición y fecha de cálculo. \\ \hline
+
+RN2 & Las definiciones de los indicadores se versionan por año normativo, y un cambio de definición no altera las mediciones ya publicadas. \\ \hline
+
+RN3 & Una medición publicada no se modifica: una corrección crea una medición nueva, con su motivo, y la anterior se conserva. \\ \hline
+
+RN4 & KRISHNA no modifica los datos cargados: para corregir un dato de origen hay que cargar de nuevo el libro del período, y el anterior queda registrado. \\ \hline
+
+RN5 & Un indicador al que le falta una fuente se muestra como no calculable, con su causa; nunca como cero ni con un valor inventado. \\ \hline
+
+RN6 & Una proyección se muestra siempre como estimación, nunca con el mismo estatus que una cifra medida. \\ \hline
+
+RN7 & El acceso a un indicador depende del rol y de la unidad de quien consulta. El cuadro síntesis y el índice IAAPS los ven solo la Dirección y su comité, la Unidad de Gestión Estratégica y el administrador. \\ \hline
+
+RN8 & La población bajo control, que informa la serie P, es un dato de estado: no se suma entre meses y se trata distinto de lo que se acumula durante el año. \\ \hline
+
+RN9 & Toda exportación queda registrada con quién la hizo, qué exportó y cuándo. \\ \gruesa
+
 \end{xltabular}}
+
