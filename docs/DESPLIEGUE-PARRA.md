@@ -95,7 +95,7 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         ▼
    .github/workflows/cd.yml        en el runner instalado en parra
         1. git reset --hard al commit que pasó el CI
-        2. crea la clave del servicio en el .env, si no está
+        2. crea en el .env la clave del servicio y la de los secretos de la app, si no están
         3. podman compose build servicio pantalla
         4. respalda la base
         5. alembic upgrade head, con el dueño de la base
@@ -531,6 +531,13 @@ migraciones y de la carga del catálogo, y guarda el resultado en `~/respaldos/`
 fecha y el commit en el nombre: `krishna-2026-10-22-0915-1a2b3c4.sql.gz`. Quedan los
 últimos treinta. Si el respaldo falla, el despliegue se detiene antes de migrar.
 
+**Desde la v0.1.54, el secreto de la app de cada usuario va cifrado en el respaldo**, con la
+clave `KRISHNA_CLAVE_DOS_PASOS` del `.env`, que el respaldo no trae. Para restaurar uno hace
+falta la misma clave: con otra, la base vuelve entera, pero nadie entra con su app hasta
+recibir un enlace del administrador (`mandar-enlace`). Los respaldos de antes de esa versión
+tienen los secretos tal cual: salen solos a medida que se cumplen los treinta, o se pueden
+borrar a mano (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+
 Para volver a uno, **en parra**, con el servicio detenido para que nadie escriba mientras:
 
 ```bash
@@ -572,7 +579,7 @@ servidor, se pierden con él.
   entonces prender la llave de la cookie (ver «La llave de la cookie»), para que la
   sesión no viaje nunca sin cifrar. Mientras alguien entre por la 8006, la llave lo deja
   afuera. HSTS no lo manda KRISHNA: valdría para todo el nombre y todas sus puertas, y le
-  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §10).
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
   aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
   `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con

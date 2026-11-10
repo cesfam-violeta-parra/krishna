@@ -4,8 +4,9 @@ Cómo se entra a KRISHNA — Plataforma de Gobernanza de Indicadores para la APS
 cada parte y por qué se eligió así. Escrito el 30 de octubre de 2026, con las versiones
 0.1.38 (la contraseña por un enlace al correo), 0.1.39 (los dos pasos con una app de
 autenticación) y 0.1.40 (el código QR visible en parra). Revisado el 10 de noviembre de
-2026 con la 0.1.52: la entrada ya no deja saber qué cuentas existen, y la cookie de la
-sesión tiene una llave para viajar solo cifrada (§7 y §8).
+2026 con la 0.1.52, en que la entrada ya no deja saber qué cuentas existen y la cookie de
+la sesión tiene una llave para viajar solo cifrada (§7 y §8), y con la 0.1.54, en que el
+secreto de la app se guarda cifrado (§9).
 
 ---
 
@@ -34,7 +35,8 @@ quien la olvida no la recupera: pone una nueva con un enlace al correo.
 | La contraseña de cada persona | En la base, `nucleo.usuario.clave` | Solo su huella argon2id |
 | El token de la sesión | En la cookie del navegador y en la base, `nucleo.sesion.huella` | En la base, solo su huella sha256 |
 | El token del enlace del correo | En el enlace y en la base, `nucleo.enlace_de_clave.huella` | En la base, solo su huella sha256 |
-| El secreto de la app de autenticación | En la base, `nucleo.usuario.secreto_dos_pasos`; mientras se configura, `nucleo.enlace_de_clave.secreto_propuesto` | **Tal cual**: hace falta para calcular el código |
+| El secreto de la app de autenticación | En la base, `nucleo.usuario.secreto_dos_pasos`; mientras se configura, `nucleo.enlace_de_clave.secreto_propuesto` | **Cifrado** con AES-256-GCM, desde la v0.1.54 (§9): hace falta tal cual para calcular el código, así que no puede ser una huella |
+| La clave que cifra los secretos de la app | En `~/krishna/.env` de parra (`KRISHNA_CLAVE_DOS_PASOS`), fuera de git y de la base. La crea el despliegue | **Tal cual**: hace falta para descifrarlos |
 | La contraseña de aplicación de Gmail | En `~/krishna/.env` de parra (`KRISHNA_CORREO_CLAVE`), fuera de git | **Tal cual**: hace falta para mandar los correos |
 | La clave del dueño de la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE`), fuera de git | **Tal cual**: la usan las migraciones |
 | La clave con que el servicio entra a la base | En `~/krishna/.env` de parra (`KRISHNA_DB_CLAVE_SERVICIO`), fuera de git. La crea el despliegue | **Tal cual**: hace falta para conectarse a la base |
@@ -66,7 +68,7 @@ Desde el incremento 2, antes de este trabajo:
   intento (§7).
 - **Cinco intentos fallidos seguidos bloquean la cuenta quince minutos.**
 - **nginx acepta veinte intentos de entrada por minuto desde una misma dirección**, con
-  diez de holgura. En parra esa dirección no es la de cada computador (§11).
+  diez de holgura. En parra esa dirección no es la de cada computador (§12).
 - **Cabeceras de seguridad** en cada respuesta: la página solo carga lo que sirve el mismo
   KRISHNA (Content-Security-Policy), no se puede incrustar en otro sitio, y el navegador no
   adivina el tipo de un archivo.
@@ -166,9 +168,9 @@ mientras se escribe la contraseña. Antes iban las dos cosas en la misma pantall
 mano, entra solo con la contraseña hasta que use un enlace. `usuarios listar` lo marca
 «sin app de autenticación».
 
-**El secreto se guarda en la base tal cual.** A diferencia de la contraseña, no se puede
-guardar solo su huella, porque KRISHNA lo necesita para calcular el código. Lo protege lo
-mismo que protege la base.
+**El secreto se guarda cifrado**, desde la v0.1.54 (§9). A diferencia de la contraseña, no
+se puede guardar solo su huella, porque KRISHNA lo necesita para calcular el código. Hasta
+esa versión quedaba tal cual en la base.
 
 **El QR es una imagen incrustada** (`data:`). La regla de seguridad de las imágenes las
 permite desde la v0.1.40; antes las bloqueaba, y en parra el QR no se veía.
@@ -205,7 +207,7 @@ usuario y mandar cinco contraseñas equivocadas cada quince minutos. Tiene dos s
 enlace de «¿Olvidaste tu contraseña?» desbloquea la cuenta, aunque obliga a poner otra
 contraseña, y el administrador puede mandar uno. Lo que lo corrige de verdad es contar los
 intentos por cuenta y por dirección de origen, y por HTTPS KRISHNA todavía no conoce esa
-dirección (§11).
+dirección (§12).
 
 **Cómo se comprobó:** pruebas que exigen que el quinto intento y una cuenta bloqueada
 respondan lo mismo que una que no existe, y que las dos pasen por argon2. Eso se cuenta, no
@@ -249,7 +251,7 @@ al servicio, salvo tres que en parra no van, cada una con su razón.
 
 **La carpeta no aísla del todo.** Una página de otra aplicación con el mismo nombre, por
 HTTPS, puede pedirle datos a `/cvp/api/…`, y el navegador le agrega la cookie, porque es el
-mismo sitio. Lo único que aísla de verdad es un nombre propio para KRISHNA (§11).
+mismo sitio. Lo único que aísla de verdad es un nombre propio para KRISHNA (§12).
 
 **Cómo se comprobó:** pruebas que miran la cookie que responde el servicio, con la llave y
 sin ella, al entrar y al salir, y que `compose.yaml` pase la variable. Cada una falla si se
@@ -257,7 +259,58 @@ deshace su parte del cambio. Todavía no se ha prendido en parra.
 
 ---
 
-## 9 · HTTPS
+## 9 · El secreto de la app, cifrado (v0.1.54)
+
+El secreto de la app de autenticación estaba tal cual en la base, y el rol del servicio
+puede leer todas las tablas. Con una inyección de SQL, o con uno de los respaldos que deja
+cada despliegue en `~/respaldos/`, alguien tendría el segundo paso de cada persona. La
+contraseña seguiría protegida por argon2id, pero los dos pasos quedarían en uno.
+
+**Ahora se guarda cifrado** con AES-256-GCM (`backend/src/krishna/servicio/cifrado.py`), en
+las dos columnas: la del secreto de cada persona y la del que muestra el código QR de un
+enlace. La clave son 32 bytes al azar en `KRISHNA_CLAVE_DOS_PASOS`, en el `.env` de parra:
+no vive en la base ni en los respaldos. El despliegue la crea antes de migrar, y una
+migración cifra los secretos que ya había.
+
+- **Cada vez sale distinto**: mirando la base no se sabe si dos personas tienen el mismo
+  secreto.
+- **Cada secreto lleva atado su lugar**: tabla, columna y fila. Copiado a la fila de otra
+  persona no se puede leer, y uno escrito a mano en la base sin la clave tampoco. En los dos
+  casos no se entra solo con la contraseña: a quien la escribió bien se le dice que pida un
+  enlace al administrador.
+- **Se descifra solo donde se calcula un código.** Lo demás que se hace con un usuario no lo
+  necesita, así que funciona aunque su secreto no se pueda leer. Eso incluye mandarle un
+  enlace.
+
+**Lo que protege y lo que no.** Protege de quien lea las tablas sin la clave: una inyección
+de SQL con el rol del servicio, o un respaldo que salga de parra. No protege de quien tenga
+la cuenta de parra, que tiene el `.env` y los respaldos, ni de quien ejecute código dentro
+del servicio, que tiene la clave. Tampoco impide que quien pueda escribir en la base borre
+el secreto de una persona: entonces esa persona entraría solo con la contraseña, como quien
+todavía no configura su app.
+
+**Si se pierde la clave**, los secretos guardados ya no se leen y nadie entra con su app.
+La salida es la misma de quien pierde el teléfono: un enlace del administrador
+(`mandar-enlace`), que configura la app de nuevo con la clave nueva. Por eso el despliegue
+nunca la cambia, y por eso restaurar un respaldo en otro servidor pide también esta clave.
+
+**Los respaldos de antes.** Los que dejaron los despliegues anteriores tienen los secretos
+tal cual, y el despliegue de esta versión deja uno más así, porque respalda antes de migrar.
+Salen solos a medida que se cumplen los treinta que se guardan. Para no esperar, se pueden
+borrar a mano los de antes de esta versión, o mandarle un enlace nuevo a cada usuario, que
+le cambia el secreto.
+
+**Cómo se comprobó:** pruebas del cifrado solo (otro lugar, otra clave, un cambio en lo
+guardado, un secreto sin cifrar, la clave que falta o está mal escrita) y en la base (lo
+guardado no es el secreto y se entra igual; uno copiado o escrito a mano no abre nada; con
+otra clave, la salida es el enlace del administrador). La migración se ensayó con Alembic
+en una base desechable con secretos tal cual: sin clave se detiene y deja la base como
+estaba; con clave cifra las dos columnas, y el servicio las lee; hacia atrás las deja tal
+cual. Todavía no se ha desplegado en parra.
+
+---
+
+## 10 · HTTPS
 
 Desde el 30 de octubre de 2026 la universidad publica KRISHNA con HTTPS en
 `https://parra.chillan.ubiobio.cl/cvp/`, y le pasa a parra lo que va después de `/cvp`.
@@ -277,7 +330,7 @@ lo manda.
 
 ---
 
-## 10 · Cómo se comprobó
+## 11 · Cómo se comprobó
 
 - **619 pruebas automáticas** del backend, que corren en cada push: los valores del RFC
   6238, la vida de cada enlace, los bloqueos, los códigos repetidos, qué rutas atienden
@@ -300,13 +353,13 @@ lo manda.
 
 ---
 
-## 11 · Lo que falta
+## 12 · Lo que falta
 
 - **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
   entren en dos pasos.
 - **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y prender la llave de la
   cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera. Cuando nada de
-  ese nombre vaya por HTTP, la universidad puede mandar HSTS (§9).
+  ese nombre vaya por HTTP, la universidad puede mandar HSTS (§10).
 - **Un nombre propio para KRISHNA.** La llave limita la cookie a `/cvp`, pero una página de
   otra aplicación con el mismo nombre igual puede pedirle datos con ella (§8). Lo que aísla
   es un nombre propio, y eso lo da la universidad.
@@ -327,13 +380,17 @@ lo manda.
   cuenta de Google.
 - **Códigos de respaldo**, opcionales. Hoy, quien pierde el teléfono depende del
   administrador.
-- **El secreto de la app cifrado en la base**, opcional.
+- **Los respaldos con los secretos tal cual**, de antes de la v0.1.54: borrarlos, o
+  mandarle un enlace nuevo a cada usuario (§9).
+- **Decidir si se guarda una copia de `KRISHNA_CLAVE_DOS_PASOS` fuera de parra.** Sin ella,
+  un respaldo restaurado en otro servidor deja a todos sin su app hasta recibir un enlace;
+  con ella, esa copia hay que cuidarla como a la base.
 - **En producción**, todo esto vive en la infraestructura TIC del CESFAM. Lo natural ahí
   sería entrar con las cuentas de la institución.
 
 ---
 
-## 12 · Dónde está cada cosa
+## 13 · Dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
@@ -342,14 +399,15 @@ lo manda.
 | Entrar, enlaces, dos pasos y los correos que se mandan | `backend/src/krishna/servicio/acceso.py` |
 | Las rutas de la sesión y de la contraseña | `backend/src/krishna/servicio/principal.py` |
 | La llave de la cookie | `backend/src/krishna/servicio/principal.py` y `compose.yaml` |
+| El cifrado del secreto de la app | `backend/src/krishna/servicio/cifrado.py`; la clave, en `compose.yaml` y `.github/workflows/cd.yml` |
 | El SQL de usuarios, sesiones y enlaces | `backend/src/krishna/almacen/acceso.py` |
 | Mandar el correo (SMTP o carpeta) | `backend/src/krishna/salida/correo.py` |
 | Dibujar el QR | `backend/src/krishna/salida/codigo_qr.py` |
 | El comando de usuarios | `backend/src/krishna/comandos/usuarios.py` |
-| Las tablas | `backend/migraciones/versions/b7d4e1a9c362_correo_y_enlaces_de_clave.py` y `c3e8a5d1f7b4_dos_pasos_con_app.py` |
+| Las tablas | `backend/migraciones/versions/b7d4e1a9c362_correo_y_enlaces_de_clave.py`, `c3e8a5d1f7b4_dos_pasos_con_app.py` y `b5d9e3a7c214_secreto_de_la_app_cifrado.py` |
 | La entrada y «¿Olvidaste tu contraseña?» | `frontend/src/pantallas/IniciarSesion.tsx` |
 | La página del enlace, con el QR | `frontend/src/pantallas/PonerClave.tsx` |
 | La llave del panel | `frontend/src/partes/CambiarMiClave.tsx` |
 | Límite de intentos y cabeceras de seguridad | `frontend/nginx.conf` y `frontend/cabeceras-de-seguridad.conf` |
 | Configuración del correo y de la dirección | `compose.yaml` y el `.env` de parra |
-| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_rutas_protegidas.py` y `test_variables_de_entorno.py` |
+| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_rutas_protegidas.py`, `test_variables_de_entorno.py` y `test_secreto_cifrado.py` |

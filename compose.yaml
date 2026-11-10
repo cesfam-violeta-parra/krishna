@@ -39,6 +39,11 @@ services:
       # puede entrar por la 8006, que va sin cifrar. Se prende en el .env de parra: el .env
       # solo llega al servicio por esta linea, como todas las de aqui.
       KRISHNA_COOKIE_SEGURA: ${KRISHNA_COOKIE_SEGURA:-}
+      # La clave que cifra el secreto de la app de autenticacion de cada usuario: sin ella,
+      # quien lea la base o un respaldo no tiene el segundo paso de nadie. La crea el
+      # despliegue en el .env de parra. Si se pierde, cada persona necesita un enlace nuevo
+      # del administrador para volver a configurar su app.
+      KRISHNA_CLAVE_DOS_PASOS: ${KRISHNA_CLAVE_DOS_PASOS:-}
       # Por donde salen los correos con esos enlaces. Sin servidor, KRISHNA no manda
       # correos y el comando de usuarios muestra el enlace para pasarlo a mano. Los valores
       # van en el .env de parra, que no esta en git: la clave del correo no puede quedar en

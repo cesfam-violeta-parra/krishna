@@ -4,11 +4,32 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.54 — 10 de noviembre de 2026
+
+**El secreto de la app de autenticación se guarda cifrado.** Era la única clave que quedaba tal cual
+en la base: con una inyección de SQL o con un respaldo, alguien tenía el segundo paso de cada
+persona (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+
+- **AES-256-GCM, con una clave fuera de la base** (`servicio/cifrado.py`): `KRISHNA_CLAVE_DOS_PASOS`,
+  32 bytes al azar que el despliegue crea en el `.env` de parra antes de migrar (`cd.yml`) y que
+  `compose.yaml` le pasa al servicio. Se cifran las dos columnas: el secreto de cada persona y el que
+  muestra el código QR de un enlace. Cada secreto lleva atado su lugar, así que uno copiado a otra
+  fila o escrito a mano no abre nada: quien escribió bien la contraseña lee «Tu app de autenticación
+  tiene que configurarse de nuevo. Pídele un enlace al administrador.».
+- **Se descifra solo donde se calcula un código.** Si se pierde la clave, el enlace del administrador
+  sigue funcionando y configura la app de nuevo. Un secreto del código QR que ya no se lee se
+  reemplaza por otro, y el código confirmado con el anterior deja de valer (`almacen/acceso.py`).
+- **Una migración cifra los que ya había** (`b5d9e3a7c214`), y la vuelta atrás los deja tal cual. Sin
+  clave, y con secretos que cifrar, se detiene. Se ensayó con Alembic en una base desechable.
+- **`cryptography` 50.0.2**, dependencia nueva, porque Python no trae AES. Rehace una vez la capa de
+  librerías de la imagen.
+- Los respaldos de antes tienen los secretos tal cual. Salen solos al cumplirse los treinta.
+
 ## v0.1.52 — 10 de noviembre de 2026
 
 **La entrada ya no deja saber qué cuentas existen, y la cookie de la sesión tiene su llave.**
 Pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`,
-§7, §8, §9 y §11).
+§7, §8, §10 y §12).
 
 - **El quinto intento ya no avisa el bloqueo.** La quinta contraseña equivocada respondía
   «Demasiados intentos fallidos…», y una cuenta que no existe nunca lo responde: cinco intentos

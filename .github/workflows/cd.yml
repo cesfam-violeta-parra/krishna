@@ -57,6 +57,14 @@ jobs:
             printf '\nKRISHNA_DB_CLAVE_SERVICIO=%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
           fi
 
+          # La clave que cifra el secreto de la app de autenticacion de cada usuario. Se crea
+          # una sola vez y antes de migrar, porque la migracion que cifra los secretos la
+          # necesita. A diferencia de la anterior, no se cambia borrando la linea: con otra
+          # clave, nadie podria entrar con su app hasta recibir un enlace del administrador.
+          if ! grep -q '^KRISHNA_CLAVE_DOS_PASOS=' .env; then
+            printf '\nKRISHNA_CLAVE_DOS_PASOS=%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
+          fi
+
           podman compose build servicio pantalla
 
           # Un respaldo de la base antes de tocarla. Las migraciones y la carga del

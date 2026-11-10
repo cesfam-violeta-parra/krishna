@@ -76,7 +76,9 @@ se ve bien y no protege.
 El servicio y los comandos entran con `krishna_servicio`. Solo las migraciones entran con el
 dueño de la base, porque son lo único que cambia su estructura.
 
-**Puede:** leer todas las tablas, y escribir solo lo que el código escribe.
+**Puede:** leer todas las tablas, y escribir solo lo que el código escribe. Desde la v0.1.54,
+el secreto de la app de autenticación lo lee cifrado, con una clave que no está en la base
+(`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
 
 **No puede:** ejecutar programas, leer o escribir archivos del servidor, crear extensiones,
 tablas o funciones, hacerse pasar por el dueño, darse más permisos, ver las claves de otros
