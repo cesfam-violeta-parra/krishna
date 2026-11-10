@@ -26,6 +26,12 @@ FORMATO_SERIE_P = BACKEND.parent / "formatos-rem" / "2026" / "SP_26_V1.2.xlsm"
 
 load_dotenv(BACKEND / ".env")
 
+# La clave que cifra el secreto de la app (servicio/cifrado.py). La de las pruebas es fija y
+# no sirve para nada mas; tiene que estar antes de migrar, porque una migracion cifra los
+# secretos que encuentre. Si el .env trae otra, se usa esa.
+CLAVE_DE_LOS_SECRETOS_DE_PRUEBA = "0123456789abcdef" * 4
+os.environ.setdefault("KRISHNA_CLAVE_DOS_PASOS", CLAVE_DE_LOS_SECRETOS_DE_PRUEBA)
+
 
 @pytest.fixture(scope="session")
 def motor_de_prueba():

@@ -95,7 +95,7 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         ▼
    .github/workflows/cd.yml        en el runner instalado en parra
         1. git reset --hard al commit que pasó el CI
-        2. crea la clave del servicio en el .env, si no está
+        2. crea en el .env la clave del servicio y la de los secretos de la app, si no están
         3. podman compose build servicio pantalla
         4. respalda la base y los libros
         5. alembic upgrade head, con el dueño de la base
@@ -567,6 +567,13 @@ Un manifiesto tiene el formato de `sha256sum`, así que también se revisa a man
 cd ~/respaldos/libros && sha256sum -c ../krishna-2026-11-12-1030-1a2b3c4.libros
 ```
 
+**El secreto de la app va cifrado** desde la v0.1.54, con la clave `KRISHNA_CLAVE_DOS_PASOS` del
+`.env`, que el respaldo no trae. Para volver a un respaldo hace falta la misma clave: con otra, la
+base vuelve entera, pero nadie entra con su app hasta recibir un enlace del administrador
+(`mandar-enlace`). Los respaldos de antes de esa versión tienen los secretos tal cual: salen solos
+a medida que se cumplen los treinta, o se pueden borrar a mano
+(`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+
 ### A mano
 
 ```bash
@@ -644,7 +651,7 @@ dos cosas están en «Qué falta».
   entonces prender la llave de la cookie (ver «La llave de la cookie»), para que la
   sesión no viaje nunca sin cifrar. Mientras alguien entre por la 8006, la llave lo deja
   afuera. HSTS no lo manda KRISHNA: valdría para todo el nombre y todas sus puertas, y le
-  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §10).
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
   aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
   `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con
