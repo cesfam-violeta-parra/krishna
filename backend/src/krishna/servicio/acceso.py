@@ -10,8 +10,9 @@
 # por nadie. Cerrar sesion o desactivar al usuario la corta al instante, cosa que un token
 # firmado y autosuficiente no permitiria.
 #
-# A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos, y
-# los dos tardan lo mismo: si no, se podria averiguar que usuarios existen probando.
+# A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos,
+# tambien si la cuenta esta bloqueada, y todos tardan lo mismo: si no, se podria averiguar
+# que usuarios existen probando.
 #
 # La contraseña la pone cada persona, y nadie mas la conoce. Quien crea un usuario le
 # registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
@@ -71,7 +72,14 @@ from krishna.dominio.dos_pasos import (
 from krishna.dominio.puertos import Mensaje
 from krishna.salida.codigo_qr import imagen_del_qr
 
-ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos."
+# Lo que lee quien no entra con su contraseña, sea por lo que sea: el usuario no existe, la
+# contraseña no coincide o la cuenta esta bloqueada. Si la bloqueada dijera otra cosa,
+# cinco intentos bastarian para saber que una cuenta existe, porque la que no existe nunca
+# se bloquea. Por eso el mensaje dice la regla: la entiende quien de verdad quedo
+# bloqueado, y nadie mas sabe si lo esta.
+ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos. Tras cinco intentos, espera 15 minutos."
+# Solo para quien ya escribio bien la contraseña y se equivoco con el codigo de la app:
+# avisarle a esa persona no le cuenta nada que no sepa.
 BLOQUEADO = "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos."
 ENLACE_QUE_NO_SIRVE = (
     "Este enlace ya no sirve: venció, ya se usó o se pidió uno más nuevo. "
@@ -373,11 +381,16 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
 
     intentos = Intentos(fila["intentos_fallidos"], fila["bloqueado_hasta"])
     if intentos.bloqueado(ahora):
+        # La contraseña se procesa aunque el resultado no se use: sin argon2 la respuesta
+        # saldria antes que la de un usuario que no existe, y el tiempo contaria que la
+        # cuenta existe y esta bloqueada. Tampoco se dice si coincidia: si se dijera, quien
+        # prueba contraseñas podria seguir probando durante el bloqueo.
+        _clave_coincide(fila["clave"], clave)
         _rechazada(conexion, fila["usuario"], "cuenta bloqueada por intentos fallidos")
-        return Entrada(rechazo=BLOQUEADO)
+        return Entrada(rechazo=ENTRADA_RECHAZADA)
 
     if not _clave_coincide(fila["clave"], clave):
-        return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA)
+        return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA, avisar_bloqueo=False)
 
     if fila["secreto_dos_pasos"] is not None:
         if not codigo:
@@ -403,13 +416,18 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     return Entrada(token=token, usuario=_como_usuario(fila))
 
 
-def _fallo(conexion, fila, intentos, ahora, motivo, rechazo):
-    """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea."""
+def _fallo(conexion, fila, intentos, ahora, motivo, rechazo, *, avisar_bloqueo=True):
+    """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea.
+
+    La quinta contraseña equivocada responde lo mismo que las anteriores, para no contar que
+    la cuenta existe (avisar_bloqueo=False). El quinto codigo equivocado si avisa: quien
+    llega al codigo ya escribio bien la contraseña. La bitacora anota el bloqueo siempre.
+    """
     despues = intentos.tras_un_fallo(ahora)
     almacen.anotar_intentos(conexion, fila["id"], despues)
     bloqueada = despues.bloqueado(ahora)
     _rechazada(conexion, fila["usuario"], motivo + ("; la cuenta se bloqueó" if bloqueada else ""))
-    return Entrada(rechazo=BLOQUEADO if bloqueada else rechazo)
+    return Entrada(rechazo=BLOQUEADO if bloqueada and avisar_bloqueo else rechazo)
 
 
 def _ya_se_uso(paso, ultimo_usado):

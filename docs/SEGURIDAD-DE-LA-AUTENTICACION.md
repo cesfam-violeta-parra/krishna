@@ -3,7 +3,9 @@
 Cómo se entra a KRISHNA — Plataforma de Gobernanza de Indicadores para la APS, qué protege
 cada parte y por qué se eligió así. Escrito el 30 de octubre de 2026, con las versiones
 0.1.38 (la contraseña por un enlace al correo), 0.1.39 (los dos pasos con una app de
-autenticación) y 0.1.40 (el código QR visible en parra).
+autenticación) y 0.1.40 (el código QR visible en parra). Revisado el 10 de noviembre de
+2026 con la 0.1.52: la entrada ya no deja saber qué cuentas existen, y la cookie de la
+sesión tiene una llave para viajar solo cifrada (§7 y §8).
 
 ---
 
@@ -60,7 +62,8 @@ Desde el incremento 2, antes de este trabajo:
   su huella sha256. Cerrar sesión o desactivar al usuario la corta al instante. Dura diez
   horas.
 - **Usuario o contraseña equivocados reciben el mismo mensaje, y tardan lo mismo**: así no
-  se puede averiguar qué usuarios existen.
+  se puede averiguar qué usuarios existen. Hasta la v0.1.52 eso valía solo hasta el cuarto
+  intento (§7).
 - **Cinco intentos fallidos seguidos bloquean la cuenta quince minutos.**
 - **nginx acepta veinte intentos de entrada por minuto desde un mismo computador**, con
   diez de holgura.
@@ -172,7 +175,89 @@ permite desde la v0.1.40; antes las bloqueaba, y en parra el QR no se veía.
 
 ---
 
-## 7 · HTTPS
+## 7 · La entrada no dice si una cuenta existe (v0.1.52)
+
+Al relevar la seguridad para el informe, el 10 de noviembre de 2026, se encontró que cinco
+intentos bastaban para saber si una cuenta existía:
+
+- **La quinta contraseña equivocada avisaba el bloqueo**: respondía «Demasiados intentos
+  fallidos…». Una cuenta que no existe nunca se bloquea, así que siempre respondía
+  «Usuario o contraseña incorrectos.».
+- **Bloqueada, la respuesta salía antes**, porque no pasaba por argon2, que en el Mac tarda
+  38 ms. Esa diferencia se mide desde afuera: cambiar solo el mensaje no bastaba.
+
+**Ahora todo rechazo de contraseña dice lo mismo**, también el quinto y durante el
+bloqueo:
+
+> Usuario o contraseña incorrectos. Tras cinco intentos, espera 15 minutos.
+
+El mensaje dice la regla para que la entienda quien de verdad quedó bloqueado, sin que
+nadie más sepa si lo está. Durante el bloqueo la contraseña pasa por argon2 igual, y la
+respuesta no dice si coincidía: si lo dijera, se podrían seguir probando contraseñas
+mientras dura.
+
+**El código de la app sí avisa.** Al quinto código equivocado responde «Demasiados intentos
+fallidos…», porque quien llega al código ya escribió bien la contraseña. La bitácora anota
+cada bloqueo, con su motivo, como antes.
+
+**Lo que no se corrigió: cualquiera puede bloquear a otro.** Basta saber su nombre de
+usuario y mandar cinco contraseñas equivocadas cada quince minutos. Tiene dos salidas: el
+enlace de «¿Olvidaste tu contraseña?» desbloquea la cuenta, aunque obliga a poner otra
+contraseña, y el administrador puede mandar uno. Lo que lo corrige de verdad es contar los
+intentos por cuenta y por dirección de origen, y por HTTPS KRISHNA todavía no conoce esa
+dirección (§11).
+
+**Cómo se comprobó:** pruebas que exigen que el quinto intento y una cuenta bloqueada
+respondan lo mismo que una que no existe, y que las dos pasen por argon2. Eso se cuenta, no
+se mide el tiempo. Cada prueba falla si se deshace su parte del cambio.
+
+---
+
+## 8 · La llave de la cookie (v0.1.52)
+
+Con `KRISHNA_COOKIE_SEGURA=1`, la cookie de la sesión viaja solo cifrada (`Secure`) y solo
+a la carpeta de `KRISHNA_URL`, que en parra es `/cvp`. Así no les llega a las otras
+aplicaciones que la universidad publica con el mismo nombre: ni a las de otras carpetas
+por HTTPS, ni a las de otros puertos por HTTP, porque las cookies no distinguen puertos.
+Sin la llave, la cookie es como antes: para todo el servidor y también sin cifrar.
+
+**Viene apagada, porque deja afuera a quien entra por la 8006.** Las dos cosas van juntas
+porque las dos lo dejan afuera:
+
+| Entrada | Con la llave |
+|---|---|
+| `https://parra.chillan.ubiobio.cl/cvp/` | Igual que antes |
+| `http://parra.chillan.ubiobio.cl:8006` | Se ve la entrada, pero no se puede quedar adentro: el navegador no guarda una cookie `Secure` que llega sin cifrar, y una de `/cvp` no la manda a `/api/…` |
+
+Con la llave prendida, quien entra por la 8006 igual manda su contraseña y su código sin
+cifrar, y el token de la sesión le vuelve sin cifrar aunque el navegador lo descarte. La
+llave no protege la 8006: la deja inservible. Por eso se prende cuando la universidad la
+cierre, o cuando todos entren por HTTPS (`docs/DESPLIEGUE-PARRA.md`, «La llave de la
+cookie»).
+
+**La cookie de antes.** Quien entró sin la llave tiene una cookie de ruta `/`, que dura
+diez horas. Con la llave, el navegador mandaría las dos, primero la de `/cvp`, y el
+servicio se queda con la última, que es la vieja. Quien saliera y volviera a entrar
+quedaría rebotando en la entrada hasta que venciera. Por eso, con la llave, entrar y salir
+borran también la de ruta `/`.
+
+**Antes de la v0.1.52, la variable no llegaba.** `compose.yaml` le pasa al servicio solo
+las variables que nombra, y no nombraba esta: escribirla en el `.env` de parra, como decían
+estos documentos, no hacía nada. Ahora la nombra, y una prueba
+(`tests/test_variables_de_entorno.py`) revisa que cada variable que lee el backend le llegue
+al servicio, salvo tres que en parra no van, cada una con su razón.
+
+**La carpeta no aísla del todo.** Una página de otra aplicación con el mismo nombre, por
+HTTPS, puede pedirle datos a `/cvp/api/…`, y el navegador le agrega la cookie, porque es el
+mismo sitio. Lo único que aísla de verdad es un nombre propio para KRISHNA (§11).
+
+**Cómo se comprobó:** pruebas que miran la cookie que responde el servicio, con la llave y
+sin ella, al entrar y al salir, y que `compose.yaml` pase la variable. Cada una falla si se
+deshace su parte del cambio. Todavía no se ha prendido en parra.
+
+---
+
+## 9 · HTTPS
 
 Desde el 30 de octubre de 2026 la universidad publica KRISHNA con HTTPS en
 `https://parra.chillan.ubiobio.cl/cvp/`, y le pasa a parra lo que va después de `/cvp`.
@@ -183,7 +268,7 @@ abierta, sin cifrar.
 
 ---
 
-## 8 · Cómo se comprobó
+## 10 · Cómo se comprobó
 
 - **619 pruebas automáticas** del backend, que corren en cada push: los valores del RFC
   6238, la vida de cada enlace, los bloqueos, los códigos repetidos, qué rutas atienden
@@ -206,16 +291,18 @@ abierta, sin cifrar.
 
 ---
 
-## 9 · Lo que falta
+## 11 · Lo que falta
 
 - **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
   entren en dos pasos.
-- **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y agregar
-  `KRISHNA_COOKIE_SEGURA=1` para que la sesión nunca viaje sin cifrar. Mientras alguien
-  entre por la 8006, esa variable lo dejaría afuera.
-- **La cookie, solo para KRISHNA.** El servidor de la universidad aloja otras aplicaciones
-  bajo el mismo nombre, y la cookie de la sesión, con ruta `/`, también les llega a ellas.
-  Con solo HTTPS conviene limitarla a `/cvp/`.
+- **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y prender la llave de la
+  cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera.
+- **Un nombre propio para KRISHNA.** La llave limita la cookie a `/cvp`, pero una página de
+  otra aplicación con el mismo nombre igual puede pedirle datos con ella (§8). Lo que aísla
+  es un nombre propio, y eso lo da la universidad.
+- **Que nadie pueda bloquear a otro.** Con cinco contraseñas equivocadas cada quince
+  minutos, cualquiera puede tener bloqueada una cuenta ajena (§7). Para contar los intentos
+  por cuenta y por dirección hace falta lo del punto siguiente.
 - **El límite de intentos detrás de la universidad.** Por HTTPS todos los pedidos llegan
   desde el servidor de la universidad, y el límite por computador pasa a ser uno solo para
   todos. Falta saber si la universidad manda la dirección de origen (`X-Forwarded-For`)
@@ -231,7 +318,7 @@ abierta, sin cifrar.
 
 ---
 
-## 10 · Dónde está cada cosa
+## 12 · Dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
@@ -239,6 +326,7 @@ abierta, sin cifrar.
 | El código de la app (TOTP) | `backend/src/krishna/dominio/dos_pasos.py` |
 | Entrar, enlaces, dos pasos y los correos que se mandan | `backend/src/krishna/servicio/acceso.py` |
 | Las rutas de la sesión y de la contraseña | `backend/src/krishna/servicio/principal.py` |
+| La llave de la cookie | `backend/src/krishna/servicio/principal.py` y `compose.yaml` |
 | El SQL de usuarios, sesiones y enlaces | `backend/src/krishna/almacen/acceso.py` |
 | Mandar el correo (SMTP o carpeta) | `backend/src/krishna/salida/correo.py` |
 | Dibujar el QR | `backend/src/krishna/salida/codigo_qr.py` |
@@ -249,4 +337,4 @@ abierta, sin cifrar.
 | La llave del panel | `frontend/src/partes/CambiarMiClave.tsx` |
 | Límite de intentos y cabeceras de seguridad | `frontend/nginx.conf` y `frontend/cabeceras-de-seguridad.conf` |
 | Configuración del correo y de la dirección | `compose.yaml` y el `.env` de parra |
-| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py` y `test_acceso*.py` |
+| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_rutas_protegidas.py` y `test_variables_de_entorno.py` |

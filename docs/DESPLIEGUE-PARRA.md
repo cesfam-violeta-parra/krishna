@@ -287,7 +287,9 @@ manda un enlace nuevo, de tres días, si el anterior se le venció o si olvidó 
 contraseña y no puede pedirlo él mismo. `clave` le pone una contraseña a mano, cuando no
 hay otra salida, y la pide dos veces sin mostrarla. Poner la contraseña, a mano o con un
 enlace, desbloquea al usuario: tras cinco intentos fallidos seguidos queda bloqueado
-quince minutos. `desactivar` no deja
+quince minutos. La entrada no le dice que está bloqueado: le responde lo mismo que a una
+contraseña equivocada, para no contarle a nadie qué cuentas existen. Cada bloqueo queda en
+la bitácora. `desactivar` no deja
 entrar más y cierra las sesiones y los enlaces que tenga abiertos.
 
 Para cambiar algo de un usuario ya creado:
@@ -395,8 +397,32 @@ servidor nuevo basta con clonar el proyecto en `~/krishna` y agregar la misma l�
 Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
 holgura, contando también los pedidos de enlaces; pasado eso, nginx responde «demasiados
 intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni
-la manda otro sitio; el día que se entre solo por HTTPS hay que agregar
-`KRISHNA_COOKIE_SEGURA=1` al servicio, para que además viaje solo cifrada (ver «Qué falta»).
+la manda otro sitio; con su llave viaja además solo cifrada y solo a `/cvp` (ver «La llave
+de la cookie»).
+
+### La llave de la cookie
+
+Con `KRISHNA_COOKIE_SEGURA=1` en el `.env` de parra, la cookie de la sesión viaja solo
+cifrada y solo a `/cvp`, la carpeta de `KRISHNA_URL`, así que no les llega a las otras
+aplicaciones que la universidad publica con el mismo nombre. Desde ahí, por
+`http://parra.chillan.ubiobio.cl:8006` se ve la entrada pero no se puede quedar adentro.
+Viene apagada, y se prende cuando se cierre la 8006 o cuando todos entren por
+`https://parra.chillan.ubiobio.cl/cvp/`:
+
+```bash
+cd ~/krishna && sed -i '/^KRISHNA_COOKIE_SEGURA=/d' .env && printf '\nKRISHNA_COOKIE_SEGURA=1\n' >> .env && podman compose up -d --force-recreate servicio
+```
+
+Para comprobar que el servicio la recibió, tiene que decir `1`:
+
+```bash
+podman exec krishna_servicio_1 printenv KRISHNA_COOKIE_SEGURA
+```
+
+Quien ya estaba adentro sigue adentro hasta que salga o venza su sesión. Para apagarla se
+borra la línea del `.env` (el mismo `sed`) y se recrea el servicio igual. Hasta la v0.1.52,
+escribirla en el `.env` no hacía nada, porque `compose.yaml` no se la pasaba al servicio.
+El porqué de cada cosa está en `docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §8.
 
 ### Los libros de otros años
 
@@ -542,11 +568,14 @@ servidor, se pierden con él.
 
 - **Solo HTTPS.** Por `https://parra.chillan.ubiobio.cl/cvp/` todo viaja cifrado, pero
   la 8006 sigue abierta y sin cifrar. Falta que la universidad la cierre hacia afuera, y
-  entonces agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para que la sesión no viaje
-  nunca sin cifrar. Mientras alguien entre por la 8006, esa variable lo dejaría afuera.
+  entonces prender la llave de la cookie (ver «La llave de la cookie»), para que la
+  sesión no viaje nunca sin cifrar. Mientras alguien entre por la 8006, la llave lo deja
+  afuera.
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
-  aplicaciones de estudiantes bajo el mismo nombre, y la cookie de la sesión, con ruta
-  `/`, también les llega a ellas. Con solo HTTPS conviene limitarla a `/cvp/`.
+  aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
+  `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con
+  ella. Lo único que aísla de verdad es un nombre propio para KRISHNA, y eso lo da la
+  universidad.
 - **El límite de intentos detrás de la universidad.** nginx cuenta los intentos por la
   dirección de quien pide, y por HTTPS todos llegan desde el servidor de la universidad:
   el límite pasa a ser uno solo para todos. Falta saber qué dirección usa la universidad y
