@@ -7,8 +7,8 @@ abre el `0.2.0`.
 ## v0.1.52 — 10 de noviembre de 2026
 
 **La entrada ya no deja saber qué cuentas existen, y la cookie de la sesión tiene su llave.**
-Dos pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`,
-§7 y §8).
+Pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`,
+§7, §8, §9 y §11).
 
 - **El quinto intento ya no avisa el bloqueo.** La quinta contraseña equivocada respondía
   «Demasiados intentos fallidos…», y una cuenta que no existe nunca lo responde: cinco intentos
@@ -25,6 +25,16 @@ Dos pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE
 - **La variable llega al servicio.** `compose.yaml` no se la pasaba, así que escribirla en el `.env`,
   como decían los documentos, no hacía nada. Ahora se la pasa, y `tests/test_variables_de_entorno.py`
   revisa que cada variable que lee el backend le llegue al servicio.
+- **El aviso del límite de nginx ya no culpa a «este computador»** (`datos/api.ts`): ahora dice
+  «Hay demasiados intentos en este momento. Espera un minuto.». nginx cuenta por la dirección que ve,
+  y en parra esa no es la de cada computador: por HTTPS todos llegan desde el servidor de la
+  universidad, y según la documentación de Podman, sin root cambia la de origen por una interna,
+  también por la 8006. Falta verlo en el registro de nginx. Contar por `X-Forwarded-For` no sirve
+  mientras la 8006 esté abierta, porque cualquiera podría inventarla. Los documentos que decían
+  «desde un mismo computador» quedaron corregidos.
+- **Sin HSTS, a propósito** (`cabeceras-de-seguridad.conf`). Valdría para todo
+  `parra.chillan.ubiobio.cl` y todas sus puertas: rompería la 8006 y las aplicaciones de otros que
+  van por HTTP. Le toca a la universidad.
 
 ## v0.1.51 — 6 de noviembre de 2026
 

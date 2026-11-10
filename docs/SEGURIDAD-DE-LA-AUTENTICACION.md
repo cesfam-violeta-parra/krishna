@@ -65,8 +65,8 @@ Desde el incremento 2, antes de este trabajo:
   se puede averiguar qué usuarios existen. Hasta la v0.1.52 eso valía solo hasta el cuarto
   intento (§7).
 - **Cinco intentos fallidos seguidos bloquean la cuenta quince minutos.**
-- **nginx acepta veinte intentos de entrada por minuto desde un mismo computador**, con
-  diez de holgura.
+- **nginx acepta veinte intentos de entrada por minuto desde una misma dirección**, con
+  diez de holgura. En parra esa dirección no es la de cada computador (§11).
 - **Cabeceras de seguridad** en cada respuesta: la página solo carga lo que sirve el mismo
   KRISHNA (Content-Security-Policy), no se puede incrustar en otro sitio, y el navegador no
   adivina el tipo de un archivo.
@@ -105,7 +105,7 @@ enlace que vence en una hora:
   puede averiguar quién tiene cuenta, ni por lo que dice ni por lo que tarda.
 - Entre un pedido y el siguiente hay que esperar dos minutos, para que nadie llene de
   enlaces el correo de otro.
-- Cuenta para el mismo límite de intentos por computador que la entrada.
+- Cuenta para el mismo límite de intentos de nginx que la entrada.
 
 **Cambiarla desde adentro**, con la llave del pie del panel, manda también un enlace al
 correo. Tener la sesión abierta no basta: puede ser un computador que otro dejó abierto.
@@ -218,7 +218,7 @@ se mide el tiempo. Cada prueba falla si se deshace su parte del cambio.
 Con `KRISHNA_COOKIE_SEGURA=1`, la cookie de la sesión viaja solo cifrada (`Secure`) y solo
 a la carpeta de `KRISHNA_URL`, que en parra es `/cvp`. Así no les llega a las otras
 aplicaciones que la universidad publica con el mismo nombre: ni a las de otras carpetas
-por HTTPS, ni a las de otros puertos por HTTP, porque las cookies no distinguen puertos.
+por HTTPS, ni a las de otras puertas por HTTP, porque las cookies no distinguen puertas.
 Sin la llave, la cookie es como antes: para todo el servidor y también sin cifrar.
 
 **Viene apagada, porque deja afuera a quien entra por la 8006.** Las dos cosas van juntas
@@ -266,6 +266,15 @@ pide sus archivos con direcciones relativas para funcionar dentro de esa carpeta
 (`docs/DESPLIEGUE-PARRA.md`). La dirección `http://parra.chillan.ubiobio.cl:8006` sigue
 abierta, sin cifrar.
 
+**Sin HSTS, a propósito.** HSTS le dice al navegador que use siempre HTTPS con un nombre.
+KRISHNA no lo manda. Por la 8006 el navegador lo ignoraría, porque llega sin cifrar. Por
+`/cvp/` valdría para todo `parra.chillan.ubiobio.cl` y todas sus puertas, no solo para la
+carpeta: el navegador pasaría `http://…:8006` a `https://…:8006`, que no habla HTTPS, y no
+abriría, igual que cualquier otra aplicación de ese nombre que vaya por HTTP. No hay cómo
+saltárselo, y dura lo que diga la cabecera. Esa decisión le toca a quien administra el
+nombre, la universidad (`frontend/cabeceras-de-seguridad.conf`). No se ha revisado si ya
+lo manda.
+
 ---
 
 ## 10 · Cómo se comprobó
@@ -296,17 +305,23 @@ abierta, sin cifrar.
 - **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
   entren en dos pasos.
 - **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y prender la llave de la
-  cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera.
+  cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera. Cuando nada de
+  ese nombre vaya por HTTP, la universidad puede mandar HSTS (§9).
 - **Un nombre propio para KRISHNA.** La llave limita la cookie a `/cvp`, pero una página de
   otra aplicación con el mismo nombre igual puede pedirle datos con ella (§8). Lo que aísla
   es un nombre propio, y eso lo da la universidad.
 - **Que nadie pueda bloquear a otro.** Con cinco contraseñas equivocadas cada quince
   minutos, cualquiera puede tener bloqueada una cuenta ajena (§7). Para contar los intentos
   por cuenta y por dirección hace falta lo del punto siguiente.
-- **El límite de intentos detrás de la universidad.** Por HTTPS todos los pedidos llegan
-  desde el servidor de la universidad, y el límite por computador pasa a ser uno solo para
-  todos. Falta saber si la universidad manda la dirección de origen (`X-Forwarded-For`)
-  para contar por persona.
+- **El límite de nginx, uno solo para todos.** nginx cuenta los intentos por la dirección
+  que ve, y en parra esa no es la de cada computador. Por HTTPS todos llegan desde el
+  servidor de la universidad, y según la documentación de Podman 5.8, Podman sin root
+  cambia la dirección de origen por una interna suya, también por la 8006. Falta verlo en
+  el registro de nginx (`podman logs krishna_pantalla_1`: cada línea empieza con la
+  dirección que ve). Si se confirma, cualquiera puede dejar sin entrada a todos con unos
+  veinte intentos por minuto. Contar por `X-Forwarded-For` sirve solo cuando a la 8006 le
+  llegue nada más que el servidor de la universidad, y si ese servidor la manda: con la
+  8006 abierta, cualquiera la inventaría y se saltaría el límite.
 - **Una cuenta de correo propia de KRISHNA.** La contraseña de aplicación del Gmail
   personal da acceso a todo ese correo: cuando se deje de usar, hay que revocarla en la
   cuenta de Google.

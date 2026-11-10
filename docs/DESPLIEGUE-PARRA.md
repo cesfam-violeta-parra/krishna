@@ -394,9 +394,10 @@ echo '[ -f ~/krishna/backend/herramientas/atajos.sh ] && . ~/krishna/backend/her
 El archivo se lee desde el proyecto, así que cada despliegue lo deja al día. En un
 servidor nuevo basta con clonar el proyecto en `~/krishna` y agregar la misma línea.
 
-Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
-holgura, contando también los pedidos de enlaces; pasado eso, nginx responde «demasiados
-intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni
+nginx acepta veinte intentos de entrada por minuto desde una misma dirección, con diez de
+holgura, contando también los pedidos de enlaces; pasado eso responde «demasiados
+intentos» por un rato. En parra esa dirección sería la misma para todos (ver «Qué falta»).
+La sesión dura diez horas. La cookie no la puede leer la página ni
 la manda otro sitio; con su llave viaja además solo cifrada y solo a `/cvp` (ver «La llave
 de la cookie»).
 
@@ -570,16 +571,22 @@ servidor, se pierden con él.
   la 8006 sigue abierta y sin cifrar. Falta que la universidad la cierre hacia afuera, y
   entonces prender la llave de la cookie (ver «La llave de la cookie»), para que la
   sesión no viaje nunca sin cifrar. Mientras alguien entre por la 8006, la llave lo deja
-  afuera.
+  afuera. HSTS no lo manda KRISHNA: valdría para todo el nombre y todas sus puertas, y le
+  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
   aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
   `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con
   ella. Lo único que aísla de verdad es un nombre propio para KRISHNA, y eso lo da la
   universidad.
-- **El límite de intentos detrás de la universidad.** nginx cuenta los intentos por la
-  dirección de quien pide, y por HTTPS todos llegan desde el servidor de la universidad:
-  el límite pasa a ser uno solo para todos. Falta saber qué dirección usa la universidad y
-  si manda la de origen (`X-Forwarded-For`), para contarlos por persona.
+- **El límite de intentos, uno solo para todos.** nginx cuenta los intentos por la
+  dirección que ve. Por HTTPS todos llegan desde el servidor de la universidad, y según la
+  documentación de Podman 5.8, Podman sin root cambia la dirección de origen por una
+  interna suya, también por la 8006. Para verlo:
+  `podman logs --since 15m krishna_pantalla_1 | tail -n 20`. Cada línea empieza con la
+  dirección que ve nginx y termina con el `X-Forwarded-For` que llegó (`"-"` si no llegó).
+  Contar por esa cabecera
+  sirve solo cuando a la 8006 le llegue nada más que el servidor de la universidad: con la
+  8006 abierta, cualquiera la inventaría.
 - **Una cuenta de correo para KRISHNA**, para que los enlaces salgan solos (ver «El
   correo»). Mientras no esté, el administrador los pasa a mano.
 - **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de
