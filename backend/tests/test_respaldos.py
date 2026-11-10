@@ -172,11 +172,57 @@ def test_un_archivo_sin_carga_se_iguala_al_volumen(tmp_path):
 
 def test_no_copia_nada_fuera_de_la_carpeta(tmp_path):
     copia = tmp_path / "copia" / "libros"
-    raros = {"../fuera.xlsm": b"x", "/tmp/absoluto.xlsm": b"y", "bien.xlsm": b"z"}
+    raros = {"../fuera.xlsm": b"x", "/absoluto.xlsm": b"y", "bien.xlsm": b"z"}
     huellas, copiados, _ = respaldos.copiar_libros(volumen(raros), copia)
     assert copiados == ["bien.xlsm"]
     assert list(huellas) == ["bien.xlsm"]
     assert not (tmp_path / "copia" / "fuera.xlsm").exists()
+
+
+@pytest.mark.parametrize("nombre", ["../fuera.xlsm", "/absoluto.xlsm", "sub/../../fuera.xlsm"])
+def test_un_manifiesto_que_nombra_algo_fuera_de_la_copia_no_se_usa(tmp_path, nombre):
+    manifiesto = tmp_path / "krishna-2026-11-12-1030-1a2b3c4.libros"
+    manifiesto.write_text(f"{huella(b'x')}  {nombre}\n", encoding="utf-8")
+    with pytest.raises(respaldos.Falla):
+        respaldos.leer_manifiesto(manifiesto)
+
+
+def test_lo_que_vuelve_al_volumen_son_solo_libros_de_la_copia(tmp_path):
+    copia = tmp_path / "libros"
+    (copia / "sub").mkdir(parents=True)
+    (copia / "a.xlsm").write_bytes(b"uno")
+    (copia / "sub" / "b.xlsm").write_bytes(b"dos")
+    crudo = io.BytesIO()
+    respaldos.armar_el_tar(copia, ["sub/b.xlsm", "a.xlsm"], crudo)
+    crudo.seek(0)
+    with tarfile.open(fileobj=crudo) as tar:
+        miembros = {miembro.name: miembro for miembro in tar.getmembers()}
+        assert sorted(miembros) == ["a.xlsm", "sub/b.xlsm"]
+        assert all(m.isreg() and m.uid == 0 and m.mode == 0o644 for m in miembros.values())
+        assert tar.extractfile("sub/b.xlsm").read() == b"dos"
+
+    # Un nombre que sale de la copia, o un enlace simbolico puesto en ella, hacia afuera o hacia
+    # otro libro: nada de eso se devuelve.
+    (tmp_path / "afuera.xlsm").write_bytes(b"de otra parte")
+    (copia / "hacia-afuera.xlsm").symlink_to(tmp_path / "afuera.xlsm")
+    (copia / "hacia-adentro.xlsm").symlink_to(copia / "a.xlsm")
+    for nombre in ("../afuera.xlsm", "hacia-afuera.xlsm", "hacia-adentro.xlsm"):
+        with pytest.raises(respaldos.Falla):
+            respaldos.armar_el_tar(copia, [nombre], io.BytesIO())
+
+
+def test_un_respaldo_se_nombra_solo_por_su_nombre(tmp_path):
+    for pedido in ("../../etc/passwd", "krishna-respaldo-parra.sql", "-h", "otra-cosa"):
+        with pytest.raises(respaldos.Falla):
+            respaldos.elegir(tmp_path, pedido)
+    assert respaldos.elegir(tmp_path, "krishna-2026-11-12-1030-1a2b3c4.sql.gz") == "krishna-2026-11-12-1030-1a2b3c4"
+    assert respaldos.elegir(tmp_path, "krishna-a-mano-2026-11-12-1030.libros") == "krishna-a-mano-2026-11-12-1030"
+
+
+@pytest.mark.parametrize("opcion", ["--base", "--volumen", "--carpeta"])
+def test_desde_la_terminal_no_se_elige_otra_base_ni_otra_carpeta(opcion):
+    with pytest.raises(SystemExit):
+        respaldos.main(["probar", opcion, "otra"])
 
 
 def test_el_manifiesto_es_el_de_sha256sum(tmp_path):

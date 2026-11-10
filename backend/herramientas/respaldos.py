@@ -32,6 +32,12 @@
 # Todo queda en parra, en la misma cuenta y el mismo disco. Sirve si una migracion sale mal o
 # se borra algo por error, no si se pierde el servidor (docs/DESPLIEGUE-PARRA.md, seccion 7).
 #
+# Desde la terminal no se elige otra base, otro volumen ni otra carpeta: son siempre los de
+# parra, y un respaldo se nombra solo por su nombre. Lo que llega por la linea de comandos
+# termina en podman y en archivos que se borran, y un valor torcido -de una persona o de un
+# asistente- no tiene que poder cambiar a que se aplica. Para ensayarlo con otros, se llaman las
+# funciones desde Python: respaldar("otra_base", "otro-volumen", Path("otra/carpeta")).
+#
 # Usa solo la biblioteca estandar, y nada mas nuevo que Python 3.9, el de parra.
 
 import argparse
@@ -43,6 +49,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tarfile
@@ -191,7 +198,9 @@ def _sin_escapes(nombre):
 
 def leer_manifiesto(ruta):
     """{nombre: huella} de un manifiesto. Una linea que no se entiende detiene todo: de esto
-    depende que libros se borran de la copia."""
+    depende que libros se borran de la copia y cuales vuelven al volumen. Un nombre que saldria
+    de la copia, como uno con «..», tambien: con el, devolver-libros sacaria un archivo de otra
+    parte."""
     libros = {}
     texto = ruta.read_text(encoding="utf-8", errors="surrogateescape")
     # split y no splitlines: un nombre puede traer caracteres que splitlines toma por saltos.
@@ -209,6 +218,9 @@ def leer_manifiesto(ruta):
                 nombre = _sin_escapes(nombre)
             except ValueError:
                 raise Falla(f"No se entiende la linea {numero} de {ruta}: no se borro ningun libro.") from None
+        if nombre_del_libro(nombre) != nombre:
+            raise Falla(f"La linea {numero} de {ruta} nombra un archivo fuera de la copia de los libros: "
+                        "no se usa ese manifiesto.")
         libros[nombre] = huella
     return libros
 
@@ -579,10 +591,16 @@ def mb(cuanto):
 
 
 def elegir(carpeta, pedido=None):
-    """El respaldo que se pidio, o el mas nuevo que tenga sus libros, o el mas nuevo."""
+    """El respaldo que se pidio, o el mas nuevo que tenga sus libros, o el mas nuevo.
+
+    Lo pedido se reconoce solo si tiene la forma del nombre de un respaldo, con o sin su
+    extension: cualquier otra cosa se rechaza, en vez de buscarla en otra parte."""
     if pedido:
         nombre = Path(pedido).name
-        return _sin_extension(nombre) or nombre
+        nombre = _sin_extension(nombre) or nombre
+        if not (DEL_DESPLIEGUE.fullmatch(nombre) or A_MANO.fullmatch(nombre)):
+            raise Falla(f"{pedido!r} no es el nombre de un respaldo, como krishna-2026-11-12-1030-1a2b3c4.")
+        return nombre
     nombres = [nombre for nombre, _ in respaldos_en(carpeta)]
     con_la_base = [nombre for nombre in nombres if (carpeta / (nombre + ".sql.gz")).is_file()]
     con_libros = [nombre for nombre in con_la_base if (carpeta / (nombre + ".libros")).is_file()]
@@ -757,16 +775,32 @@ def contar(contenedor, tabla):
 
 
 def armar_el_tar(libros, nombres, destino):
-    """Un tar con esos libros de la copia, como los deja el servicio: de root dentro del
-    contenedor, que en parra es la cuenta."""
+    """Un tar con esos libros de la copia, como los deja el servicio: archivos comunes, de root
+    dentro del contenedor, que en parra es la cuenta.
+
+    Cada entrada se arma aqui con su nombre, y no copiando lo que dice el disco: solo entran
+    nombres que quedan dentro de la copia, y solo archivos comunes. Un enlace simbolico puesto en
+    la copia no se sigue, asi que al volumen no llega nada de otra parte."""
+    raiz = libros.resolve()
     with tarfile.open(fileobj=destino, mode="w|", format=tarfile.PAX_FORMAT) as tar:
         for nombre in sorted(nombres):
             ruta = libros / nombre
-            info = tar.gettarinfo(str(ruta), arcname=nombre)
-            info.uid = info.gid = 0
-            info.uname = info.gname = "root"
-            info.mode = 0o644
-            with open(ruta, "rb") as archivo:
+            if nombre_del_libro(nombre) != nombre or raiz not in ruta.resolve().parents:
+                raise Falla(f"{nombre!r} queda fuera de la copia de los libros: no se devuelve.")
+            try:
+                descriptor = os.open(ruta, os.O_RDONLY | os.O_NOFOLLOW)
+            except OSError as error:
+                raise Falla(f"No se puede leer {ruta} como un archivo comun: {error}") from error
+            with os.fdopen(descriptor, "rb") as archivo:
+                datos = os.fstat(archivo.fileno())
+                if not stat.S_ISREG(datos.st_mode):
+                    raise Falla(f"{ruta} no es un archivo comun: no se devuelve.")
+                info = tarfile.TarInfo(nombre)
+                info.size = datos.st_size
+                info.mtime = int(datos.st_mtime)
+                info.mode = 0o644
+                info.uid = info.gid = 0
+                info.uname = info.gname = "root"
                 tar.addfile(info, archivo)
 
 
@@ -881,7 +915,8 @@ def _anotar(carpeta, nombre, resultado, detalle, ahora=None):
 
 def probar(base, carpeta, pedido=None):
     os.umask(0o077)
-    carpeta.mkdir(parents=True, exist_ok=True)
+    if not carpeta.is_dir():
+        raise Falla(f"No hay respaldos en {carpeta}.")
     with candado(carpeta):
         nombre = elegir(carpeta, pedido)
         volcado = carpeta / (nombre + ".sql.gz")
@@ -904,6 +939,8 @@ def devolver_libros(base, volumen, carpeta, pedido):
     """Vuelve a poner en el volumen los libros de un respaldo. Agrega y no borra: un libro que
     ya esta es el mismo libro. Despues compara cada uno con su huella."""
     os.umask(0o077)
+    if not carpeta.is_dir():
+        raise Falla(f"No hay respaldos en {carpeta}.")
     with candado(carpeta):
         nombre = elegir(carpeta, pedido)
         manifiesto = carpeta / (nombre + ".libros")
@@ -933,22 +970,18 @@ def main(argumentos=None):
     simulacro.add_argument("respaldo", nargs="?", help="uno de la carpeta; sin nada, el mas nuevo")
     devolver = acciones.add_parser("devolver-libros", help="vuelve a poner en el volumen los libros de un respaldo")
     devolver.add_argument("respaldo", help="uno de la carpeta")
-    for accion in (respaldo, simulacro, devolver):
-        accion.add_argument("--base", default=BASE, help=f"el contenedor de la base (si no, {BASE})")
-        accion.add_argument("--carpeta", type=Path, default=CARPETA, help=f"la de los respaldos (si no, {CARPETA})")
-    for accion in (respaldo, devolver):
-        accion.add_argument("--volumen", default=VOLUMEN, help=f"el de los libros (si no, {VOLUMEN})")
     opciones = analizador.parse_args(argumentos)
 
+    # La base, el volumen y la carpeta son siempre los de parra: ver el comienzo del archivo.
     try:
         if opciones.accion == "respaldar":
             if opciones.commit is not None and not COMMIT.fullmatch(opciones.commit):
                 raise Falla(f"{opciones.commit!r} no es un commit.")
-            respaldar(opciones.base, opciones.volumen, opciones.carpeta, opciones.commit)
+            respaldar(BASE, VOLUMEN, CARPETA, opciones.commit)
         elif opciones.accion == "probar":
-            probar(opciones.base, opciones.carpeta, opciones.respaldo)
+            probar(BASE, CARPETA, opciones.respaldo)
         else:
-            devolver_libros(opciones.base, opciones.volumen, opciones.carpeta, opciones.respaldo)
+            devolver_libros(BASE, VOLUMEN, CARPETA, opciones.respaldo)
     except Falla as falla:
         print(falla, file=sys.stderr)
         return 1

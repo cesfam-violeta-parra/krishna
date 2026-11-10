@@ -35,8 +35,13 @@ libro no se puede volver a procesar ni revisar una carga (RN4).
   `~/respaldos/pruebas-de-restauracion.log`.
 - **La restauración de la sección 7 lleva `ON_ERROR_STOP` y `--single-transaction`.** Sin eso, psql
   seguía de largo después de un error y una restauración rota parecía buena.
-- `backend/tests/test_respaldos.py`: 20 pruebas sin base ni podman, de la rotación, la poda, el
-  manifiesto, la copia de solo lo nuevo y lo que se conserva cuando el volumen cambió.
+- **Lo que llega de afuera se revisa**, como pidió SonarCloud en el PR. Desde la terminal no se
+  elige otra base, otro volumen ni otra carpeta, y un respaldo se nombra solo por su nombre: un
+  valor torcido no llega a podman ni a los archivos que se borran. Un manifiesto que nombra un
+  archivo fuera de la copia no se usa, y al volumen vuelven solo archivos comunes de la copia.
+- `backend/tests/test_respaldos.py`: 28 pruebas sin base ni podman, de la rotación, la poda, el
+  manifiesto, la copia de solo lo nuevo, lo que se conserva cuando el volumen cambió y lo que llega
+  de afuera.
 
 **Se ensayó en el Podman del Mac**, con Python 3.9 como el de parra, una base y un volumen
 desechables y cinco libros sintéticos procesados con el código del servicio. Un respaldo tardó un
