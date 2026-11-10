@@ -4,6 +4,52 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.53 — 10 de noviembre de 2026
+
+**Los libros originales se respaldan junto con la base, y un simulacro prueba que un respaldo
+sirve.** Hasta aquí cada despliegue respaldaba solo la base. Los libros del volumen
+`krishna-libros` no se respaldaban nunca, aunque la base guarda solo su ruta y su huella: sin el
+libro no se puede volver a procesar ni revisar una carga (RN4).
+
+- **`backend/herramientas/respaldos.py`** hace el respaldo. El CD lo corre en lugar del `pg_dump`
+  que tenía escrito, y `desplegar-krishna`, que corre el mismo bloque, también. Cada respaldo deja
+  la base (`.sql.gz`) y un manifiesto (`.libros`, en el formato de `sha256sum`) con la huella de
+  cada libro del volumen, y copia a `~/respaldos/libros/` solo los que faltan. Un libro no cambia
+  y su nombre es único, así que basta una copia: treinta copias completas ocuparían treinta veces
+  el volumen, en una cuenta de 8 GB.
+- **Se revisa al respaldar.** Cada copia se compara con el volumen, y cada libro que nombra la
+  base con la huella que guardó. Si un libro falta en el volumen o cambió, el despliegue se
+  detiene antes de migrar y dice de qué carga es; el respaldo conserva el libro como llegó, si
+  alguna vez lo tuvo. Un `pg_dump` que no termina como termina uno entero tampoco pasa.
+- **La rotación va por pares y solo toma los del despliegue**: quedan los treinta más nuevos,
+  base y manifiesto juntos. Antes, el patrón `krishna-*.sql.gz` borraba también los respaldos a
+  mano. De `libros/` sale lo que ya no nombra ningún manifiesto, así que un libro eliminado sigue
+  respaldado mientras quede un respaldo de la base que lo tenga.
+- **Tres atajos nuevos**: `respaldar-krishna`, un respaldo a mano de la base y los libros que no se
+  borra solo; `probar-respaldo`, el simulacro, y `devolver-libros`, que vuelve a poner en el volumen
+  los libros de un respaldo, sin borrar nada.
+- **El simulacro** restaura un respaldo en un PostgreSQL desechable, sin red y en memoria, con la
+  misma imagen de la base y los pasos de un servidor nuevo. Revisa que esté entero y que la cadena
+  de la bitácora siga intacta, pasa los libros a un volumen desechable con `podman volume import` y
+  compara cada uno con su huella. No toca la base ni el volumen de KRISHNA. Cada resultado queda en
+  `~/respaldos/pruebas-de-restauracion.log`.
+- **La restauración de la sección 7 lleva `ON_ERROR_STOP` y `--single-transaction`.** Sin eso, psql
+  seguía de largo después de un error y una restauración rota parecía buena.
+- `backend/tests/test_respaldos.py`: 20 pruebas sin base ni podman, de la rotación, la poda, el
+  manifiesto, la copia de solo lo nuevo y lo que se conserva cuando el volumen cambió.
+
+**Se ensayó en el Podman del Mac**, con Python 3.9 como el de parra, una base y un volumen
+desechables y cinco libros sintéticos procesados con el código del servicio. Un respaldo tardó un
+segundo y el simulacro, cinco. También se probó lo que tiene que fallar: una copia dañada, un libro
+cambiado o borrado en el volumen, un respaldo cortado —también justo entre dos órdenes, que con el
+comando de antes se habría restaurado sin un error—, uno vacío y uno con un error de SQL.
+
+**Falta** correr `probar-respaldo` en parra: su resultado es lo que cambia la fila RNF09 del
+informe. Los respaldos siguen todos en parra, en la misma cuenta (sección 8 de
+`docs/DESPLIEGUE-PARRA.md`).
+
+En pantalla no cambia nada.
+
 ## v0.1.51 — 6 de noviembre de 2026
 
 **Tema Halloween.** El quinto tema, elegido desde el botón de la entrada (`docs/TEMAS.md`).
