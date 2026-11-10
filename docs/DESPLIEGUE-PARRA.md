@@ -97,7 +97,7 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         1. git reset --hard al commit que pasó el CI
         2. crea la clave del servicio en el .env, si no está
         3. podman compose build servicio pantalla
-        4. respalda la base
+        4. respalda la base y los libros
         5. alembic upgrade head, con el dueño de la base
         6. le pone su clave al rol krishna_servicio
         7. python -m krishna.comandos.catalogo, ya con ese rol
@@ -170,7 +170,8 @@ mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.
 Un libro que llega por la pantalla se guarda **tal cual** en el volumen
 `krishna-libros`, con la fecha y la hora —hasta el microsegundo— en el nombre. No se
 modifica nunca (RN4): si hay que corregir algo, se carga un libro nuevo y el anterior
-queda como estaba.
+queda como estaba. La base guarda solo su ruta y su huella, así que los libros se respaldan
+junto con ella en cada despliegue (sección 7).
 
 **Subir un libro y procesarlo son dos pasos.** Subirlo solo lo guarda y responde en
 menos de un segundo. Leer sus casillas, validarlas y calcular los indicadores lo hace
@@ -526,23 +527,97 @@ suba la cuota un rato, para que podman pueda borrar sus imágenes él mismo.
 
 ## 7 · Respaldos
 
-**Cada despliegue respalda la base antes de tocarla.** El CD corre `pg_dump` antes de las
-migraciones y de la carga del catálogo, y guarda el resultado en `~/respaldos/`, con la
-fecha y el commit en el nombre: `krishna-2026-10-22-0915-1a2b3c4.sql.gz`. Quedan los
-últimos treinta. Si el respaldo falla, el despliegue se detiene antes de migrar.
+**Cada despliegue respalda la base y los libros antes de tocar nada.** Lo hace
+`backend/herramientas/respaldos.py`, que el CD corre antes de las migraciones y de la carga del
+catálogo. Deja en `~/respaldos/` un par por respaldo, con la fecha y el commit en el nombre, y
+una sola copia de cada libro:
 
-Para volver a uno, **en parra**, con el servicio detenido para que nadie escriba mientras:
+| | |
+|---|---|
+| `krishna-2026-11-12-1030-1a2b3c4.sql.gz` | la base, con `pg_dump` |
+| `krishna-2026-11-12-1030-1a2b3c4.libros` | qué libros había en el volumen, con la huella de cada uno |
+| `libros/` | una copia de cada libro |
+
+La base guarda solo la ruta y la huella de cada libro (sección 4): sin el libro no se puede
+volver a procesar ni revisar. Como un libro no cambia nunca y su nombre lleva la hora hasta el
+microsegundo, cada respaldo copia solo los que faltan. Igual compara cada copia con el volumen, y
+cada libro que nombra la base con la huella que ella guardó. Primero va la base y después los
+libros: al subir un libro el archivo se escribe antes que su fila, y al eliminarlo la fila se
+borra antes que el archivo, así que todo libro que nombra la base respaldada ya está en el
+volumen.
+
+**Si algo falla, el despliegue se detiene antes de migrar**, con la versión anterior en pie. Si
+el problema es un libro —falta en el volumen o cambió desde que llegó—, el registro del
+despliegue dice de qué carga es. El respaldo queda hecho igual, y si alguna vez tuvo ese libro lo
+sigue guardando como llegó: `devolver-libros` lo pone de vuelta (más abajo). Lo que alcanzó a
+escribirse de un respaldo que falló queda como `.parcial` hasta el siguiente.
+
+**Cuántos quedan.** Los treinta respaldos de despliegue más nuevos, base y libros juntos. De
+`libros/` sale lo que ya no nombra ningún manifiesto: un libro eliminado desde la pantalla sigue
+respaldado mientras quede un respaldo de la base que lo tenga. Los respaldos de antes de la
+v0.1.53 son solo de la base. Cada despliegue dice en su registro cuánto ocupa `~/respaldos`,
+junto al `quota -s` de la cuenta (sección 6).
+
+**No cubre los libros cargados por terminal**: su carga guarda la ruta del archivo en el
+computador de quien la cargó, no una del volumen. El respaldo dice cuántas cargas son así.
+
+Un manifiesto tiene el formato de `sha256sum`, así que también se revisa a mano:
+
+```bash
+cd ~/respaldos/libros && sha256sum -c ../krishna-2026-11-12-1030-1a2b3c4.libros
+```
+
+### A mano
+
+```bash
+respaldar-krishna
+```
+
+Respalda la base y los libros con el nombre `krishna-a-mano-…`. Esos no se borran solos:
+quedan hasta que alguien borre su `.sql.gz` y su `.libros`, y el siguiente respaldo suelta los
+libros que solo ellos tenían.
+
+### El simulacro
+
+```bash
+probar-respaldo
+```
+
+Prueba que un respaldo sirve, sin tocar la base ni el volumen de KRISHNA. Restaura el más nuevo
+—o el que se le nombre— en un PostgreSQL desechable, sin red y en memoria, con la misma imagen de
+la base y los mismos pasos de un servidor nuevo. Revisa que el respaldo esté entero y que la
+cadena de la bitácora siga intacta; pasa los libros a un volumen desechable con
+`podman volume import` y compara cada uno con su huella. Borra lo desechable aunque falle y deja
+el resultado en `~/respaldos/pruebas-de-restauracion.log`. Mientras corre, un despliegue espera.
+
+Prueba que el respaldo vuelve entero en este servidor. No prueba que vuelva en otro, ni que
+reprocesar un libro dé las mismas cifras: solo que el archivo es idéntico, que es lo que hace
+falta para reprocesarlo.
+
+### Volver a un respaldo
+
+Primero el simulacro con ese respaldo: si pasa, el archivo está entero. Después, **en parra**,
+con el servicio detenido para que nadie escriba mientras:
 
 ```bash
 cd ~/krishna && podman compose stop servicio
 ```
 
+La base se restaura sobre una base vacía: antes hay que borrar y volver a crear la base, o
+restaurarla en una base nueva y cambiar a ella. Con `ON_ERROR_STOP` y `--single-transaction` el
+primer error la detiene sin dejar nada a medias; sin ellos, psql sigue de largo y una
+restauración rota parece buena:
+
 ```bash
-gunzip -c ~/respaldos/krishna-2026-10-22-0915-1a2b3c4.sql.gz | podman exec -i krishna_base_1 psql -U krishna -d krishna
+gunzip -c ~/respaldos/krishna-2026-11-12-1030-1a2b3c4.sql.gz | podman exec -i krishna_base_1 psql -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna
 ```
 
-El archivo se restaura sobre una base vacía: antes de correrlo hay que borrar y volver a
-crear la base, o restaurarlo en una base nueva y cambiar a ella.
+Los libros vuelven con su manifiesto. `podman volume import` agrega lo del respaldo a lo que ya
+está y no borra nada; después se compara cada libro con su huella:
+
+```bash
+devolver-libros krishna-2026-11-12-1030-1a2b3c4
+```
 
 **En un servidor nuevo**, el respaldo no trae el rol, porque los roles son de toda la instalación
 de PostgreSQL y no de una base. Hay que crearlo antes de restaurar; si no, el respaldo no puede
@@ -553,15 +628,12 @@ la base entera, y por eso van en el mismo comando. La clave se la pone el siguie
 podman exec krishna_base_1 psql -U krishna -d krishna -c "CREATE ROLE krishna_servicio LOGIN NOINHERIT" -c "ALTER ROLE krishna_servicio SET statement_timeout = '10min'" -c "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC"
 ```
 
-Un respaldo a mano, cuando haga falta fuera de un despliegue:
+Los respaldos de antes de los automáticos siguen en `~/krishna-respaldo-parra.sql` y
+`~/krishna-respaldo-antes-iaaps3-v2.sql`.
 
-```bash
-podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > ~/respaldos/krishna-a-mano-$(date +%F-%H%M).sql.gz
-```
-
-Los respaldos de antes de esto siguen en `~/krishna-respaldo-parra.sql` y
-`~/krishna-respaldo-antes-iaaps3-v2.sql`. Todos viven en parra: si se pierde el
-servidor, se pierden con él.
+**Todo esto vive en parra**, en la misma cuenta y el mismo disco: sirve si una migración sale
+mal o se borra algo por error, no si se pierde el servidor. Y solo se respalda al desplegar. Las
+dos cosas están en «Qué falta».
 
 ---
 
@@ -592,7 +664,9 @@ servidor, se pierden con él.
 - **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de
   qué unidad lo propuso el equipo: falta que el CESFAM lo confirme.
 - **La pantalla de usuarios** para el administrador, en vez del comando.
-- **Respaldos fuera de parra.** Los de cada despliegue se guardan en el mismo servidor.
+- **Respaldos fuera de parra.** La base y los libros se respaldan en el mismo servidor, en la
+  misma cuenta y el mismo disco: sirven si una migración sale mal o se borra algo por error, no
+  si se pierde parra. Y solo se respalda al desplegar, no todos los días.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
   infraestructura de la Unidad TIC del establecimiento, no en un servidor de la

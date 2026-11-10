@@ -49,6 +49,12 @@ desplegar-krishna() {
   )
 }
 
+# Los respaldos (docs/DESPLIEGUE-PARRA.md, seccion 7). Cada despliegue respalda la base y los
+# libros solo; estos son para respaldar a mano, probar que un respaldo sirve y devolver sus libros.
+respaldar-krishna() { (cd ~/krishna && python3 backend/herramientas/respaldos.py respaldar --a-mano); }
+probar-respaldo() { (cd ~/krishna && python3 backend/herramientas/respaldos.py probar "$@"); }
+devolver-libros() { (cd ~/krishna && python3 backend/herramientas/respaldos.py devolver-libros "$@"); }
+
 ayuda() {
   cat <<'AYUDA'
 
@@ -92,6 +98,15 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
 
   desplegar-krishna
       Despliega lo último de develop a mano, si el runner no puede. No espera las pruebas.
+
+  respaldar-krishna
+      Respalda ahora la base y los libros. Ese respaldo no se borra solo.
+
+  probar-respaldo [RESPALDO]
+      Restaura un respaldo en una base desechable y revisa que vuelva entero. Sin nada, el más nuevo.
+
+  devolver-libros RESPALDO
+      Vuelve a poner en el volumen los libros de un respaldo. Agrega y no borra.
 
 Roles:    direccion, referente, informacion_para_la_gestion,
            gestion_estrategica, administrador
