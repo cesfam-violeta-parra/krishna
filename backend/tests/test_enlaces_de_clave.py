@@ -198,7 +198,8 @@ def test_poner_la_clave_cierra_las_sesiones_y_desbloquea(conexion, con_clave):
     abierta = iniciar_sesion(conexion, "directora", CLAVE, HOY).token
     for _ in range(5):
         iniciar_sesion(conexion, "directora", "una clave equivocada", HOY)
-    assert iniciar_sesion(conexion, "directora", CLAVE, HOY).rechazo == BLOQUEADO
+    # Bloqueada: ni la contraseña buena entra, y la respuesta no lo dice.
+    assert iniciar_sesion(conexion, "directora", CLAVE, HOY).rechazo == ENTRADA_RECHAZADA
 
     enlace = pedir_enlace(conexion, "directora", HOY)
     secreto = poner_con_la_app(conexion, token(enlace), "la clave nueva de hoy", HOY)
@@ -295,8 +296,13 @@ def test_cinco_codigos_equivocados_bloquean_la_cuenta(conexion, nueva):
     for _ in range(5):
         rechazo = iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=uno_equivocado(secreto, luego)).rechazo
 
+    # El quinto codigo avisa el bloqueo: quien llega al codigo ya escribio bien la contraseña.
     assert rechazo == BLOQUEADO
-    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=codigo_en(secreto, luego)).rechazo == BLOQUEADO
+    # Mientras dura, ni con la contraseña y el codigo buenos, y sin avisarlo: si se avisara,
+    # durante el bloqueo se podria seguir probando contraseñas.
+    assert iniciar_sesion(conexion, "directora", CLAVE, luego, codigo=codigo_en(secreto, luego)).rechazo == (
+        ENTRADA_RECHAZADA
+    )
 
 
 def test_recargar_la_pagina_muestra_el_mismo_codigo_qr(conexion, nueva):

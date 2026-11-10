@@ -55,6 +55,38 @@ informe. Los respaldos siguen todos en parra, en la misma cuenta (sección 8 de
 
 En pantalla no cambia nada.
 
+## v0.1.52 — 10 de noviembre de 2026
+
+**La entrada ya no deja saber qué cuentas existen, y la cookie de la sesión tiene su llave.**
+Pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`,
+§7, §8, §9 y §11).
+
+- **El quinto intento ya no avisa el bloqueo.** La quinta contraseña equivocada respondía
+  «Demasiados intentos fallidos…», y una cuenta que no existe nunca lo responde: cinco intentos
+  bastaban para saber si una cuenta existía. Bloqueada, además, la respuesta no pasaba por argon2 y
+  salía antes. Ahora todo rechazo de contraseña dice «Usuario o contraseña incorrectos. Tras cinco
+  intentos, espera 15 minutos.», también el quinto y durante el bloqueo, y la contraseña pasa por
+  argon2 igual (`servicio/acceso.py`). El aviso queda en el quinto código equivocado de la app:
+  quien llega al código ya escribió bien la contraseña.
+- **La llave de la cookie.** Con `KRISHNA_COOKIE_SEGURA=1`, la cookie de la sesión viaja solo cifrada
+  y solo a la carpeta de `KRISHNA_URL`, `/cvp` (`servicio/principal.py`). Con la llave, entrar y
+  salir borran también la cookie de ruta `/`: si quedara, el navegador mandaría las dos y el
+  servicio leería la vieja. Viene apagada, porque prenderla deja afuera a quien entra por la 8006
+  (`docs/DESPLIEGUE-PARRA.md`, «La llave de la cookie»).
+- **La variable llega al servicio.** `compose.yaml` no se la pasaba, así que escribirla en el `.env`,
+  como decían los documentos, no hacía nada. Ahora se la pasa, y `tests/test_variables_de_entorno.py`
+  revisa que cada variable que lee el backend le llegue al servicio.
+- **El aviso del límite de nginx ya no culpa a «este computador»** (`datos/api.ts`): ahora dice
+  «Hay demasiados intentos en este momento. Espera un minuto.». nginx cuenta por la dirección que ve,
+  y en parra esa no es la de cada computador: por HTTPS todos llegan desde el servidor de la
+  universidad, y según la documentación de Podman, sin root cambia la de origen por una interna,
+  también por la 8006. Falta verlo en el registro de nginx. Contar por `X-Forwarded-For` no sirve
+  mientras la 8006 esté abierta, porque cualquiera podría inventarla. Los documentos que decían
+  «desde un mismo computador» quedaron corregidos.
+- **Sin HSTS, a propósito** (`cabeceras-de-seguridad.conf`). Valdría para todo
+  `parra.chillan.ubiobio.cl` y todas sus puertas: rompería la 8006 y las aplicaciones de otros que
+  van por HTTP. Le toca a la universidad.
+
 ## v0.1.51 — 6 de noviembre de 2026
 
 **Tema Halloween.** El quinto tema, elegido desde el botón de la entrada (`docs/TEMAS.md`).

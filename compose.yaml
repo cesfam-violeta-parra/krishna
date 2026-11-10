@@ -34,6 +34,11 @@ services:
       # Donde se abre la pantalla: los enlaces para poner la contraseña apuntan aqui. Es la
       # direccion con HTTPS que da la universidad, para que el enlace viaje cifrado.
       KRISHNA_URL: ${KRISHNA_URL:-https://parra.chillan.ubiobio.cl/cvp}
+      # Con 1, la cookie de la sesion viaja solo cifrada y solo a la carpeta de KRISHNA_URL
+      # (/cvp), y no les llega a las otras aplicaciones con el mismo nombre. Desde ahi no se
+      # puede entrar por la 8006, que va sin cifrar. Se prende en el .env de parra: el .env
+      # solo llega al servicio por esta linea, como todas las de aqui.
+      KRISHNA_COOKIE_SEGURA: ${KRISHNA_COOKIE_SEGURA:-}
       # Por donde salen los correos con esos enlaces. Sin servidor, KRISHNA no manda
       # correos y el comando de usuarios muestra el enlace para pasarlo a mano. Los valores
       # van en el .env de parra, que no esta en git: la clave del correo no puede quedar en
