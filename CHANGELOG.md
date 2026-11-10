@@ -4,6 +4,43 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.55 — 10 de noviembre de 2026
+
+**Los respaldos corren en cajas, y cada despliegue prueba el suyo antes de migrar.** Los
+administradores de parra pidieron que en el servidor no se corra nada fuera de las cajas: el
+runner sí, scripts no. El respaldo de la v0.1.53 corría con el Python del servidor.
+
+- **El código del respaldo pasó a la imagen del servicio**, como
+  `backend/src/krishna/comandos/respaldos.py`, y `backend/herramientas/respaldos.py` ya no
+  existe. El `pg_dump` sale de la caja de la base y lo recibe una caja del servicio sin red, que lo
+  guarda comprimido y copia los libros nuevos. Las cargas que revisa salen del mismo `pg_dump`,
+  mientras pasa: son exactamente las de ese respaldo.
+- **Los respaldos viven en el volumen `krishna-respaldos`**, y no en `~/respaldos/` del servidor.
+  Los de antes quedaron ahí y ya no rotan: hay que borrarlos a mano, sobre todo los de antes de la
+  v0.1.54, que tienen los secretos de la app tal cual.
+- **El simulacro corre en cada despliegue, antes de las migraciones.** El respaldo recién hecho se
+  restaura en un PostgreSQL desechable, sin red y en memoria; se revisan la bitácora y cada libro,
+  que vuelve a un volumen desechable por el mismo camino que `devolver-libros`. Si algo no vuelve
+  entero, el despliegue se detiene: la base no se toca sin un respaldo que se pueda usar. El
+  resultado queda en `pruebas-de-restauracion.log`, dentro del volumen.
+- **El despliegue espera a la base antes de respaldar y migrar.** El de la v0.1.54 falló con «the
+  database system is starting up»: como cambió `compose.yaml`, la base se reinició dentro del
+  `podman compose run` de las migraciones. Ahora `podman compose up -d base` la deja al día y un
+  `pg_isready` espera hasta un minuto a que acepte conexiones.
+- **Los atajos son comandos de podman**: `respaldar-krishna`, `listar-respaldos`, que es nuevo, y
+  `devolver-libros`. `probar-respaldo` ya no hace falta: el simulacro va en cada despliegue.
+- `backend/tests/test_respaldos.py`: 38 pruebas. Además de las de antes, revisan cómo se leen las
+  cargas del `pg_dump`, lo que comprueba el simulacro, y que ni el CD ni los atajos corran Python
+  fuera de una caja.
+
+**Se ensayó en el Podman del Mac** con el mismo bloque de `cd.yml`, una imagen con el código, una
+base y un volumen desechables y libros sintéticos procesados con el código del servicio. El
+respaldo y el simulacro tardaron cinco segundos y medio. También se probó lo que tiene que fallar:
+un libro cambiado en el volumen detiene el despliegue antes del simulacro, y `devolver-libros` lo
+repone; un respaldo de la base cortado detiene el simulacro, y lo desechable se borra igual.
+
+En pantalla no cambia nada.
+
 ## v0.1.54 — 10 de noviembre de 2026
 
 **El secreto de la app de autenticación se guarda cifrado.** Era la única clave que quedaba tal cual

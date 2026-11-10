@@ -263,7 +263,7 @@ deshace su parte del cambio. Todavía no se ha prendido en parra.
 
 El secreto de la app de autenticación estaba tal cual en la base, y el rol del servicio
 puede leer todas las tablas. Con una inyección de SQL, o con uno de los respaldos que deja
-cada despliegue en `~/respaldos/`, alguien tendría el segundo paso de cada persona. La
+cada despliegue, alguien tendría el segundo paso de cada persona. La
 contraseña seguiría protegida por argon2id, pero los dos pasos quedarían en uno.
 
 **Ahora se guarda cifrado** con AES-256-GCM (`backend/src/krishna/servicio/cifrado.py`), en
@@ -296,9 +296,9 @@ nunca la cambia, y por eso restaurar un respaldo en otro servidor pide también 
 
 **Los respaldos de antes.** Los que dejaron los despliegues anteriores tienen los secretos
 tal cual, y el despliegue de esta versión deja uno más así, porque respalda antes de migrar.
-Salen solos a medida que se cumplen los treinta que se guardan. Para no esperar, se pueden
-borrar a mano los de antes de esta versión, o mandarle un enlace nuevo a cada usuario, que
-le cambia el secreto.
+Desde la v0.1.55 los respaldos nuevos van al volumen `krishna-respaldos`, y estos, que
+quedaron en `~/respaldos/`, ya no salen solos: hay que borrarlos a mano, o mandarle un
+enlace nuevo a cada usuario, que le cambia el secreto.
 
 **Cómo se comprobó:** pruebas del cifrado solo (otro lugar, otra clave, un cambio en lo
 guardado, un secreto sin cifrar, la clave que falta o está mal escrita) y en la base (lo
@@ -381,7 +381,7 @@ lo manda.
 - **Códigos de respaldo**, opcionales. Hoy, quien pierde el teléfono depende del
   administrador.
 - **Los respaldos con los secretos tal cual**, de antes de la v0.1.54: borrarlos, o
-  mandarle un enlace nuevo a cada usuario (§9).
+  mandarle un enlace nuevo a cada usuario (§9). Quedaron en `~/respaldos/` y ya no rotan.
 - **Decidir si se guarda una copia de `KRISHNA_CLAVE_DOS_PASOS` fuera de parra.** Sin ella,
   un respaldo restaurado en otro servidor deja a todos sin su app hasta recibir un enlace;
   con ella, esa copia hay que cuidarla como a la base.
