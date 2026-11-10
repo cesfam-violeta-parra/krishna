@@ -684,17 +684,18 @@ def poner_clave_con_enlace(conexion, token, clave, ahora=None):
         raise UsuarioRechazado(" ".join(problemas))
 
     configura = _configura_la_app(fila)
+    para_ella = None
     if configura:
         # El secreto del codigo QR pasa a ser el de la persona: se descifra con el lugar del
-        # enlace y se vuelve a cifrar con el de ella.
+        # enlace y se vuelve a cifrar con el de ella, antes de cambiar nada.
         guardado = fila["secreto_propuesto"]
         secreto = None if guardado is None else _descifrado(guardado, cifrado.donde_del_enlace(fila["id"]))
         if secreto is None:
             raise UsuarioRechazado("Falta configurar la app de autenticación: abre el enlace de nuevo.")
+        para_ella = cifrado.cifrar(secreto, cifrado.donde_del_usuario(fila["usuario_id"]))
     almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
-    if configura:
-        cifrado_para_ella = cifrado.cifrar(secreto, cifrado.donde_del_usuario(fila["usuario_id"]))
-        almacen.poner_dos_pasos(conexion, fila["usuario_id"], cifrado_para_ella, fila["paso_confirmado"])
+    if para_ella is not None:
+        almacen.poner_dos_pasos(conexion, fila["usuario_id"], para_ella, fila["paso_confirmado"])
     almacen.cerrar_sesiones_de(conexion, fila["usuario_id"], ahora)
     almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
     if fila["enviado_a"] is not None and fila["enviado_a"] == fila["correo"]:

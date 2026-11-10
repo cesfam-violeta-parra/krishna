@@ -54,7 +54,10 @@ def test_lo_cifrado_se_lee_igual():
 
 def test_cada_vez_sale_distinto():
     """Asi no se puede saber, mirando la base, si dos personas tienen el mismo secreto."""
-    assert cifrado.cifrar(SECRETO, "un lugar") != cifrado.cifrar(SECRETO, "un lugar")
+    primero = cifrado.cifrar(SECRETO, "un lugar")
+    segundo = cifrado.cifrar(SECRETO, "un lugar")
+
+    assert primero != segundo
 
 
 def test_en_otro_lugar_no_se_lee():
