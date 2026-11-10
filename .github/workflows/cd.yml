@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -e
-          # Sin esto, un pg_dump que falla dentro de la tuberia pasaria por bueno: solo
-          # contaria si gzip termino bien.
+          # Sin esto, un comando que falla dentro de una tuberia pasaria por bueno: solo
+          # contaria el ultimo, como el psql que le pone su clave al rol.
           set -o pipefail
 
           # Al terminar un trabajo, el runner cierra los procesos que este dejo andando, y los
@@ -67,17 +67,14 @@ jobs:
 
           podman compose build servicio pantalla
 
-          # Un respaldo de la base antes de tocarla. Las migraciones y la carga del
-          # catalogo cambian la base, y una que salga mal no tiene vuelta atras sin
-          # esto. Si el respaldo falla, el despliegue se detiene antes de migrar, y lo
-          # que alcanzo a escribirse queda como .parcial, que no se confunde con un
-          # respaldo entero. Se guardan los ultimos treinta.
-          mkdir -p ~/respaldos
-          respaldo=~/respaldos/krishna-$(date +%F-%H%M)-${COMMIT:0:7}.sql.gz
-          podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > "$respaldo.parcial"
-          mv "$respaldo.parcial" "$respaldo"
-          echo "Respaldo: $respaldo"
-          ls -1t ~/respaldos/krishna-*.sql.gz | tail -n +31 | xargs -r rm --
+          # Un respaldo de la base y de los libros REM originales antes de tocar nada. Las
+          # migraciones y la carga del catalogo cambian la base, y una que salga mal no tiene
+          # vuelta atras sin esto. La base guarda solo la ruta y la huella de cada libro: sin el
+          # libro no se puede volver a procesar ni revisar. Si el respaldo falla, o si un libro
+          # que nombra la base no esta en el volumen tal como llego, el despliegue se detiene
+          # antes de migrar. Que se guarda, cuantos quedan y como se vuelve a uno esta en el
+          # script y en docs/DESPLIEGUE-PARRA.md.
+          python3 backend/herramientas/respaldos.py respaldar --commit "$COMMIT"
 
           # Las migraciones cambian la estructura de la base, asi que son lo unico que entra
           # con su dueño. El resto corre con krishna_servicio, que no puede hacerlo. La clave
