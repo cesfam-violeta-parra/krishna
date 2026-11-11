@@ -67,14 +67,63 @@ jobs:
 
           podman compose build servicio pantalla
 
+          # Espera a que una base acepte conexiones, con un tope de un minuto. Por TCP y no por el
+          # socket: la primera vez que arranca, la imagen levanta un servidor que escucha solo en
+          # el socket y despues lo reinicia.
+          esperar_a_la_base() {
+            for intento in $(seq 1 30); do
+              podman exec "$1" pg_isready -q -h 127.0.0.1 -U krishna -d krishna && return 0
+              sleep 2
+            done
+            echo "$1 no acepto conexiones en un minuto." >&2
+            return 1
+          }
+
+          # La base al dia con compose.yaml y aceptando conexiones antes de respaldarla y migrarla.
+          # Si compose.yaml cambio, esto la recrea; sin esperar, las migraciones llegaban mientras
+          # arrancaba y fallaban con «the database system is starting up».
+          podman compose up -d base
+          esperar_a_la_base krishna_base_1
+
+          # En parra no se corre nada fuera de las cajas. El codigo de los respaldos viene en la
+          # imagen del servicio recien construida, con el nombre que le puso compose.
+          imagen=$(podman inspect --format '{{.ImageName}}' krishna_servicio_1 2>/dev/null || echo localhost/krishna_servicio)
+
           # Un respaldo de la base y de los libros REM originales antes de tocar nada. Las
           # migraciones y la carga del catalogo cambian la base, y una que salga mal no tiene
           # vuelta atras sin esto. La base guarda solo la ruta y la huella de cada libro: sin el
-          # libro no se puede volver a procesar ni revisar. Si el respaldo falla, o si un libro
-          # que nombra la base no esta en el volumen tal como llego, el despliegue se detiene
-          # antes de migrar. Que se guarda, cuantos quedan y como se vuelve a uno esta en el
-          # script y en docs/DESPLIEGUE-PARRA.md.
-          python3 backend/herramientas/respaldos.py respaldar --commit "$COMMIT"
+          # libro no se puede volver a procesar ni revisar. El pg_dump sale de la caja de la base
+          # y lo guarda una caja sin red, que copia tambien los libros nuevos, en el volumen
+          # krishna-respaldos. Si el respaldo falla, o si un libro que nombra la base no esta en el
+          # volumen tal como llego, el despliegue se detiene antes de migrar. El detalle esta en
+          # backend/src/krishna/comandos/respaldos.py y en docs/DESPLIEGUE-PARRA.md.
+          podman exec krishna_base_1 pg_dump -U krishna krishna \
+            | podman run --rm -i --network none -v krishna-libros:/libros:ro -v krishna-respaldos:/respaldos \
+                "$imagen" python -m krishna.comandos.respaldos respaldar --commit "$COMMIT" --fecha "$(date +%Y-%m-%d-%H%M)"
+
+          # El simulacro: el respaldo recien hecho se restaura en un PostgreSQL desechable, sin red
+          # y en memoria, como en un servidor nuevo, y sus libros vuelven a un volumen desechable.
+          # Si algo no vuelve entero, el despliegue se detiene antes de migrar: la base no se toca
+          # sin un respaldo que se pueda usar. Lo desechable se borra al terminar, aunque falle.
+          respaldo=$(podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$imagen" python -m krishna.comandos.respaldos ultimo)
+          trap 'podman rm -f -i -t 0 krishna_simulacro_base >/dev/null; podman volume rm -f krishna-simulacro-libros >/dev/null 2>&1 || true' EXIT
+          podman rm -f -i -t 0 krishna_simulacro_base >/dev/null
+          podman volume rm -f krishna-simulacro-libros >/dev/null 2>&1 || true
+          podman volume create krishna-simulacro-libros >/dev/null
+          podman run -d --name krishna_simulacro_base --network none --tmpfs /var/lib/postgresql/data \
+            -e POSTGRES_USER=krishna -e POSTGRES_DB=krishna -e POSTGRES_HOST_AUTH_METHOD=trust \
+            -v krishna-respaldos:/respaldos:ro "$(podman inspect --format '{{.Image}}' krishna_base_1)" >/dev/null
+          esperar_a_la_base krishna_simulacro_base
+          podman run --rm --network none "$imagen" python -m krishna.comandos.respaldos rol \
+            | podman exec -i krishna_simulacro_base psql -X -q -v ON_ERROR_STOP=1 -U krishna -d krishna
+          podman exec krishna_simulacro_base bash -o pipefail -c \
+            "gunzip -c /respaldos/$respaldo.sql.gz | psql -X -q -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna" >/dev/null
+          podman run --rm --network none "$imagen" python -m krishna.comandos.respaldos consulta \
+            | podman exec -i krishna_simulacro_base psql -X -q -A -t -v ON_ERROR_STOP=1 -U krishna -d krishna \
+            | podman run --rm -i --network none -v krishna-respaldos:/respaldos -v krishna-simulacro-libros:/destino \
+                "$imagen" python -m krishna.comandos.respaldos comprobar "$respaldo"
+          podman rm -f -t 0 krishna_simulacro_base >/dev/null
+          podman volume rm -f krishna-simulacro-libros >/dev/null
 
           # Las migraciones cambian la estructura de la base, asi que son lo unico que entra
           # con su dueño. El resto corre con krishna_servicio, que no puede hacerlo. La clave

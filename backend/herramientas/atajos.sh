@@ -50,10 +50,18 @@ desplegar-krishna() {
 }
 
 # Los respaldos (docs/DESPLIEGUE-PARRA.md, seccion 7). Cada despliegue respalda la base y los
-# libros solo; estos son para respaldar a mano, probar que un respaldo sirve y devolver sus libros.
-respaldar-krishna() { (cd ~/krishna && python3 backend/herramientas/respaldos.py respaldar --a-mano); }
-probar-respaldo() { (cd ~/krishna && python3 backend/herramientas/respaldos.py probar "$@"); }
-devolver-libros() { (cd ~/krishna && python3 backend/herramientas/respaldos.py devolver-libros "$@"); }
+# libros y prueba el respaldo en un simulacro, solo; estos son para respaldar a mano, ver los
+# respaldos y devolver sus libros. Como todo en parra, corren en cajas: el codigo viene en la
+# imagen del servicio, y el pg_dump, en la caja de la base.
+k-imagen() { podman inspect --format '{{.ImageName}}' krishna_servicio_1; }
+respaldar-krishna() {
+  (set -o pipefail
+   podman exec krishna_base_1 pg_dump -U krishna krishna \
+     | podman run --rm -i --network none -v krishna-libros:/libros:ro -v krishna-respaldos:/respaldos \
+         "$(k-imagen)" python -m krishna.comandos.respaldos respaldar --a-mano --fecha "$(date +%Y-%m-%d-%H%M)")
+}
+listar-respaldos() { podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$(k-imagen)" python -m krishna.comandos.respaldos listar; }
+devolver-libros() { podman run --rm --network none -v krishna-respaldos:/respaldos:ro -v krishna-libros:/libros "$(k-imagen)" python -m krishna.comandos.respaldos devolver-libros "$@"; }
 
 ayuda() {
   cat <<'AYUDA'
@@ -102,8 +110,8 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
   respaldar-krishna
       Respalda ahora la base y los libros. Ese respaldo no se borra solo.
 
-  probar-respaldo [RESPALDO]
-      Restaura un respaldo en una base desechable y revisa que vuelva entero. Sin nada, el más nuevo.
+  listar-respaldos
+      Muestra los respaldos, lo que pesan y lo que dijeron los últimos simulacros.
 
   devolver-libros RESPALDO
       Vuelve a poner en el volumen los libros de un respaldo. Agrega y no borra.

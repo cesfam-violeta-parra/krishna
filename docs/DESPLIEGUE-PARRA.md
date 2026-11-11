@@ -97,12 +97,18 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         1. git reset --hard al commit que pasó el CI
         2. crea en el .env la clave del servicio y la de los secretos de la app, si no están
         3. podman compose build servicio pantalla
-        4. respalda la base y los libros
-        5. alembic upgrade head, con el dueño de la base
-        6. le pone su clave al rol krishna_servicio
-        7. python -m krishna.comandos.catalogo, ya con ese rol
-        8. podman compose up -d --force-recreate servicio pantalla
-        9. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
+        4. levanta la base al día con compose.yaml y espera a que acepte conexiones
+        5. respalda la base y los libros, y prueba el respaldo en un simulacro
+        6. alembic upgrade head, con el dueño de la base
+        7. le pone su clave al rol krishna_servicio
+        8. python -m krishna.comandos.catalogo, ya con ese rol
+        9. podman compose up -d --force-recreate servicio pantalla
+       10. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
+
+Todo lo que corre en parra va en cajas: el runner solo llama a podman. Así lo pidieron los
+administradores del servidor el 10 de noviembre de 2026, y una prueba
+(`backend/tests/test_respaldos.py`) revisa que ni el CD ni los atajos corran Python fuera
+de una caja.
 ```
 
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
@@ -527,100 +533,91 @@ suba la cuota un rato, para que podman pueda borrar sus imágenes él mismo.
 
 ## 7 · Respaldos
 
-**Cada despliegue respalda la base y los libros antes de tocar nada.** Lo hace
-`backend/herramientas/respaldos.py`, que el CD corre antes de las migraciones y de la carga del
-catálogo. Deja en `~/respaldos/` un par por respaldo, con la fecha y el commit en el nombre, y
-una sola copia de cada libro:
+**Cada despliegue respalda la base y los libros, y prueba el respaldo, antes de tocar nada.**
+Todo va en cajas, como todo en parra: el `pg_dump` sale de la caja de la base y lo guarda una caja
+del servicio, sin red, que copia también los libros nuevos. El código está en
+`backend/src/krishna/comandos/respaldos.py`, dentro de la imagen del servicio. Los respaldos
+quedan en el volumen `krishna-respaldos`: un par por respaldo, con la fecha y el commit en el
+nombre, y una sola copia de cada libro.
 
 | | |
 |---|---|
 | `krishna-2026-11-12-1030-1a2b3c4.sql.gz` | la base, con `pg_dump` |
 | `krishna-2026-11-12-1030-1a2b3c4.libros` | qué libros había en el volumen, con la huella de cada uno |
 | `libros/` | una copia de cada libro |
+| `pruebas-de-restauracion.log` | el resultado de cada simulacro |
 
 La base guarda solo la ruta y la huella de cada libro (sección 4): sin el libro no se puede
 volver a procesar ni revisar. Como un libro no cambia nunca y su nombre lleva la hora hasta el
 microsegundo, cada respaldo copia solo los que faltan. Igual compara cada copia con el volumen, y
-cada libro que nombra la base con la huella que ella guardó. Primero va la base y después los
-libros: al subir un libro el archivo se escribe antes que su fila, y al eliminarlo la fila se
-borra antes que el archivo, así que todo libro que nombra la base respaldada ya está en el
-volumen.
+cada carga del mismo `pg_dump` con la huella de su libro.
 
-**Si algo falla, el despliegue se detiene antes de migrar**, con la versión anterior en pie. Si
-el problema es un libro —falta en el volumen o cambió desde que llegó—, el registro del
-despliegue dice de qué carga es. El respaldo queda hecho igual, y si alguna vez tuvo ese libro lo
-sigue guardando como llegó: `devolver-libros` lo pone de vuelta (más abajo). Lo que alcanzó a
-escribirse de un respaldo que falló queda como `.parcial` hasta el siguiente.
+**El simulacro.** Enseguida, el respaldo recién hecho se restaura en un PostgreSQL desechable, sin
+red y en memoria, con la misma imagen de la base y los pasos de un servidor nuevo (más abajo). Se
+revisa que el respaldo esté entero, que la cadena de la bitácora siga intacta y que cada libro
+vuelva idéntico a un volumen desechable, por el mismo camino que `devolver-libros`. Lo
+desechable se borra aunque falle. Prueba que el respaldo vuelve entero en este servidor; no
+prueba que vuelva en otro, ni que reprocesar un libro dé las mismas cifras: solo que el archivo
+es idéntico, que es lo que hace falta para reprocesarlo.
+
+**Si algo falla, el despliegue se detiene antes de migrar**, con la versión anterior en pie: la
+base no se toca sin un respaldo que se pueda usar. Si el problema es un libro —falta en el
+volumen o cambió desde que llegó—, el registro del despliegue dice de qué carga es. El respaldo
+queda hecho igual, y si alguna vez tuvo ese libro lo sigue guardando como llegó:
+`devolver-libros` lo pone de vuelta (más abajo).
 
 **Cuántos quedan.** Los treinta respaldos de despliegue más nuevos, base y libros juntos. De
 `libros/` sale lo que ya no nombra ningún manifiesto: un libro eliminado desde la pantalla sigue
-respaldado mientras quede un respaldo de la base que lo tenga. Los respaldos de antes de la
-v0.1.53 son solo de la base. Cada despliegue dice en su registro cuánto ocupa `~/respaldos`,
-junto al `quota -s` de la cuenta (sección 6).
+respaldado mientras quede un respaldo de la base que lo tenga. Cada despliegue dice en su
+registro cuánto ocupan los respaldos, junto al `quota -s` de la cuenta (sección 6).
 
 **No cubre los libros cargados por terminal**: su carga guarda la ruta del archivo en el
 computador de quien la cargó, no una del volumen. El respaldo dice cuántas cargas son así.
 
-Un manifiesto tiene el formato de `sha256sum`, así que también se revisa a mano:
-
-```bash
-cd ~/respaldos/libros && sha256sum -c ../krishna-2026-11-12-1030-1a2b3c4.libros
-```
-
 **El secreto de la app va cifrado** desde la v0.1.54, con la clave `KRISHNA_CLAVE_DOS_PASOS` del
 `.env`, que el respaldo no trae. Para volver a un respaldo hace falta la misma clave: con otra, la
 base vuelve entera, pero nadie entra con su app hasta recibir un enlace del administrador
-(`mandar-enlace`). Los respaldos de antes de esa versión tienen los secretos tal cual: salen solos
-a medida que se cumplen los treinta, o se pueden borrar a mano
-(`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+(`mandar-enlace`).
 
-### A mano
+**Los de antes de la v0.1.55** quedaron en `~/respaldos/`, fuera del volumen, y ya no rotan: se
+quedan ahí hasta que alguien los borre. Los de antes de la v0.1.54 tienen los secretos de la app
+tal cual (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9). Los de antes de los automáticos siguen
+en `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2.sql`.
+
+### Los atajos
 
 ```bash
 respaldar-krishna
 ```
 
-Respalda la base y los libros con el nombre `krishna-a-mano-…`. Esos no se borran solos:
-quedan hasta que alguien borre su `.sql.gz` y su `.libros`, y el siguiente respaldo suelta los
-libros que solo ellos tenían.
-
-### El simulacro
+Respalda ahora la base y los libros, con el nombre `krishna-a-mano-…`. Esos no se borran solos, y
+el siguiente respaldo suelta los libros que solo ellos tenían cuando alguien los borra.
 
 ```bash
-probar-respaldo
+listar-respaldos
 ```
 
-Prueba que un respaldo sirve, sin tocar la base ni el volumen de KRISHNA. Restaura el más nuevo
-—o el que se le nombre— en un PostgreSQL desechable, sin red y en memoria, con la misma imagen de
-la base y los mismos pasos de un servidor nuevo. Revisa que el respaldo esté entero y que la
-cadena de la bitácora siga intacta; pasa los libros a un volumen desechable con
-`podman volume import` y compara cada uno con su huella. Borra lo desechable aunque falle y deja
-el resultado en `~/respaldos/pruebas-de-restauracion.log`. Mientras corre, un despliegue espera.
-
-Prueba que el respaldo vuelve entero en este servidor. No prueba que vuelva en otro, ni que
-reprocesar un libro dé las mismas cifras: solo que el archivo es idéntico, que es lo que hace
-falta para reprocesarlo.
+Muestra los respaldos, lo que pesan y lo que dijeron los últimos simulacros.
 
 ### Volver a un respaldo
 
-Primero el simulacro con ese respaldo: si pasa, el archivo está entero. Después, **en parra**,
-con el servicio detenido para que nadie escriba mientras:
+En parra, con el servicio detenido para que nadie escriba mientras:
 
 ```bash
 cd ~/krishna && podman compose stop servicio
 ```
 
 La base se restaura sobre una base vacía: antes hay que borrar y volver a crear la base, o
-restaurarla en una base nueva y cambiar a ella. Con `ON_ERROR_STOP` y `--single-transaction` el
-primer error la detiene sin dejar nada a medias; sin ellos, psql sigue de largo y una
-restauración rota parece buena:
+restaurarla en una base nueva y cambiar a ella. El respaldo sale del volumen por una caja y entra
+a la de la base. Con `ON_ERROR_STOP` y `--single-transaction`, el primer error la detiene sin dejar
+nada a medias; sin ellos, psql sigue de largo y una restauración rota parece buena:
 
 ```bash
-gunzip -c ~/respaldos/krishna-2026-11-12-1030-1a2b3c4.sql.gz | podman exec -i krishna_base_1 psql -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna
+podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$(k-imagen)" cat /respaldos/krishna-2026-11-12-1030-1a2b3c4.sql.gz | podman exec -i krishna_base_1 bash -o pipefail -c "gunzip | psql -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna"
 ```
 
-Los libros vuelven con su manifiesto. `podman volume import` agrega lo del respaldo a lo que ya
-está y no borra nada; después se compara cada libro con su huella:
+Los libros vuelven con su manifiesto: se agregan a lo que ya está, sin borrar nada, y se compara
+cada uno con su huella.
 
 ```bash
 devolver-libros krishna-2026-11-12-1030-1a2b3c4
@@ -634,9 +631,6 @@ la base entera, y por eso van en el mismo comando. La clave se la pone el siguie
 ```bash
 podman exec krishna_base_1 psql -U krishna -d krishna -c "CREATE ROLE krishna_servicio LOGIN NOINHERIT" -c "ALTER ROLE krishna_servicio SET statement_timeout = '10min'" -c "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC"
 ```
-
-Los respaldos de antes de los automáticos siguen en `~/krishna-respaldo-parra.sql` y
-`~/krishna-respaldo-antes-iaaps3-v2.sql`.
 
 **Todo esto vive en parra**, en la misma cuenta y el mismo disco: sirve si una migración sale
 mal o se borra algo por error, no si se pierde el servidor. Y solo se respalda al desplegar. Las
