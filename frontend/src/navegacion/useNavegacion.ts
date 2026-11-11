@@ -143,6 +143,9 @@ export function useNavegacion(
     elegida,
     vieneDe,
 
+    irAInicio() {
+      irA('inicio')
+    },
     irAIndicadores() {
       setFamiliaAbierta(null)
       setCodigoAbierto(null)

@@ -10,8 +10,9 @@
 # por nadie. Cerrar sesion o desactivar al usuario la corta al instante, cosa que un token
 # firmado y autosuficiente no permitiria.
 #
-# A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos, y
-# los dos tardan lo mismo: si no, se podria averiguar que usuarios existen probando.
+# A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos,
+# tambien si la cuenta esta bloqueada, y todos tardan lo mismo: si no, se podria averiguar
+# que usuarios existen probando.
 #
 # La contraseña la pone cada persona, y nadie mas la conoce. Quien crea un usuario le
 # registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
@@ -70,13 +71,25 @@ from krishna.dominio.dos_pasos import (
 )
 from krishna.dominio.puertos import Mensaje
 from krishna.salida.codigo_qr import imagen_del_qr
+from krishna.servicio import cifrado
 
-ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos."
+# Lo que lee quien no entra con su contraseña, sea por lo que sea: el usuario no existe, la
+# contraseña no coincide o la cuenta esta bloqueada. Si la bloqueada dijera otra cosa,
+# cinco intentos bastarian para saber que una cuenta existe, porque la que no existe nunca
+# se bloquea. Por eso el mensaje dice la regla: la entiende quien de verdad quedo
+# bloqueado, y nadie mas sabe si lo esta.
+ENTRADA_RECHAZADA = "Usuario o contraseña incorrectos. Tras cinco intentos, espera 15 minutos."
+# Solo para quien ya escribio bien la contraseña y se equivoco con el codigo de la app:
+# avisarle a esa persona no le cuenta nada que no sepa.
 BLOQUEADO = "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos."
 ENLACE_QUE_NO_SIRVE = (
     "Este enlace ya no sirve: venció, ya se usó o se pidió uno más nuevo. "
     "Pide otro con «¿Olvidaste tu contraseña?»."
 )
+# Para quien escribio bien la contraseña pero tiene un secreto guardado que ya no se puede
+# leer: cambio la clave que los cifra, o alguien lo toco en la base. No se entra solo con
+# la contraseña. La salida es un enlace del administrador, que configura la app de nuevo.
+APP_ILEGIBLE = "Tu app de autenticación tiene que configurarse de nuevo. Pídele un enlace al administrador."
 CODIGO_RECHAZADO = "El código no coincide."
 CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente."
 DEMASIADOS_CODIGOS = "Se equivocó el código demasiadas veces y el enlace dejó de servir. Pide otro."
@@ -373,16 +386,25 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
 
     intentos = Intentos(fila["intentos_fallidos"], fila["bloqueado_hasta"])
     if intentos.bloqueado(ahora):
+        # La contraseña se procesa aunque el resultado no se use: sin argon2 la respuesta
+        # saldria antes que la de un usuario que no existe, y el tiempo contaria que la
+        # cuenta existe y esta bloqueada. Tampoco se dice si coincidia: si se dijera, quien
+        # prueba contraseñas podria seguir probando durante el bloqueo.
+        _clave_coincide(fila["clave"], clave)
         _rechazada(conexion, fila["usuario"], "cuenta bloqueada por intentos fallidos")
-        return Entrada(rechazo=BLOQUEADO)
+        return Entrada(rechazo=ENTRADA_RECHAZADA)
 
     if not _clave_coincide(fila["clave"], clave):
-        return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA)
+        return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA, avisar_bloqueo=False)
 
     if fila["secreto_dos_pasos"] is not None:
+        secreto = _descifrado(fila["secreto_dos_pasos"], cifrado.donde_del_usuario(fila["id"]))
+        if secreto is None:
+            _rechazada(conexion, fila["usuario"], "el secreto de la app no se puede leer")
+            return Entrada(rechazo=APP_ILEGIBLE)
         if not codigo:
             return Entrada(falta_codigo=True)
-        paso = paso_del_codigo(fila["secreto_dos_pasos"], codigo, ahora)
+        paso = paso_del_codigo(secreto, codigo, ahora)
         if paso is None:
             return _fallo(conexion, fila, intentos, ahora, "código de la app incorrecto", CODIGO_RECHAZADO)
         if _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"]):
@@ -403,17 +425,31 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     return Entrada(token=token, usuario=_como_usuario(fila))
 
 
-def _fallo(conexion, fila, intentos, ahora, motivo, rechazo):
-    """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea."""
+def _fallo(conexion, fila, intentos, ahora, motivo, rechazo, *, avisar_bloqueo=True):
+    """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea.
+
+    La quinta contraseña equivocada responde lo mismo que las anteriores, para no contar que
+    la cuenta existe (avisar_bloqueo=False). El quinto codigo equivocado si avisa: quien
+    llega al codigo ya escribio bien la contraseña. La bitacora anota el bloqueo siempre.
+    """
     despues = intentos.tras_un_fallo(ahora)
     almacen.anotar_intentos(conexion, fila["id"], despues)
     bloqueada = despues.bloqueado(ahora)
     _rechazada(conexion, fila["usuario"], motivo + ("; la cuenta se bloqueó" if bloqueada else ""))
-    return Entrada(rechazo=BLOQUEADO if bloqueada else rechazo)
+    return Entrada(rechazo=BLOQUEADO if bloqueada and avisar_bloqueo else rechazo)
 
 
 def _ya_se_uso(paso, ultimo_usado):
     return ultimo_usado is not None and paso <= ultimo_usado
+
+
+def _descifrado(guardado, donde):
+    """El secreto de la app tal cual, o None si lo guardado ya no se puede leer. Quien llama
+    decide que hacer: nunca dejar entrar solo con la contraseña."""
+    try:
+        return cifrado.descifrar(guardado, donde)
+    except cifrado.SecretoIlegible:
+        return None
 
 
 def _como_usuario(fila):
@@ -557,17 +593,20 @@ def revisar_enlace(conexion, token, ahora=None):
     usuario, y que hace falta con la app de autenticacion.
 
     Si se configura la app, trae el codigo QR que se escanea, y su secreto para escribirlo a
-    mano. El secreto se propone una sola vez por enlace: recargar la pagina muestra el mismo
-    codigo, y la app que ya lo escaneo sigue sirviendo.
+    mano. El secreto se propone una sola vez por enlace, y se guarda cifrado: recargar la
+    pagina muestra el mismo codigo, y la app que ya lo escaneo sigue sirviendo. Solo si el
+    guardado ya no se puede leer se propone otro, y hay que confirmar su codigo de nuevo.
     """
     fila = _enlace_vigente(conexion, token, ahora or _ahora())
     respuesta = {"usuario": fila["usuario"], "nombre": fila["nombre"], "tipo": fila["tipo"],
                  "vence_en": fila["vence_en"], "dos_pasos": "pedir_codigo", "app": None}
     if _configura_la_app(fila):
-        secreto = fila["secreto_propuesto"]
+        donde = cifrado.donde_del_enlace(fila["id"])
+        guardado = fila["secreto_propuesto"]
+        secreto = None if guardado is None else _descifrado(guardado, donde)
         if secreto is None:
             secreto = secreto_nuevo()
-            almacen.proponer_secreto(conexion, fila["id"], secreto)
+            almacen.proponer_secreto(conexion, fila["id"], cifrado.cifrar(secreto, donde))
         respuesta["dos_pasos"] = "configurar"
         respuesta["app"] = {
             "qr": imagen_del_qr(direccion_para_la_app(secreto, fila["usuario"])),
@@ -600,9 +639,17 @@ def confirmar_codigo(conexion, token, codigo, ahora=None):
     ahora = ahora or _ahora()
     fila = _enlace_vigente(conexion, token, ahora)
     configura = _configura_la_app(fila)
-    secreto = fila["secreto_propuesto"] if configura else fila["secreto_dos_pasos"]
+    if configura:
+        guardado, donde = fila["secreto_propuesto"], cifrado.donde_del_enlace(fila["id"])
+    else:
+        guardado, donde = fila["secreto_dos_pasos"], cifrado.donde_del_usuario(fila["usuario_id"])
+    secreto = None if guardado is None else _descifrado(guardado, donde)
     if secreto is None:
-        raise UsuarioRechazado("Falta configurar la app de autenticación: abre el enlace de nuevo.")
+        # Al abrir el enlace de nuevo se propone otro secreto. El de una app que la persona
+        # ya tiene, en cambio, solo lo arregla un enlace del administrador.
+        raise UsuarioRechazado(
+            "Falta configurar la app de autenticación: abre el enlace de nuevo." if configura else APP_ILEGIBLE
+        )
     paso = paso_del_codigo(secreto, codigo or "", ahora)
     if paso is None or (not configura and _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"])):
         fallidos = almacen.anotar_codigo_fallido(conexion, fila["id"])
@@ -637,9 +684,18 @@ def poner_clave_con_enlace(conexion, token, clave, ahora=None):
         raise UsuarioRechazado(" ".join(problemas))
 
     configura = _configura_la_app(fila)
-    almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
+    para_ella = None
     if configura:
-        almacen.poner_dos_pasos(conexion, fila["usuario_id"], fila["secreto_propuesto"], fila["paso_confirmado"])
+        # El secreto del codigo QR pasa a ser el de la persona: se descifra con el lugar del
+        # enlace y se vuelve a cifrar con el de ella, antes de cambiar nada.
+        guardado = fila["secreto_propuesto"]
+        secreto = None if guardado is None else _descifrado(guardado, cifrado.donde_del_enlace(fila["id"]))
+        if secreto is None:
+            raise UsuarioRechazado("Falta configurar la app de autenticación: abre el enlace de nuevo.")
+        para_ella = cifrado.cifrar(secreto, cifrado.donde_del_usuario(fila["usuario_id"]))
+    almacen.cambiar_clave(conexion, fila["usuario_id"], _procesador.hash(clave))
+    if para_ella is not None:
+        almacen.poner_dos_pasos(conexion, fila["usuario_id"], para_ella, fila["paso_confirmado"])
     almacen.cerrar_sesiones_de(conexion, fila["usuario_id"], ahora)
     almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
     if fila["enviado_a"] is not None and fila["enviado_a"] == fila["correo"]:

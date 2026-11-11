@@ -167,9 +167,14 @@ def abrir_enlace(conexion, usuario_id, huella, tipo, ahora, vence_en, del_admini
 
 
 def proponer_secreto(conexion, enlace_id, secreto):
-    """Anota el secreto que muestra el codigo QR mientras se usa el enlace."""
+    """Anota el secreto que muestra el codigo QR mientras se usa el enlace, ya cifrado. Un
+    codigo confirmado antes era de otro secreto, asi que deja de valer."""
     conexion.execute(
-        text("UPDATE nucleo.enlace_de_clave SET secreto_propuesto = :secreto WHERE id = :id"),
+        text(
+            "UPDATE nucleo.enlace_de_clave"
+            " SET secreto_propuesto = :secreto, codigo_confirmado_en = NULL, paso_confirmado = NULL"
+            " WHERE id = :id"
+        ),
         {"secreto": secreto, "id": enlace_id},
     )
 
@@ -194,7 +199,8 @@ def confirmar_codigo(conexion, enlace_id, ahora, paso):
 
 
 def poner_dos_pasos(conexion, usuario_id, secreto, paso):
-    """Deja configurada la app de autenticacion, con el paso del codigo que lo confirmo."""
+    """Deja configurada la app de autenticacion, con su secreto ya cifrado y el paso del
+    codigo que lo confirmo."""
     conexion.execute(
         text("UPDATE nucleo.usuario SET secreto_dos_pasos = :secreto, ultimo_paso_dos_pasos = :paso WHERE id = :id"),
         {"secreto": secreto, "paso": paso, "id": usuario_id},

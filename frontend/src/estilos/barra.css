@@ -1,0 +1,391 @@
+/* La barra de arriba (partes/BarraSuperior.tsx) y el armazon sin panel lateral.
+
+   Tres zonas en una fila pegada arriba: el logotipo a la izquierda, la pastilla de las
+   secciones al centro y el buscador y la persona a la derecha. La fila no recibe clics;
+   sus piezas si: asi lo que queda entre ellas no tapa el contenido que pasa por debajo.
+
+   El vidrio de las piezas es casi opaco y sin desenfoque: las tarjetas pasan por debajo
+   al hacer scroll, y un desenfoque en vivo habria que recalcularlo en cada cuadro. Sobre
+   ese fondo el texto gris queda sobre 8 a 1, y el oscuro de la pastilla clara sobre 15. */
+
+/* Sin panel, el contenido ocupa todo el ancho y se centra cuando sobra pantalla. */
+.app.sin-panel {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 0;
+}
+
+.app.sin-panel .contenido {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.barra {
+  position: sticky;
+  top: 10px;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: -4px;
+  pointer-events: none;
+}
+
+.barra > * {
+  pointer-events: auto;
+}
+
+/* Lo de vidrio de la barra: la pastilla, el boton de buscar y el de la persona. */
+.barra-pastilla,
+.barra-boton,
+.barra-avatar {
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 18%);
+  background: linear-gradient(180deg, rgb(var(--noche-media, 16 32 54) / 95%), rgb(var(--noche, 7 15 27) / 97%));
+  box-shadow:
+    0 14px 34px rgb(0 0 0 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+.barra-marca {
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.barra-marca:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 3px;
+}
+
+.barra-logo {
+  display: block;
+  width: auto;
+  height: 36px;
+  filter: drop-shadow(0 4px 14px rgb(var(--luz, 47 140 255) / 30%));
+}
+
+.barra-icono {
+  display: none;
+  border-radius: 10px;
+}
+
+.barra-pastilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.barra-seccion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+
+.barra-seccion .icono,
+.barra-boton .icono,
+.barra-menu button .icono {
+  width: 14px;
+  height: 14px;
+}
+
+.barra-seccion:hover {
+  background: rgb(255 255 255 / 7%);
+  color: var(--texto);
+}
+
+.barra-seccion[aria-current='page'] {
+  background: linear-gradient(180deg, var(--pastilla-1, #f4f9ff), var(--pastilla-2, #d6e8ff));
+  color: #071322;
+  box-shadow:
+    0 4px 16px rgb(var(--luz-media, 92 180 255) / 32%),
+    inset 0 -1px 0 rgb(7 19 34 / 12%);
+}
+
+.barra-seccion:focus-visible,
+.barra-boton:focus-visible,
+.barra-avatar:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.barra-flecha {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.barra-cuenta {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--azul);
+  color: var(--texto-sobre-luz, #04101c);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.barra-mas,
+.barra-buscador,
+.barra-usuario {
+  position: relative;
+}
+
+.barra-acciones {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.barra-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px 0 14px;
+  border-radius: 999px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 0.16s;
+}
+
+.barra-boton:hover,
+.barra-boton[aria-expanded='true'] {
+  color: var(--texto);
+}
+
+.barra-boton kbd {
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 25%);
+  border-radius: 6px;
+  color: var(--texto-medio);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.barra-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.barra-avatar[aria-expanded='true'] {
+  border-color: var(--azul-borde);
+}
+
+/* Los menus que bajan de la barra: opacos, porque pasan por encima de las tarjetas y su
+   texto. */
+.barra-menu,
+.barra-busqueda {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 22%);
+  border-radius: 14px;
+  background: var(--superficie, #0f1c2c);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 55%);
+  animation: barra-menu 0.16s ease-out;
+}
+
+.barra-menu {
+  display: grid;
+  gap: 2px;
+  min-width: 200px;
+  padding: 6px;
+}
+
+.barra-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.barra-menu > button:hover,
+.barra-menu > button[aria-current='page'] {
+  background: rgb(var(--luz-media, 92 180 255) / 12%);
+  color: var(--texto);
+}
+
+.barra-menu-usuario {
+  min-width: 260px;
+}
+
+.barra-quien {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--borde-suave);
+  margin-bottom: 4px;
+}
+
+.barra-quien strong {
+  color: var(--texto);
+  font-size: 14px;
+}
+
+.barra-quien span {
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+}
+
+.barra-clave {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  color: var(--texto-medio);
+  font-size: 13px;
+}
+
+.barra-clave strong {
+  color: var(--texto);
+}
+
+.barra-error {
+  color: var(--bajo);
+}
+
+.barra-clave-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.barra-busqueda {
+  width: min(440px, calc(100vw - 32px));
+  padding: 8px;
+}
+
+.barra-busqueda input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 4%);
+  color: var(--texto);
+  font-size: 14px;
+}
+
+.barra-busqueda input:focus-visible {
+  border-color: var(--azul);
+  outline: none;
+}
+
+.barra-busqueda ul {
+  display: grid;
+  gap: 2px;
+  max-height: 360px;
+  margin-top: 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.barra-busqueda li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+}
+
+.barra-busqueda li[aria-selected='true'] button {
+  background: rgb(var(--luz-media, 92 180 255) / 12%);
+}
+
+.barra-busqueda li strong {
+  color: var(--azul-oscuro);
+  font-size: 13px;
+}
+
+.barra-busqueda li span {
+  overflow: hidden;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra-sin {
+  padding: 10px;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+@keyframes barra-menu {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Mas angosta: el logotipo se vuelve el icono, «Buscar» deja solo la lupa, y las
+   secciones quedan con su icono, con su nombre al pasar el mouse y para los lectores de
+   pantalla. */
+@media (max-width: 1180px) {
+  .barra-logo {
+    display: none;
+  }
+
+  .barra-icono {
+    display: block;
+  }
+
+  .barra-boton-texto,
+  .barra-boton kbd {
+    display: none;
+  }
+
+  .barra-boton {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 980px) {
+  .barra-seccion > span:not(.barra-cuenta):not(.barra-flecha) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .barra-seccion {
+    padding: 8px 11px;
+  }
+}

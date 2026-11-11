@@ -20,6 +20,7 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/DISENO-INTERFAZ-brief.md`](docs/DISENO-INTERFAZ-brief.md) | Brief de diseño de la interfaz |
 | [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
 | [`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`](docs/SEGURIDAD-DE-LA-AUTENTICACION.md) | Cómo se entra: la contraseña por un enlace al correo, los dos pasos con una app, por qué se eligió así y qué falta |
+| [`docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`](docs/SEGURIDAD-CONTRA-INYECCION-SQL.md) | La defensa contra la inyección de SQL en banda, a ciegas y fuera de banda: qué se encontró, qué se cambió y cómo se comprobó |
 | [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
 | [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias y PRAPS— y lo que ya se sabe para retomarlo |
 | [`docs/REVISION-COMPLETA.md`](docs/REVISION-COMPLETA.md) | La revisión de punta a punta: tiempos, la prueba que recorre todos los roles y lo que se arregló en pantalla |
@@ -34,8 +35,8 @@ los libros REM, sin instalar nada. El detalle está en
 [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md).
 
 **Cada push a `develop` se prueba y se despliega solo**: `.github/workflows/ci.yml` corre
-las pruebas y `.github/workflows/cd.yml` actualiza parra, migraciones incluidas. Nadie
-despliega a mano.
+las pruebas y `.github/workflows/cd.yml` actualiza parra, migraciones incluidas, desde un
+runner instalado allá. Nadie despliega a mano.
 
 ## Requisitos para programar
 

@@ -1,0 +1,583 @@
+/* La verificacion del codigo de la app (partes/VerificacionDelCodigo.tsx): sobre el video
+   de fondo, una tarjeta de vidrio con dos esquinas cortadas.
+
+   Los tiempos de las transiciones son los mismos de TIEMPOS en el componente: grilla
+   420 ms, lineas 380, nucleo 440, estallido 1500, temblor 460. Si cambian aqui, cambian
+   alla.
+
+   Contraste (RNF06), medido como en la entrada (sesion.css): detras del vidrio, el video
+   de fondo desenfocado en su punto mas claro. El gris mas tenue queda sobre 4,7 a 1, el
+   aviso rosado del codigo que no sirvio sobre 4,6, el blanco sobre 8, y los degradados del titulo parten en colores que pasan 4 a 1, que es lo que
+   pide un texto de ese tamaño. */
+
+.verificacion {
+  --v-azul: rgb(var(--luz, 62 166 255));
+  --v-azul-claro: rgb(var(--luz-clara, 143 211 255));
+  --v-verde: #34d399;
+  --v-verde-claro: #86efac;
+  --v-texto: #eaf4ff;
+  --v-texto-medio: #c8d5e3;
+  --v-texto-tenue: #c0cedd;
+  --v-error: #fb7185;
+
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 32px 16px;
+  overflow: hidden;
+  /* Sin fondo propio: detras esta el video de toda la aplicacion (fondo.css). */
+  color: var(--v-texto);
+  color-scheme: dark;
+}
+
+/* La tarjeta es la de vidrio de la entrada (VidrioCortado, vidrio-cortado.css): aqui va
+   solo lo de adentro. Mide lo mismo que la del inicio de sesion, que es de donde se llega:
+   el ancho justo para la fila de seis casillas. */
+.verificacion-tarjeta {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 40px 30px;
+  text-align: center;
+}
+
+/* Al llegar desde el inicio de sesion, las piezas aparecen de arriba hacia abajo mientras
+   los trozos de la tarjeta se separan, y al volver se van (vidrio-cortado.css). */
+.verificacion-tarjeta > :nth-child(2) {
+  --paso: 0;
+}
+
+.verificacion-tarjeta > :nth-child(3) {
+  --paso: 1;
+}
+
+.verificacion-tarjeta > :nth-child(4) {
+  --paso: 2;
+}
+
+.verificacion-tarjeta > :nth-child(5) {
+  --paso: 3;
+}
+
+.verificacion-tarjeta > :nth-child(n + 6) {
+  --paso: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verificacion-tarjeta:is([data-cambio='llega'], [data-cambio='aparece']) > :not(.vidrio) {
+    animation: vidrio-aparecer 300ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--desde, 0ms) + 780ms + var(--paso, 0) * 40ms)
+      backwards;
+  }
+
+  .verificacion-tarjeta:is([data-cambio='se-va'], [data-cambio='se-cierra']) > :not(.vidrio) {
+    animation: vidrio-salir 100ms ease-in calc((4 - var(--paso, 0)) * 8ms) forwards;
+  }
+}
+
+/* Encabezado: el icono, el titulo con su palabra destacada y lo que hay que hacer. */
+.verificacion-icono {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 1px solid rgb(var(--luz-clara, 143 211 255) / 35%);
+  border-radius: 12px;
+  background: rgb(var(--luz, 62 166 255) / 10%);
+  color: var(--v-azul-claro);
+  box-shadow: 0 0 20px rgb(var(--luz, 62 166 255) / 25%);
+  transition: color 0.3s, border-color 0.3s, background 0.3s, box-shadow 0.3s;
+}
+
+.verificacion[data-fase='exito'] .verificacion-icono {
+  border-color: rgb(134 239 172 / 45%);
+  background: rgb(52 211 153 / 12%);
+  color: var(--v-verde-claro);
+  box-shadow: 0 0 22px rgb(52 211 153 / 30%);
+}
+
+.verificacion-cabecera {
+  transition: opacity 0.3s;
+  animation: verif-subir 0.42s ease-out backwards;
+}
+
+/* Mientras las casillas se funden, lo de arriba se apaga un poco: la atencion va al
+   centro. */
+.verificacion[data-fase='nucleo'] .verificacion-cabecera,
+.verificacion[data-fase='nucleo'] .verificacion-icono {
+  opacity: 0.45;
+}
+
+.verificacion-titulo {
+  color: var(--v-texto);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.verificacion-destacado {
+  background: linear-gradient(90deg, var(--titulo-1, #4fb3ff), var(--titulo-2, #a5dcff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.verificacion[data-fase='exito'] .verificacion-destacado {
+  background-image: linear-gradient(90deg, #34d399, #a7f3d0);
+}
+
+.verificacion-texto {
+  margin-top: 10px;
+  color: var(--v-texto-medio);
+  font-size: 14px;
+}
+
+.verificacion-nota {
+  margin-top: 2px;
+  color: var(--v-texto-tenue);
+  font-size: 13px;
+}
+
+/* El codigo QR para configurar la app: sobre blanco, que es como lo leen las camaras. */
+.verificacion-qr {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.verificacion-qr img {
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(var(--luz-clara, 143 211 255) / 35%), 0 0 24px rgb(var(--luz, 62 166 255) / 25%);
+}
+
+.verificacion-qr p {
+  color: var(--v-texto-tenue);
+  font-size: 12.5px;
+}
+
+/* Ya escrito el codigo, el QR se apaga: lo que importa pasa en las casillas. */
+.verificacion-qr {
+  transition: opacity 0.3s;
+}
+
+.verificacion[data-fase='nucleo'] .verificacion-qr,
+.verificacion[data-fase='exito'] .verificacion-qr {
+  opacity: 0.25;
+}
+
+.verificacion-qr code {
+  color: var(--v-texto-medio);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  word-spacing: 2px;
+}
+
+/* Las casillas. Todas parten del centro del recuadro y se corren a su lugar con
+   transform: en fila mientras se escribe, en grilla de dos por tres mientras se revisa, y
+   al centro, chicas, cuando se funden. Moverse con transform no obliga a recalcular la
+   pagina en cada cuadro. */
+.casillas {
+  --ancho: 50px;
+  --alto: 58px;
+  --espacio: 10px;
+
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 176px;
+  margin: 18px 0 4px;
+}
+
+.casilla {
+  --x: calc((var(--i) - 2.5) * (var(--ancho) + var(--espacio)));
+  --y: 0px;
+  --s: 1;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: var(--ancho);
+  height: var(--alto);
+  margin: calc(var(--alto) / -2) 0 0 calc(var(--ancho) / -2);
+  place-items: center;
+  border: 1px solid rgb(var(--luz-clara, 143 190 240) / 24%);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 2%));
+  color: var(--v-texto);
+  font-size: 23px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translate(var(--x), var(--y)) scale(var(--s));
+  transition:
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 25ms),
+    opacity 0.3s,
+    border-color 0.16s,
+    box-shadow 0.16s,
+    color 0.2s;
+}
+
+.casilla.llena {
+  border-color: rgb(var(--luz-clara, 143 211 255) / 55%);
+  box-shadow: inset 0 0 12px rgb(var(--luz, 62 166 255) / 10%);
+}
+
+.casilla.activa {
+  border-color: var(--v-azul);
+  box-shadow:
+    0 0 0 3px rgb(var(--luz, 62 166 255) / 18%),
+    0 0 22px rgb(var(--luz, 62 166 255) / 45%);
+}
+
+.casilla.activa:empty::after {
+  content: '';
+  width: 2px;
+  height: 26px;
+  border-radius: 1px;
+  background: var(--v-azul-claro);
+  animation: verif-cursor 1s steps(1) infinite;
+}
+
+.verificacion[data-fase='grilla'] .casilla,
+.verificacion[data-fase='lineas'] .casilla {
+  --x: calc((var(--col) - 1) * 86px);
+  --y: calc((var(--fil) - 0.5) * 82px);
+
+  border-color: rgb(var(--luz-clara, 143 211 255) / 75%);
+  box-shadow: 0 0 16px rgb(var(--luz, 62 166 255) / 35%);
+}
+
+.verificacion[data-fase='nucleo'] .casilla,
+.verificacion[data-fase='exito'] .casilla {
+  --x: 0px;
+  --y: 0px;
+  --s: 0.3;
+
+  color: transparent;
+  opacity: 0;
+}
+
+.verificacion[data-fase='error'] .casilla {
+  border-color: var(--v-error);
+  box-shadow: 0 0 18px rgb(251 113 133 / 35%);
+  animation: verif-temblor 0.42s ease-in-out;
+}
+
+/* Las lineas que conectan la grilla se dibujan de punta a punta, una detras de otra. */
+.casillas-lineas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260px;
+  height: 140px;
+  margin: -70px 0 0 -130px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.casillas-lineas line {
+  opacity: 0;
+  stroke: var(--v-azul);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 4px rgb(var(--luz, 62 166 255) / 80%));
+  transition:
+    stroke-dashoffset 0.3s ease-out calc(var(--j) * 35ms),
+    opacity 0.25s;
+}
+
+.verificacion[data-fase='lineas'] .casillas-lineas line {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+.verificacion[data-fase='nucleo'] .casillas-lineas line {
+  stroke-dashoffset: 0;
+}
+
+/* El nucleo: un cuadro con una nube de pixeles que gira mientras el servicio contesta. */
+.nucleo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 1px solid rgb(134 239 172 / 45%);
+  border-radius: 13px;
+  background: radial-gradient(circle, rgb(52 211 153 / 20%), rgb(var(--noche, 8 20 30) / 92%) 70%);
+  box-shadow:
+    0 0 26px rgb(52 211 153 / 35%),
+    0 0 46px rgb(var(--luz, 62 166 255) / 25%);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.25s,
+    transform 0.44s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.nucleo-pixeles {
+  position: absolute;
+  inset: 0;
+}
+
+.verificacion[data-fase='nucleo'] .nucleo {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.verificacion[data-fase='nucleo'] .nucleo-pixeles {
+  animation: verif-girar 1.4s linear infinite;
+}
+
+.verificacion[data-fase='exito'] .nucleo {
+  opacity: 0;
+  transform: scale(1.7);
+  transition-duration: 0.3s;
+}
+
+.pixel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--t);
+  height: var(--t);
+  margin: calc(var(--t) / -2);
+  border-radius: 1px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+  transform: translate(var(--px), var(--py));
+  animation: verif-latir 0.9s ease-in-out var(--retraso) infinite alternate;
+}
+
+/* El estallido: chispas que salen del centro y un visto bueno que se dibuja. Lo que tiene
+   que quedar a la vista esta escrito en la regla y la animacion solo lo trae: asi, con
+   «menos movimiento» en el sistema, se ve igual el visto bueno aunque no haya animacion. */
+.chispas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.chispa {
+  position: absolute;
+  width: var(--t);
+  height: var(--t);
+  margin: calc(var(--t) / -2);
+  border-radius: var(--r);
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+  opacity: 0;
+}
+
+.verificacion[data-fase='exito'] .chispa {
+  animation: verif-chispa var(--dur) cubic-bezier(0.15, 0.7, 0.3, 1) var(--retraso) forwards;
+}
+
+.visto {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  place-items: center;
+  border: 1.5px solid var(--v-verde);
+  border-radius: 14px;
+  background: rgb(52 211 153 / 10%);
+  color: var(--v-verde-claro);
+  box-shadow:
+    0 0 0 4px rgb(52 211 153 / 10%),
+    0 0 28px rgb(52 211 153 / 45%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.visto path {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.verificacion[data-fase='exito'] .visto {
+  opacity: 1;
+  animation: verif-visto 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.12s backwards;
+}
+
+.verificacion[data-fase='exito'] .visto path {
+  stroke-dashoffset: 0;
+  animation: verif-trazar 0.36s ease-out 0.38s backwards;
+}
+
+/* El campo de verdad: invisible y encima de las casillas, para que un clic en cualquiera
+   lo enfoque. No muestra su propio cursor; el de la casilla activa hace ese papel. */
+.casillas-entrada {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  font-size: 16px;
+  caret-color: transparent;
+  opacity: 0;
+  cursor: text;
+}
+
+.casillas-entrada:read-only {
+  cursor: default;
+}
+
+/* Abajo: el aviso si el codigo no sirvio, la ayuda, y al final el sello de verificado. */
+.verificacion-abajo {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.verificacion-rechazo {
+  min-height: 20px;
+  color: #ffb8c2;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.verificacion-pie {
+  color: var(--v-texto-tenue);
+  font-size: 13px;
+}
+
+.verificacion-volver {
+  margin-top: 4px;
+  color: var(--v-azul-claro);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.verificacion-volver:hover:not(:disabled) {
+  color: #fff;
+}
+
+.verificacion-volver:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.verificacion-volver:focus-visible {
+  outline-color: var(--v-azul-claro);
+}
+
+.verificacion-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  color: var(--v-verde-claro);
+  font-size: 13px;
+  font-weight: 600;
+  animation: verif-subir 0.4s ease-out 0.65s backwards;
+}
+
+@keyframes verif-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes verif-temblor {
+  15%,
+  55%,
+  85% {
+    translate: -6px 0;
+  }
+
+  35%,
+  70% {
+    translate: 6px 0;
+  }
+}
+
+@keyframes verif-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes verif-latir {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes verif-chispa {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(0deg);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: var(--final);
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--giro));
+  }
+}
+
+@keyframes verif-visto {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes verif-trazar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes verif-subir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* En una pantalla angosta todo el recuadro de las casillas se achica junto, lineas
+   incluidas, en vez de recalcular cada medida. */
+@media (max-width: 440px) {
+  .verificacion-tarjeta {
+    padding: 34px 20px 24px;
+  }
+
+  .casillas {
+    scale: 0.84;
+  }
+}

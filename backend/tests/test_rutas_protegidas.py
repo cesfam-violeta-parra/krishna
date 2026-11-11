@@ -226,6 +226,62 @@ def test_la_cookie_no_la_lee_la_pagina_ni_viaja_desde_otro_sitio(principal, usua
     ]
 
 
+def atributos(respuesta):
+    """Las partes de cada Set-Cookie de una respuesta, como conjuntos: el orden no importa."""
+    return [set(cookie.split("; ")) for cookie in respuesta.headers.get_list("set-cookie")]
+
+
+def con_la_llave(principal, monkeypatch):
+    """El servicio como en parra con KRISHNA_COOKIE_SEGURA=1 y su direccion con HTTPS."""
+    monkeypatch.setattr(principal, "COOKIE_SEGURA", True)
+    monkeypatch.setattr(
+        principal, "RUTA_DE_LA_COOKIE", principal.ruta_de_la_cookie(True, "https://parra.chillan.ubiobio.cl/cvp")
+    )
+
+
+def test_sin_la_llave_la_cookie_es_para_todo_el_servidor(principal, usuarios):
+    """Como en el Mac y por http://...:8006: ruta / y sin Secure, que por HTTP no volveria."""
+    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE})
+
+    [cookie] = atributos(respuesta)
+    assert "Path=/" in cookie
+    assert "Secure" not in cookie
+
+
+def test_con_la_llave_la_cookie_viaja_cifrada_y_solo_a_la_carpeta(principal, usuarios, monkeypatch):
+    """Y al entrar se borra la de ruta / que pudo quedar de antes: si quedara, el servicio
+    leeria esa y no la nueva."""
+    con_la_llave(principal, monkeypatch)
+
+    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE})
+
+    cookies = atributos(respuesta)
+    [puesta] = [cookie for cookie in cookies if "Max-Age=0" not in cookie]
+    [borrada] = [cookie for cookie in cookies if "Max-Age=0" in cookie]
+    assert {"Secure", "Path=/cvp", "HttpOnly", "SameSite=strict"} <= puesta
+    assert "Path=/" in borrada
+
+
+def test_con_la_llave_salir_borra_la_de_la_carpeta_y_la_de_antes(principal, monkeypatch):
+    con_la_llave(principal, monkeypatch)
+
+    borradas = atributos(TestClient(principal.app).delete("/sesion"))
+
+    assert all("Max-Age=0" in cookie for cookie in borradas)
+    assert {parte for cookie in borradas for parte in cookie if parte.startswith("Path=")} == {"Path=/cvp", "Path=/"}
+
+
+@pytest.mark.parametrize(("segura", "direccion", "ruta"), [
+    (True, "https://parra.chillan.ubiobio.cl/cvp", "/cvp"),
+    (True, "https://parra.chillan.ubiobio.cl/cvp/", "/cvp"),
+    (True, "http://localhost:5173", "/"),
+    (True, "", "/"),
+    (False, "https://parra.chillan.ubiobio.cl/cvp", "/"),
+])
+def test_la_ruta_de_la_cookie_sale_de_la_direccion_de_krishna(principal, segura, direccion, ruta):
+    assert principal.ruta_de_la_cookie(segura, direccion) == ruta
+
+
 def test_la_clave_mala_no_abre_sesion(principal, usuarios):
     cliente = TestClient(principal.app)
 

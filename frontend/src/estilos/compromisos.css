@@ -129,6 +129,65 @@
 }
 
 /* La pantalla de todos los compromisos. */
+
+/* Los tonos de las columnas. Pendiente va en el azul de la identidad, Cumplido en un cian
+   que no se usa en otra parte, y No se cumplio en el rojo del sistema. Cumplido no es verde
+   porque el verde dice que un indicador alcanzo su meta, y cumplir un compromiso no lo
+   asegura. Medidos: el blanco sobre --tono y --tono-fuerte, y --tono-fuerte sobre
+   --tono-fondo, pasan de 4,5:1. */
+.tono-pendiente {
+  --tono: #0e5a9c;
+  --tono-fuerte: #0a4275;
+  --tono-fondo: #eef5fb;
+  --tono-borde: #c4dbef;
+}
+
+.tono-cumplido {
+  --tono: #0b7a8f;
+  --tono-fuerte: #075a6d;
+  --tono-fondo: #eaf7f9;
+  --tono-borde: #b5e1ea;
+}
+
+.tono-no_cumplido {
+  --tono: var(--bajo);
+  --tono-fuerte: #962a1f;
+  --tono-fondo: var(--bajo-bg);
+  --tono-borde: var(--bajo-bd);
+}
+
+.tono-vencidos {
+  --tono: var(--riesgo);
+}
+
+/* Tablero o lista. */
+.vistas-de-compromisos {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-control);
+  background: var(--azul-claro);
+}
+
+.vistas-de-compromisos button {
+  padding: 5px 14px;
+  border-radius: var(--r-chip);
+  color: var(--azul-oscuro);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.16s, box-shadow 0.16s;
+}
+
+.vistas-de-compromisos button:hover {
+  background: rgb(255 255 255 / 55%);
+}
+
+.vistas-de-compromisos button[aria-pressed='true'] {
+  background: var(--superficie);
+  color: var(--azul);
+  box-shadow: 0 1px 3px rgb(6 42 74 / 18%);
+}
+
 .filtro-de-compromisos {
   display: flex;
   flex-wrap: wrap;
@@ -136,20 +195,46 @@
   margin: 0 0 14px;
 }
 
+.filtro-de-compromisos .boton-chico[aria-pressed='true'] {
+  border-color: var(--tono, var(--azul));
+  background: var(--tono, var(--azul));
+  color: var(--superficie);
+}
+
 .compromiso-indicador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   justify-self: start;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--azul);
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
   text-align: left;
   cursor: pointer;
 }
 
-.compromiso-indicador:hover {
+.compromiso-codigo {
+  padding: 1px 7px;
+  border: 1px solid var(--tono-borde, var(--azul-borde));
+  border-radius: var(--r-chip);
+  background: var(--tono-fondo, var(--azul-claro));
+  color: var(--tono-fuerte, var(--azul-oscuro));
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compromiso-enunciado {
+  color: var(--texto-medio);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.compromiso-indicador:hover .compromiso-enunciado {
+  color: var(--azul);
   text-decoration: underline;
 }
 
@@ -157,8 +242,278 @@
   padding: 0;
 }
 
-.filtro-de-compromisos .boton-chico[aria-pressed='true'] {
-  border-color: var(--azul);
-  background: var(--azul);
-  color: var(--superficie);
+/* En la lista, el tono va en el borde. */
+.compromisos-todos .compromisos-lista .compromiso {
+  border-left: 3px solid var(--tono, var(--azul-borde));
+}
+
+.compromisos-todos .compromisos-lista .compromiso-vencido {
+  border-left-color: var(--riesgo);
+}
+
+/* Y el chip dice lo mismo que el borde. El de vencido se queda ambar, y el de una
+   observacion, que no tiene tono, azul. */
+.compromisos-todos .compromisos-lista [class*='tono-'] .chip:not(.vencido) {
+  border-color: var(--tono-borde);
+  background: var(--tono-fondo);
+  color: var(--tono-fuerte);
+}
+
+/* El tablero: una columna por estado. Cada una termina donde termina su ultima tarjeta;
+   mientras se arrastra, todas llegan hasta abajo, para que se pueda soltar a la altura de
+   la tarjeta sin subir hasta la columna. Cuantas caben lado a lado depende del ancho que
+   le deja el panel lateral, no del de la ventana. */
+.tablero-de-compromisos {
+  margin-top: 12px;
+  container-type: inline-size;
+}
+
+.columnas-de-compromisos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.columnas-de-compromisos.arrastrando {
+  align-items: stretch;
+}
+
+.columna-de-compromisos {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--tono-borde);
+  border-radius: var(--r-tarjeta);
+  background: var(--tono-fondo);
+  transition: border-color 0.16s;
+}
+
+/* La banda de la columna es tambien el boton que la abre como lista. Al pasar el mouse se
+   oscurece, porque aclarandola el texto blanco perderia contraste. */
+.columna-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  background: linear-gradient(120deg, var(--tono), var(--tono-fuerte));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  transition: filter 0.16s;
+}
+
+.columna-titulo:hover {
+  filter: brightness(0.9);
+}
+
+.columna-titulo:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.columna-glifo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 20%);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.columna-flecha {
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.8;
+  transition: transform 0.16s;
+}
+
+.columna-titulo:hover .columna-flecha {
+  transform: translateX(3px);
+}
+
+.columna-cuenta {
+  min-width: 24px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 20%);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.columna-tarjetas {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+}
+
+/* Donde caeria la tarjeta: el hueco punteado lo dice aunque no se vea el color. */
+.columna-de-compromisos.donde-cae {
+  border-color: var(--tono);
+}
+
+.columna-de-compromisos.donde-cae .columna-tarjetas::before {
+  content: '';
+  height: 64px;
+  border: 2px dashed var(--tono);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 70%);
+}
+
+/* La tarjeta. Lo que dice cuando y quien lo anoto va al pie: lo primero que se lee es que
+   se prometio. */
+.tablero-de-compromisos .compromiso {
+  position: relative;
+  container-type: inline-size;
+  gap: 8px;
+  padding: 12px;
+  border-color: var(--tono-borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  box-shadow: 0 1px 2px rgb(6 42 74 / 5%), 0 4px 12px rgb(6 42 74 / 5%);
+  transition: border-color 0.16s, box-shadow 0.16s, transform 0.16s;
+}
+
+.tablero-de-compromisos .compromiso[draggable='true'] {
+  cursor: grab;
+}
+
+.tablero-de-compromisos .compromiso[draggable='true']:hover {
+  border-color: var(--tono);
+  box-shadow: 0 2px 4px rgb(6 42 74 / 8%), 0 8px 20px rgb(6 42 74 / 10%);
+  transform: translateY(-1px);
+}
+
+.tablero-de-compromisos .compromiso[draggable='true']:active {
+  cursor: grabbing;
+}
+
+.tablero-de-compromisos .compromiso.compromiso-vencido,
+.tablero-de-compromisos .compromiso.compromiso-vencido:hover {
+  border-left: 3px solid var(--riesgo);
+}
+
+.tablero-de-compromisos .compromiso-arrastrada {
+  opacity: 0.45;
+}
+
+.tablero-de-compromisos .compromiso-indicador {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+
+.tablero-de-compromisos .compromiso-enunciado {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 12px;
+}
+
+/* El chip de vencido va en la esquina si cabe al lado del codigo, y si no, en su propia
+   linea arriba. Un codigo largo como IAAPS-6.1.B se montaba con el chip en una columna
+   angosta. */
+.tablero-de-compromisos .compromiso-cabeza {
+  display: contents;
+}
+
+.tablero-de-compromisos .compromiso-cuando {
+  order: 1;
+}
+
+.tablero-de-compromisos .chip.vencido {
+  order: -1;
+  justify-self: start;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+@container (min-width: 190px) {
+  .tablero-de-compromisos .chip.vencido {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+}
+
+.tablero-de-compromisos .compromiso-que {
+  font-weight: 500;
+}
+
+.tablero-de-compromisos .compromiso-historial {
+  border-left-color: var(--tono-borde);
+}
+
+.tablero-de-compromisos .compromiso-acciones,
+.tablero-de-compromisos .compromiso-seguimiento {
+  order: 2;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* Cada boton lleva el tono de la columna a la que manda la tarjeta. */
+.tablero-de-compromisos .compromiso-acciones .boton-chico {
+  border-color: var(--tono-borde);
+  color: var(--tono-fuerte);
+}
+
+.tablero-de-compromisos .compromiso-acciones .boton-chico:hover {
+  border-color: var(--tono);
+  background: var(--tono-fondo);
+}
+
+.tablero-de-compromisos .compromiso-seguimiento .boton {
+  background: var(--tono);
+}
+
+.tablero-de-compromisos .compromiso-seguimiento .boton:hover {
+  background: var(--tono-fuerte);
+}
+
+.observaciones-del-tablero {
+  margin: 22px 0 10px;
+}
+
+/* En un telefono no se arrastra: se usan los botones de la tarjeta. */
+@media (hover: none) {
+  .pista-del-tablero {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .columnas-de-compromisos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .columna-de-compromisos,
+  .columna-titulo,
+  .columna-flecha,
+  .vistas-de-compromisos button,
+  .tablero-de-compromisos .compromiso {
+    transition: none;
+  }
+
+  .tablero-de-compromisos .compromiso[draggable='true']:hover {
+    transform: none;
+  }
+
+  .columna-titulo:hover .columna-flecha {
+    transform: none;
+  }
 }

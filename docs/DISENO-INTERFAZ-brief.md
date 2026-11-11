@@ -5,6 +5,99 @@ hay preguntas abiertas. Lo que sigue es contexto, restricciones y dirección.
 
 ---
 
+## 0. Dirección vigente desde el 5 de noviembre de 2026
+
+El usuario pidió llevar KRISHNA a la estética de dos videos de referencia: un tablero de vidrio
+oscuro y una verificación de código. Se hizo en la v0.1.46, y **reemplaza lo que este documento
+dice más abajo sobre el tema claro, el vidrio, el panel lateral y la pantalla de acceso**. Lo
+demás sigue en pie: las reglas innegociables (§2), los estados del indicador (§4) y lo que hace
+cada pantalla (§6).
+
+**Tema oscuro.** De fondo, un video en bucle de ondas de luz azul sobre un azul casi negro,
+con estrellas (`frontend/src/imagenes/fondo-paleta1.mp4`, desde la v0.1.47; antes era un dibujo
+quieto de cintas); superficies de vidrio oscuro con un filo claro arriba, texto claro, acentos
+en azul luminoso.
+Es una capa sobre las hojas de siempre (`estilos/oscuro.css`, clase `oscuro` en `<html>`): casi
+todo cambia con redefinir los colores generales, y sin la clase vuelve el diseño anterior.
+
+| | |
+|---|---|
+| **Texto** | `#eaf4ff`, medio `#b3c4d6`, tenue `#9db0c4` |
+| **Azul de acento** | `#6dbdff` para enlaces, líneas y bordes; el botón principal, azul hondo `#2470d6 → #1655b3` para que el blanco pase 4,5:1 |
+| **Vidrio** | Degradado `rgb(20 37 60 / 90%) → rgb(8 15 27 / 94%)`, filo `rgb(143 211 255 / 16%)`. **Sin desenfoque en vivo**: el fondo queda quieto y las tarjetas se mueven, y recalcularlo en cada cuadro del scroll pesa en un computador modesto. Lo que flota (menús, ayudas, globos) es opaco |
+| **Estados** | Los mismos, con su nombre y su glifo, en tonos claros sobre un fondo apenas teñido: alcanza `#86efac`, bajo lo esperado `#fca5a5`, en riesgo `#fcd34d`, sin dato `#b6c3cf` |
+| **Matriz de meses** | La intensidad va de un azul hondo, el valor más bajo, a uno luminoso, el más alto |
+| **Movimiento** | Cada pantalla entra de a poco, pieza por pieza. Con `prefers-reduced-motion`, nada; con `prefers-reduced-transparency`, superficies opacas y sin luces |
+
+**El contraste se mide contra el peor fondo posible**: el punto más claro de todos los cuadros
+del video asomando detrás del vidrio —desenfocado, en la entrada, que es la única tarjeta que
+desenfoca—. En la v0.1.47, 13 vistas de adentro con 2.821 textos y las cuatro pantallas de la
+entrada, todo sobre 4,5:1.
+
+**Las «i» de ayuda** se abren mientras el cursor está sobre el círculo y se cierran al salir de
+él (con teclado, mientras tienen el foco; en un teléfono, con un toque), y aparecen y desaparecen
+como un holograma. **Decisión tomada (6 nov 2026):** se cierran al salir del círculo, por
+decisión del usuario, sabiendo que así no se cumple el criterio 1.4.13 de WCAG 2.1 AA (ver §3),
+que pide que la ventana siga abierta si el cursor pasa del círculo a ella, por quienes leen con
+lupa de pantalla. Es una excepción a AA hecha a conciencia; volver a cumplirlo es dejar 150 ms
+para alcanzar a pasar (`partes/Ayuda.tsx`).
+
+**Navegación: una sola barra arriba.** Pegada arriba al hacer scroll: el logotipo (lleva al
+Inicio), las secciones del rol en una pastilla —Inicio, Síntesis, Indicadores, Índice, Libros
+REM, Compromisos, y en «Más» Metas, Población, Plantillas y Auditoría—, el buscador de
+indicadores (tecla `/`) y el menú de la persona, con cambiar la contraseña y cerrar sesión.
+**Ya no hay panel lateral ni árbol de indicadores**: con la barra solo repetía lo mismo, y el
+recorrido de familias, indicadores y meses lo hacen las pantallas de Indicadores, con sus migas.
+El contenido va a todo el ancho.
+
+**Inicio**, donde entran todos menos la Unidad de Información para la Gestión, que sigue
+entrando a Libros REM: saludo con el corte que se mira; cuatro indicadores con su última cifra,
+cómo se movió y su año en una línea (primero los que quedaron bajo lo esperado); el mes a mes
+del que se elija, con barras desde cero y el mes más nuevo encendido; lo que pide atención; un
+anillo con los días al próximo corte; IAAPS en el corte, y hasta dónde llegan los datos. Como en
+el cuadro síntesis, sin nota del establecimiento.
+
+**Acceso** (v0.1.47, con un tercer video de referencia). Una tarjeta de vidrio sobre el fondo
+de luces, con dos esquinas cortadas en diagonal —el corte mide casi un quinto del ancho— y, en
+cada corte, un trozo de vidrio suelto. Es una sola pieza (`partes/VidrioCortado.tsx`) para la
+entrada, la verificación del código y la página del enlace del correo. Esta tarjeta **sí lleva
+desenfoque en vivo**: la pantalla no hace scroll, así que no cuesta.
+
+- **Entrar** tiene de título solo «KRISHNA», en el azul de la luz, y debajo «Cuadro de Mando
+  Integral», por decisión del usuario (6 nov 2026). Ojo para la defensa: ese es también
+  el nombre de un método de gestión (Kaplan y Norton) que pondera indicadores por objetivos
+  estratégicos, y `docs/NOMBRE-DEL-SISTEMA.md` dice que KRISHNA no pondera ni evalúa. Campos con ícono —persona, candado, sobre— y la contraseña con un
+  ojo para verla; «¿Olvidaste tu contraseña?» a la derecha, bajo los campos; un botón azul claro
+  con texto oscuro y una flecha, que se enciende cuando ya no falta nada; abajo, «¿Problemas para
+  entrar?» con su «i». Sin logotipo dentro de la tarjeta.
+- **Entrar y pedir el enlace son dos caras de la misma tarjeta**, apiladas: la tarjeta toma el
+  alto de la más larga y no cambia de tamaño. El paso de una a otra está medido cuadro a cuadro
+  en el video y escrito como una sola línea de tiempo (`estilos/vidrio-cortado.css`): lo de
+  adentro se va desenfocándose (0–160 ms); los trozos se encienden y viajan en diagonal al
+  centro (20–540 ms, lento al salir y al llegar); juntos son un cuadrado partido, del que salen
+  dos anillos de luz (610 y 700 ms); se parte con un destello y los trozos vuelven, con un
+  brillo al llegar (730–1.100 ms); lo nuevo aparece de arriba hacia abajo (780–1.360 ms). El
+  paso al código de la app es el mismo cambio entre dos pantallas: una se va con los trozos
+  juntos y la otra llega con ellos. Al abrir la página, la tarjeta se proyecta como un
+  holograma: nace de una línea de luz al medio, se abre a lo alto con barrido y parpadeo
+  (820 ms) y lo de adentro aparece después; ningún campo toma el foco. Con
+  `prefers-reduced-motion`, todo es inmediato.
+- **La tarjeta se inclina hacia el cursor** (hasta 7°, el lado del cursor se acerca, con un
+  seguimiento suave) y **dos luces recorren su borde** como cometas, una vuelta cada 10 s. Sin
+  foco en ningún campo al abrir; al cambiar de cara el foco va al título.
+- **El código de la app** se escribe en seis casillas que, al completarse, forman una grilla, se
+  conectan con líneas, se funden en un núcleo y estallan en un visto **verde**, o vuelven a su
+  fila y tiemblan si el código no sirve. El verde del visto no es el de un indicador: en esa
+  pantalla no hay indicadores.
+- **No se tomó del video** lo que KRISHNA no tiene: entrar con Google o Apple, crear una cuenta
+  —las crea el administrador— ni «Recordarme».
+- **El contraste de la entrada se mide con el fondo desenfocado**, que es lo que de verdad queda
+  detrás del vidrio: las luces desenfocadas como las ve la tarjeta, en su punto más claro, en
+  pantallas de 375 a 2.560 px, bajo el relleno en su parte más clara. Todo sobre 4,5:1. Donde no
+  hay desenfoque —un navegador que no lo hace, o menos transparencia pedida— el vidrio va opaco.
+
+---
+
 ## 1. Qué es el producto
 
 **KRISHNA — Plataforma de Gobernanza de Indicadores para la Atención Primaria de Salud**, para
@@ -88,7 +181,7 @@ No son preferencias. Salen de la especificación del proyecto y varias son requi
 
 ---
 
-## 3. Dirección visual: azul, blanco y rojo
+## 3. Dirección visual: azul, blanco y rojo (anterior a la v0.1.46; ver §0)
 
 La dirección es **limpia e institucional, reconocible como de un servicio de salud**. Reemplaza
 a la primera dirección, «selva con niebla», que se descartó en septiembre de 2026.
@@ -99,9 +192,10 @@ a la primera dirección, «selva con niebla», que se descartó en septiembre de
 |---|---|
 | **Azul** | Identidad y navegación: panel lateral, títulos, acentos y botones |
 | **Blanco** | Las superficies donde viven las cifras: tarjetas, fichas y tablas |
-| **Rojo** | **Solo** el estado «bajo lo esperado». Nunca decoración ni color de marca |
+| **Rojo** | **Solo** el estado «bajo lo esperado» de un indicador y el compromiso que no se cumplió. Nunca decoración ni color de marca |
 | **Gris** | «No calculable». La falta de dato no es un error del establecimiento |
 | **Violeta** | Un tramo de serie que **baja**, frente al azul del que sube. Dirección, no estado |
+| **Cian** | El compromiso cumplido, en el tablero de compromisos, junto al azul de Pendiente y el rojo de No se cumplió. No es verde porque el verde dice que un indicador alcanzó su meta, y cumplir un compromiso no lo asegura |
 
 Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
 distintas y nadie sabría cuál mirar.
@@ -118,7 +212,7 @@ subir es lo malo. La dirección es un hecho —la resta entre dos cifras publica
 es un juicio que necesita una meta. Donde se usa va siempre con su leyenda, y la flecha dice
 lo mismo sin depender del color.
 
-### El panel lateral
+### El panel lateral (ya no existe desde la v0.1.46; ver §0)
 
 - **Flota.** No se pega a los bordes de la ventana: se separa de ellos y el fondo de la página
   se ve alrededor, lo que le da el aire y deja que sus esquinas se redondeen. El contenido se
@@ -179,9 +273,9 @@ esta paleta, el texto tenue y el chip de «no calculable» no llegaban al mínim
 
 | | |
 |---|---|
-| **Tema** | Claro. El tema oscuro no está definido |
+| **Tema** | Oscuro desde la v0.1.46 (§0). Antes, claro |
 | **Tipografía** | Sans neutra moderna (Inter, o la del sistema). **Cifras tabulares obligatorias** |
-| **Vidrio** | No se usa. Estaba previsto para la barra superior adherida, y esa barra ya no existe |
+| **Vidrio** | Oscuro y casi opaco en todas las superficies desde la v0.1.46 (§0); la tarjeta de la entrada, desde la v0.1.47, desenfoca lo de atrás |
 | **Movimiento** | Transiciones cortas, de unos 160 ms, al pasar el mouse y al abrir ramas. Respetar `prefers-reduced-motion` |
 | **Elevación** | Sombras suaves de baja opacidad. Tres niveles: base, tarjeta y flotante |
 | **Radios** | 12 px tarjetas, 8 px controles, 6 px chips |
@@ -209,8 +303,8 @@ una forma o glifo distinto por estado. Orden consistente en toda leyenda.
 | **Bajo lo esperado** | rojo `#c0392b` | `#fcecea` |
 | **No calculable** | gris `#56646f` | `#f1f4f7` |
 
-El rojo indica distancia respecto de una meta, jamás falla de una persona, y nunca se usa como
-alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
+En un indicador, el rojo indica distancia respecto de una meta, jamás falla de una persona, y
+nunca se usa como alarma. «No calculable» usa gris neutro y nunca rojo: la falta de dato no es un error del
 establecimiento.
 
 **Un solo veredicto por indicador, el del corte** (25 de octubre de 2026). El estado sale del
@@ -309,8 +403,7 @@ selector existe en el diseño, pero permanece oculto mientras haya uno solo. Cre
 ## 6. Las pantallas
 
 ### 6.1 Acceso
-Pendiente de diseñar con la dirección azul y blanca. La propuesta anterior, un bosque con niebla a
-pantalla completa, se descartó junto con esa dirección.
+Diseñado en la v0.1.47: ver «Acceso» en §0.
 
 ### 6.2 Cuadro síntesis institucional
 La vista de Dirección y del Comité Directivo.
@@ -509,10 +602,10 @@ mensaje técnico crudo frente a un usuario clínico.
 ## 8. Qué evitar
 
 - Un número grande de «cumplimiento general del establecimiento». No existe y no debe inventarse.
-- Rojo para cualquier cosa que no sea «bajo lo esperado».
+- Rojo para cualquier cosa que no sea «bajo lo esperado» o un compromiso que no se cumplió.
 - Colores de familia usados como estados, o colores de estado usados para familias.
 - Semáforos como único canal.
-- Vidrio esmerilado sobre tablas de datos.
+- Vidrio que deje leer el fondo a través de las cifras: va casi opaco y su contraste se mide (§0).
 - Vocabulario de evaluación de personas.
 - Gráficos circulares, donas, medidores tipo velocímetro, cualquier cosa en 3D.
 - Barras que no parten en cero, o un eje recortado sin decirlo.

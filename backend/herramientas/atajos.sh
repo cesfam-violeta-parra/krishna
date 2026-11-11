@@ -39,6 +39,30 @@ correo-de-krishna() {
   )
 }
 
+# El mismo despliegue del CD, con lo ultimo de develop, para cuando el runner no puede correrlo.
+# No espera al CI: se usa cuando las pruebas de ese commit ya pasaron.
+desplegar-krishna() {
+  (
+    cd ~/krishna || exit 1
+    git fetch origin develop || exit 1
+    COMMIT=$(git rev-parse FETCH_HEAD) bash <(git show FETCH_HEAD:.github/workflows/cd.yml | sed -n '/run: |/,$p' | sed '1d;s/^          //')
+  )
+}
+
+# Los respaldos (docs/DESPLIEGUE-PARRA.md, seccion 7). Cada despliegue respalda la base y los
+# libros y prueba el respaldo en un simulacro, solo; estos son para respaldar a mano, ver los
+# respaldos y devolver sus libros. Como todo en parra, corren en cajas: el codigo viene en la
+# imagen del servicio, y el pg_dump, en la caja de la base.
+k-imagen() { podman inspect --format '{{.ImageName}}' krishna_servicio_1; }
+respaldar-krishna() {
+  (set -o pipefail
+   podman exec krishna_base_1 pg_dump -U krishna krishna \
+     | podman run --rm -i --network none -v krishna-libros:/libros:ro -v krishna-respaldos:/respaldos \
+         "$(k-imagen)" python -m krishna.comandos.respaldos respaldar --a-mano --fecha "$(date +%Y-%m-%d-%H%M)")
+}
+listar-respaldos() { podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$(k-imagen)" python -m krishna.comandos.respaldos listar; }
+devolver-libros() { podman run --rm --network none -v krishna-respaldos:/respaldos:ro -v krishna-libros:/libros "$(k-imagen)" python -m krishna.comandos.respaldos devolver-libros "$@"; }
+
 ayuda() {
   cat <<'AYUDA'
 
@@ -80,7 +104,19 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
   correo-de-krishna
       Cambia el Gmail por donde KRISHNA manda los correos, o su contraseña de aplicación.
 
-Roles:     direccion, referente, informacion_para_la_gestion,
+  desplegar-krishna
+      Despliega lo último de develop a mano, si el runner no puede. No espera las pruebas.
+
+  respaldar-krishna
+      Respalda ahora la base y los libros. Ese respaldo no se borra solo.
+
+  listar-respaldos
+      Muestra los respaldos, lo que pesan y lo que dijeron los últimos simulacros.
+
+  devolver-libros RESPALDO
+      Vuelve a poner en el volumen los libros de un respaldo. Agrega y no borra.
+
+Roles:    direccion, referente, informacion_para_la_gestion,
            gestion_estrategica, administrador
 Unidades:  Curso de Vida, Gestión Estratégica, Condiciones de Salud,
            Vacunatorio, Farmacia, Cuidados Integrales

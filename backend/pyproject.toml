@@ -18,6 +18,9 @@ dependencies = [
     "argon2-cffi",
     # El codigo QR que se escanea con la app de autenticacion. Sin dependencias propias.
     "segno",
+    # Cifra el secreto de la app de autenticacion en la base (servicio/cifrado.py). Python
+    # no trae AES. Usa cffi, que ya estaba por argon2-cffi.
+    "cryptography",
 ]
 
 [project.optional-dependencies]

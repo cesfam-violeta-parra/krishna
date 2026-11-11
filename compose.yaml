@@ -9,8 +9,11 @@ services:
       POSTGRES_PASSWORD: ${KRISHNA_DB_CLAVE}
     volumes:
       - krishna-datos:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:8005:5432"
+    # Solo en la red interna y sin ninguna puerta: aunque alguien lograra ejecutar algo aqui
+    # dentro, no tendria por donde sacar los datos. Para mirar la base desde parra:
+    # podman exec krishna_base_1 psql -U krishna -d krishna
+    networks:
+      - interna
     restart: unless-stopped
 
   servicio:
@@ -20,7 +23,10 @@ services:
       context: .
       dockerfile: backend/Containerfile
     environment:
-      KRISHNA_BD_URL: postgresql+psycopg://krishna:${KRISHNA_DB_CLAVE}@base:5432/krishna
+      # Entra con el rol de permisos justos, no con el dueño de la base. El despliegue crea
+      # esta clave en el .env y le da la misma al rol. Las migraciones son lo unico que entra
+      # con el dueño, y el despliegue les cambia esta direccion solo a ellas.
+      KRISHNA_BD_URL: postgresql+psycopg://krishna_servicio:${KRISHNA_DB_CLAVE_SERVICIO}@base:5432/krishna
       KRISHNA_LIBROS: /libros
       # Dentro del contenedor el paquete esta copiado en site-packages, asi que el
       # comando no puede encontrar catalogo/ contando carpetas hacia arriba.
@@ -28,6 +34,16 @@ services:
       # Donde se abre la pantalla: los enlaces para poner la contraseña apuntan aqui. Es la
       # direccion con HTTPS que da la universidad, para que el enlace viaje cifrado.
       KRISHNA_URL: ${KRISHNA_URL:-https://parra.chillan.ubiobio.cl/cvp}
+      # Con 1, la cookie de la sesion viaja solo cifrada y solo a la carpeta de KRISHNA_URL
+      # (/cvp), y no les llega a las otras aplicaciones con el mismo nombre. Desde ahi no se
+      # puede entrar por la 8006, que va sin cifrar. Se prende en el .env de parra: el .env
+      # solo llega al servicio por esta linea, como todas las de aqui.
+      KRISHNA_COOKIE_SEGURA: ${KRISHNA_COOKIE_SEGURA:-}
+      # La clave que cifra el secreto de la app de autenticacion de cada usuario: sin ella,
+      # quien lea la base o un respaldo no tiene el segundo paso de nadie. La crea el
+      # despliegue en el .env de parra. Si se pierde, cada persona necesita un enlace nuevo
+      # del administrador para volver a configurar su app.
+      KRISHNA_CLAVE_DOS_PASOS: ${KRISHNA_CLAVE_DOS_PASOS:-}
       # Por donde salen los correos con esos enlaces. Sin servidor, KRISHNA no manda
       # correos y el comando de usuarios muestra el enlace para pasarlo a mano. Los valores
       # van en el .env de parra, que no esta en git: la clave del correo no puede quedar en
@@ -41,19 +57,32 @@ services:
       # Los libros REM que llegan por la pantalla se guardan tal cual y no se tocan
       # nunca mas (RN4), asi que viven fuera del contenedor.
       - krishna-libros:/libros
+    # La interna para llegar a la base, y la otra para mandar correos y recibir a la pantalla.
+    networks:
+      - default
+      - interna
     depends_on:
       - base
     restart: unless-stopped
 
   pantalla:
     build: ./frontend
-    # La pantalla se abre a la red: se entra por parra.chillan.ubiobio.cl:8006.
-    # La base, en cambio, sigue escuchando solo dentro de parra (127.0.0.1:8005).
+    # La pantalla se abre a la red: se entra por parra.chillan.ubiobio.cl:8006. Es lo unico
+    # que se abre, y desde aqui la base no se ve: solo el servicio esta en las dos redes.
     ports:
       - "8006:80"
+    networks:
+      - default
     depends_on:
       - servicio
     restart: unless-stopped
+
+# default es la de siempre, con salida a internet. interna no la tiene: ahi solo se ven entre
+# si los que estan adentro.
+networks:
+  default: {}
+  interna:
+    internal: true
 
 # La base guarda sus archivos en este volumen, que administra el propio compose: si
 # no existe lo crea, y si ya existe lo reutiliza con sus datos. name fija el nombre

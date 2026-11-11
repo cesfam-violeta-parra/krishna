@@ -23,6 +23,11 @@ El nombre público apunta a **146.83.196.166**, que es la entrada de la red de l
 universidad. Parra, por dentro, es **10.10.6.22**. La universidad deja pasar la 22 (SSH)
 y la 8006 (la pantalla).
 
+Desde el 4 de noviembre de 2026, parra no responde desde fuera de Chile. Se probó desde las
+máquinas de GitHub y desde más de 30 lugares de más de 20 países: no abren la 22, la 80, la 443
+ni la 8006, aunque `www.ubiobio.cl` y otro servidor de la misma red de parra sí responden. Desde
+Chile funciona igual que antes. La causa no está confirmada.
+
 Desde el 30 de octubre de 2026 la universidad publica además KRISHNA con HTTPS, en una
 carpeta de su servidor: `https://parra.chillan.ubiobio.cl` es la página del laboratorio, y
 lo que va después de `/cvp` se lo pasa a la 8006 de parra sin el `/cvp`. Por eso la
@@ -55,11 +60,22 @@ pedía sus archivos a la raíz de la universidad.
 
 | Caja | Puerta | Volumen |
 |---|---|---|
-| `krishna_base_1` | `127.0.0.1:8005`, cerrada hacia afuera | `krishna-datos`, los datos |
+| `krishna_base_1` | ninguna: solo la alcanza el servicio, por la red interna | `krishna-datos`, los datos |
 | `krishna_servicio_1` | ninguna: solo la alcanza la pantalla | `krishna-libros`, los libros REM originales |
 | `krishna_pantalla_1` | `8006`, abierta a la red | — |
 
-La clave de la base vive en `~/krishna/.env` (`KRISHNA_DB_CLAVE`), que no está en git.
+La base está en una red sin salida a internet (`interna`), y solo el servicio está en esa red
+y en la normal. Para mirarla, **en parra**:
+
+```bash
+podman exec -it krishna_base_1 psql -U krishna -d krishna
+```
+
+Hay dos claves, las dos en `~/krishna/.env`, que no está en git. `KRISHNA_DB_CLAVE` es la del
+dueño de la base, que solo usan las migraciones. `KRISHNA_DB_CLAVE_SERVICIO` es la del rol
+`krishna_servicio`, con el que entran el servicio y los comandos: la crea el despliegue y nadie
+tiene que conocerla. El porqué está en
+[SEGURIDAD-CONTRA-INYECCION-SQL.md](SEGURIDAD-CONTRA-INYECCION-SQL.md).
 
 ---
 
@@ -77,26 +93,60 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         │
         │  si queda en verde
         ▼
-   .github/workflows/cd.yml        entra por SSH a parra
+   .github/workflows/cd.yml        en el runner instalado en parra
         1. git reset --hard al commit que pasó el CI
-        2. podman compose build servicio pantalla
-        3. podman compose run --rm servicio alembic upgrade head
-        4. podman compose run --rm servicio python -m krishna.comandos.catalogo
-        5. podman compose up -d --force-recreate servicio pantalla
-        6. comprueba que 127.0.0.1:8006/api/ responde
+        2. crea en el .env la clave del servicio y la de los secretos de la app, si no están
+        3. podman compose build servicio pantalla
+        4. levanta la base al día con compose.yaml y espera a que acepte conexiones
+        5. respalda la base y los libros, y prueba el respaldo en un simulacro
+        6. alembic upgrade head, con el dueño de la base
+        7. le pone su clave al rol krishna_servicio
+        8. python -m krishna.comandos.catalogo, ya con ese rol
+        9. podman compose up -d --force-recreate servicio pantalla
+       10. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
+
+Todo lo que corre en parra va en cajas: el runner solo llama a podman. Así lo pidieron los
+administradores del servidor el 10 de noviembre de 2026, y una prueba
+(`backend/tests/test_respaldos.py`) revisa que ni el CD ni los atajos corran Python fuera
+de una caja.
 ```
 
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
 tocar parra.
 
-**La llave.** El CD entra a parra con `appleboy/ssh-action` y el secreto
-`SSH_PRIVATE_KEY` del repositorio. Es una llave creada solo para esto, sin frase de
-paso, y su parte pública está en `~/.ssh/authorized_keys` de parra.
+**El runner.** Un runner es el programa que ejecuta los trabajos de GitHub Actions. El del CD
+está instalado en parra: se conecta a GitHub, pide trabajo y lo ejecuta ahí mismo. Hasta el 4 de
+noviembre de 2026, una máquina de GitHub entraba a parra por SSH; desde entonces no lo alcanza
+(sección 1), pero parra sí alcanza a GitHub. Por eso no abre ninguna puerta. Es el servicio
+`krishna-runner` de la cuenta, y `Linger=yes` lo hace partir solo si parra se reinicia. El código
+lo sigue trayendo la llave de solo lectura de parra.
 
-**Las migraciones.** El paso 3 las aplica dentro de parra. Nadie las corre a mano, y
-nunca se baja una migración en parra.
+**Sus dos candados.** El runner tiene a su disposición la cuenta entera de parra, y el repositorio
+admite pull requests desde forks, cuyos flujos podrían pedirlo. Para que no corra lo que no pasó
+por `develop`:
 
-**El catálogo.** El paso 4 carga en parra lo que dice `catalogo/`: dónde está cada
+- **Un guardia en parra.** `~/.config/krishna-runner/guardia.sh` corre antes de cada trabajo y solo
+  deja pasar `cd.yml` de `develop`. Si rechaza uno, cierra el proceso que lo ejecuta: según el
+  código del runner, salir con error no basta, porque un paso con `if: always()` correría igual.
+- **La aprobación en GitHub.** Los flujos de un PR desde un fork no parten hasta que alguien con
+  permiso de escritura los aprueba. Antes de aprobar hay que mirar si el PR toca `.github/workflows/`.
+
+**Para instalarlo**, en un servidor nuevo o si se pierde. Son dos comandos desde el Mac; el permiso
+de registro dura una hora y no se muestra. Se detiene si ya hay un runner instalado:
+
+```bash
+ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'cat > ~/instalar-runner.sh' < backend/herramientas/instalar-runner.sh
+```
+
+```bash
+gh api -X POST repos/cesfam-violeta-parra/krishna/actions/runners/registration-token --jq .token | ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'bash ~/instalar-runner.sh'
+```
+
+**Las migraciones.** El paso 5 las aplica dentro de parra. Son lo único que entra con el dueño
+de la base, porque son lo único que cambia su estructura. Nadie las corre a mano, y nunca se
+baja una migración en parra.
+
+**El catálogo.** El paso 7 carga en parra lo que dice `catalogo/`: dónde está cada
 tabla del REM y la receta de cada indicador. Va en cada despliegue y no hace falta
 decidir si corresponde, porque si el catálogo no cambió no cambia nada. Va **después**
 de las migraciones, que son las que dejan las tablas al día, y **antes** de levantar el
@@ -126,7 +176,8 @@ mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.
 Un libro que llega por la pantalla se guarda **tal cual** en el volumen
 `krishna-libros`, con la fecha y la hora —hasta el microsegundo— en el nombre. No se
 modifica nunca (RN4): si hay que corregir algo, se carga un libro nuevo y el anterior
-queda como estaba.
+queda como estaba. La base guarda solo su ruta y su huella, así que los libros se respaldan
+junto con ella en cada despliegue (sección 7).
 
 **Subir un libro y procesarlo son dos pasos.** Subirlo solo lo guarda y responde en
 menos de un segundo. Leer sus casillas, validarlas y calcular los indicadores lo hace
@@ -243,7 +294,9 @@ manda un enlace nuevo, de tres días, si el anterior se le venció o si olvidó 
 contraseña y no puede pedirlo él mismo. `clave` le pone una contraseña a mano, cuando no
 hay otra salida, y la pide dos veces sin mostrarla. Poner la contraseña, a mano o con un
 enlace, desbloquea al usuario: tras cinco intentos fallidos seguidos queda bloqueado
-quince minutos. `desactivar` no deja
+quince minutos. La entrada no le dice que está bloqueado: le responde lo mismo que a una
+contraseña equivocada, para no contarle a nadie qué cuentas existen. Cada bloqueo queda en
+la bitácora. `desactivar` no deja
 entrar más y cierra las sesiones y los enlaces que tenga abiertos.
 
 Para cambiar algo de un usuario ya creado:
@@ -348,11 +401,36 @@ echo '[ -f ~/krishna/backend/herramientas/atajos.sh ] && . ~/krishna/backend/her
 El archivo se lee desde el proyecto, así que cada despliegue lo deja al día. En un
 servidor nuevo basta con clonar el proyecto en `~/krishna` y agregar la misma línea.
 
-Desde un mismo computador se aceptan veinte intentos de entrada por minuto, con diez de
-holgura, contando también los pedidos de enlaces; pasado eso, nginx responde «demasiados
-intentos» por un rato. La sesión dura diez horas. La cookie no la puede leer la página ni
-la manda otro sitio; el día que se entre solo por HTTPS hay que agregar
-`KRISHNA_COOKIE_SEGURA=1` al servicio, para que además viaje solo cifrada (ver «Qué falta»).
+nginx acepta veinte intentos de entrada por minuto desde una misma dirección, con diez de
+holgura, contando también los pedidos de enlaces; pasado eso responde «demasiados
+intentos» por un rato. En parra esa dirección sería la misma para todos (ver «Qué falta»).
+La sesión dura diez horas. La cookie no la puede leer la página ni
+la manda otro sitio; con su llave viaja además solo cifrada y solo a `/cvp` (ver «La llave
+de la cookie»).
+
+### La llave de la cookie
+
+Con `KRISHNA_COOKIE_SEGURA=1` en el `.env` de parra, la cookie de la sesión viaja solo
+cifrada y solo a `/cvp`, la carpeta de `KRISHNA_URL`, así que no les llega a las otras
+aplicaciones que la universidad publica con el mismo nombre. Desde ahí, por
+`http://parra.chillan.ubiobio.cl:8006` se ve la entrada pero no se puede quedar adentro.
+Viene apagada, y se prende cuando se cierre la 8006 o cuando todos entren por
+`https://parra.chillan.ubiobio.cl/cvp/`:
+
+```bash
+cd ~/krishna && sed -i '/^KRISHNA_COOKIE_SEGURA=/d' .env && printf '\nKRISHNA_COOKIE_SEGURA=1\n' >> .env && podman compose up -d --force-recreate servicio
+```
+
+Para comprobar que el servicio la recibió, tiene que decir `1`:
+
+```bash
+podman exec krishna_servicio_1 printenv KRISHNA_COOKIE_SEGURA
+```
+
+Quien ya estaba adentro sigue adentro hasta que salga o venza su sesión. Para apagarla se
+borra la línea del `.env` (el mismo `sed`) y se recrea el servicio igual. Hasta la v0.1.52,
+escribirla en el `.env` no hacía nada, porque `compose.yaml` no se la pasaba al servicio.
+El porqué de cada cosa está en `docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §8.
 
 ### Los libros de otros años
 
@@ -388,8 +466,30 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8006/api/
 
 Un `200` significa que la pantalla alcanza al servicio y el servicio a la base.
 
-**Si parra se reinicia**, las cajas sin root no se levantan solas. Hay que volver a
-entrar y correr `cd ~/krishna && podman compose up -d`.
+**Si parra se reinicia**, las cajas sin root no se levantan solas, aunque el runner sí. Hay
+que volver a entrar y correr `cd ~/krishna && podman compose up -d`.
+
+**Si un despliegue queda esperando**, el runner no está conectado. GitHub espera hasta 24 horas
+a que vuelva, y después da el despliegue por fallido. Primero, si el servicio está andando:
+
+```bash
+systemctl --user status krishna-runner
+```
+
+Lo que dijo el runner:
+
+```bash
+journalctl --user -u krishna-runner -n 30
+```
+
+Para reiniciarlo, sin tocar las cajas:
+
+```bash
+systemctl --user restart krishna-runner
+```
+
+**Si hace falta desplegar sin el runner**, el comando `desplegar-krishna` corre los mismos pasos
+del CD con lo último de `develop`. No espera a que pasen las pruebas.
 
 **Si podman dice `disk quota exceeded`**, la cuenta se quedó sin espacio. La cuota es de
 8 GB blandos y 10 GB duros; pasado el blando hay un plazo de gracia, y cuando se vence no
@@ -433,33 +533,108 @@ suba la cuota un rato, para que podman pueda borrar sus imágenes él mismo.
 
 ## 7 · Respaldos
 
-**Cada despliegue respalda la base antes de tocarla.** El CD corre `pg_dump` antes de las
-migraciones y de la carga del catálogo, y guarda el resultado en `~/respaldos/`, con la
-fecha y el commit en el nombre: `krishna-2026-10-22-0915-1a2b3c4.sql.gz`. Quedan los
-últimos treinta. Si el respaldo falla, el despliegue se detiene antes de migrar.
+**Cada despliegue respalda la base y los libros, y prueba el respaldo, antes de tocar nada.**
+Todo va en cajas, como todo en parra: el `pg_dump` sale de la caja de la base y lo guarda una caja
+del servicio, sin red, que copia también los libros nuevos. El código está en
+`backend/src/krishna/comandos/respaldos.py`, dentro de la imagen del servicio. Los respaldos
+quedan en el volumen `krishna-respaldos`: un par por respaldo, con la fecha y el commit en el
+nombre, y una sola copia de cada libro.
 
-Para volver a uno, **en parra**, con el servicio detenido para que nadie escriba mientras:
+| | |
+|---|---|
+| `krishna-2026-11-12-1030-1a2b3c4.sql.gz` | la base, con `pg_dump` |
+| `krishna-2026-11-12-1030-1a2b3c4.libros` | qué libros había en el volumen, con la huella de cada uno |
+| `libros/` | una copia de cada libro |
+| `pruebas-de-restauracion.log` | el resultado de cada simulacro |
+
+La base guarda solo la ruta y la huella de cada libro (sección 4): sin el libro no se puede
+volver a procesar ni revisar. Como un libro no cambia nunca y su nombre lleva la hora hasta el
+microsegundo, cada respaldo copia solo los que faltan. Igual compara cada copia con el volumen, y
+cada carga del mismo `pg_dump` con la huella de su libro.
+
+**El simulacro.** Enseguida, el respaldo recién hecho se restaura en un PostgreSQL desechable, sin
+red y en memoria, con la misma imagen de la base y los pasos de un servidor nuevo (más abajo). Se
+revisa que el respaldo esté entero, que la cadena de la bitácora siga intacta y que cada libro
+vuelva idéntico a un volumen desechable, por el mismo camino que `devolver-libros`. Lo
+desechable se borra aunque falle. Prueba que el respaldo vuelve entero en este servidor; no
+prueba que vuelva en otro, ni que reprocesar un libro dé las mismas cifras: solo que el archivo
+es idéntico, que es lo que hace falta para reprocesarlo.
+
+**Si algo falla, el despliegue se detiene antes de migrar**, con la versión anterior en pie: la
+base no se toca sin un respaldo que se pueda usar. Si el problema es un libro —falta en el
+volumen o cambió desde que llegó—, el registro del despliegue dice de qué carga es. El respaldo
+queda hecho igual, y si alguna vez tuvo ese libro lo sigue guardando como llegó:
+`devolver-libros` lo pone de vuelta (más abajo).
+
+**Cuántos quedan.** Los treinta respaldos de despliegue más nuevos, base y libros juntos. De
+`libros/` sale lo que ya no nombra ningún manifiesto: un libro eliminado desde la pantalla sigue
+respaldado mientras quede un respaldo de la base que lo tenga. Cada despliegue dice en su
+registro cuánto ocupan los respaldos, junto al `quota -s` de la cuenta (sección 6).
+
+**No cubre los libros cargados por terminal**: su carga guarda la ruta del archivo en el
+computador de quien la cargó, no una del volumen. El respaldo dice cuántas cargas son así.
+
+**El secreto de la app va cifrado** desde la v0.1.54, con la clave `KRISHNA_CLAVE_DOS_PASOS` del
+`.env`, que el respaldo no trae. Para volver a un respaldo hace falta la misma clave: con otra, la
+base vuelve entera, pero nadie entra con su app hasta recibir un enlace del administrador
+(`mandar-enlace`).
+
+**Los de antes de la v0.1.55** quedaron en `~/respaldos/`, fuera del volumen, y ya no rotan: se
+quedan ahí hasta que alguien los borre. Los de antes de la v0.1.54 tienen los secretos de la app
+tal cual (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9). Los de antes de los automáticos siguen
+en `~/krishna-respaldo-parra.sql` y `~/krishna-respaldo-antes-iaaps3-v2.sql`.
+
+### Los atajos
+
+```bash
+respaldar-krishna
+```
+
+Respalda ahora la base y los libros, con el nombre `krishna-a-mano-…`. Esos no se borran solos, y
+el siguiente respaldo suelta los libros que solo ellos tenían cuando alguien los borra.
+
+```bash
+listar-respaldos
+```
+
+Muestra los respaldos, lo que pesan y lo que dijeron los últimos simulacros.
+
+### Volver a un respaldo
+
+En parra, con el servicio detenido para que nadie escriba mientras:
 
 ```bash
 cd ~/krishna && podman compose stop servicio
 ```
 
-```bash
-gunzip -c ~/respaldos/krishna-2026-10-22-0915-1a2b3c4.sql.gz | podman exec -i krishna_base_1 psql -U krishna -d krishna
-```
-
-El archivo se restaura sobre una base vacía: antes de correrlo hay que borrar y volver a
-crear la base, o restaurarlo en una base nueva y cambiar a ella.
-
-Un respaldo a mano, cuando haga falta fuera de un despliegue:
+La base se restaura sobre una base vacía: antes hay que borrar y volver a crear la base, o
+restaurarla en una base nueva y cambiar a ella. El respaldo sale del volumen por una caja y entra
+a la de la base. Con `ON_ERROR_STOP` y `--single-transaction`, el primer error la detiene sin dejar
+nada a medias; sin ellos, psql sigue de largo y una restauración rota parece buena:
 
 ```bash
-podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > ~/respaldos/krishna-a-mano-$(date +%F-%H%M).sql.gz
+podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$(k-imagen)" cat /respaldos/krishna-2026-11-12-1030-1a2b3c4.sql.gz | podman exec -i krishna_base_1 bash -o pipefail -c "gunzip | psql -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna"
 ```
 
-Los respaldos de antes de esto siguen en `~/krishna-respaldo-parra.sql` y
-`~/krishna-respaldo-antes-iaaps3-v2.sql`. Todos viven en parra: si se pierde el
-servidor, se pierden con él.
+Los libros vuelven con su manifiesto: se agregan a lo que ya está, sin borrar nada, y se compara
+cada uno con su huella.
+
+```bash
+devolver-libros krishna-2026-11-12-1030-1a2b3c4
+```
+
+**En un servidor nuevo**, el respaldo no trae el rol, porque los roles son de toda la instalación
+de PostgreSQL y no de una base. Hay que crearlo antes de restaurar; si no, el respaldo no puede
+darle sus permisos. El respaldo tampoco trae el límite de tiempo del rol ni lo que se le quitó a
+la base entera, y por eso van en el mismo comando. La clave se la pone el siguiente despliegue:
+
+```bash
+podman exec krishna_base_1 psql -U krishna -d krishna -c "CREATE ROLE krishna_servicio LOGIN NOINHERIT" -c "ALTER ROLE krishna_servicio SET statement_timeout = '10min'" -c "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC"
+```
+
+**Todo esto vive en parra**, en la misma cuenta y el mismo disco: sirve si una migración sale
+mal o se borra algo por error, no si se pierde el servidor. Y solo se respalda al desplegar. Las
+dos cosas están en «Qué falta».
 
 ---
 
@@ -467,21 +642,32 @@ servidor, se pierden con él.
 
 - **Solo HTTPS.** Por `https://parra.chillan.ubiobio.cl/cvp/` todo viaja cifrado, pero
   la 8006 sigue abierta y sin cifrar. Falta que la universidad la cierre hacia afuera, y
-  entonces agregar `KRISHNA_COOKIE_SEGURA=1` al servicio, para que la sesión no viaje
-  nunca sin cifrar. Mientras alguien entre por la 8006, esa variable lo dejaría afuera.
+  entonces prender la llave de la cookie (ver «La llave de la cookie»), para que la
+  sesión no viaje nunca sin cifrar. Mientras alguien entre por la 8006, la llave lo deja
+  afuera. HSTS no lo manda KRISHNA: valdría para todo el nombre y todas sus puertas, y le
+  toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §10).
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
-  aplicaciones de estudiantes bajo el mismo nombre, y la cookie de la sesión, con ruta
-  `/`, también les llega a ellas. Con solo HTTPS conviene limitarla a `/cvp/`.
-- **El límite de intentos detrás de la universidad.** nginx cuenta los intentos por la
-  dirección de quien pide, y por HTTPS todos llegan desde el servidor de la universidad:
-  el límite pasa a ser uno solo para todos. Falta saber qué dirección usa la universidad y
-  si manda la de origen (`X-Forwarded-For`), para contarlos por persona.
+  aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
+  `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con
+  ella. Lo único que aísla de verdad es un nombre propio para KRISHNA, y eso lo da la
+  universidad.
+- **El límite de intentos, uno solo para todos.** nginx cuenta los intentos por la
+  dirección que ve. Por HTTPS todos llegan desde el servidor de la universidad, y según la
+  documentación de Podman 5.8, Podman sin root cambia la dirección de origen por una
+  interna suya, también por la 8006. Para verlo:
+  `podman logs --since 15m krishna_pantalla_1 | tail -n 20`. Cada línea empieza con la
+  dirección que ve nginx y termina con el `X-Forwarded-For` que llegó (`"-"` si no llegó).
+  Contar por esa cabecera
+  sirve solo cuando a la 8006 le llegue nada más que el servidor de la universidad: con la
+  8006 abierta, cualquiera la inventaría.
 - **Una cuenta de correo para KRISHNA**, para que los enlaces salgan solos (ver «El
   correo»). Mientras no esté, el administrador los pasa a mano.
 - **Confirmar las unidades.** El alcance por unidad funciona, pero qué indicador es de
   qué unidad lo propuso el equipo: falta que el CESFAM lo confirme.
 - **La pantalla de usuarios** para el administrador, en vez del comando.
-- **Respaldos fuera de parra.** Los de cada despliegue se guardan en el mismo servidor.
+- **Respaldos fuera de parra.** La base y los libros se respaldan en el mismo servidor, en la
+  misma cuenta y el mismo disco: sirven si una migración sale mal o se borra algo por error, no
+  si se pierde parra. Y solo se respalda al desplegar, no todos los días.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
   infraestructura de la Unidad TIC del establecimiento, no en un servidor de la

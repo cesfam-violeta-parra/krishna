@@ -1,5 +1,7 @@
 // Nombres y formatos que comparten las pantallas.
 
+import type { Compromiso, EstadoDelCompromiso } from './datos/tipos'
+
 export const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -150,4 +152,25 @@ export function porCodigo(a: { codigo: string }, b: { codigo: string }): number 
     if (diferencia !== 0) return diferencia
   }
   return a.codigo.localeCompare(b.codigo)
+}
+
+// Lo que dice el estado de un compromiso, con un glifo que no depende del color. El verde
+// queda para si un indicador alcanza su meta: cumplir un compromiso no lo asegura.
+export const ASPECTO_DEL_COMPROMISO: Record<EstadoDelCompromiso | 'vencido', { clase: string; glifo: string; texto: string }> = {
+  pendiente: { clase: 'neutro', glifo: '○', texto: 'Pendiente' },
+  vencido: { clase: 'vencido', glifo: '!', texto: 'Vencido' },
+  cumplido: { clase: 'neutro', glifo: '✓', texto: 'Cumplido' },
+  no_cumplido: { clase: 'bajo', glifo: '✕', texto: 'No se cumplió' },
+}
+
+// Lo que dicen los botones para anotar lo que paso con un compromiso.
+export const QUE_SE_ANOTA: Record<EstadoDelCompromiso, string> = {
+  cumplido: 'Se cumplió',
+  no_cumplido: 'No se cumplió',
+  pendiente: 'Volver a pendiente',
+}
+
+// Lo que se cerro ultimo, primero: en la columna y en su lista.
+export function porUltimoSeguimiento(a: Compromiso, b: Compromiso): number {
+  return (b.seguimiento.at(-1)?.id ?? 0) - (a.seguimiento.at(-1)?.id ?? 0)
 }

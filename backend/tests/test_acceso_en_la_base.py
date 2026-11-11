@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import text
 
 from krishna.dominio.acceso import ADMINISTRADOR, DIRECCION
+from krishna.servicio import acceso
 from krishna.servicio.acceso import (
-    BLOQUEADO,
     ENTRADA_RECHAZADA,
     UsuarioRechazado,
     cambiar_clave,
@@ -60,12 +60,37 @@ def test_usuario_inexistente_y_clave_mala_dicen_lo_mismo(conexion, directora):
 
 
 def test_el_quinto_intento_fallido_bloquea_aunque_despues_acierte(conexion, directora):
+    """Bloquea sin decirlo: si la quinta respuesta avisara el bloqueo, cinco intentos
+    bastarian para saber que la cuenta existe, porque una que no existe nunca se bloquea."""
     for _ in range(4):
         iniciar_sesion(conexion, directora, "otra clave cualquiera", AHORA)
 
-    assert iniciar_sesion(conexion, directora, "otra clave cualquiera", AHORA).rechazo == BLOQUEADO
-    assert iniciar_sesion(conexion, directora, CLAVE, AHORA + timedelta(minutes=5)).rechazo == BLOQUEADO
+    assert iniciar_sesion(conexion, directora, "otra clave cualquiera", AHORA).rechazo == ENTRADA_RECHAZADA
+    bloqueada = iniciar_sesion(conexion, directora, CLAVE, AHORA + timedelta(minutes=5))
+    assert (bloqueada.rechazo, bloqueada.token) == (ENTRADA_RECHAZADA, None)
     assert iniciar_sesion(conexion, directora, CLAVE, AHORA + timedelta(minutes=16)).rechazo is None
+
+
+def test_una_cuenta_bloqueada_responde_como_una_que_no_existe(conexion, directora, monkeypatch):
+    """Lo mismo y con el mismo trabajo: las dos procesan la contraseña con argon2. Si la
+    bloqueada respondiera sin procesarla, saldria antes, y el tiempo diria que la cuenta
+    existe."""
+    for _ in range(5):
+        iniciar_sesion(conexion, directora, "otra clave cualquiera", AHORA)
+    procesadas = []
+    comparar = acceso._clave_coincide
+
+    def contar(guardada, escrita):
+        procesadas.append(escrita)
+        return comparar(guardada, escrita)
+
+    monkeypatch.setattr(acceso, "_clave_coincide", contar)
+
+    bloqueada = iniciar_sesion(conexion, directora, CLAVE, AHORA)
+    inexistente = iniciar_sesion(conexion, "nadie", CLAVE, AHORA)
+
+    assert bloqueada.rechazo == inexistente.rechazo == ENTRADA_RECHAZADA
+    assert procesadas == [CLAVE, CLAVE]
 
 
 def test_acertar_borra_los_fallos_anteriores(conexion, directora):

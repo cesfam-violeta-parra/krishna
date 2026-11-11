@@ -1,5 +1,7 @@
 # Despliega develop en parra cuando termina bien el CI de un push a develop.
-# GitHub entra por SSH a parra y ahi trae el codigo, actualiza la base y reinicia.
+# Corre en el runner instalado en parra, que le pide el trabajo a GitHub y lo ejecuta ahi
+# mismo, porque parra no recibe conexiones desde las maquinas de GitHub. Como se instala y
+# como se protege esta en docs/DESPLIEGUE-PARRA.md.
 
 name: CD
 
@@ -16,77 +18,156 @@ concurrency:
   group: despliegue-parra
   cancel-in-progress: false
 
+# El codigo se trae con la llave de solo lectura de parra: este flujo no le pide nada a GitHub.
+permissions: {}
+
 jobs:
   despliegue:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
-    runs-on: ubuntu-latest
+    runs-on: parra
+    timeout-minutes: 30
 
     steps:
       - name: Desplegar en parra
-        # Por el commit exacto, no por la etiqueta: es v1.0.3.
-        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         env:
           COMMIT: ${{ github.event.workflow_run.head_sha }}
-        with:
-          host: parra.chillan.ubiobio.cl
-          username: alejandroortiz2101
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: COMMIT
-          command_timeout: 30m
-          script: |
-            set -e
-            # Sin esto, un pg_dump que falla dentro de la tuberia pasaria por bueno: solo
-            # contaria si gzip termino bien.
-            set -o pipefail
-            cd ~/krishna
+        shell: bash
+        run: |
+          set -e
+          # Sin esto, un comando que falla dentro de una tuberia pasaria por bueno: solo
+          # contaria el ultimo, como el psql que le pone su clave al rol.
+          set -o pipefail
 
-            # El commit exacto que paso el CI. El .env con la clave de la base no esta
-            # en git, asi que reset --hard no lo toca.
-            git fetch origin develop
-            git reset --hard "$COMMIT"
+          # Al terminar un trabajo, el runner cierra los procesos que este dejo andando, y los
+          # reconoce por esta variable. Las cajas de Podman tienen que seguir andando despues
+          # del despliegue, asi que no la heredan.
+          export RUNNER_TRACKING_ID=""
 
-            podman compose build servicio pantalla
+          cd ~/krishna
 
-            # Un respaldo de la base antes de tocarla. Las migraciones y la carga del
-            # catalogo cambian la base, y una que salga mal no tiene vuelta atras sin
-            # esto. Si el respaldo falla, el despliegue se detiene antes de migrar, y lo
-            # que alcanzo a escribirse queda como .parcial, que no se confunde con un
-            # respaldo entero. Se guardan los ultimos treinta.
-            mkdir -p ~/respaldos
-            respaldo=~/respaldos/krishna-$(date +%F-%H%M)-${COMMIT:0:7}.sql.gz
-            podman exec krishna_base_1 pg_dump -U krishna krishna | gzip > "$respaldo.parcial"
-            mv "$respaldo.parcial" "$respaldo"
-            echo "Respaldo: $respaldo"
-            ls -1t ~/respaldos/krishna-*.sql.gz | tail -n +31 | xargs -r rm --
+          # El commit exacto que paso el CI. El .env con la clave de la base no esta
+          # en git, asi que reset --hard no lo toca.
+          git fetch origin develop
+          git reset --hard "$COMMIT"
 
-            podman compose run --rm servicio alembic upgrade head
+          # La clave con que el servicio entra a la base. Se crea una sola vez y queda en el
+          # .env, junto a las demas: nadie tiene que conocerla. Para cambiarla, se borra la
+          # linea y se despliega de nuevo.
+          if ! grep -q '^KRISHNA_DB_CLAVE_SERVICIO=' .env; then
+            printf '\nKRISHNA_DB_CLAVE_SERVICIO=%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
+          fi
 
-            # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.
-            # Va despues de las migraciones porque necesita las tablas al dia, y antes
-            # de levantar el servicio para que nadie alcance a pedir un indicador con
-            # media receta guardada. Lo que cambie queda en la bitacora de auditoria
-            # firmado por «despliegue».
-            podman compose run --rm -e KRISHNA_QUIEN=despliegue servicio python -m krishna.comandos.catalogo
+          # La clave que cifra el secreto de la app de autenticacion de cada usuario. Se crea
+          # una sola vez y antes de migrar, porque la migracion que cifra los secretos la
+          # necesita. A diferencia de la anterior, no se cambia borrando la linea: con otra
+          # clave, nadie podria entrar con su app hasta recibir un enlace del administrador.
+          if ! grep -q '^KRISHNA_CLAVE_DOS_PASOS=' .env; then
+            printf '\nKRISHNA_CLAVE_DOS_PASOS=%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
+          fi
 
-            podman compose up -d --force-recreate servicio pantalla
+          podman compose build servicio pantalla
 
-            # Cada build deja la imagen anterior sin nombre. Sin borrarlas, se juntaron
-            # hasta llenar la cuota de la cuenta en parra: con la cuota llena podman no
-            # arranca y KRISHNA se cae. Se borran solo las que ya no usa ningun
-            # contenedor; los volumenes, donde vive la base, no se tocan.
-            # Si no se pudieran borrar, KRISHNA ya esta arriba con la imagen nueva: se avisa
-            # y el despliegue sigue.
-            podman image prune -f || echo "No se pudieron borrar las imagenes viejas." >&2
-            echo "Espacio de la cuenta despues del despliegue:"
-            quota -s || true
-
+          # Espera a que una base acepte conexiones, con un tope de un minuto. Por TCP y no por el
+          # socket: la primera vez que arranca, la imagen levanta un servidor que escucha solo en
+          # el socket y despues lo reinicia.
+          esperar_a_la_base() {
             for intento in $(seq 1 30); do
-              if curl -fsS http://127.0.0.1:8006/api/ > /dev/null; then
-                echo "KRISHNA responde."
-                exit 0
-              fi
+              podman exec "$1" pg_isready -q -h 127.0.0.1 -U krishna -d krishna && return 0
               sleep 2
             done
-            echo "KRISHNA no respondio en 60 segundos. Ultimas lineas del servicio:" >&2
-            podman logs --tail 50 krishna_servicio_1 >&2
-            exit 1
+            echo "$1 no acepto conexiones en un minuto." >&2
+            return 1
+          }
+
+          # La base al dia con compose.yaml y aceptando conexiones antes de respaldarla y migrarla.
+          # Si compose.yaml cambio, esto la recrea; sin esperar, las migraciones llegaban mientras
+          # arrancaba y fallaban con «the database system is starting up».
+          podman compose up -d base
+          esperar_a_la_base krishna_base_1
+
+          # En parra no se corre nada fuera de las cajas. El codigo de los respaldos viene en la
+          # imagen del servicio recien construida, con el nombre que le puso compose.
+          imagen=$(podman inspect --format '{{.ImageName}}' krishna_servicio_1 2>/dev/null || echo localhost/krishna_servicio)
+
+          # Un respaldo de la base y de los libros REM originales antes de tocar nada. Las
+          # migraciones y la carga del catalogo cambian la base, y una que salga mal no tiene
+          # vuelta atras sin esto. La base guarda solo la ruta y la huella de cada libro: sin el
+          # libro no se puede volver a procesar ni revisar. El pg_dump sale de la caja de la base
+          # y lo guarda una caja sin red, que copia tambien los libros nuevos, en el volumen
+          # krishna-respaldos. Si el respaldo falla, o si un libro que nombra la base no esta en el
+          # volumen tal como llego, el despliegue se detiene antes de migrar. El detalle esta en
+          # backend/src/krishna/comandos/respaldos.py y en docs/DESPLIEGUE-PARRA.md.
+          podman exec krishna_base_1 pg_dump -U krishna krishna \
+            | podman run --rm -i --network none -v krishna-libros:/libros:ro -v krishna-respaldos:/respaldos \
+                "$imagen" python -m krishna.comandos.respaldos respaldar --commit "$COMMIT" --fecha "$(date +%Y-%m-%d-%H%M)"
+
+          # El simulacro: el respaldo recien hecho se restaura en un PostgreSQL desechable, sin red
+          # y en memoria, como en un servidor nuevo, y sus libros vuelven a un volumen desechable.
+          # Si algo no vuelve entero, el despliegue se detiene antes de migrar: la base no se toca
+          # sin un respaldo que se pueda usar. Lo desechable se borra al terminar, aunque falle.
+          respaldo=$(podman run --rm --network none -v krishna-respaldos:/respaldos:ro "$imagen" python -m krishna.comandos.respaldos ultimo)
+          trap 'podman rm -f -i -t 0 krishna_simulacro_base >/dev/null; podman volume rm -f krishna-simulacro-libros >/dev/null 2>&1 || true' EXIT
+          podman rm -f -i -t 0 krishna_simulacro_base >/dev/null
+          podman volume rm -f krishna-simulacro-libros >/dev/null 2>&1 || true
+          podman volume create krishna-simulacro-libros >/dev/null
+          podman run -d --name krishna_simulacro_base --network none --tmpfs /var/lib/postgresql/data \
+            -e POSTGRES_USER=krishna -e POSTGRES_DB=krishna -e POSTGRES_HOST_AUTH_METHOD=trust \
+            -v krishna-respaldos:/respaldos:ro "$(podman inspect --format '{{.Image}}' krishna_base_1)" >/dev/null
+          esperar_a_la_base krishna_simulacro_base
+          podman run --rm --network none "$imagen" python -m krishna.comandos.respaldos rol \
+            | podman exec -i krishna_simulacro_base psql -X -q -v ON_ERROR_STOP=1 -U krishna -d krishna
+          podman exec krishna_simulacro_base bash -o pipefail -c \
+            "gunzip -c /respaldos/$respaldo.sql.gz | psql -X -q -v ON_ERROR_STOP=1 --single-transaction -U krishna -d krishna" >/dev/null
+          podman run --rm --network none "$imagen" python -m krishna.comandos.respaldos consulta \
+            | podman exec -i krishna_simulacro_base psql -X -q -A -t -v ON_ERROR_STOP=1 -U krishna -d krishna \
+            | podman run --rm -i --network none -v krishna-respaldos:/respaldos -v krishna-simulacro-libros:/destino \
+                "$imagen" python -m krishna.comandos.respaldos comprobar "$respaldo"
+          podman rm -f -t 0 krishna_simulacro_base >/dev/null
+          podman volume rm -f krishna-simulacro-libros >/dev/null
+
+          # Las migraciones cambian la estructura de la base, asi que son lo unico que entra
+          # con su dueño. El resto corre con krishna_servicio, que no puede hacerlo. La clave
+          # del dueño se le pide a la caja de la base para no depender de como este escrita
+          # en el .env.
+          clave_del_dueno=$(podman exec krishna_base_1 printenv POSTGRES_PASSWORD)
+          podman compose run --rm -e KRISHNA_BD_URL="postgresql+psycopg://krishna:${clave_del_dueno}@base:5432/krishna" servicio alembic upgrade head
+
+          # El rol lo crea una migracion, sin clave, porque ahi quedaria en el historial. Se
+          # manda por la entrada estandar y no en la linea del comando, donde en un servidor
+          # compartido la ve cualquiera con ps.
+          clave_del_servicio=$(sed -n 's/^KRISHNA_DB_CLAVE_SERVICIO=//p' .env)
+          printf "ALTER ROLE krishna_servicio PASSWORD '%s'\n" "$clave_del_servicio" \
+            | podman exec -i krishna_base_1 psql -q -v ON_ERROR_STOP=1 -U krishna -d krishna
+
+          # El catalogo se carga en cada despliegue: si no cambio, no cambia nada.
+          # Va despues de las migraciones porque necesita las tablas al dia, y antes
+          # de levantar el servicio para que nadie alcance a pedir un indicador con
+          # media receta guardada. Lo que cambie queda en la bitacora de auditoria
+          # firmado por «despliegue».
+          podman compose run --rm -e KRISHNA_QUIEN=despliegue servicio python -m krishna.comandos.catalogo
+
+          podman compose up -d --force-recreate servicio pantalla
+
+          # Cada build deja la imagen anterior sin nombre. Sin borrarlas, se juntaron
+          # hasta llenar la cuota de la cuenta en parra: con la cuota llena podman no
+          # arranca y KRISHNA se cae. Se borran solo las que ya no usa ningun
+          # contenedor; los volumenes, donde vive la base, no se tocan.
+          # Si no se pudieran borrar, KRISHNA ya esta arriba con la imagen nueva: se avisa
+          # y el despliegue sigue.
+          podman image prune -f || echo "No se pudieron borrar las imagenes viejas." >&2
+          echo "Espacio de la cuenta despues del despliegue:"
+          quota -s || true
+
+          # /sesion sin cookie responde 401 solo despues de abrir una conexion a la base: asi
+          # se sabe que el servicio llega a ella y que su rol puede entrar. /api/ respondia
+          # bien aunque la base estuviera perdida.
+          for intento in $(seq 1 30); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8006/api/sesion)" = "401" ]; then
+              echo "KRISHNA responde y llega a la base."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "KRISHNA no respondio en 60 segundos. Ultimas lineas del servicio:" >&2
+          podman logs --tail 50 krishna_servicio_1 >&2
+          exit 1

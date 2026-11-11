@@ -4,6 +4,402 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.55 — 10 de noviembre de 2026
+
+**Los respaldos corren en cajas, y cada despliegue prueba el suyo antes de migrar.** Los
+administradores de parra pidieron que en el servidor no se corra nada fuera de las cajas: el
+runner sí, scripts no. El respaldo de la v0.1.53 corría con el Python del servidor.
+
+- **El código del respaldo pasó a la imagen del servicio**, como
+  `backend/src/krishna/comandos/respaldos.py`, y `backend/herramientas/respaldos.py` ya no
+  existe. El `pg_dump` sale de la caja de la base y lo recibe una caja del servicio sin red, que lo
+  guarda comprimido y copia los libros nuevos. Las cargas que revisa salen del mismo `pg_dump`,
+  mientras pasa: son exactamente las de ese respaldo.
+- **Los respaldos viven en el volumen `krishna-respaldos`**, y no en `~/respaldos/` del servidor.
+  Los de antes quedaron ahí y ya no rotan: hay que borrarlos a mano, sobre todo los de antes de la
+  v0.1.54, que tienen los secretos de la app tal cual.
+- **El simulacro corre en cada despliegue, antes de las migraciones.** El respaldo recién hecho se
+  restaura en un PostgreSQL desechable, sin red y en memoria; se revisan la bitácora y cada libro,
+  que vuelve a un volumen desechable por el mismo camino que `devolver-libros`. Si algo no vuelve
+  entero, el despliegue se detiene: la base no se toca sin un respaldo que se pueda usar. El
+  resultado queda en `pruebas-de-restauracion.log`, dentro del volumen.
+- **El despliegue espera a la base antes de respaldar y migrar.** El de la v0.1.54 falló con «the
+  database system is starting up»: como cambió `compose.yaml`, la base se reinició dentro del
+  `podman compose run` de las migraciones. Ahora `podman compose up -d base` la deja al día y un
+  `pg_isready` espera hasta un minuto a que acepte conexiones.
+- **Los atajos son comandos de podman**: `respaldar-krishna`, `listar-respaldos`, que es nuevo, y
+  `devolver-libros`. `probar-respaldo` ya no hace falta: el simulacro va en cada despliegue.
+- `backend/tests/test_respaldos.py`: 38 pruebas. Además de las de antes, revisan cómo se leen las
+  cargas del `pg_dump`, lo que comprueba el simulacro, y que ni el CD ni los atajos corran Python
+  fuera de una caja.
+
+**Se ensayó en el Podman del Mac** con el mismo bloque de `cd.yml`, una imagen con el código, una
+base y un volumen desechables y libros sintéticos procesados con el código del servicio. El
+respaldo y el simulacro tardaron cinco segundos y medio. También se probó lo que tiene que fallar:
+un libro cambiado en el volumen detiene el despliegue antes del simulacro, y `devolver-libros` lo
+repone; un respaldo de la base cortado detiene el simulacro, y lo desechable se borra igual.
+
+En pantalla no cambia nada.
+
+## v0.1.54 — 10 de noviembre de 2026
+
+**El secreto de la app de autenticación se guarda cifrado.** Era la única clave que quedaba tal cual
+en la base: con una inyección de SQL o con un respaldo, alguien tenía el segundo paso de cada
+persona (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §9).
+
+- **AES-256-GCM, con una clave fuera de la base** (`servicio/cifrado.py`): `KRISHNA_CLAVE_DOS_PASOS`,
+  32 bytes al azar que el despliegue crea en el `.env` de parra antes de migrar (`cd.yml`) y que
+  `compose.yaml` le pasa al servicio. Se cifran las dos columnas: el secreto de cada persona y el que
+  muestra el código QR de un enlace. Cada secreto lleva atado su lugar, así que uno copiado a otra
+  fila o escrito a mano no abre nada: quien escribió bien la contraseña lee «Tu app de autenticación
+  tiene que configurarse de nuevo. Pídele un enlace al administrador.».
+- **Se descifra solo donde se calcula un código.** Si se pierde la clave, el enlace del administrador
+  sigue funcionando y configura la app de nuevo. Un secreto del código QR que ya no se lee se
+  reemplaza por otro, y el código confirmado con el anterior deja de valer (`almacen/acceso.py`).
+- **Una migración cifra los que ya había** (`b5d9e3a7c214`), y la vuelta atrás los deja tal cual. Sin
+  clave, y con secretos que cifrar, se detiene. Se ensayó con Alembic en una base desechable.
+- **`cryptography` 50.0.2**, dependencia nueva, porque Python no trae AES. Rehace una vez la capa de
+  librerías de la imagen.
+- Los respaldos de antes tienen los secretos tal cual. Salen solos al cumplirse los treinta.
+
+## v0.1.53 — 10 de noviembre de 2026
+
+**Los libros originales se respaldan junto con la base, y un simulacro prueba que un respaldo
+sirve.** Hasta aquí cada despliegue respaldaba solo la base. Los libros del volumen
+`krishna-libros` no se respaldaban nunca, aunque la base guarda solo su ruta y su huella: sin el
+libro no se puede volver a procesar ni revisar una carga (RN4).
+
+- **`backend/herramientas/respaldos.py`** hace el respaldo. El CD lo corre en lugar del `pg_dump`
+  que tenía escrito, y `desplegar-krishna`, que corre el mismo bloque, también. Cada respaldo deja
+  la base (`.sql.gz`) y un manifiesto (`.libros`, en el formato de `sha256sum`) con la huella de
+  cada libro del volumen, y copia a `~/respaldos/libros/` solo los que faltan. Un libro no cambia
+  y su nombre es único, así que basta una copia: treinta copias completas ocuparían treinta veces
+  el volumen, en una cuenta de 8 GB.
+- **Se revisa al respaldar.** Cada copia se compara con el volumen, y cada libro que nombra la
+  base con la huella que guardó. Si un libro falta en el volumen o cambió, el despliegue se
+  detiene antes de migrar y dice de qué carga es; el respaldo conserva el libro como llegó, si
+  alguna vez lo tuvo. Un `pg_dump` que no termina como termina uno entero tampoco pasa.
+- **La rotación va por pares y solo toma los del despliegue**: quedan los treinta más nuevos,
+  base y manifiesto juntos. Antes, el patrón `krishna-*.sql.gz` borraba también los respaldos a
+  mano. De `libros/` sale lo que ya no nombra ningún manifiesto, así que un libro eliminado sigue
+  respaldado mientras quede un respaldo de la base que lo tenga.
+- **Tres atajos nuevos**: `respaldar-krishna`, un respaldo a mano de la base y los libros que no se
+  borra solo; `probar-respaldo`, el simulacro, y `devolver-libros`, que vuelve a poner en el volumen
+  los libros de un respaldo, sin borrar nada.
+- **El simulacro** restaura un respaldo en un PostgreSQL desechable, sin red y en memoria, con la
+  misma imagen de la base y los pasos de un servidor nuevo. Revisa que esté entero y que la cadena
+  de la bitácora siga intacta, pasa los libros a un volumen desechable con `podman volume import` y
+  compara cada uno con su huella. No toca la base ni el volumen de KRISHNA. Cada resultado queda en
+  `~/respaldos/pruebas-de-restauracion.log`.
+- **La restauración de la sección 7 lleva `ON_ERROR_STOP` y `--single-transaction`.** Sin eso, psql
+  seguía de largo después de un error y una restauración rota parecía buena.
+- **Lo que llega de afuera se revisa**, como pidió SonarCloud en el PR. Desde la terminal no se
+  elige otra base, otro volumen ni otra carpeta, y un respaldo se nombra solo por su nombre: un
+  valor torcido no llega a podman ni a los archivos que se borran. Un manifiesto que nombra un
+  archivo fuera de la copia no se usa, y al volumen vuelven solo archivos comunes de la copia.
+- `backend/tests/test_respaldos.py`: 28 pruebas sin base ni podman, de la rotación, la poda, el
+  manifiesto, la copia de solo lo nuevo, lo que se conserva cuando el volumen cambió y lo que llega
+  de afuera.
+
+**Se ensayó en el Podman del Mac**, con Python 3.9 como el de parra, una base y un volumen
+desechables y cinco libros sintéticos procesados con el código del servicio. Un respaldo tardó un
+segundo y el simulacro, cinco. También se probó lo que tiene que fallar: una copia dañada, un libro
+cambiado o borrado en el volumen, un respaldo cortado —también justo entre dos órdenes, que con el
+comando de antes se habría restaurado sin un error—, uno vacío y uno con un error de SQL.
+
+**Falta** correr `probar-respaldo` en parra: su resultado es lo que cambia la fila RNF09 del
+informe. Los respaldos siguen todos en parra, en la misma cuenta (sección 8 de
+`docs/DESPLIEGUE-PARRA.md`).
+
+En pantalla no cambia nada.
+
+## v0.1.52 — 10 de noviembre de 2026
+
+**La entrada ya no deja saber qué cuentas existen, y la cookie de la sesión tiene su llave.**
+Pendientes del relevamiento de seguridad para el informe (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`,
+§7, §8, §10 y §12).
+
+- **El quinto intento ya no avisa el bloqueo.** La quinta contraseña equivocada respondía
+  «Demasiados intentos fallidos…», y una cuenta que no existe nunca lo responde: cinco intentos
+  bastaban para saber si una cuenta existía. Bloqueada, además, la respuesta no pasaba por argon2 y
+  salía antes. Ahora todo rechazo de contraseña dice «Usuario o contraseña incorrectos. Tras cinco
+  intentos, espera 15 minutos.», también el quinto y durante el bloqueo, y la contraseña pasa por
+  argon2 igual (`servicio/acceso.py`). El aviso queda en el quinto código equivocado de la app:
+  quien llega al código ya escribió bien la contraseña.
+- **La llave de la cookie.** Con `KRISHNA_COOKIE_SEGURA=1`, la cookie de la sesión viaja solo cifrada
+  y solo a la carpeta de `KRISHNA_URL`, `/cvp` (`servicio/principal.py`). Con la llave, entrar y
+  salir borran también la cookie de ruta `/`: si quedara, el navegador mandaría las dos y el
+  servicio leería la vieja. Viene apagada, porque prenderla deja afuera a quien entra por la 8006
+  (`docs/DESPLIEGUE-PARRA.md`, «La llave de la cookie»).
+- **La variable llega al servicio.** `compose.yaml` no se la pasaba, así que escribirla en el `.env`,
+  como decían los documentos, no hacía nada. Ahora se la pasa, y `tests/test_variables_de_entorno.py`
+  revisa que cada variable que lee el backend le llegue al servicio.
+- **El aviso del límite de nginx ya no culpa a «este computador»** (`datos/api.ts`): ahora dice
+  «Hay demasiados intentos en este momento. Espera un minuto.». nginx cuenta por la dirección que ve,
+  y en parra esa no es la de cada computador: por HTTPS todos llegan desde el servidor de la
+  universidad, y según la documentación de Podman, sin root cambia la de origen por una interna,
+  también por la 8006. Falta verlo en el registro de nginx. Contar por `X-Forwarded-For` no sirve
+  mientras la 8006 esté abierta, porque cualquiera podría inventarla. Los documentos que decían
+  «desde un mismo computador» quedaron corregidos.
+- **Sin HSTS, a propósito** (`cabeceras-de-seguridad.conf`). Valdría para todo
+  `parra.chillan.ubiobio.cl` y todas sus puertas: rompería la 8006 y las aplicaciones de otros que
+  van por HTTP. Le toca a la universidad.
+
+## v0.1.51 — 6 de noviembre de 2026
+
+**Tema Halloween.** El quinto tema, elegido desde el botón de la entrada (`docs/TEMAS.md`).
+
+- **Halloween** (`estilos/tema-halloween.css`): noche morada, naranja calabaza y blanco hueso,
+  sobre un camino con niebla hacia un castillo, con la luna y calabazas encendidas
+  (`fondo-paleta5.mp4`, de 2,4 MB a 0,9 MB). El naranja se parece a Riesgo y el morado es el
+  color de baja: el morado queda en el fondo y las tarjetas, muy oscuro, el naranja es el acento
+  y Riesgo va en amarillo, como en Medianoche. El título va del naranja intenso al naranja claro.
+- Es el fondo más oscuro después de Medianoche: el vidrio de la entrada tapa el 70 % y las
+  tarjetas de adentro el 90 %. El gris de la entrada queda en 6,00:1 y el título en 3,72.
+- La lista de temas ya no pasa del borde de arriba en una ventana baja: se desplaza.
+
+## v0.1.50 — 6 de noviembre de 2026
+
+**Una cita al azar bajo el título de la entrada.**
+
+- Bajo «KRISHNA» y «Cuadro de Mando Integral» va una frase corta del *Bhagavad Gita*, de
+  donde sale el nombre del sistema (`docs/NOMBRE-DEL-SISTEMA.md`), con su capítulo y su verso
+  (`partes/CitaAlAzar.tsx`). Hay nueve, sobre mirar con calma, actuar y que decida quien
+  dirige. Se elige una al abrir la página y no cambia mientras se escribe. Las traducciones
+  son propias, desde el sánscrito.
+- Usa el gris medio de cada tema (`estilos/cita.css`). En los cuatro, ese gris es más claro
+  que las pistas de los campos, que ya pasaban 4,8:1 sobre el vidrio de la entrada.
+- La tarjeta toma el alto de su cara más larga, así que la de «¿Olvidaste tu contraseña?»
+  queda con más espacio entre el título y el campo.
+
+## v0.1.49 — 6 de noviembre de 2026
+
+**Fondos nuevos para Jinx y Fiestas Patrias.**
+
+- **Jinx** (`fondo-paleta2.mp4`): la misma pared con grafitis, pero ya no aparece el dibujo del
+  personaje; en su lugar hay un afiche con una cara. Quedó en 2,4 MB, desde 9,5 MB.
+- **Fiestas Patrias** (`fondo-paleta4.mp4`): la misma fonda, con otro movimiento; el volantín
+  vuela más alto. Quedó en 0,55 MB, desde 2,3 MB.
+- El contraste se midió de nuevo contra los dos videos y sigue pasando con el mismo vidrio. En
+  Jinx, el gris de la entrada queda en 5,82:1 y el rosa del título en 3,31; en Fiestas Patrias,
+  6,17 y 3,24. Adentro no cambia: los dos videos llegan a blanco puro, igual que antes.
+
+## v0.1.48 — 6 de noviembre de 2026
+
+**Temas: Medianoche, Jinx, Navidad y Fiestas Patrias.** Cada tema trae su paleta y su fondo de
+video, y se elige en la entrada (`docs/TEMAS.md`).
+
+- **El botón de los temas** va en la esquina de abajo a la derecha de la entrada, de la
+  verificación del código y de la página del enlace del correo (`partes/ElegirTema.tsx`). Se
+  abre hacia arriba con cada tema: su nombre y una miniatura de su fondo. Al elegir uno, la
+  tarjeta se cierra hasta quedar en una línea de luz, el tema cambia ahí y la tarjeta se vuelve a
+  proyectar con los colores nuevos, como al entrar al sitio (modo «se-cierra» de
+  `partes/useCambioDelVidrio.ts`). La lista queda abierta, para comparar; se cierra con el mismo botón, tocando afuera o
+  con Escape, y las flechas la recorren. El tema elegido queda guardado en el navegador
+  (`temas/temas.ts`), y otra pestaña abierta cambia junto con esta.
+- **Medianoche** es el diseño oscuro tal cual. Los azules que estaban escritos a mano en las
+  hojas de la entrada, la verificación, la barra, el Inicio y las ayudas pasaron a variables
+  (`--luz`, `--luz-media`, `--luz-clara`, `--luz-blanca`, los botones y el título), cada una
+  con el azul de antes como respaldo. Sin otro tema puesto se compararon los 321 colores de la
+  entrada antes y después, y ninguno cambió.
+- **Jinx** (`estilos/tema-jinx.css`): rosa y cian neón sobre azul noche, con los 16 colores de
+  `docs/TEMAS.md`, y de fondo una pared con grafitis (`fondo-paleta2.mp4`, de 120 a 30 cuadros
+  por segundo y sin audio: de 8,9 MB a 2,5 MB). Las luces, el foco de los campos y los gráficos
+  son rosados; el título va del cian al rosa; los botones son cian con el texto oscuro.
+- **El contraste de Jinx se midió contra su video**, que llega a blanco puro: el vidrio de la
+  entrada sube al 76 % y las tarjetas de adentro al 97 %. Así el gris de la entrada queda en
+  5,77:1, el rosa del acento en 4,52 y el título, que es letra grande, en 3,28.
+- **Navidad** (`estilos/tema-navidad.css`, nombre provisorio): noche de pino, el dorado de las
+  luces y blanco nieve, sobre un bosque nevado con el árbol iluminado (`fondo-paleta3.mp4`, de
+  5,3 MB a 1,6 MB). El rojo y el verde navideños son los de Bajo y En rango, así que quedan solo
+  en el video y todo lo demás es dorado, también el título. Contra su video: vidrio de la entrada
+  al 76 % y tarjetas al 94 %.
+- **Fiestas Patrias** (`estilos/tema-fiestas-patrias.css`): el azul de la bandera, el blanco de
+  la estrella y el cielo de septiembre, sobre una fonda al atardecer con la bandera y la
+  cordillera (`fondo-paleta4.mp4`, de 2,5 MB a 0,6 MB). El rojo de la bandera es el de Bajo, así
+  que va solo en el título; los botones son blancos y el resto, azul cielo. Es el fondo más
+  claro: vidrio de la entrada al 84 % y tarjetas al 94 %.
+- Las superficies que flotan y eran azul marino —la barra de arriba, los trozos de vidrio de la
+  entrada, el botón de los temas— toman la noche de cada tema (`--noche`, `--noche-media`,
+  `--noche-clara`), también con el valor de Medianoche de respaldo.
+- El fondo toma el video y el primer cuadro del tema elegido (`partes/FondoEnMovimiento.tsx`).
+  Al cambiar de tema se carga el video nuevo y, mientras tanto, se ve su primer cuadro.
+
+## v0.1.47 — 6 de noviembre de 2026
+
+**La entrada, como un tercer video de referencia, y un fondo de video para toda la
+aplicación:** la tarjeta de vidrio con sus esquinas cortadas, el cambio animado entre entrar y
+pedir el enlace, la inclinación hacia el cursor, la luz que recorre el borde y las «i» que se
+abren como hologramas.
+
+- **Una sola tarjeta de vidrio para toda la entrada** (`partes/VidrioCortado.tsx`), con las
+  proporciones de la referencia: dos esquinas cortadas grandes, casi un quinto del ancho, y en
+  cada corte un trozo de vidrio suelto. La usan el inicio de sesión, la verificación del código
+  y la página del enlace del correo. Su forma se dibuja con las medidas reales de la tarjeta.
+- **Entrar y «¿Olvidaste tu contraseña?» son dos caras de la misma tarjeta**, y el paso de una a
+  otra copia el del video, medido cuadro a cuadro: lo de adentro se desenfoca y se va, de abajo
+  hacia arriba; los trozos de las esquinas se encienden y viajan en diagonal al centro, donde se
+  juntan en un cuadrado partido; salen dos anillos de luz, uno tras otro; el cuadrado se parte
+  con un destello y los trozos vuelven a sus esquinas, con un brillo al llegar, mientras la otra
+  cara aparece de arriba hacia abajo. Dura un segundo y medio. El paso al código de la app, y la
+  vuelta, son el mismo cambio entre dos pantallas. Con «menos movimiento» en el sistema, el
+  cambio es inmediato.
+- **La tarjeta se inclina hacia el cursor** cuando pasa por encima —el lado donde está el
+  cursor se acerca, hasta 7 grados— y vuelve sola al salir. Solo con mouse.
+- **Dos luces recorren el borde** de la tarjeta, como cometas opuestos: una vuelta cada diez
+  segundos, en el sentido del reloj.
+- **Al entrar al sitio, la tarjeta se proyecta como un holograma:** nace como una línea de luz
+  al medio, se estira a lo ancho, se abre a lo alto con líneas de barrido y un parpadeo, y lo de
+  adentro aparece de arriba hacia abajo. Igual se abren el aviso de que KRISHNA no responde, el
+  de un enlace que no sirve y la verificación del código cuando es lo primero que se abre.
+- **Al abrir la página no hay foco en ningún campo**, tampoco en la del enlace del correo. Si el
+  navegador lo deja en el primero por su cuenta —Safari lo hacía al cargar o al volver a su
+  ventana—, se quita mientras la persona no haya tocado ni tecleado nada. Al cambiar de cara, el
+  foco pasa al título, sin encender nada, para que quien usa el teclado siga desde ahí.
+- **Los campos** llevan un ícono —persona, candado, sobre— y la contraseña, un ojo para verla
+  mientras se escribe. El botón principal es azul claro con el texto oscuro y una flecha, y se
+  enciende cuando ya no falta nada por escribir.
+- El título es solo «KRISHNA», en el azul de la luz, y debajo «Cuadro de Mando Integral». El logotipo ya no va dentro de la tarjeta. El vidrio deja ver bastante
+  del video de fondo, desenfocado.
+- **La «i» de la entrada** se resumió a una línea —pedir un enlace al correo, o al
+  administrador—; el bloqueo tras cinco intentos lo sigue diciendo el aviso de rechazo. Ya no
+  se abre si el cursor pasa por donde
+  estará mientras la tarjeta cambia de cara: durante el cambio, lo de adentro no responde al
+  mouse.
+- **Fondo de video en toda la aplicación**, en la entrada y adentro: ondas de luz azul que se
+  mueven lento sobre un azul casi negro, con estrellas, en bucle (`partes/FondoEnMovimiento.tsx`).
+  Reemplaza al dibujo quieto de cintas, que se borró. Se preparó desde `fondo-paleta1.mp4`
+  (1920×1080 a 120 cuadros, 3,8 MB): a 30 cuadros y sin audio pesa 0,77 MB, y el bucle empalma
+  sin salto. Su primer cuadro se ve mientras carga y es todo el fondo con «menos movimiento»;
+  con «menos transparencia», el fondo es liso. Se monta una vez y no se recarga entre pantallas.
+  En Safari quedaba quieto: React deja «muted» solo como propiedad y Safari exige el atributo
+  para que un video arranque solo; ahora se pone a mano, y si el navegador igual no deja
+  (ahorro de energía), arranca con el primer toque o tecla.
+- **Las «i» de ayuda, en toda la aplicación:** con el mouse, la ventana se ve solo mientras el
+  cursor está sobre el círculo y se cierra al salir de él; con el teclado, mientras el círculo
+  tiene el foco; en un teléfono, con un toque, hasta tocar afuera. Se abre como un holograma
+  —una línea de luz junto al círculo que se despliega con líneas de barrido, los colores
+  corridos y un parpadeo— y se cierra igual, al revés.
+- **Contraste medido** contra lo que de verdad queda detrás. En la entrada, el video
+  desenfocado como lo ve la tarjeta, en el punto más claro de todos sus cuadros, en pantallas de
+  375 a 2.560 px: las cuatro pantallas, con sus avisos y sus pasos, quedan sobre 4,5:1 (lo más
+  justo, 4,6); para eso se aclararon los grises. Adentro, donde las tarjetas no desenfocan,
+  con el punto más claro del video detrás: 2.821 textos en 13 vistas, todos sobre 4,5:1, después
+  de aclarar el ícono de «Lo que pide atención» en Inicio. Donde no hay desenfoque, el vidrio de
+  la entrada va opaco.
+
+Lo que no se tomó del video: entrar con Google o Apple, crear una cuenta y «Recordarme», que
+KRISHNA no tiene; las cuentas las crea el administrador.
+
+Lo que cambia en pantalla: la entrada, el olvido de la contraseña, la verificación del código,
+la página del enlace del correo y el aviso de que KRISHNA no responde. En todas las pantallas,
+el fondo, que ahora se mueve, y las ventanas de las «i».
+
+## v0.1.46 — 5 de noviembre de 2026
+
+**Diseño oscuro, la navegación en una barra arriba y una pantalla de Inicio**, a partir de dos
+videos de referencia:
+
+- **Todo oscuro:** fondo casi negro con cintas de luz azul, tarjetas de vidrio oscuro con un
+  filo claro, texto claro y acentos en azul luminoso. Es una capa sobre las hojas de siempre
+  (`estilos/oscuro.css`, que cuelga de la clase `oscuro` de `<html>`): sin ella vuelve el
+  diseño anterior. Los estados del indicador siguen siendo los mismos, con su nombre y su
+  glifo, en tonos claros; la matriz de los meses brilla más donde el valor es más alto.
+- **La barra de arriba es la navegación:** el logotipo, las secciones del rol en una pastilla
+  (las de vez en cuando, en «Más»), el buscador de indicadores, que se abre con la tecla `/`, y
+  el menú de la persona, con cambiar la contraseña y cerrar sesión. Se quitó el panel lateral
+  con el árbol de indicadores: con la barra solo repetía lo mismo, y el recorrido de familias,
+  indicadores y meses lo hacen las pantallas de Indicadores, con sus migas.
+- **Inicio**, pantalla nueva: un saludo con el corte que se mira; cuatro indicadores con su
+  última cifra, cómo se movió y su año en una línea; el mes a mes del que se elija, con el mes
+  más nuevo encendido; lo que pide atención; los días que faltan para el próximo corte; IAAPS
+  en el corte, y hasta dónde llegan los datos. Sin una nota del establecimiento, como en el
+  cuadro síntesis.
+- **La verificación del código de la app**, a pantalla completa: al escribir el sexto dígito,
+  las casillas se ordenan en una grilla, se conectan, se funden y estallan en un visto verde, o
+  vuelven a su fila y tiemblan si el código no sirve. Es la misma al entrar y en el enlace del
+  correo. La entrada y el olvido de la contraseña llevan la misma tarjeta de esquinas cortadas.
+- **El tablero de compromisos** conserva sus tres tonos —Pendiente azul, Cumplido cian, No se
+  cumplió rojo—, ahora como acento: la cabeza de cada columna es del mismo vidrio que el resto,
+  con un filo de luz de su tono arriba, y el círculo y la cuenta van teñidos de él.
+- **Contraste medido** contra el peor fondo posible de cada texto, con el filo de luz más claro
+  detrás: 14 pantallas, unos 2.700 textos, todos sobre 4,5:1.
+
+Lo que cambia en pantalla: todo el aspecto. Dirección, Gestión Estratégica, la administración
+y los referentes entran ahora a Inicio; la Unidad de Información para la Gestión sigue
+entrando a Libros REM. Las secciones pasan del panel lateral a la barra de arriba, y el árbol
+de indicadores ya no está.
+
+## v0.1.45 — 4 de noviembre de 2026
+
+**El despliegue corre en un runner instalado en parra.** Desde el 4 de noviembre, las máquinas de
+GitHub no alcanzan a parra, que tampoco responde desde otros países, y el CD fallaba al conectarse:
+
+- `cd.yml` ya no entra por SSH: corre en un runner que está en parra, le pide el trabajo a GitHub y
+  lo ejecuta ahí. Los pasos del despliegue son los mismos, y no se abre ninguna puerta.
+- **Dos candados** para que en ese runner no corra lo que no pasó por `develop`, como un pull request
+  desde un fork: un guardia en parra rechaza cualquier otro trabajo, y los flujos de un fork esperan
+  aprobación en GitHub.
+- `backend/herramientas/instalar-runner.sh` lo instala sin permisos de administrador.
+- `desplegar-krishna` despliega a mano lo último de `develop`, para cuando el runner no pueda.
+
+En pantalla no cambia nada.
+
+## v0.1.44 — 3 de noviembre de 2026
+
+**Protección contra la inyección de SQL**, en banda, a ciegas y fuera de banda. El detalle está
+en `docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`:
+
+- **KRISHNA ya no entra a la base como superusuario.** Entra con el rol `krishna_servicio`, que
+  no puede ejecutar programas, leer archivos del servidor ni cambiar la estructura, y escribe
+  solo lo que el código escribe. La bitácora, los cierres y los compromisos solo admiten agregar.
+  El despliegue crea el rol y su clave; las migraciones siguen entrando con el dueño.
+- **La base ya no tiene salida a internet ni puerta abierta.** Está en una red interna donde solo
+  llega el servicio. Se quitó la puerta `127.0.0.1:8005`, que ya no se usaba.
+- **Un error de la base ya no llega a la pantalla.** Si fallaba al procesar un libro, el motivo
+  del rechazo mostraba la consulta SQL con sus valores, y quedaba igual en la bitácora. Ahora dice
+  que hubo un problema con la base, y el detalle queda solo en el registro del servicio, sin los
+  valores.
+- **Sin `pg_sleep`**, con que se pregunta a ciegas por el tiempo, y con un límite de 10 minutos
+  por consulta, para que nada se quede pegado.
+- **Pruebas nuevas:** revisan que ningún SQL se arme con datos, atacan cada entrada de cada ruta
+  y entran a la base con el rol para intentar lo que no debería poder. Una ruta o una tabla nueva
+  entra sola en la revisión.
+- El despliegue ahora comprueba que el servicio llega a la base: antes daba por bueno un servicio
+  que respondía sin alcanzarla.
+- Cerrar un corte con un año de treinta dígitos respondía 500; ahora explica el rango válido.
+
+En pantalla cambia solo el mensaje de un libro rechazado por un problema con la base.
+
+## v0.1.43 — 2 de noviembre de 2026
+
+**Los compromisos en un tablero**, además de la lista (RF12):
+
+- La pantalla «Compromisos» se puede ver como **tablero** o como **lista**, y cada navegador
+  recuerda cuál se eligió. La lista es la de antes, con sus filtros y dos más: Cumplidos y
+  No se cumplieron.
+- El tablero tiene tres columnas: Pendiente en azul, Cumplido en cian y No se cumplió en
+  rojo. Cumplido no es verde porque el verde dice que un indicador alcanzó su meta. Cada
+  columna termina donde termina su última tarjeta, y mientras se arrastra todas llegan
+  hasta abajo, para soltar sin subir. Un compromiso nuevo aparece solo en Pendiente. Vencido
+  no es columna: es una etiqueta en la tarjeta, y en Pendiente lo que vence primero va
+  arriba.
+- **El título de una columna la abre como lista**: la lista queda filtrada por esa columna,
+  con el mismo orden, y el botón Tablero vuelve.
+- **Arrastrar una tarjeta a otra columna** anota su seguimiento. Al soltarla pide una nota
+  opcional, y recién con Guardar queda anotado; Cancelar o Escape la devuelven. Se anota
+  igual que antes: el compromiso no cambia, y queda en su historial y en la bitácora.
+- El arrastre no funciona con teclado y en un teléfono es incómodo, así que cada tarjeta
+  lleva también sus botones (RNF06).
+- Mueven tarjetas los referentes, Gestión Estratégica y el administrador. Dirección ve el
+  tablero, pero sin arrastre y sin botones.
+- Las observaciones no tienen estado: en el tablero van en una lista debajo.
+
+Lo que cambia en pantalla: «Compromisos» parte en el tablero, con el botón para pasar a la
+lista, y en la lista cada compromiso lleva el color de su columna. En la ficha del
+indicador, el chip «No se cumplió» pasa de gris a rojo y la nota del seguimiento ya no trae
+un ejemplo; lo demás queda igual.
+
 ## v0.1.42 — 30 de octubre de 2026
 
 **Administrar un usuario ya creado**, con el comando de usuarios y sus atajos:

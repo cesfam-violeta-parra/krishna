@@ -3,8 +3,9 @@
    tablas—. Se carga primero: lo de cada pantalla se apoya en esto. */
 
 /* Sistema visual de KRISHNA: azul para identidad y navegacion, blanco para las
-   superficies donde viven las cifras, y el rojo reservado solo para el estado
-   "bajo lo esperado". Los contrastes de texto cumplen 4.5:1 (RNF06). */
+   superficies donde viven las cifras, y el rojo reservado para el estado "bajo lo
+   esperado" y el compromiso que no se cumplio. Los contrastes de texto cumplen 4.5:1
+   (RNF06). */
 
 :root {
   --azul: #0e5a9c;
@@ -187,7 +188,8 @@ button {
 
 /* Verde y rojo son los dos colores que el sistema no usa para ninguna otra cosa: solo
    para decir si una medicion alcanza su meta. Por eso aparecen recien ahora, cuando hay
-   metas con que compararla. El glifo acompaña al color, porque el color solo no basta. */
+   metas con que compararla. La unica excepcion es el rojo de un compromiso que no se
+   cumplio. El glifo acompaña al color, porque el color solo no basta. */
 .chip.en-rango {
   border-color: var(--en-rango-bd);
   background: var(--en-rango-bg);

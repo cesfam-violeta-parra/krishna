@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -145,8 +146,10 @@ log = logging.getLogger(__name__)
 
 # Si la base se reinicia, las conexiones guardadas quedan muertas, y sin pre_ping los
 # primeros pedidos responderian 500 hasta que se renovaran. Con pre_ping cada conexion
-# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas.
-motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800)
+# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas. El texto de
+# un error de la base trae la consulta y sus valores, que pueden ser huellas de contraseñas o
+# correos: con hide_parameters, los valores no llegan al registro del servicio.
+motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800, hide_parameters=True)
 
 
 def abrir_libro_guardado(ruta):
@@ -209,11 +212,37 @@ def dato_que_la_base_no_admite(_pedido: Request, _error: DataError):
 # ---------------------------------------------------------------------------
 
 # La cookie de la sesion. La pagina no la puede leer (HttpOnly) y el navegador no la manda
-# en pedidos que nacen en otro sitio (SameSite=Strict). Secure —que viaje solo por
-# HTTPS— se activa cuando parra lo tenga: hoy la pantalla va por HTTP, y con Secure el
-# navegador no la devolveria nunca.
+# en pedidos que nacen en otro sitio (SameSite=Strict).
+#
+# Con KRISHNA_COOKIE_SEGURA=1 viaja ademas solo cifrada (Secure) y solo hacia la carpeta de
+# KRISHNA_URL, que en parra es /cvp: asi no les llega a las otras aplicaciones que la
+# universidad publica con el mismo nombre, en otra carpeta o en otra puerta. Las dos cosas
+# van juntas porque las dos dejan afuera a quien entra por http://...:8006: el navegador no
+# guarda una cookie Secure que llega sin cifrar, y la de /cvp no la manda a /api/. Sin la
+# variable, la cookie es para todo el servidor y viaja tambien sin cifrar: asi funcionan la
+# 8006 y el Mac mientras se programa.
 COOKIE_DE_SESION = "krishna_sesion"
+
+
+def ruta_de_la_cookie(segura, direccion):
+    """La carpeta de la direccion de KRISHNA si la cookie es segura; si no, /. Va sin la
+    barra final: /cvp vale para /cvp y para todo lo que va bajo /cvp/, y no para /cvp2."""
+    if not segura:
+        return "/"
+    return urlsplit(direccion).path.rstrip("/") or "/"
+
+
 COOKIE_SEGURA = os.environ.get("KRISHNA_COOKIE_SEGURA") == "1"
+RUTA_DE_LA_COOKIE = ruta_de_la_cookie(COOKIE_SEGURA, os.environ.get("KRISHNA_URL", ""))
+
+
+def _borrar_la_de_ruta_raiz(respuesta):
+    """Con la cookie en una carpeta, borra tambien la de ruta / que pudo quedar de cuando la
+    llave estaba apagada. Si quedara, el navegador mandaria las dos con el mismo nombre, la
+    de ruta mas larga primero, y Starlette se queda con la ultima: quien saliera y volviera
+    a entrar seguiria con la vieja, ya cerrada, y rebotaria en la entrada hasta que venza."""
+    if RUTA_DE_LA_COOKIE != "/":
+        respuesta.delete_cookie(COOKIE_DE_SESION, path="/", httponly=True, samesite="strict", secure=COOKIE_SEGURA)
 
 
 def usuario_conectado(sesion: str | None = Cookie(default=None, alias=COOKIE_DE_SESION)) -> Usuario:
@@ -294,11 +323,12 @@ def entrar(pedido: EntradaPedida, respuesta: Response):
         raise HTTPException(status_code=401, detail=entrada.rechazo)
     if entrada.falta_codigo:
         return {"falta_codigo": True}
+    _borrar_la_de_ruta_raiz(respuesta)
     respuesta.set_cookie(
         COOKIE_DE_SESION,
         entrada.token,
         max_age=int(DURACION_DE_LA_SESION.total_seconds()),
-        path="/",
+        path=RUTA_DE_LA_COOKIE,
         httponly=True,
         samesite="strict",
         secure=COOKIE_SEGURA,
@@ -317,7 +347,10 @@ def salir(respuesta: Response, sesion: str | None = Cookie(default=None, alias=C
     """Cierra la sesion. Sin sesion no hay nada que cerrar, y tampoco es un error."""
     with motor.begin() as conexion:
         cerrar_sesion(conexion, sesion)
-    respuesta.delete_cookie(COOKIE_DE_SESION, path="/", httponly=True, samesite="strict", secure=COOKIE_SEGURA)
+    _borrar_la_de_ruta_raiz(respuesta)
+    respuesta.delete_cookie(
+        COOKIE_DE_SESION, path=RUTA_DE_LA_COOKIE, httponly=True, samesite="strict", secure=COOKIE_SEGURA
+    )
     return {"sesion": "cerrada"}
 
 

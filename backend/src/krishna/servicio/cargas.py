@@ -17,7 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from krishna.almacen import auditoria
 from krishna.almacen import poblacion as almacen_poblacion
@@ -819,9 +819,14 @@ def procesar_carga(motor, carga_id, abrir_fuente):
     except Exception as falla:
         # Un error que nadie previo tambien termina en un rechazo con motivo, y no en
         # una carga que se reintenta para siempre. El detalle completo va al registro
-        # del servicio, que es donde se busca.
+        # del servicio, que es donde se busca. El motivo se ve en la pantalla y queda en la
+        # bitacora, y el texto de un error de la base trae la consulta: ese no sale del
+        # registro.
         log.exception("No se pudo procesar la carga %s", carga_id)
-        motivo = f"No se pudo leer el libro ({type(falla).__name__}: {falla})."
+        if isinstance(falla, SQLAlchemyError):
+            motivo = "No se pudo guardar el libro por un problema con la base de datos."
+        else:
+            motivo = f"No se pudo leer el libro ({type(falla).__name__}: {falla})."
         _rechazar(motor, carga_id, motivo)
         raise ProcesadoRechazado(carga_id, motivo) from falla
 
