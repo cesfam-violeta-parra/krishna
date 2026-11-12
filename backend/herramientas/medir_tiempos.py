@@ -10,8 +10,8 @@
 #   en parra: python herramientas/medir_tiempos.py http://parra.chillan.ubiobio.cl:8006/api aortiz
 #
 # La contraseña se pide sin mostrarla. Nunca va en la linea del comando, donde quedaria en
-# el historial de la terminal. Si el usuario entra en dos pasos, pide tambien el codigo de
-# su app de autenticacion.
+# el historial de la terminal. Despues pide el codigo de su app de autenticacion, que se
+# necesita siempre para entrar.
 
 import json
 import math

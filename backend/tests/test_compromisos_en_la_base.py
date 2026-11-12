@@ -15,6 +15,7 @@ from krishna.dominio.compromisos import COMPROMISO, CUMPLIDO, OBSERVACION, PENDI
 from krishna.servicio.acceso import asignar_unidad, crear_usuario
 from krishna.servicio.compromisos import NoExiste, anotar_compromiso, compromisos_del_establecimiento, seguir_compromiso
 # tests/ no es un paquete: pytest pone esa carpeta en el camino.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_libros import MotorPrestado, motor  # noqa: F401
 from test_rutas_protegidas import principal  # noqa: F401
 
@@ -90,13 +91,15 @@ def personas(conexion, motor):  # noqa: F811
         ("direccion", DIRECCION), ("uig", INFORMACION_PARA_LA_GESTION),
     ):
         crear_usuario(conexion, usuario, usuario, rol, CLAVE, quien="prueba")
+        dejar_la_app(conexion, usuario)
     asignar_unidad(conexion, "referente", "Curso de Vida", quien="admin")
     asignar_unidad(conexion, "otro-referente", "Condiciones de Salud", quien="admin")
 
 
 def entrar(principal, usuario):  # noqa: F811
     cliente = TestClient(principal.app)
-    assert cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE}).status_code == 200
+    respuesta = cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE, "codigo": codigo_de_la_app()})
+    assert respuesta.status_code == 200, respuesta.text
     return cliente
 
 

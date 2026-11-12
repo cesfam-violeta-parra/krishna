@@ -41,6 +41,7 @@ from krishna.servicio.catalogo import aplicar_catalogo
 from krishna.servicio.compromisos import anotar_compromiso, compromisos_del_establecimiento
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. principal y usuarios son fixtures de alla.
+from app_de_prueba import codigo_de_la_app
 from test_catalogo import CATALOGO
 from test_libros import MotorPrestado, abrir, estado_de, motor  # noqa: F401
 from test_rutas_protegidas import CLAVE, principal, rutas, usuarios  # noqa: F401
@@ -282,7 +283,9 @@ class Ataque:
         self.conexion = conexion
         self.valores = valores
         self.cliente = TestClient(principal.app, raise_server_exceptions=False)
-        respuesta = self.cliente.post("/sesion", json={"usuario": "administrador", "clave": CLAVE})
+        respuesta = self.cliente.post(
+            "/sesion", json={"usuario": "administrador", "clave": CLAVE, "codigo": codigo_de_la_app()}
+        )
         assert respuesta.status_code == 200, respuesta.text
         self.sesion = self.cliente.cookies["krishna_sesion"]
 
@@ -555,7 +558,8 @@ def test_un_error_de_la_base_no_llega_a_la_respuesta(principal, usuarios, monkey
         raise error_de_la_base(tipo)
 
     cliente = TestClient(principal.app, raise_server_exceptions=False)
-    assert cliente.post("/sesion", json={"usuario": "administrador", "clave": CLAVE}).status_code == 200
+    entrada = {"usuario": "administrador", "clave": CLAVE, "codigo": codigo_de_la_app()}
+    assert cliente.post("/sesion", json=entrada).status_code == 200
     monkeypatch.setattr(principal.consultas, "establecimientos", falla)
 
     respuesta = cliente.get("/establecimientos")

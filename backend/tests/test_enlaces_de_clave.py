@@ -42,6 +42,7 @@ from krishna.servicio.acceso import (
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. principal es una fixture de alla.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_comando_usuarios import CorreoDePrueba, entra, poner_con_la_app, token_de
 from test_rutas_protegidas import principal  # noqa: F401
 
@@ -210,6 +211,7 @@ def test_poner_la_clave_cierra_las_sesiones_y_desbloquea(conexion, con_clave):
 
 def test_desactivar_o_cambiar_la_clave_a_mano_cierra_los_enlaces(conexion, nueva):
     crear_usuario(conexion, "otra", "Otra", DIRECCION, None, correo="otra@ejemplo.cl", quien="prueba")
+    dejar_la_app(conexion, "otra")
     de_la_directora = enlace_del_administrador(conexion, "directora", quien="prueba")
     de_la_otra = enlace_del_administrador(conexion, "otra", quien="prueba")
 
@@ -224,7 +226,9 @@ def test_desactivar_o_cambiar_la_clave_a_mano_cierra_los_enlaces(conexion, nueva
 
 
 def test_quien_esta_adentro_se_pide_un_enlace_a_su_correo(conexion, con_clave):
-    adentro = usuario_de_la_sesion(conexion, iniciar_sesion(conexion, "directora", CLAVE).token)
+    dejar_la_app(conexion, "directora")
+    entrada = iniciar_sesion(conexion, "directora", CLAVE, codigo=codigo_de_la_app())
+    adentro = usuario_de_la_sesion(conexion, entrada.token)
 
     enlace = enlace_para_cambiarla(conexion, adentro, HOY)
 
@@ -235,7 +239,9 @@ def test_quien_esta_adentro_se_pide_un_enlace_a_su_correo(conexion, con_clave):
 
 def test_sin_correo_no_hay_enlace_para_cambiarla(conexion):
     crear_usuario(conexion, "sin-correo", "Sin correo", DIRECCION, CLAVE, quien="prueba")
-    adentro = usuario_de_la_sesion(conexion, iniciar_sesion(conexion, "sin-correo", CLAVE).token)
+    dejar_la_app(conexion, "sin-correo")
+    entrada = iniciar_sesion(conexion, "sin-correo", CLAVE, codigo=codigo_de_la_app())
+    adentro = usuario_de_la_sesion(conexion, entrada.token)
 
     with pytest.raises(UsuarioRechazado, match="No tienes un correo"):
         enlace_para_cambiarla(conexion, adentro)
@@ -481,9 +487,10 @@ def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(principal, buz
     assert buena.status_code == 200
 
 
-def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(principal, buzon, con_clave):  # noqa: F811
+def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(principal, buzon, conexion, con_clave):  # noqa: F811
+    dejar_la_app(conexion, "directora")
     cliente = TestClient(principal.app)
-    sesion = cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE})
+    sesion = cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE, "codigo": codigo_de_la_app()})
 
     pedido = cliente.post("/clave/cambio")
     otra_vez = cliente.post("/clave/cambio")
@@ -497,8 +504,9 @@ def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(principal, buzon, con_clav
 
 def test_cambiar_mi_clave_sin_correo_registrado_lo_dice(principal, buzon, conexion):  # noqa: F811
     crear_usuario(conexion, "sin-correo", "Sin correo", DIRECCION, CLAVE, quien="prueba")
+    dejar_la_app(conexion, "sin-correo")
     cliente = TestClient(principal.app)
-    cliente.post("/sesion", json={"usuario": "sin-correo", "clave": CLAVE})
+    cliente.post("/sesion", json={"usuario": "sin-correo", "clave": CLAVE, "codigo": codigo_de_la_app()})
 
     respuesta = cliente.post("/clave/cambio")
 

@@ -4,6 +4,29 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.57 — 12 de noviembre de 2026
+
+**Nadie entra sin la app de autenticación.** RF20 pide el código de la app siempre, y hasta
+ahora quien se creó antes de los dos pasos, o tenía una contraseña puesta a mano, entraba solo
+con la contraseña.
+
+- **Con la contraseña bien y sin la app, la entrada no abre la sesión** (`servicio/acceso.py`).
+  Dice «Antes de entrar tienes que configurar tu app de autenticación: pide un enlace con
+  «¿Olvidaste tu contraseña?» o al administrador.», y ese enlace se la configura, porque no
+  tiene una que le pida el código. No cuenta como intento fallido y queda en la bitácora. Con la
+  contraseña mala la respuesta es la de siempre: no se sabe qué cuentas tienen app.
+- **`usuarios clave` le pone contraseña a mano solo a quien ya tiene la app**, y lo revisa antes
+  de pedirla. A los demás les sirve un enlace.
+- **Antes de desplegar, conviene mandarle un enlace a cada cuenta sin app**: `listar-usuarios`
+  las marca «sin app de autenticación» y `mandar-enlace` se lo manda. Si no, cada una pide el
+  suyo al entrar.
+- Las pruebas que entran sin tratar de los dos pasos dejan la app configurada en la base, como
+  quien ya escaneó el código QR, y entran con su código (`tests/app_de_prueba.py`). Tres pruebas
+  nuevas: sin la app no se entra, y a quien no la tiene no se le pone la contraseña a mano ni se
+  le pide.
+
+En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
+
 ## v0.1.55 — 10 de noviembre de 2026
 
 **Los respaldos corren en cajas, y cada despliegue prueba el suyo antes de migrar.** Los

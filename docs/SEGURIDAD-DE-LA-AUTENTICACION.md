@@ -6,7 +6,8 @@ cada parte y por qué se eligió así. Escrito el 30 de octubre de 2026, con las
 autenticación) y 0.1.40 (el código QR visible en parra). Revisado el 10 de noviembre de
 2026 con la 0.1.52, en que la entrada ya no deja saber qué cuentas existen y la cookie de
 la sesión tiene una llave para viajar solo cifrada (§7 y §8), y con la 0.1.54, en que el
-secreto de la app se guarda cifrado (§9).
+secreto de la app se guarda cifrado (§9). Revisado el 12 de noviembre de 2026 con la 0.1.57,
+en que nadie entra sin la app (§6).
 
 ---
 
@@ -14,8 +15,9 @@ secreto de la app se guarda cifrado (§9).
 
 - Cada persona pone su propia contraseña con un enlace que le llega al correo. Nadie más
   la conoce, tampoco el administrador.
-- Para entrar hacen falta dos cosas: la contraseña, y el código de 6 dígitos que muestra
-  una app de autenticación en su teléfono.
+- Para entrar hacen falta siempre dos cosas: la contraseña, y el código de 6 dígitos que
+  muestra una app de autenticación en su teléfono. Quien todavía no configura la app no
+  entra hasta usar un enlace.
 - Quien olvida la contraseña se pide un enlace a sí mismo. Quien pierde el teléfono le
   pide un enlace al administrador.
 - Cada paso queda en la bitácora de auditoría, a nombre de quien lo dio.
@@ -164,9 +166,14 @@ mientras se escribe la contraseña. Antes iban las dos cosas en la misma pantall
 | El primero, o uno que manda el administrador | La configura de nuevo. Es la salida de quien perdió el teléfono |
 | Uno que pide la persona misma, si ya tiene la app | Pide el código de su app: quien entró a un correo ajeno sin el teléfono no puede cambiar la contraseña. Al quinto código equivocado, el enlace deja de servir |
 
-**La transición.** Quien se creó antes de los dos pasos, o tiene una contraseña puesta a
-mano, entra solo con la contraseña hasta que use un enlace. `usuarios listar` lo marca
-«sin app de autenticación».
+**Sin la app no se entra** (desde la v0.1.57). Hasta esa versión, quien se creó antes de
+los dos pasos, o tenía una contraseña puesta a mano, entraba solo con la contraseña, y RF20
+pide el código siempre. Ahora, si escribe bien la contraseña, se le dice que configure su app
+con un enlace: el que se pida con «¿Olvidaste tu contraseña?» se la configura, porque no tiene
+una que le pida el código, y a quien no tiene correo se lo da el administrador. Eso no cuenta
+como intento fallido, y con la contraseña mala la respuesta es la de siempre, así que no se
+sabe qué cuentas tienen app. Por lo mismo, `usuarios clave` le pone contraseña a mano solo a
+quien ya tiene la app. `usuarios listar` marca a las demás «sin app de autenticación».
 
 **El secreto se guarda cifrado**, desde la v0.1.54 (§9). A diferencia de la contraseña, no
 se puede guardar solo su huella, porque KRISHNA lo necesita para calcular el código. Hasta
@@ -285,9 +292,9 @@ migración cifra los secretos que ya había.
 **Lo que protege y lo que no.** Protege de quien lea las tablas sin la clave: una inyección
 de SQL con el rol del servicio, o un respaldo que salga de parra. No protege de quien tenga
 la cuenta de parra, que tiene el `.env` y los respaldos, ni de quien ejecute código dentro
-del servicio, que tiene la clave. Tampoco impide que quien pueda escribir en la base borre
-el secreto de una persona: entonces esa persona entraría solo con la contraseña, como quien
-todavía no configura su app.
+del servicio, que tiene la clave. Quien pueda escribir en la base y borre el secreto de una
+persona no le abre la cuenta: desde la v0.1.57, sin secreto no se entra, y esa persona
+necesita un enlace.
 
 **Si se pierde la clave**, los secretos guardados ya no se leen y nadie entra con su app.
 La salida es la misma de quien pierde el teléfono: un enlace del administrador
@@ -355,8 +362,9 @@ lo manda.
 
 ## 12 · Lo que falta
 
-- **Mandarle un enlace a cada usuario que ya existía** (`usuarios enlace`), para que todos
-  entren en dos pasos.
+- **Mandarle un enlace a cada cuenta sin app** (`listar-usuarios` las marca, `mandar-enlace`
+  lo manda). Desde la v0.1.57 no entran hasta usarlo; las que tienen correo también pueden
+  pedirlo con «¿Olvidaste tu contraseña?».
 - **Solo HTTPS.** Que la universidad cierre la 8006 hacia afuera, y prender la llave de la
   cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera. Cuando nada de
   ese nombre vaya por HTTP, la universidad puede mandar HSTS (§10).

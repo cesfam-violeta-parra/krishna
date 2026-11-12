@@ -35,6 +35,7 @@ from krishna.servicio.acceso import crear_usuario
 from krishna.servicio.catalogo import aplicar_catalogo
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_catalogo import CATALOGO
 from test_libros import MotorPrestado
 
@@ -141,16 +142,17 @@ def pedir(cliente, metodo, ruta):
 
 def con_sesion(principal, rol):
     cliente = TestClient(principal.app)
-    respuesta = cliente.post("/sesion", json={"usuario": rol.replace("_", "-"), "clave": CLAVE})
+    respuesta = cliente.post("/sesion", json={"usuario": rol.replace("_", "-"), "clave": CLAVE, "codigo": codigo_de_la_app()})
     assert respuesta.status_code == 200, respuesta.text
     return cliente
 
 
 @pytest.fixture
 def usuarios(conexion):
-    """Un usuario de cada rol, que se llama como su rol."""
+    """Un usuario de cada rol, que se llama como su rol, con su app configurada."""
     for rol in ROLES:
         crear_usuario(conexion, rol.replace("_", "-"), NOMBRE_DEL_ROL[rol], rol, CLAVE, quien="prueba")
+    dejar_la_app(conexion, *(rol.replace("_", "-") for rol in ROLES))
 
 
 def test_cada_ruta_pide_el_permiso_que_le_toca(principal):
@@ -216,7 +218,7 @@ def test_cada_rol_entra_donde_le_toca(principal, usuarios):
 
 
 def test_la_cookie_no_la_lee_la_pagina_ni_viaja_desde_otro_sitio(principal, usuarios):
-    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE})
+    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE, "codigo": codigo_de_la_app()})
 
     cookie = respuesta.headers["set-cookie"]
     assert "HttpOnly" in cookie
@@ -241,7 +243,7 @@ def con_la_llave(principal, monkeypatch):
 
 def test_sin_la_llave_la_cookie_es_para_todo_el_servidor(principal, usuarios):
     """Como en el Mac y por http://...:8006: ruta / y sin Secure, que por HTTP no volveria."""
-    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE})
+    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE, "codigo": codigo_de_la_app()})
 
     [cookie] = atributos(respuesta)
     assert "Path=/" in cookie
@@ -253,7 +255,7 @@ def test_con_la_llave_la_cookie_viaja_cifrada_y_solo_a_la_carpeta(principal, usu
     leeria esa y no la nueva."""
     con_la_llave(principal, monkeypatch)
 
-    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE})
+    respuesta = TestClient(principal.app).post("/sesion", json={"usuario": "referente", "clave": CLAVE, "codigo": codigo_de_la_app()})
 
     cookies = atributos(respuesta)
     [puesta] = [cookie for cookie in cookies if "Max-Age=0" not in cookie]
