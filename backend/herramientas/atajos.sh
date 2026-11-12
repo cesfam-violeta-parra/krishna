@@ -10,7 +10,9 @@
 # igual al repositorio, asi que un cambio aqui llega solo al servidor con el siguiente
 # despliegue. Es para Linux: sed -i sin sufijo es el de GNU.
 
-k-usuarios() { (cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usuarios "$@"); }
+# --no-deps, como en el despliegue: sin eso, si alguna caja viene de un compose.yaml anterior,
+# podman-compose 1.5 baja todas las cajas antes de correr el comando, y KRISHNA se cae.
+k-usuarios() { (cd ~/krishna && podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios "$@"); }
 alias listar-usuarios="k-usuarios listar"
 alias crear-usuario="k-usuarios crear"
 alias poner-correo="k-usuarios correo"

@@ -60,7 +60,7 @@ pedía sus archivos a la raíz de la universidad.
 
 | Caja | Puerta | Volumen |
 |---|---|---|
-| `krishna_base_1` | ninguna: solo la alcanza el servicio, por la red interna | `krishna-datos`, los datos |
+| `krishna_base_1` | ninguna: solo la alcanza el servicio, por la red interna | `krishna-datos`, los datos, y `krishna-respaldos`, de solo lectura (sección 7) |
 | `krishna_servicio_1` | ninguna: solo la alcanza la pantalla | `krishna-libros`, los libros REM originales |
 | `krishna_pantalla_1` | `8006`, abierta a la red | — |
 
@@ -104,12 +104,12 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         8. python -m krishna.comandos.catalogo, ya con ese rol
         9. podman compose up -d --force-recreate servicio pantalla
        10. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
+```
 
 Todo lo que corre en parra va en cajas: el runner solo llama a podman. Así lo pidieron los
 administradores del servidor el 10 de noviembre de 2026, y una prueba
-(`backend/tests/test_respaldos.py`) revisa que ni el CD ni los atajos corran Python fuera
-de una caja.
-```
+(`backend/tests/test_respaldos.py`) revisa que ni el CD, ni los atajos, ni los comandos de esta
+guía corran Python fuera de una caja.
 
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
 tocar parra.
@@ -142,11 +142,19 @@ ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'cat > ~/instalar-runner.sh' < b
 gh api -X POST repos/cesfam-violeta-parra/krishna/actions/runners/registration-token --jq .token | ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'bash ~/instalar-runner.sh'
 ```
 
-**Las migraciones.** El paso 5 las aplica dentro de parra. Son lo único que entra con el dueño
+**Las migraciones.** El paso 6 las aplica dentro de parra. Son lo único que entra con el dueño
 de la base, porque son lo único que cambia su estructura. Nadie las corre a mano, y nunca se
 baja una migración en parra.
 
-**El catálogo.** El paso 7 carga en parra lo que dice `catalogo/`: dónde está cada
+**Sin bajar las cajas.** Las migraciones y el catálogo corren con `podman compose run --no-deps`.
+Cuando un despliegue cambia `compose.yaml`, las cajas que ya andan quedan con la configuración
+anterior, y con eso podman-compose 1.5, sin `--no-deps`, baja todas las cajas antes de correr el
+comando: la base vuelve a partir justo cuando el comando se conecta. Así falló el despliegue de la
+v0.1.54, y KRISHNA quedó caído hasta relanzarlo. Con `--no-deps` corre solo el comando: la base ya
+quedó al día en el paso 4, y el servicio y la pantalla siguen atendiendo hasta el paso 9. Los
+atajos de usuarios también lo usan.
+
+**El catálogo.** El paso 8 carga en parra lo que dice `catalogo/`: dónde está cada
 tabla del REM y la receta de cada indicador. Va en cada despliegue y no hace falta
 decidir si corresponde, porque si el catálogo no cambió no cambia nada. Va **después**
 de las migraciones, que son las que dejan las tablas al día, y **antes** de levantar el
@@ -503,6 +511,8 @@ que cada cambio de código las reinstalaba enteras: 272 MB por despliegue. Desde
 la receta instala las librerías primero —se reutilizan mientras no cambien `pyproject.toml`
 ni `requisitos.lock`, y cada despliegue suma unos 3 MB—, y el CD borra las imágenes que ya
 no usa ningún contenedor (`podman image prune -f`) y deja en el log cuánto espacio queda.
+Si la cuenta pasa del 75 % de la cuota blanda, el despliegue lo avisa además en su resumen de
+GitHub, sin tener que abrir el registro.
 
 ```bash
 quota -s
@@ -510,27 +520,15 @@ quota -s
 
 Si ya se pasó y podman no arranca, no se borra a ojo dentro de
 `~/.local/share/containers/storage`, y nunca con `podman system reset`, que se lleva también
-el volumen de la base. Para esto está `backend/herramientas/limpiar_imagenes_viejas.py`: lee
-el índice de podman y borra solo el contenido de las capas de imágenes viejas sin nombre que
-ningún contenedor usa, las mismas que borraría `podman image prune`. No toca los volúmenes ni
-las imágenes con nombre. Se manda por ssh desde el Mac, sin copiar nada a la cuenta llena, y
-sin `--borrar` solo muestra qué borraría y cuánto liberaría:
+el volumen de la base. Tampoco se limpia con un programa corrido fuera de las cajas: en parra no
+se permite (sección 3). La salida es pedirle al administrador de parra que suba la cuota un rato,
+para que podman arranque y borre él mismo las imágenes que ya no usa:
 
 ```bash
-ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'python3 -' < backend/herramientas/limpiar_imagenes_viejas.py
+podman image prune -f
 ```
 
-```bash
-ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'python3 - --borrar' < backend/herramientas/limpiar_imagenes_viejas.py
-```
-
-Después, en parra: `quota -s` para confirmar que se bajó de los 8 GB, `podman image prune -f`
-para que podman termine de limpiar su índice —otra vez si todavía saca algo—, y
-`cd ~/krishna && podman compose up -d`. Se probó en un almacén de podman aparte, montado
-igual que el de parra: borró solo la capa de la imagen vieja, `podman image prune` la sacó del
-índice sin quejarse, `podman system check` no encontró problemas, y las imágenes que quedaron
-y el contenedor siguieron funcionando. La otra salida es pedirle al administrador de parra que
-suba la cuota un rato, para que podman pueda borrar sus imágenes él mismo.
+Después, `quota -s` para confirmar que se bajó de los 8 GB, y `cd ~/krishna && podman compose up -d`.
 
 ---
 
@@ -549,6 +547,12 @@ nombre, y una sola copia de cada libro.
 | `krishna-2026-11-12-1030-1a2b3c4.libros` | qué libros había en el volumen, con la huella de cada uno |
 | `libros/` | una copia de cada libro |
 | `pruebas-de-restauracion.log` | el resultado de cada simulacro |
+
+**Una limpieza de podman no se los lleva.** La caja de la base monta `krishna-respaldos`, de solo
+lectura: así el volumen siempre tiene una caja que lo usa. En Podman 5.8, `podman volume prune` y
+`podman system prune --volumes` borran todo volumen sin caja, tenga nombre o no. Igual, en parra
+no se corre ninguno de los dos: después de un `podman compose down`, que saca las cajas, se
+llevarían también la base y los libros.
 
 La base guarda solo la ruta y la huella de cada libro (sección 4): sin el libro no se puede
 volver a procesar ni revisar. Como un libro no cambia nunca y su nombre lleva la hora hasta el

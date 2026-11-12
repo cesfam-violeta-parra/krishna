@@ -9,6 +9,12 @@ services:
       POSTGRES_PASSWORD: ${KRISHNA_DB_CLAVE}
     volumes:
       - krishna-datos:/var/lib/postgresql/data
+      # Los respaldos, de solo lectura. La base no los necesita para andar: van aqui para que el
+      # volumen tenga siempre una caja que lo use. Las demas que lo montan, las del respaldo y del
+      # simulacro, se borran al terminar, y en Podman 5.8 `podman volume prune` borra todo volumen
+      # sin caja, tenga nombre o no. Esta caja ya tiene todos los datos y no sale a internet:
+      # verlos desde aqui no le abre nada nuevo.
+      - krishna-respaldos:/respaldos:ro
     # Solo en la red interna y sin ninguna puerta: aunque alguien lograra ejecutar algo aqui
     # dentro, no tendria por donde sacar los datos. Para mirar la base desde parra:
     # podman exec krishna_base_1 psql -U krishna -d krishna
@@ -93,3 +99,5 @@ volumes:
     name: krishna-datos
   krishna-libros:
     name: krishna-libros
+  krishna-respaldos:
+    name: krishna-respaldos

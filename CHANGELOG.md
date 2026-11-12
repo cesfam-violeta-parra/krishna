@@ -27,6 +27,39 @@ con la contraseña.
 
 En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
 
+## v0.1.56 — 12 de noviembre de 2026
+
+**Una limpieza de podman ya no se lleva los respaldos, y la guía de parra ya no corre Python fuera
+de las cajas.**
+
+- **La base monta `krishna-respaldos`, de solo lectura** (`compose.yaml`). Hasta ahora lo montaban
+  solo las cajas del respaldo y del simulacro, que se borran al terminar, y en Podman 5.8, el de
+  parra, `podman volume prune` borra todo volumen que ninguna caja usa, tenga nombre o no: con un
+  comando se iban los treinta respaldos. La base ya tiene todos los datos y no sale a internet, así
+  que verlos desde ahí no le abre nada nuevo. Se probó en el Podman del Mac: la base arranca, lee
+  los respaldos y no puede escribirlos, y `podman volume prune --all`, que en Podman 6 hace lo que
+  el de parra hace sin `--all`, ya no los nombra.
+- **Las migraciones, el catálogo y los atajos de usuarios corren con `podman compose run
+  --no-deps`.** Cuando cambia `compose.yaml`, las cajas que ya andan quedan con la configuración
+  anterior, y entonces podman-compose 1.5 baja todas las cajas antes de cada `run` y la base vuelve
+  a partir justo cuando el comando se conecta. Se leyó en su código y se ve en el registro del
+  despliegue de la v0.1.54, que falló así y dejó a KRISHNA caído; la espera de la v0.1.55 no
+  alcanzaba, porque el `run` reiniciaba la base después de esperarla. Este despliegue cambia
+  `compose.yaml`, así que es el primero que lo necesita: el servicio y la pantalla siguen
+  atendiendo hasta el final.
+- **`backend/herramientas/limpiar_imagenes_viejas.py` se borró.** Usaba el Python del servidor, y
+  desde el 10 de noviembre en parra solo corren cajas. Con la cuota llena, la salida es pedir que
+  la suban un rato para que podman borre él mismo sus imágenes viejas (`docs/DESPLIEGUE-PARRA.md`,
+  sección 6).
+- **El despliegue avisa antes de llenar la cuota.** Si la cuenta pasa del 75 % de la cuota blanda,
+  queda un aviso en el resumen del despliegue en GitHub. El 11 de noviembre usaba 1,9 GB de 8.
+- **La prueba que revisa que nada corra Python fuera de una caja lee también los comandos de
+  `docs/DESPLIEGUE-PARRA.md`**, además del CD y los atajos. Otras revisan que la base monte los
+  respaldos, que los `run` vayan con `--no-deps` y cómo se lee la cuota: `test_respaldos.py` pasa
+  de 38 a 45 pruebas.
+
+En pantalla no cambia nada.
+
 ## v0.1.55 — 10 de noviembre de 2026
 
 **Los respaldos corren en cajas, y cada despliegue prueba el suyo antes de migrar.** Los
