@@ -17,10 +17,9 @@ evaluación.
 \section{Procesos de negocio futuros}
 \label{sec:procesos-futuros}
 
-La figura~\ref{fig:bpmn-propuesto} muestra el ciclo del dato con KRISHNA, en la misma notación y con los mismos carriles que el proceso actual (figura~\ref{fig:bpmn-actual}), más uno nuevo para el sistema. Las tareas con un engranaje las hace KRISHNA por sí solo; las que tienen una persona las hace alguien del CESFAM, trabajando en KRISHNA.
-
-El proceso parte igual que hoy: la atención genera el dato, y la Unidad de Información para la Gestión lo tabula en los REM y los carga cada mes en el sistema del DEIS. La diferencia empieza cuando sube esos mismos libros a KRISHNA. KRISHNA valida cada libro y, si encuentra observaciones que bloquean, lo deja en cuarentena para que la unidad lo corrija y lo vuelva a subir; si no, calcula los indicadores, guarda las casillas de origen de cada cifra y proyecta su cierre. La Unidad de Gestión Estratégica ya no arma los tableros: registra las metas, la población y las plantillas cuando llega el documento que las fija, revisa el estado y las brechas y, al terminar cada corte, lo cierra y lleva la síntesis al comité. Si el comité decide que hacen falta cambios, acuerda compromisos con responsable y plazo, que la unidad registra y sigue en KRISHNA, y el ciclo vuelve a medir.
-
+La figura~\ref{fig:bpmn-propuesto} muestra el ciclo del dato con KRISHNA, manteniendo la notación y los carriles del proceso actual (figura 1.16), más uno para el sistema. Las tareas con un engranaje se ejecutan automáticamente, mientras que las representadas con una persona requieren intervención del CESFAM. El proceso comienza con la atención, que genera los datos posteriormente tabulados en los REM por la Unidad de Información para la Gestión y 
+enviados mensualmente al DEIS. Luego, estos libros se cargan en KRISHNA para su validación. Si presentan observaciones que impiden procesarlos, quedan en cuarentena hasta su corrección y nueva carga. De lo contrario, el sistema calcula los indicadores, conserva las casillas de origen y proyecta sus resultados al cierre. La Unidad de Gestión Estratégica deja de elaborar manualmente los tableros: registra las metas, la población y las plantillas al recibir los documentos
+ correspondientes, además de revisar los indicadores y sus brechas. Al finalizar cada corte, lo cierra y presenta la síntesis al comité. Si se requieren mejoras, se acuerdan compromisos con responsables y plazos, que posteriormente se registran y monitorean en la plataforma para dar continuidad al seguimiento.
 % Encabezado especial para la página horizontal del BPMN
 
 % Estilo para la página horizontal del BPMN
@@ -86,12 +85,11 @@ La decisión & La toma la Dirección con su comité. \\ \gruesa
 \section{Diagrama de casos de uso}
 \label{sec:casos-uso}
 
-Esta sección modela las funciones de KRISHNA como casos de uso: primero los actores que las usan y después los casos, cada uno con su especificación. Cada requerimiento funcional (sección~\ref{sec:requerimientos-funcionales}) queda cubierto por al menos un caso de uso.
-
+Cada requerimiento funcional considerado dentro del alcance del proyecto (sección~\ref{sec:requerimientos-funcionales}) queda cubierto por al menos un caso de uso.
 \subsection{Actores}
 \label{sec:actores}
 
-KRISHNA controla el acceso por rol. Cada persona tiene un solo rol, y los permisos se asignan al rol y no a la persona. El referente de programa tiene además una unidad, que limita lo que ve a los indicadores de esa unidad. La pantalla solo muestra lo que el rol permite, y el servicio lo vuelve a revisar en cada pedido. La tabla~\ref{tab:actores} describe cada actor: su función en el CESFAM, los conocimientos técnicos que necesita y lo que puede hacer en KRISHNA. La matriz completa de permisos se presenta en el capítulo de diseño.
+KRISHNA controla el acceso por rol. Cada persona tiene un solo rol, los permisos se asignan al rol y no a la persona. El referente de programa tiene además una unidad, que limita lo que ve a los indicadores de esa unidad. La pantalla solo muestra lo que el rol permite, y el servicio lo vuelve a revisar en cada pedido. La tabla~\ref{tab:actores} describe cada actor: su función en el CESFAM, los conocimientos técnicos que necesita y lo que puede hacer en KRISHNA. La matriz completa de permisos se presenta en el capítulo de diseño.
 
 {\fuentecuadro
 \begin{xltabular}{\linewidth}{@{}L{2.4cm}L{3.5cm}L{3.0cm}>{\raggedright\arraybackslash}X@{}}
@@ -116,7 +114,7 @@ La app de autenticación del segundo paso no es un actor: calcula su código en 
 \subsection{Casos de uso y descripción}
 \label{sec:casos-uso-descripcion}
 
-Los diecisiete casos de uso de KRISHNA se agrupan en tres paquetes: carga y cálculo (figura~\ref{fig:cu-carga}), consulta y seguimiento (figura~\ref{fig:cu-seguimiento}) y acceso y administración (figura~\ref{fig:cu-acceso}). Cada diagrama, en notación UML \citep{omg2017uml}, muestra dentro del borde de KRISHNA los casos de su paquete y, afuera, los actores que los usan. El administrador aparece unido solo a sus casos propios, pero puede ejecutar también todos los demás. Como la técnica no admite descomposición, validar el libro y calcular los indicadores son parte del flujo de CU01 y no casos aparte.
+Los diecisiete casos de uso de KRISHNA se agrupan en tres paquetes: carga y cálculo (figura~\ref{fig:cu-carga}), consulta y seguimiento (figura~\ref{fig:cu-seguimiento}) y acceso y administración (figura~\ref{fig:cu-acceso}). Cada diagrama, en notación UML \citep{omg2017uml}, muestra dentro del borde de KRISHNA los casos de su paquete, afuera, los actores que los usan. El administrador aparece unido solo a sus casos propios, pero puede ejecutar también todos los demás. Como la técnica no admite descomposición, validar el libro y calcular los indicadores son parte del flujo de CU01 y no casos aparte.
 
 En la carga, la Unidad de Información para la Gestión sube cada mes los libros REM y revisa el informe de validación de cada uno; si un libro queda en cuarentena, lo corrige y lo vuelve a subir. También puede reintentar un libro rechazado, archivarlo, devolverlo a la lista o eliminarlo, y recalcular una carga cuando cambia una definición o llega el dato que faltaba. El administrador carga el catálogo de definiciones.
 
@@ -128,8 +126,8 @@ En la carga, la Unidad de Información para la Gestión sube cada mes los libros
 \label{fig:cu-carga}
 \end{figure}
 
-En la consulta y el seguimiento, la Dirección entra al cuadro síntesis, consulta el índice IAAPS y la comparación con el año anterior, y abre la ficha de un indicador cuando quiere saber de dónde sale una cifra. La Unidad de Gestión Estratégica registra las metas y las plantillas cuando llegan sus documentos, sigue el estado de los indicadores y sus brechas, cierra cada corte cuando termina y lleva al comité la síntesis exportada; después registra los compromisos que se acuerdan y su seguimiento. La Unidad de Información para la Gestión registra la población inscrita cuando llega su certificación, y cada referente de programa sigue los indicadores de su unidad y anota sus plantillas y sus compromisos.
-
+\onehalfspace
+En la consulta y el seguimiento, la Dirección entra al cuadro síntesis, consulta el índice IAAPS y la comparación con el año anterior. También abre la ficha de un indicador cuando quiere conocer el origen de una cifra. La Unidad de Gestión Estratégica registra las metas y las plantillas cuando llegan sus documentos, sigue el estado de los indicadores y sus brechas, cierra cada corte al finalizar el período y presenta al comité la síntesis exportada; posteriormente, registra los compromisos acordados para su seguimiento. La Unidad de Información para la Gestión registra la población inscrita cuando llega su certificación, mientras que cada referente de programa sigue los indicadores de su unidad, anota sus plantillas y compromisos.
 \begin{figure}[H]
 \centering
 \input{figuras/uml-estilos}
@@ -197,7 +195,7 @@ CU07 Anotar una plantilla
 
 CU08 Consultar un indicador y su origen
 & Dirección, referente, U. de Información para la Gestión, U. de Gestión Estratégica
-& RF07, RF08, RF10, RF11 \\ \hline
+& RF07, RF08, RF10 \\ \hline
 
 CU09 Consultar el cuadro síntesis
 & Dirección, U. de Gestión Estratégica
@@ -268,15 +266,34 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre la pantalla de libros y elige uno o más archivos. & \\ \hline
-& 2. Revisa que cada archivo sea un libro Excel (.xlsx o .xlsm) de no más de 25 MB. \\ \hline
-& 3. Lee en la hoja NOMBRE el establecimiento, el mes, el año y la versión del formato, y reconoce la serie por el nombre de las hojas. \\ \hline
-& 4. Guarda el original tal como llegó, con su huella digital, la fecha y quién lo subió, y lo deja en la cola como recibido. \\ \hline
-& 5. En segundo plano y en orden de llegada, lee las casillas de cada sección que declara el catálogo y anota una observación por cada casilla que no cumple las reglas. \\ \hline
-& 6. Calcula los indicadores según la definición vigente del año y guarda cada medición con su linaje. \\ \hline
-& 7. Marca el libro como validado y deja cada paso en la bitácora de auditoría. \\ \hline
-8. Abre el libro en la lista. & \\ \hline
-& 9. Muestra su estado, el informe de validación por sección y las mediciones calculadas. \\ \gruesa
+1. Selecciona la opción Libros REM. & \\ \hline
+
+& 2. Muestra la pantalla de libros y la opción para cargar archivos. \\ \hline
+
+3. Selecciona uno o más archivos REM. & \\ \hline
+
+4. Envía los archivos para su carga. & \\ \hline
+
+& 5. Verifica que cada archivo sea Excel (.xlsx o .xlsm) y no supere los 25 MB. \\ \hline
+
+& 6. Identifica el establecimiento, mes, año, versión del formato y serie REM, comprobando que correspondan a un formato registrado. \\ \hline
+
+& 7. Comprueba que el archivo no haya sido cargado anteriormente. \\ \hline
+
+& 8. Guarda el original con su huella digital, fecha y responsable, y lo deja en la cola como recibido. \\ \hline
+
+& 9. Verifica que el libro contenga las secciones requeridas por el formato. \\ \hline
+
+& 10. Procesa las casillas de cada sección y verifica que cumplan las reglas de validación. \\ \hline
+
+& 11. Calcula los indicadores según las definiciones vigentes y guarda las mediciones con su linaje. \\ \hline
+
+& 12. Marca el libro como validado y registra el procesamiento en la bitácora de auditoría. \\ \hline
+
+13. Abre el libro desde la lista. & \\ \hline
+
+& 14. Muestra su estado, el informe de validación y las mediciones calculadas. \\ \gruesa
+
 \end{tabularx}\par}
 \medskip
 
@@ -286,11 +303,28 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-2a. Sube un archivo que no es un libro Excel o que pesa más de 25 MB. & Lo rechaza con un aviso y no guarda nada. \\ \hline
-3a. Sube un libro cuyo mes, establecimiento o serie no se reconocen, cuya serie no tiene formato registrado para ese año, o de la serie P de un mes que no es junio ni diciembre. & Lo rechaza diciendo por qué y no guarda nada. \\ \hline
-4a. Sube un archivo que ya se había cargado. & Lo rechaza e indica cuál es la carga anterior. \\ \hline
-5a. Sube un libro al que le falta una sección del formato. & Lo marca como rechazado, con el motivo. El actor puede reintentarlo (CU03). \\ \hline
-5b. Sube un libro con observaciones que bloquean. & Lo deja en cuarentena y calcula solo los indicadores cuyas secciones no tienen observaciones que bloquean. El actor corrige el libro y lo vuelve a subir. \\ \gruesa
+& 5a. Detecta que el archivo no es Excel o supera los 25 MB. \\ \hline
+& 5a.1. Muestra un mensaje indicando el motivo del rechazo. \\ \hline
+& 5a.2. No guarda el archivo y termina el intento de carga. \\ \hline
+
+& 6a. Detecta que el establecimiento, período, serie o formato no es válido o no está registrado. \\ \hline
+& 6a.1. Muestra un mensaje indicando el problema encontrado. \\ \hline
+& 6a.2. Rechaza el archivo sin guardarlo y termina el intento de carga. \\ \hline
+
+& 7a. Detecta que el archivo ya había sido cargado. \\ \hline
+& 7a.1. Informa que existe una carga anterior e indica cuál es. \\ \hline
+& 7a.2. Rechaza la nueva carga y termina el intento. \\ \hline
+
+& 9a. Detecta que falta una sección requerida por el formato. \\ \hline
+& 9a.1. Marca el libro como rechazado y registra el motivo. \\ \hline
+& 9a.2. Muestra el rechazo y permite consultar el libro para reintentarlo mediante CU03. \\ \hline
+
+& 10a. Detecta observaciones que bloquean el procesamiento de una o más secciones. \\ \hline
+& 10a.1. Deja el libro en cuarentena y registra las observaciones. \\ \hline
+& 10a.2. Calcula únicamente los indicadores cuyas secciones no presentan observaciones bloqueantes. \\ \hline
+& 10a.3. Muestra el estado de cuarentena y el informe de validación. \\ \hline
+10a.4. Consulta las observaciones para corregir el libro y cargarlo nuevamente. & \\ \gruesa
+
 \end{tabularx}\par}
 \medskip
 
@@ -320,35 +354,75 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Elige un libro de la lista y pide archivarlo. & \\ \hline
-& 2. Lo saca de la lista sin borrar nada: el libro deja de procesarse y sus cifras dejan de contar en las pantallas. Lo anota en la bitácora. \\ \hline
-3. Abre los libros archivados y pide eliminar uno definitivamente. & \\ \hline
-& 4. Pide confirmación y explica qué se borra. \\ \hline
-5. Confirma. & \\ \hline
-& 6. Borra sus casillas, sus mediciones y su archivo; deja registro de qué libro era, de qué mes y cuándo se eliminó, y lo anota en la bitácora. \\ \gruesa
+
+1. Abre la pantalla de libros REM. & \\ \hline
+
+& 2. Muestra la lista de libros y las opciones disponibles para gestionarlos. \\ \hline
+
+3. Selecciona un libro y solicita archivarlo. & \\ \hline
+
+& 4. Verifica que el libro no se encuentre en procesamiento. \\ \hline
+
+& 5. Archiva el libro sin eliminarlo, detiene su procesamiento y excluye sus cifras de las consultas. Registra la acción en la bitácora. \\ \hline
+
+& 6. Confirma que el libro fue archivado correctamente y actualiza la lista. \\ \gruesa
+
 \end{tabularx}\par}
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Pide archivar todos los libros de la lista. & Pide confirmación y archiva todos, salvo los que se están procesando. \\ \hline
-1b. Pide archivar un libro que se está procesando. & No lo archiva: se puede archivar cuando termine. \\ \hline
-3a. Pide devolver a la lista un libro archivado. & Lo devuelve y, si no se había procesado, lo pone en la cola. \\ \hline
-3b. Pide eliminar todos los libros archivados. & Pide confirmación y los elimina todos, dejando el registro de cada uno. \\ \hline
-5a. Cancela. & No borra nada. \\ \gruesa
-\end{tabularx}\par}
+3a. Solicita archivar todos los libros de la lista. & \\ \hline
+& 3a.1. Solicita confirmación del archivado masivo. \\ \hline
+3a.2. Confirma la operación. & \\ \hline
+& 3a.3. Archiva los libros que no están en procesamiento y registra las acciones en la bitácora. \\ \hline
+& 3a.4. Informa el resultado e indica los libros que no pudieron archivarse. \\ \hline
+
+& 4a. Detecta que el libro seleccionado está en procesamiento. \\ \hline
+& 4a.1. Impide archivarlo e informa que debe esperar a que termine el procesamiento. Finaliza esta operación. \\ \hline
+
+3b. Abre los libros archivados y solicita devolver uno a la lista. & \\ \hline
+& 3b.1. Devuelve el libro a la lista y, si no había sido procesado, lo incorpora a la cola. \\ \hline
+& 3b.2. Registra la acción en la bitácora y confirma la devolución. \\ \hline
+
+3c. Abre los libros archivados y solicita eliminar uno definitivamente. & \\ \hline
+& 3c.1. Solicita confirmación e informa qué datos serán eliminados. \\ \hline
+3c.2. Confirma la eliminación. & \\ \hline
+& 3c.3. Elimina el archivo, sus casillas y mediciones, conservando el registro de eliminación en la bitácora. \\ \hline
+& 3c.4. Confirma que el libro fue eliminado. \\ \hline
+
+3d. Abre los libros archivados y solicita eliminarlos todos. & \\ \hline
+& 3d.1. Solicita confirmación de la eliminación masiva. \\ \hline
+3d.2. Confirma la eliminación. & \\ \hline
+& 3d.3. Elimina los archivos, casillas y mediciones de los libros archivados, conservando el registro de cada eliminación. \\ \hline
+& 3d.4. Confirma que los libros fueron eliminados. \\ \hline
+
+3c.2a. Cancela la eliminación individual. & \\ \hline
+& 3c.2a.1. Mantiene el libro sin cambios y finaliza la operación. \\ \hline
+
+3d.2a. Cancela la eliminación masiva. & \\ \hline
+& 3d.2a.1. Mantiene los libros sin cambios y finaliza la operación. \\ \gruesa
+\end{xltabular}
+\par
+}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item Un libro archivado se conserva completo, pero no se procesa ni cuenta en las pantallas.
-  \item De un libro eliminado no quedan casillas, mediciones ni archivo, pero sí el registro de su eliminación.
-  \item Cada acción queda en la bitácora de auditoría.
+  \item Si el libro fue archivado, permanece almacenado, pero queda excluido de las consultas y sus cifras dejan de considerarse en los indicadores.
+  \item Si el libro fue devuelto a la lista, recupera su disponibilidad y, cuando corresponde, vuelve a la cola de procesamiento.
+  \item Si el libro fue eliminado definitivamente, se eliminan su archivo, sus casillas y sus mediciones, conservando el registro de eliminación en la bitácora de auditoría.
+  \item Si se realizó una operación masiva, quedan registrados los resultados correspondientes a los libros procesados.
+  \item Si la operación fue cancelada o rechazada, los libros afectados permanecen sin modificaciones.
+  \item Las operaciones realizadas quedan registradas en la bitácora de auditoría.
 \end{itemize}
+
+
 
 \subsubsection{CU03 Reintentar o recalcular una carga}
 \label{cu:recalcular-carga}
@@ -360,7 +434,7 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
   \item El actor entró a KRISHNA (CU14) con un rol que maneja libros.
-  \item Para reintentar, el libro está rechazado; para recalcular, la carga no está archivada.
+  \item Existe una carga registrada sobre la cual se puede solicitar un reintento o un recálculo.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -369,44 +443,85 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre la ficha de un mes y pide recalcular su carga, escribiendo el motivo. & \\ \hline
-& 2. Vuelve a calcular las mediciones de la carga con la definición vigente, sin leer de nuevo el libro. \\ \hline
-& 3. Cada medición nueva reemplaza a la vigente, con el motivo anotado, y la anterior queda en el historial. \\ \hline
-& 4. Recalcula también las mediciones que combinan esta carga con otro libro, como las que dividen por la población bajo control de la serie P. \\ \hline
-& 5. Muestra qué pasó con cada indicador y deja el recálculo en la bitácora. \\ \gruesa
+
+1. Abre la ficha de una carga y selecciona la opción de recalcular. & \\ \hline
+
+& 2. Muestra la información de la carga y solicita el motivo del recálculo. \\ \hline
+
+3. Ingresa el motivo y confirma la operación. & \\ \hline
+
+& 4. Verifica que se haya indicado un motivo y que la carga no esté archivada. \\ \hline
+
+& 5. Comprueba qué indicadores pueden recalcularse según el estado de sus secciones. \\ \hline
+
+& 6. Recalcula las mediciones con las definiciones vigentes, sin volver a leer el archivo original. \\ \hline
+
+& 7. Guarda las nuevas mediciones como vigentes, conserva las anteriores en el historial y registra el motivo. \\ \hline
+
+& 8. Recalcula las mediciones relacionadas que dependen de esta carga. \\ \hline
+
+& 9. Registra la operación en la bitácora de auditoría y muestra el resultado de cada indicador. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. En la lista de libros, pide reintentar un libro rechazado. & Lo devuelve a la cola y lo procesa de nuevo, como en CU01 desde el paso 5. \\ \hline
-1b. Pide recalcular sin escribir el motivo. & No recalcula: el motivo es obligatorio. \\ \hline
-1c. Pide recalcular una carga archivada. & No la recalcula: primero hay que devolverla a la lista (CU02). \\ \hline
-& 2a. Si una sección de la carga tiene observaciones que bloquean, no recalcula sus indicadores, y la medición vigente sigue publicada. \\ \gruesa
-\end{tabularx}\par}
+
+1a. Desde la lista de libros, selecciona un libro rechazado y solicita reintentarlo. & \\ \hline
+
+& 1a.1. Verifica que el libro se encuentre en estado rechazado. \\ \hline
+
+& 1a.2. Devuelve el libro a la cola de procesamiento sin requerir una nueva carga. \\ \hline
+
+& 1a.3. Procesa nuevamente el libro según las validaciones correspondientes de CU01. \\ \hline
+
+& 1a.4. Actualiza el estado del libro, registra el reintento en la bitácora e informa el resultado. Finaliza este flujo. \\ \hline
+
+& 4a. Detecta que el actor no ingresó el motivo del recálculo. \\ \hline
+
+& 4a.1. Informa que el motivo es obligatorio y no inicia el recálculo. El actor puede volver al paso 3. \\ \hline
+
+& 4b. Detecta que la carga se encuentra archivada. \\ \hline
+
+& 4b.1. Impide el recálculo e informa que primero debe devolver el libro a la lista mediante CU02. Finaliza este flujo. \\ \hline
+
+& 5a. Detecta que una sección presenta observaciones que bloquean el recálculo de sus indicadores. \\ \hline
+
+& 5a.1. Conserva las mediciones vigentes de los indicadores afectados, sin reemplazarlas. \\ \hline
+
+& 5a.2. Continúa en el paso 6 únicamente con los indicadores que pueden recalcularse. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item Las mediciones nuevas quedan vigentes, con su motivo, y las anteriores quedan en el historial.
-  \item El recálculo queda en la bitácora de auditoría.
+  \item Las mediciones recalculadas quedan vigentes, con su motivo, mientras que las anteriores permanecen en el historial.
+  \item Los indicadores que no pueden recalcularse conservan sus mediciones vigentes.
+  \item Si se realizó un reintento, el libro queda con el estado resultante de su nuevo procesamiento.
+  \item Las operaciones realizadas quedan registradas en la bitácora de auditoría.
 \end{itemize}
+
+
 
 \subsubsection{CU04 Cargar el catálogo de definiciones}
 \label{cu:cargar-catalogo}
 
-\textbf{Descripción.} El administrador incorpora o corrige definiciones (las series del REM con sus secciones, los indicadores y las metas del establecimiento) en los archivos YAML del catálogo, y las carga con un comando en el servidor. El despliegue continuo corre el mismo comando en cada actualización.
+\textbf{Descripción.} El administrador incorpora o corrige definiciones (las series del REM con sus secciones, los indicadores y las metas del establecimiento) en los archivos YAML del catálogo, y las carga mediante un comando en el servidor. El despliegue continuo ejecuta el mismo comando en cada actualización.
 
 \textbf{Actores.} Administrador.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
   \item El administrador tiene acceso al servidor.
-  \item Los archivos del catálogo están en su carpeta.
+  \item Los archivos del catálogo se encuentran en la carpeta correspondiente.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -415,13 +530,21 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Escribe o corrige los archivos del catálogo y corre el comando en modo de revisión. & \\ \hline
-& 2. Lee los archivos y revisa su forma, sin tocar la base. \\ \hline
-3. Corre el comando para cargarlos. & \\ \hline
-& 4. Guarda en la base las series con sus secciones, los indicadores y las metas. Si cambió la forma de calcular un indicador, su definición entra como versión nueva y la anterior se conserva; si solo cambió su texto, se corrige en la versión vigente. \\ \hline
-& 5. Avisa lo que requiere atención: mediciones calculadas con una versión anterior, que hay que recalcular (CU03); secciones que cambiaron de posición cuando ya tenían casillas leídas, cuyos libros hay que volver a cargar; y metas del archivo distintas de las puestas en la pantalla, que se mantienen. \\ \hline
-& 6. Deja el cambio en la bitácora de auditoría. \\ \gruesa
+
+1. Escribe o corrige los archivos YAML del catálogo y ejecuta el comando en modo de revisión. & \\ \hline
+
+& 2. Lee los archivos, verifica su sintaxis y estructura, e informa el resultado de la revisión sin modificar la base de datos. \\ \hline
+
+3. Ejecuta el comando para realizar la carga del catálogo. & \\ \hline
+
+& 4. Compara las definiciones con las registradas y guarda las series, secciones, indicadores y metas. Si cambia la forma de calcular un indicador, crea una nueva versión y conserva la anterior. Si solo cambia su descripción, actualiza el texto de la versión vigente. \\ \hline
+
+& 5. Identifica los cambios que requieren atención: mediciones calculadas con definiciones anteriores, secciones cuya posición cambió y metas del archivo diferentes de las registradas mediante la pantalla. \\ \hline
+
+& 6. Informa qué mediciones deben recalcularse mediante CU03, qué libros deben cargarse nuevamente y qué metas ingresadas en la pantalla se mantienen vigentes. Registra la operación en la bitácora de auditoría. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
@@ -430,18 +553,36 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-& 2a. Si un archivo está mal escrito, no guarda nada y dice qué línea está mal. \\ \hline
-3a. Carga un catálogo que no cambió. & No cambia nada. \\ \hline
-3b. El despliegue continuo corre el comando después de aplicar las migraciones. & Hace lo mismo desde el paso 4, y la bitácora lo anota a nombre del despliegue. \\ \gruesa
+
+& 2a. Detecta errores de sintaxis o estructura en uno o más archivos del catálogo durante la revisión. \\ \hline
+
+& 2a.1. Informa los errores encontrados e indica los archivos y las líneas que deben corregirse. \\ \hline
+
+& 2a.2. Finaliza la revisión sin modificar la base de datos. El administrador puede corregir los archivos y volver al paso 1. \\ \hline
+
+& 3a. Durante el despliegue continuo, el proceso automatizado ejecuta el comando de carga después de aplicar las migraciones. \\ \hline
+
+& 3a.1. Procesa el catálogo y continúa desde el paso 4. La operación queda registrada en la bitácora a nombre del despliegue. \\ \hline
+
+& 4a. Detecta que las definiciones del catálogo no presentan cambios respecto de las registradas. \\ \hline
+
+& 4a.1. Mantiene las definiciones vigentes sin crear nuevas versiones ni modificar los datos almacenados. \\ \hline
+
+& 4a.2. Informa que el catálogo ya se encuentra actualizado y finaliza la operación. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item El catálogo vigente queda en la base, con sus versiones anteriores.
-  \item Las mediciones ya calculadas no cambian hasta que se recalculan (RN2).
-  \item El cambio queda en la bitácora de auditoría.
+  \item El catálogo vigente queda almacenado en la base de datos y se conservan las versiones anteriores cuando corresponde.
+  \item Las mediciones ya calculadas permanecen sin cambios hasta que se ejecute su recálculo (RN2).
+  \item Las metas registradas mediante la pantalla prevalecen sobre las definidas en los archivos del catálogo.
+  \item Los cambios realizados quedan registrados en la bitácora de auditoría.
 \end{itemize}
+
+
 
 \subsubsection{CU05 Registrar la población}
 \label{cu:registrar-poblacion}
@@ -462,33 +603,70 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
+
 1. Abre la pantalla de población y elige el año. & \\ \hline
-& 2. Muestra la población que rige ese año, por tramos y en total, con su documento y su historial. El total va al lado de los tramos, para ver si suman lo mismo. \\ \hline
-3. Escribe los tramos (sexo, edad desde, edad hasta y cantidad) o el total, y el documento del que salen. & \\ \hline
-& 4. Revisa que haya documento, que el año sea válido y que los tramos estén bien armados: cada sexo, hombres o mujeres; edades posibles; cantidades no negativas, y tramos de un mismo sexo que no se pisen. \\ \hline
-& 5. Guarda la población nueva, que reemplaza a la anterior sin borrarla, con quién la registró y cuándo, y la anota en la bitácora. \\ \hline
-& 6. Avisa que las mediciones ya calculadas conservan el denominador con que se calcularon y que, para que usen la población nueva, hay que recalcular sus libros (CU03). \\ \gruesa
+
+& 2. Muestra la población que rige ese año, por tramos y en total, con su documento y su historial. Presenta el total junto a los tramos para permitir comprobar si las cantidades coinciden. \\ \hline
+
+3. Escribe los tramos de población, indicando sexo, edad desde, edad hasta y cantidad, o registra el total, según el documento disponible. Ingresa el documento de respaldo y confirma el registro. & \\ \hline
+
+& 4. Verifica que exista un documento de respaldo, que el año sea válido y que los datos estén correctamente definidos. Comprueba que el sexo corresponda a hombres o mujeres, que las edades sean posibles, que las cantidades no sean negativas y que los tramos de un mismo sexo no se superpongan. También comprueba que la información sea distinta de la vigente. \\ \hline
+
+& 5. Guarda la nueva población como vigente para el año seleccionado, conservando la anterior en el historial. Registra quién realizó la operación, la fecha y el cambio en la bitácora de auditoría. \\ \hline
+
+& 6. Confirma que la población fue registrada correctamente e informa que las mediciones ya calculadas conservan el denominador original. Para que utilicen la nueva población, será necesario recalcular sus libros mediante CU03. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-3a. Deja sin escribir un tramo que no viene en el documento. & Lo guarda sin ese tramo. Los indicadores que lo necesitan quedan como no calculables, con su causa, y no con un cero. \\ \hline
-4a. Escribe un dato mal armado o deja el documento en blanco. & No guarda nada y dice qué está mal. \\ \hline
-4b. Escribe una población igual a la que ya rige. & No guarda nada: no hay nada nuevo. \\ \hline
-& 5a. Si otra persona guardó una población para el mismo año mientras el actor la editaba, no la pisa: avisa y muestra la que rige ahora. \\ \gruesa
-\end{tabularx}\par}
+
+3a. Deja sin registrar uno o más tramos de población que no aparecen en el documento de FONASA. & \\ \hline
+
+& 3a.1. Identifica los tramos que no cuentan con información y los mantiene como datos no disponibles, sin asignarles un valor de cero. \\ \hline
+
+& 3a.2. Continúa desde el paso 4 del flujo básico con los datos disponibles. Los indicadores que requieran los tramos faltantes quedarán como no calculables, indicando su causa. \\ \hline
+
+& 4a. Detecta que falta el documento de respaldo, que el año no es válido o que los datos presentan errores de sexo, edad, cantidad o superposición de tramos. \\ \hline
+
+& 4a.1. Informa cuáles son los datos incorrectos o faltantes y no guarda la población. \\ \hline
+
+& 4a.2. Permite al actor corregir la información y regresar al paso 3 del flujo básico. \\ \hline
+
+& 4b. Detecta que la población ingresada es igual a la que ya se encuentra vigente para el año seleccionado. \\ \hline
+
+& 4b.1. Informa que los datos ya están registrados y que no existen cambios que guardar. \\ \hline
+
+& 4b.2. Mantiene la población vigente sin modificaciones y finaliza este flujo. \\ \hline
+
+& 5a. Detecta que otro usuario registró una nueva población para el mismo año mientras el actor completaba la información. \\ \hline
+
+& 5a.1. Impide que la operación sobrescriba los datos registrados por el otro usuario. \\ \hline
+
+& 5a.2. Informa que la población fue actualizada y muestra los datos que se encuentran vigentes. \\ \hline
+
+& 5a.3. Permite al actor revisar la información y regresar al paso 3 si desea registrar una nueva versión. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
   \item La población nueva rige para el año, con su documento, y la anterior queda en el historial.
+  \item Los tramos sin información no se reemplazan por valores de cero. Los indicadores que requieran esos datos quedan como no calculables, con su causa.
+  \item Las mediciones calculadas anteriormente conservan sus denominadores originales hasta que se efectúe el recálculo mediante CU03.
   \item El cambio queda en la bitácora de auditoría.
+  \item Si el registro no se completa, la población vigente permanece sin modificaciones.
 \end{itemize}
+
+
 
 \subsubsection{CU06 Registrar una meta}
 \label{cu:registrar-meta}
@@ -509,35 +687,70 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
+
 1. Abre la pantalla de metas. & \\ \hline
-& 2. Muestra cada indicador del año con la meta que rige y el documento que la fija. \\ \hline
-3. Elige un indicador y escribe la meta: un número, «no aplica» o «línea base», con el documento que la fija. & \\ \hline
-& 4. Revisa que haya documento; que un número lleve valor y «no aplica» o «línea base» no lo lleven, y que el valor no sea negativo ni pase de 100 si es un porcentaje. \\ \hline
-& 5. Guarda la meta nueva, que reemplaza a la anterior sin borrarla, y la anota en la bitácora. \\ \hline
-& 6. Desde ese momento, el estado de los cortes abiertos, el cuadro síntesis y el índice IAAPS se juzgan contra la meta nueva. \\ \gruesa
+
+& 2. Muestra cada indicador del año con la meta vigente y el documento que la respalda. \\ \hline
+
+3. Selecciona un indicador e ingresa la nueva meta: un número, ``no aplica'' o ``línea base'', junto con el documento que la respalda. & \\ \hline
+
+& 4. Verifica que se haya indicado un documento, que el tipo de meta corresponda al valor ingresado y que los valores numéricos cumplan las restricciones establecidas. Comprueba además que la meta sea distinta de la vigente. \\ \hline
+
+& 5. Guarda la nueva meta como vigente, conserva la anterior en el historial y registra la operación en la bitácora de auditoría. \\ \hline
+
+& 6. Actualiza la evaluación de los cortes abiertos, el cuadro síntesis y el índice IAAPS según la nueva meta, y confirma el registro al actor. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-3a. Abre el historial de un indicador. & Muestra todas las metas que tuvo, de la que rige a la primera, con su documento. \\ \hline
-4a. Escribe una meta mal armada o sin documento. & No guarda nada y dice qué está mal. \\ \hline
-4b. Escribe una meta igual a la que ya rige. & No guarda nada: no hay nada nuevo. \\ \hline
-& 5a. Si otra persona cambió esa meta mientras el actor la editaba, no la pisa: avisa y muestra la que rige ahora. \\ \gruesa
-\end{tabularx}\par}
+
+3a. Selecciona la opción de consultar el historial de metas de un indicador. & \\ \hline
+
+& 3a.1. Recupera las metas registradas anteriormente para el indicador seleccionado. \\ \hline
+
+& 3a.2. Muestra las metas desde la más reciente hasta la primera, junto con sus documentos de respaldo. \\ \hline
+
+3a.3. Regresa al registro de metas para continuar con el paso 3 o finaliza la consulta. & \\ \hline
+
+& 4a. Detecta que falta el documento de respaldo, que el tipo de meta no corresponde al valor ingresado, que el valor es negativo o que supera 100 cuando se expresa como porcentaje. \\ \hline
+
+& 4a.1. Informa al actor los errores encontrados y no guarda la meta. \\ \hline
+
+& 4a.2. Permite corregir los datos y regresar al paso 3. \\ \hline
+
+& 4b. Detecta que la meta ingresada es igual a la que se encuentra vigente. \\ \hline
+
+& 4b.1. Informa que la meta ya está registrada y no realiza modificaciones. Finaliza este flujo. \\ \hline
+
+& 5a. Detecta que otro usuario modificó la meta del mismo indicador mientras el actor realizaba el registro. \\ \hline
+
+& 5a.1. Impide que la operación sobrescriba la meta registrada por el otro usuario. \\ \hline
+
+& 5a.2. Informa que la meta fue actualizada y muestra el valor vigente. \\ \hline
+
+& 5a.3. Permite al actor revisar la información y volver al paso 3 si desea registrar una nueva meta. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item La meta nueva rige, con su documento, y la anterior queda en el historial.
-  \item Una meta puesta en la pantalla prevalece sobre la del catálogo (CU04).
-  \item Los cortes ya cerrados conservan la meta con que se juzgaron (CU11).
-  \item El cambio queda en la bitácora de auditoría.
+  \item La nueva meta queda vigente para el indicador y el año correspondiente, junto con su documento de respaldo, mientras que la meta anterior permanece en el historial.
+  \item Una meta registrada mediante la pantalla prevalece sobre la definida en el catálogo (CU04).
+  \item Los cortes ya cerrados conservan la meta con la que fueron evaluados (CU11).
+  \item El cambio queda registrado en la bitácora de auditoría.
+  \item Si el registro no se completa, la meta vigente permanece sin modificaciones.
 \end{itemize}
+
+
 
 \subsubsection{CU07 Anotar una plantilla}
 \label{cu:anotar-plantilla}
@@ -548,8 +761,8 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que anota plantillas.
-  \item El indicador se anota por plantilla y se evalúa en ese corte.
+  \item El actor entró a KRISHNA (CU14) con un rol que permite anotar plantillas.
+  \item El catálogo contiene las definiciones de las plantillas correspondientes a los indicadores de estructura y proceso.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -558,47 +771,86 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre la pantalla de plantillas y elige el indicador y el corte. & \\ \hline
-& 2. Muestra los puntos de la plantilla y, si ya se anotó, lo que rige con su documento. \\ \hline
-3. Responde sí o no en cada punto y escribe el documento del que sale y su fecha. & \\ \hline
-& 4. Revisa que haya documento y fecha, que la fecha no sea posterior a hoy y que estén respondidos todos los puntos que cuentan. \\ \hline
-& 5. Guarda la anotación, que reemplaza a la anterior del mismo corte sin borrarla. \\ \hline
-& 6. Calcula la cifra del corte: los puntos que cuentan respondidos con sí, sobre todos los que cuentan. La deja en el último mes del corte y la anota en la bitácora. \\ \gruesa
+
+1. Abre la pantalla de plantillas y selecciona el indicador y el corte que desea registrar. & \\ \hline
+
+& 2. Verifica que el indicador corresponda al actor y se evalúe en el corte seleccionado. Muestra los puntos de la plantilla y, si existe una anotación anterior, presenta la información vigente con su documento de respaldo. \\ \hline
+
+3. Responde sí o no en cada punto de la plantilla e ingresa el documento de respaldo y su fecha. & \\ \hline
+
+& 4. Verifica que todos los puntos requeridos tengan respuesta, que exista un documento de respaldo, que la fecha sea válida y no posterior a la actual, y que la anotación sea distinta de la vigente. \\ \hline
+
+& 5. Guarda la nueva anotación como vigente para el indicador y el corte, conservando la anterior en el historial. \\ \hline
+
+& 6. Calcula la cifra del corte dividiendo la cantidad de puntos que cuentan respondidos con sí entre el total de puntos que cuentan. Registra la medición en el último mes del corte, conserva la anotación como origen, registra la operación en la bitácora y confirma el resultado al actor. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Es un referente cuya unidad no tiene indicadores que se anoten por plantilla. & Se lo dice, en lugar de mostrar una pantalla vacía. \\ \hline
-4a. Deja un punto sin responder, o el documento o la fecha en blanco. & No guarda nada y dice qué falta: un punto sin respuesta no es un no. \\ \hline
-4b. Anota un corte en que el indicador no se evalúa. & No guarda nada y lo dice. \\ \hline
-4c. Anota lo mismo que ya rige. & No guarda nada: no hay nada nuevo. \\ \hline
-& 5a. Si otra persona anotó ese corte mientras el actor lo editaba, no la pisa: avisa y muestra lo que rige ahora. \\ \gruesa
-\end{tabularx}\par}
+
+1a. Accede a la pantalla de plantillas como referente de una unidad que no tiene indicadores registrados mediante plantillas. & \\ \hline
+
+& 1a.1. Detecta que la unidad del referente no tiene indicadores disponibles para esta operación. \\ \hline
+
+& 1a.2. Informa que no existen plantillas asociadas a su unidad, en lugar de mostrar una pantalla vacía. Finaliza este flujo. \\ \hline
+
+& 2a. Detecta que el indicador seleccionado no se evalúa mediante plantilla en el corte indicado. \\ \hline
+
+& 2a.1. Informa que el indicador no corresponde al corte seleccionado e impide registrar la anotación. \\ \hline
+
+& 2a.2. Permite al actor seleccionar otro indicador o corte, regresando al paso 1. \\ \hline
+
+& 4a. Detecta que uno o más puntos requeridos quedaron sin responder, que falta el documento o su fecha, o que la fecha ingresada es posterior a la actual. \\ \hline
+
+& 4a.1. Informa los datos que faltan o son incorrectos y no guarda la anotación. Aclara que un punto sin respuesta no equivale a una respuesta negativa. \\ \hline
+
+& 4a.2. Permite al actor corregir la información y regresar al paso 3. \\ \hline
+
+& 4b. Detecta que la anotación ingresada es igual a la que se encuentra vigente para el indicador y el corte. \\ \hline
+
+& 4b.1. Informa que la anotación ya está registrada y no realiza modificaciones. Finaliza este flujo. \\ \hline
+
+& 5a. Detecta que otro usuario registró una nueva anotación para el mismo indicador y corte mientras el actor completaba la plantilla. \\ \hline
+
+& 5a.1. Impide que la operación sobrescriba la anotación registrada por el otro usuario. \\ \hline
+
+& 5a.2. Informa que existe una anotación más reciente y muestra la información vigente. \\ \hline
+
+& 5a.3. Permite al actor revisar los datos y regresar al paso 3 si desea registrar una nueva anotación. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item La anotación rige para el corte, con su documento y su fecha, y la anterior queda en el historial.
-  \item La cifra del corte queda calculada, con la anotación como origen.
-  \item El cambio queda en la bitácora de auditoría.
+  \item La nueva anotación queda vigente para el indicador y el corte correspondiente, junto con su documento de respaldo y su fecha.
+  \item Las anotaciones anteriores permanecen disponibles en el historial.
+  \item La cifra del corte queda calculada y registrada, conservando la anotación como su origen.
+  \item La operación queda registrada en la bitácora de auditoría.
+  \item Si la operación no se completa, la anotación y la medición vigentes permanecen sin modificaciones.
 \end{itemize}
+
+
 
 \subsubsection{CU08 Consultar un indicador y su origen}
 \label{cu:consultar-indicador}
 
-\textbf{Descripción.} El actor abre la ficha de un indicador y baja, si quiere, hasta el detalle de un mes: su cifra con el numerador y el denominador, las casillas del REM de las que sale y el libro del que vienen. Es el recorrido que hace verificable cada cifra.
+\textbf{Descripción.} El actor abre la ficha de un indicador y puede consultar el detalle de un mes: su cifra con el numerador y el denominador, las casillas del REM de las que proviene y el libro de origen. Este recorrido permite verificar la procedencia de cada cifra.
 
 \textbf{Actores.} Dirección, referente de programa (solo los indicadores de su unidad), Unidad de Información para la Gestión y Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
   \item El actor entró a KRISHNA (CU14).
-  \item El indicador tiene al menos una medición.
+  \item El indicador tiene al menos una medición registrada.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -607,43 +859,71 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. En el panel, elige una familia y un indicador. & \\ \hline
-& 2. Muestra la ficha del indicador: la cifra acumulada del último corte con su estado, el último mes, la proyección al cierre del año, marcada como estimación (RN6), los compromisos y los gráficos de su evolución. \\ \hline
-3. Elige un mes. & \\ \hline
-& 4. Muestra la cifra del mes con su numerador y su denominador, y el historial de sus versiones. \\ \hline
-& 5. Muestra las casillas de origen de la cifra (hoja, sección, celda y valor) y el libro del que salieron, con su validación. \\ \gruesa
+
+1. En el panel, selecciona una familia de indicadores y elige un indicador que tiene permitido consultar. & \\ \hline
+
+& 2. Verifica el permiso de consulta y muestra la ficha del indicador: la cifra acumulada del último corte con su estado, el último mes, la proyección al cierre del año marcada como estimación (RN6), los compromisos y los gráficos de evolución. \\ \hline
+
+3. Selecciona el mes cuyo detalle desea consultar. & \\ \hline
+
+& 4. Muestra la cifra del mes seleccionado, su numerador, su denominador y el historial de las versiones de la medición. \\ \hline
+
+& 5. Muestra las casillas de origen de la cifra, indicando hoja, sección, celda y valor, junto con el libro REM del que provienen y su información de validación. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
+
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Llega desde el cuadro síntesis (CU09). & Abre directamente la ficha del indicador. \\ \hline
-1b. Escribe el código o parte del enunciado del indicador en el buscador del panel. & Muestra solo las familias y los indicadores que coinciden, sin importar mayúsculas ni tildes. \\ \hline
-1c. Es un referente y abre un indicador de otra unidad, por ejemplo con un enlace. & No lo muestra y le dice que ese indicador no es de su unidad. \\ \hline
-& 4a. Si la cifra es no calculable, muestra su causa en lugar del valor. \\ \gruesa
-\end{tabularx}\par}
+
+1a. Desde el cuadro síntesis (CU09), selecciona un indicador para consultar su detalle. & \\ \hline
+
+& 1a.1. Abre directamente la ficha del indicador y muestra la información descrita en el paso 2 del flujo básico. \\ \hline
+
+& 1a.2. Permite continuar la consulta desde el paso 3 del flujo básico. \\ \hline
+
+1b. Un referente de programa intenta acceder a un indicador de otra unidad, por ejemplo, mediante un enlace directo. & \\ \hline
+
+& 1b.1. Verifica los permisos del referente y detecta que el indicador no pertenece a su unidad. \\ \hline
+
+& 1b.2. Impide el acceso al indicador e informa que no tiene autorización para consultarlo. Finaliza este flujo. \\ \hline
+
+& 4a. Detecta que la medición del mes seleccionado está registrada como no calculable. \\ \hline
+
+& 4a.1. Muestra la causa por la que no se pudo calcular la cifra, en lugar de presentar un valor numérico. \\ \hline
+
+& 4a.2. Muestra únicamente la información de origen que se encuentre disponible, sin presentar valores o casillas inexistentes. Finaliza la consulta del mes seleccionado. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item No cambia ningún dato: es una consulta.
+  \item El actor puede consultar la información del indicador y, cuando existe una cifra calculable, sus valores y las casillas de origen.
+  \item La consulta no modifica las mediciones, los libros REM ni ningún otro dato almacenado.
+  \item El sistema mantiene las restricciones de acceso según el rol y la unidad del actor.
 \end{itemize}
+
+
 
 \subsubsection{CU09 Consultar el cuadro síntesis}
 \label{cu:consultar-sintesis}
 
-\textbf{Descripción.} El actor ve en una sola pantalla cómo está cada familia de indicadores en el último corte terminado: cuántos indicadores hay en cada estado y cuáles son las brechas que más pesan. El cuadro no resume el establecimiento en una sola cifra; la nota del índice IAAPS tiene su propia pantalla (CU10).
+\textbf{Descripción.} El actor consulta en una sola pantalla el estado de cada familia de indicadores en el último corte terminado: cuántos indicadores se encuentran en cada estado y cuáles presentan las brechas más importantes. El cuadro no resume el establecimiento en una sola cifra, ya que la nota del índice IAAPS tiene su propia pantalla (CU10).
 
 \textbf{Actores.} Dirección y Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que ve el cuadro síntesis.
-  \item El catálogo tiene indicadores del año (CU04).
+  \item El actor entró a KRISHNA (CU14) con un rol que permite consultar el cuadro síntesis.
+  \item El catálogo contiene indicadores correspondientes al año consultado (CU04).
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -652,45 +932,86 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Entra a KRISHNA: la Dirección llega directamente al cuadro síntesis, y la Unidad de Gestión Estratégica lo abre desde el panel. & \\ \hline
-& 2. Muestra qué corte se mira, cuánto falta para el próximo y si el corte está cerrado, terminado sin cerrar o todavía en curso. \\ \hline
-& 3. Muestra, por familia, cuántos indicadores hay en cada estado: alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa. \\ \hline
-& 4. Muestra al costado las brechas que más pesan, con cuánto cumplen de lo esperado y cuántos puntos les faltan. \\ \hline
-5. Pide ver los indicadores de un estado. & \\ \hline
-& 6. Los lista, y cada uno lleva a su ficha (CU08). \\ \gruesa
+
+1. Accede al cuadro síntesis. La Dirección llega directamente después de iniciar sesión, mientras que la Unidad de Gestión Estratégica lo abre desde el panel. & \\ \hline
+
+& 2. Identifica el último corte terminado y muestra su período, su estado (cerrado o terminado sin cerrar) y el tiempo restante para el próximo corte. \\ \hline
+
+& 3. Presenta, por familia, la cantidad de indicadores en cada estado: alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa. \\ \hline
+
+& 4. Muestra las brechas más importantes, indicando el cumplimiento respecto de lo esperado y los puntos faltantes para alcanzar la meta. \\ \hline
+
+5. Selecciona uno de los estados para consultar los indicadores que pertenecen a él. & \\ \hline
+
+& 6. Muestra la lista de indicadores del estado seleccionado y permite abrir la ficha individual de cada uno mediante CU08. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Si KRISHNA tiene más de un establecimiento, elige cuál ver. & Muestra el cuadro de ese establecimiento. \\ \hline
-& 2a. Si todavía no termina ningún corte del año, muestra el que está en curso. \\ \hline
-& 2b. Si el corte está cerrado y algo cambió después, dice cuántos datos cambiaron y que se ven en el índice IAAPS (CU10). \\ \hline
-& 3a. Las familias que quedan como trabajo futuro (COMGES, Metas Sanitarias y PRAPS) aparecen marcadas así, sin indicadores. \\ \hline
-5a. Pide exportar el cuadro. & Lo exporta (CU13). \\ \gruesa
-\end{tabularx}\par}
+
+& 1a. Detecta que KRISHNA tiene más de un establecimiento disponible para el actor. \\ \hline
+
+& 1a.1. Muestra los establecimientos que el actor puede consultar y solicita seleccionar uno. \\ \hline
+
+1a.2. Selecciona el establecimiento cuyo cuadro síntesis desea visualizar. & \\ \hline
+
+& 1a.3. Continúa desde el paso 2 del flujo básico utilizando el establecimiento seleccionado. \\ \hline
+
+& 2a. Detecta que todavía no ha terminado ningún corte del año consultado. \\ \hline
+
+& 2a.1. Selecciona el corte que se encuentra en curso e informa que todavía no ha terminado. \\ \hline
+
+& 2a.2. Continúa desde el paso 3, mostrando la información disponible del corte en curso. \\ \hline
+
+& 2b. Detecta que el último corte está cerrado y que se han producido cambios en los datos después de su cierre. \\ \hline
+
+& 2b.1. Mantiene la información del corte cerrado y muestra la cantidad de datos que cambiaron posteriormente. \\ \hline
+
+& 2b.2. Informa que los cambios posteriores pueden consultarse en el índice IAAPS (CU10) y continúa desde el paso 3. \\ \hline
+
+& 3a. Identifica familias de indicadores que todavía no forman parte del alcance implementado: COMGES, Metas Sanitarias y PRAPS. \\ \hline
+
+& 3a.1. Muestra estas familias identificadas como trabajo futuro, sin asociarles indicadores ni resultados. \\ \hline
+
+& 3a.2. Continúa desde el paso 4 del flujo básico. \\ \hline
+
+5a. En lugar de consultar los indicadores de un estado, solicita exportar el cuadro síntesis. & \\ \hline
+
+& 5a.1. Ejecuta la exportación del cuadro síntesis según el procedimiento definido en CU13. \\ \hline
+
+& 5a.2. Entrega el archivo correspondiente y finaliza este flujo. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item No cambia ningún dato: es una consulta.
+  \item El actor visualiza el estado de los indicadores por familia, las brechas identificadas y el detalle disponible del corte consultado.
+  \item El actor puede acceder a la ficha de los indicadores mediante CU08 o exportar el cuadro síntesis mediante CU13.
+  \item La consulta no modifica los indicadores, sus mediciones, las metas ni los datos almacenados.
 \end{itemize}
+
+
 
 \subsubsection{CU10 Consultar el índice IAAPS y comparar años}
 \label{cu:consultar-indice}
 
-\textbf{Descripción.} El actor ve la nota IAAPS de cada corte del año, con lo que aporta cada indicador, y la compara con la de otro año, corte por corte. Cada año se calcula con la definición que regía en él.
+\textbf{Descripción.} El actor consulta la nota IAAPS de cada corte del año, junto con el aporte de cada indicador, y puede compararla con la de otro año, corte por corte. Cada año se calcula con la definición que regía en él.
 
 \textbf{Actores.} Dirección y Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que ve el índice IAAPS.
-  \item El catálogo tiene indicadores del año (CU04).
+  \item El actor entró a KRISHNA (CU14) con un rol que permite consultar el índice IAAPS.
+  \item El catálogo contiene indicadores correspondientes al año consultado (CU04).
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -699,42 +1020,85 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre el índice IAAPS y elige el año. & \\ \hline
-& 2. Muestra la nota de cada corte, con lo que aporta cada indicador: su cumplimiento, con tope de cien, multiplicado por su peso. \\ \hline
-& 3. Sobre cada corte muestra si está cerrado, quién lo cerró y qué cambió después, o el botón para cerrarlo (CU11). \\ \hline
-4. Elige otro año para comparar. & \\ \hline
-& 5. Muestra los dos años lado a lado, corte por corte: la cifra de cada indicador en cada año, si la definición era la misma y los compromisos que tuvo entre uno y otro. \\ \gruesa
+
+1. Abre la pantalla del índice IAAPS y selecciona el año que desea consultar. & \\ \hline
+
+& 2. Obtiene la información de los cortes del año seleccionado y muestra la nota IAAPS de cada uno, junto con el aporte de sus indicadores. Para cada indicador, considera su cumplimiento con un tope de cien, multiplicado por su peso. \\ \hline
+
+& 3. Muestra el estado de cada corte. Si está cerrado, indica quién lo cerró y los cambios posteriores. Si todavía puede cerrarse, muestra la opción correspondiente (CU11). \\ \hline
+
+4. Selecciona otro año para realizar una comparación con el año consultado. & \\ \hline
+
+& 5. Verifica la disponibilidad de los datos del segundo año y presenta ambos años lado a lado, comparando las cifras de los indicadores por corte, las definiciones utilizadas y los compromisos registrados entre un año y otro. \\ \hline
+
+& 6. Presenta el resultado de la comparación, indicando las diferencias entre ambos años y permitiendo consultar sus indicadores. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-& 2a. Si a un indicador evaluado le falta la cifra o la meta, la nota se muestra como un rango: entre lo que daría si ese indicador obtuviera cero y lo que daría si obtuviera cien. \\ \hline
-4a. Elige el mismo año, o uno del que el catálogo no tiene indicadores. & No compara y dice por qué. \\ \hline
-& 5a. Si al otro año le faltan cifras o metas, dice que no se puede calcular su nota, en lugar de mostrar un rango de cero a cien. \\ \gruesa
-\end{tabularx}\par}
+
+& 2a. Detecta que uno o más indicadores evaluados no cuentan con una cifra o una meta necesaria para calcular completamente la nota IAAPS. \\ \hline
+
+& 2a.1. Determina el rango de resultados posibles, considerando para los indicadores sin información un cumplimiento mínimo de cero y máximo de cien. \\ \hline
+
+& 2a.2. Muestra el resultado como un rango en lugar de una nota única, e identifica los indicadores que tienen información pendiente. \\ \hline
+
+& 2a.3. Continúa desde el paso 3 del flujo básico. \\ \hline
+
+4a. Selecciona el mismo año que ya se encuentra consultando. & \\ \hline
+
+& 4a.1. Informa que debe seleccionar un año diferente para realizar la comparación. \\ \hline
+
+& 4a.2. Permite seleccionar nuevamente el año de comparación, regresando al paso 4. \\ \hline
+
+4b. Selecciona un año para el cual el catálogo no contiene indicadores. & \\ \hline
+
+& 4b.1. Detecta que no existen definiciones de indicadores para el año seleccionado. \\ \hline
+
+& 4b.2. Informa que no es posible realizar la comparación con ese año. \\ \hline
+
+& 4b.3. Permite seleccionar otro año, regresando al paso 4. \\ \hline
+
+& 5a. Detecta que el año utilizado para la comparación tiene indicadores sin cifras o metas necesarias para calcular su nota IAAPS. \\ \hline
+
+& 5a.1. Informa que no es posible calcular la nota de ese año debido a la falta de información. \\ \hline
+
+& 5a.2. Muestra los datos disponibles para la comparación, identificando los valores faltantes y sin presentar una nota numérica para ese año. \\ \hline
+
+& 5a.3. Finaliza la comparación con la información disponible. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item No cambia ningún dato: es una consulta.
+  \item El actor visualiza la nota IAAPS de los cortes del año seleccionado y el aporte de sus indicadores, o un rango de resultados cuando corresponde.
+  \item Si se realiza una comparación, se presentan los datos disponibles de ambos años, respetando las definiciones vigentes en cada período.
+  \item Los datos faltantes se identifican sin reemplazarlos por valores inventados.
+  \item La consulta no modifica las mediciones, metas, definiciones ni demás datos almacenados.
 \end{itemize}
+
+
 
 \subsubsection{CU11 Cerrar un corte}
 \label{cu:cerrar-corte}
 
-\textbf{Descripción.} Cuando un corte termina y la Unidad de Gestión Estratégica revisó que está todo lo que tiene que estar, lo cierra: deja fija la ficha de cada indicador, con la cifra, la meta y la población con que se juzgó. Es lo que se informa de ese corte.
+\textbf{Descripción.} Cuando un corte termina y la Unidad de Gestión Estratégica revisa que cuenta con la información necesaria, puede cerrarlo. El cierre conserva la cifra, la meta y la población utilizadas para evaluar cada indicador. Esta información constituye el resultado oficial registrado para ese corte.
 
 \textbf{Actores.} Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que cierra cortes.
-  \item El corte terminó: se puede cerrar desde el primer día del mes que sigue a su último mes.
+  \item El actor entró a KRISHNA (CU14) con un rol que permite cerrar cortes.
+  \item El corte que se desea gestionar se encuentra registrado en el sistema.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -743,44 +1107,87 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. En el índice IAAPS, pide cerrar un corte terminado. & \\ \hline
-& 2. Revisa que el corte haya terminado. \\ \hline
-& 3. Deja fija la ficha de cada indicador del corte, con su cifra, su meta y su población, y registra quién lo cerró y cuándo. \\ \hline
-& 4. Desde ese momento, las pantallas muestran lo cerrado. Anota el cierre en la bitácora. \\ \gruesa
+
+1. Accede al índice IAAPS y solicita cerrar un corte que ha terminado. & \\ \hline
+
+& 2. Verifica que el período del corte haya finalizado y que se encuentre disponible para su cierre. \\ \hline
+
+& 3. Obtiene las cifras, metas y datos de población correspondientes a los indicadores del corte. \\ \hline
+
+& 4. Crea un registro de cierre que conserva la información utilizada para evaluar cada indicador, junto con la identificación del actor y la fecha del cierre. \\ \hline
+
+& 5. Guarda el cierre como vigente, sin modificar los registros anteriores, y registra la operación en la bitácora de auditoría. \\ \hline
+
+& 6. Confirma al actor que el corte fue cerrado correctamente y muestra la información fijada para ese cierre. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Intenta cerrar un corte que no ha terminado. & La pantalla no lo ofrece, y el servicio lo rechaza. \\ \hline
-1b. Después de cerrar, llega un libro atrasado o se corrige una meta. & Lo cerrado no cambia: las pantallas muestran el cierre y dicen qué cambió desde entonces. \\ \hline
-1c. Pide cerrar de nuevo el corte, escribiendo el motivo. & Si algo cambió, crea un cierre nuevo con el motivo y conserva el anterior. Si no cambió nada, o falta el motivo, no lo cierra y dice por qué. \\ \hline
-& 3a. Si otra persona cerró el corte mientras tanto, no lo pisa: avisa y muestra el cierre vigente. \\ \gruesa
-\end{tabularx}\par}
+
+1a. Selecciona un corte previamente cerrado y solicita realizar un nuevo cierre porque existen cambios posteriores. & \\ \hline
+
+& 1a.1. Solicita ingresar el motivo del nuevo cierre. \\ \hline
+
+1a.2. Ingresa el motivo y confirma la operación. & \\ \hline
+
+& 1a.3. Verifica que existan cambios posteriores al cierre vigente y que se haya ingresado un motivo. \\ \hline
+
+& 1a.4. Crea un nuevo cierre con la información actualizada y el motivo registrado, conservando el cierre anterior en el historial. \\ \hline
+
+& 1a.5. Registra la operación en la bitácora de auditoría, muestra el nuevo cierre vigente y finaliza este flujo. \\ \hline
+
+& 1b. Detecta, durante la solicitud de un nuevo cierre, que no existen cambios posteriores o que el actor no ingresó el motivo obligatorio. \\ \hline
+
+& 1b.1. Informa por qué no puede realizarse un nuevo cierre y conserva el cierre vigente sin modificaciones. \\ \hline
+
+& 1b.2. Si falta el motivo, permite ingresarlo y retomar la operación. Si no existen cambios, finaliza el flujo. \\ \hline
+
+& 2a. Detecta que el corte seleccionado todavía no ha terminado. \\ \hline
+
+& 2a.1. Impide realizar el cierre e informa que la operación solo está disponible desde el primer día del mes siguiente al último mes del corte. \\ \hline
+
+& 2a.2. Mantiene el corte sin cerrar y finaliza este flujo. \\ \hline
+
+& 4a. Detecta que otro usuario cerró el mismo corte mientras el actor realizaba la operación. \\ \hline
+
+& 4a.1. Impide sobrescribir el cierre registrado por el otro usuario. \\ \hline
+
+& 4a.2. Informa que el corte ya fue cerrado y muestra el cierre vigente. Finaliza este flujo. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item El cierre queda fijo: la base de datos no permite modificarlo.
-  \item Los cierres anteriores del corte quedan en su historial.
-  \item El cierre queda en la bitácora de auditoría.
+  \item El cierre vigente conserva las cifras, metas y datos de población utilizados en la evaluación de los indicadores del corte.
+  \item El registro del cierre es inmutable y no puede modificarse directamente en la base de datos.
+  \item Si se realiza un nuevo cierre, el anterior permanece disponible en el historial.
+  \item Los cambios posteriores en libros REM, metas o población no modifican los cierres existentes; el sistema permite identificar esas diferencias.
+  \item Los cierres realizados quedan registrados en la bitácora de auditoría.
+  \item Si la operación es rechazada, el cierre vigente permanece sin modificaciones.
 \end{itemize}
+
+
 
 \subsubsection{CU12 Anotar un compromiso o una observación, y su seguimiento}
 \label{cu:anotar-compromiso}
 
-\textbf{Descripción.} Frente a un indicador y un corte, el actor anota un compromiso de gestión (qué se hará, quién se hace cargo y para cuándo) o una observación sobre la cifra. Después anota el seguimiento del compromiso hasta que se cumple o no.
+\textbf{Descripción.} Frente a un indicador y un corte, el actor registra un compromiso de gestión, indicando qué se realizará, quién será responsable y cuál será su plazo, o anota una observación sobre la cifra. Posteriormente, puede registrar el seguimiento de los compromisos hasta determinar si se cumplen o no.
 
-\textbf{Actores.} Referente de programa, para los indicadores de su unidad, y Unidad de Gestión Estratégica. El administrador también puede ejecutarlo. Los compromisos los ven, además, la Dirección y la unidad del indicador.
+\textbf{Actores.} Referente de programa, para los indicadores de su unidad, y Unidad de Gestión Estratégica. El administrador también puede ejecutarlo. Los compromisos pueden ser consultados por la Dirección y la unidad responsable del indicador.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que anota compromisos.
-  \item Si el actor es un referente, el indicador es de su unidad.
+  \item El actor entró a KRISHNA (CU14) con un rol que permite registrar compromisos.
+  \item Si el actor es un referente de programa, el indicador pertenece a su unidad.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -789,43 +1196,91 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. En la ficha de un indicador, elige el corte y anota un compromiso: qué se hará, quién se hace cargo y para cuándo. & \\ \hline
-& 2. Revisa que tenga descripción, responsable y un plazo que no haya pasado. \\ \hline
-& 3. Lo guarda como pendiente, en el indicador y el corte, y lo anota en la bitácora. \\ \hline
-4. Cuando hay novedades, anota el seguimiento del compromiso: cumplido, no cumplido o de nuevo pendiente, con una nota. & \\ \hline
-& 5. Agrega el seguimiento sin cambiar el compromiso, de modo que el historial muestra qué se prometió, cuándo y cómo terminó, y lo anota en la bitácora. \\ \gruesa
+
+1. Abre la ficha de un indicador, selecciona el corte y solicita registrar un compromiso de gestión. & \\ \hline
+
+& 2. Muestra la opción para registrar un compromiso asociado al indicador y al corte seleccionados. \\ \hline
+
+3. Ingresa la descripción del compromiso, el responsable y el plazo establecido, y confirma el registro. & \\ \hline
+
+& 4. Verifica que el compromiso tenga descripción y responsable, y que el plazo ingresado no haya pasado. \\ \hline
+
+& 5. Guarda el compromiso con estado pendiente, asociado al indicador y al corte, registra la operación en la bitácora y confirma su creación. \\ \hline
+
+6. Cuando existen novedades, selecciona el compromiso y registra su seguimiento, indicando el nuevo estado (cumplido, no cumplido o pendiente) y una nota. & \\ \hline
+
+& 7. Comprueba que el estado ingresado sea diferente del estado vigente del compromiso. \\ \hline
+
+& 8. Agrega el seguimiento al historial sin modificar el compromiso original y registra la operación en la bitácora de auditoría. \\ \hline
+
+& 9. Muestra el estado actualizado del compromiso y su historial de seguimiento. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Anota una observación: solo un texto, sin responsable ni plazo. & La guarda. Una observación no tiene seguimiento. \\ \hline
-1b. Abre la pantalla de compromisos. & Muestra los del establecimiento, pendientes, vencidos o todos, ordenados por plazo. \\ \hline
-2a. Deja algo en blanco o pone un plazo que ya pasó. & No guarda nada y dice qué falta. \\ \hline
-4a. Anota el mismo estado que el compromiso ya tiene. & No lo guarda: no diría nada nuevo. \\ \gruesa
-\end{tabularx}\par}
+
+1a. En la ficha del indicador, selecciona el corte y solicita registrar una observación en lugar de un compromiso. & \\ \hline
+
+& 1a.1. Muestra la opción para ingresar una observación sobre el indicador y el corte seleccionados. \\ \hline
+
+1a.2. Escribe el texto de la observación y confirma el registro. & \\ \hline
+
+& 1a.3. Guarda la observación asociada al indicador y al corte, sin exigir responsable ni plazo. \\ \hline
+
+& 1a.4. Registra la operación en la bitácora y confirma el registro. La observación no requiere seguimiento. Finaliza este flujo. \\ \hline
+
+1b. Accede a la pantalla general de compromisos en lugar de registrar uno desde la ficha del indicador. & \\ \hline
+
+& 1b.1. Recupera los compromisos del establecimiento. \\ \hline
+
+& 1b.2. Muestra los compromisos pendientes, vencidos o todos, según el filtro seleccionado, ordenados por plazo. \\ \hline
+
+1b.3. Consulta los compromisos disponibles y finaliza la consulta. & \\ \hline
+
+& 4a. Detecta que el compromiso no tiene descripción, que falta el responsable o que el plazo ingresado ya pasó. \\ \hline
+
+& 4a.1. Informa qué datos faltan o son incorrectos y no guarda el compromiso. \\ \hline
+
+& 4a.2. Permite al actor corregir los datos y regresar al paso 3 del flujo básico. \\ \hline
+
+& 7a. Detecta que el estado de seguimiento ingresado es igual al estado vigente del compromiso. \\ \hline
+
+& 7a.1. Informa que el compromiso ya tiene ese estado y que no se registrará un seguimiento duplicado. \\ \hline
+
+& 7a.2. Mantiene el historial sin modificaciones y permite regresar al paso 6 para seleccionar otro estado o finalizar la operación. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item Lo anotado no se corrige: la base de datos no permite modificar un compromiso, y los cambios entran como seguimientos.
-  \item Cada anotación queda en la bitácora de auditoría.
+  \item El compromiso queda registrado con estado pendiente, asociado al indicador y al corte correspondiente.
+  \item Los seguimientos posteriores quedan almacenados en el historial del compromiso, sin modificar su registro original.
+  \item Si se registra una observación, esta queda asociada al indicador y al corte, sin responsable, plazo ni seguimiento.
+  \item Cada compromiso, observación o seguimiento registrado queda en la bitácora de auditoría.
+  \item Si una operación no se completa, los datos existentes permanecen sin modificaciones.
 \end{itemize}
+
+
 
 \subsubsection{CU13 Exportar una planilla}
 \label{cu:exportar}
 
-\textbf{Descripción.} El actor descarga el cuadro síntesis o el detalle de un indicador como planilla: en Excel, para llevarla al acta, o en CSV, para otros sistemas. La planilla tiene las mismas cifras que la pantalla.
+\textbf{Descripción.} El actor descarga el cuadro síntesis o el detalle de un indicador como planilla, en formato Excel para incorporarlo a un acta o en CSV para utilizarlo en otros sistemas. La planilla contiene las mismas cifras que se muestran en pantalla.
 
-\textbf{Actores.} Dirección y Unidad de Gestión Estratégica, el cuadro síntesis y cualquier indicador; Unidad de Información para la Gestión, cualquier indicador, y referente de programa, los indicadores de su unidad. El administrador también puede ejecutarlo.
+\textbf{Actores.} Dirección y Unidad de Gestión Estratégica, para el cuadro síntesis y cualquier indicador; Unidad de Información para la Gestión, para cualquier indicador; y referente de programa, para los indicadores de su unidad. El administrador también puede ejecutarlo.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item El actor entró a KRISHNA (CU14) con un rol que ve lo que exporta.
+  \item El actor entró a KRISHNA (CU14) con un rol que permite consultar y exportar la información solicitada.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -834,43 +1289,77 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. En el cuadro síntesis o en la ficha de un indicador, pide exportar y elige Excel o CSV. & \\ \hline
-& 2. Arma la planilla con lo mismo que muestra la pantalla. De la síntesis: cuántos indicadores hay en cada estado por familia, cada indicador con su estado y las brechas mayores. De un indicador: su definición, su estado en el corte y su cifra mes a mes. \\ \hline
-& 3. En la misma operación, anota en la bitácora quién exportó qué y cuándo. \\ \hline
-& 4. Entrega el archivo. \\ \hline
-5. Lo descarga. & \\ \gruesa
+
+1. Desde el cuadro síntesis o la ficha de un indicador, selecciona la opción de exportar. & \\ \hline
+
+& 2. Muestra los formatos disponibles para la exportación: Excel y CSV. \\ \hline
+
+3. Selecciona el formato Excel y confirma la exportación. & \\ \hline
+
+& 4. Verifica que el actor tenga permiso para exportar la información solicitada y que el año o indicador correspondiente exista en el catálogo. \\ \hline
+
+& 5. Genera la planilla Excel con la misma información presentada en pantalla. Para el cuadro síntesis, incluye los estados de los indicadores por familia y las brechas principales. Para un indicador, incluye su definición, su estado en el corte y las cifras mensuales. \\ \hline
+
+& 6. Registra en la bitácora de auditoría quién realizó la exportación, qué información solicitó y cuándo se efectuó. \\ \hline
+
+& 7. Entrega el archivo generado al actor. \\ \hline
+
+8. Descarga la planilla Excel. & \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Elige CSV. & Separa con comas y usa punto decimal, como lo leen otros sistemas. \\ \hline
-1b. Es un referente y pide un indicador de otra unidad. & No lo exporta. \\ \hline
-& 2a. Si lo pedido no existe, porque el catálogo no tiene el año o el indicador, no exporta y dice por qué. \\ \gruesa
-\end{tabularx}\par}
+
+3a. Selecciona el formato CSV en lugar de Excel y confirma la exportación. & \\ \hline
+
+& 3a.1. Establece el formato CSV para generar el archivo, utilizando comas como separadores y punto decimal. \\ \hline
+
+& 3a.2. Continúa desde el paso 4 del flujo básico, generando y entregando el archivo en formato CSV en lugar de Excel. \\ \hline
+
+& 4a. Detecta que el actor no tiene autorización para exportar la información solicitada, por ejemplo, cuando un referente intenta exportar un indicador de otra unidad. \\ \hline
+
+& 4a.1. Impide la exportación e informa que el actor no tiene permisos para acceder a esa información. \\ \hline
+
+& 4a.2. No genera el archivo y finaliza este flujo. \\ \hline
+
+& 4b. Detecta que el año o indicador solicitado no se encuentra registrado en el catálogo. \\ \hline
+
+& 4b.1. Informa que no es posible realizar la exportación porque la información solicitada no existe. \\ \hline
+
+& 4b.2. No genera el archivo y finaliza este flujo. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item La exportación queda en la bitácora de auditoría (RN9).
-  \item No cambia ningún dato.
+  \item El actor obtiene una planilla Excel o CSV con la información que tiene permitido consultar.
+  \item La exportación realizada queda registrada en la bitácora de auditoría (RN9).
+  \item La operación no modifica las mediciones, los indicadores, las metas ni los demás datos almacenados.
+  \item Si la exportación es rechazada, no se genera ni entrega ningún archivo.
 \end{itemize}
+
+
 
 \subsubsection{CU14 Entrar en dos pasos}
 \label{cu:entrar}
 
-\textbf{Descripción.} La persona entra a KRISHNA con dos cosas: su contraseña y el código de seis dígitos que muestra la app de autenticación de su teléfono. Quien sabe la contraseña pero no tiene el teléfono no entra.
+\textbf{Descripción.} La persona accede a KRISHNA mediante su usuario y contraseña, seguidos de un código de seis dígitos generado por la aplicación de autenticación de su teléfono. Ambos factores son necesarios para completar el inicio de sesión.
 
-\textbf{Actores.} Usuario: cualquier persona con cuenta, en cualquiera de los cinco roles.
+\textbf{Actores.} Usuario: cualquier persona con una cuenta registrada, perteneciente a cualquiera de los cinco roles.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item La persona tiene una cuenta activa y ya puso su contraseña (CU15).
-  \item Configuró su app de autenticación al poner la contraseña.
+  \item La persona tiene una cuenta registrada y ha establecido su contraseña mediante CU15.
+  \item Para completar el inicio de sesión, la cuenta debe estar activa y tener configurada la aplicación de autenticación.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -879,46 +1368,83 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Escribe su usuario y su contraseña. & \\ \hline
-& 2. Revisa la contraseña contra su huella guardada y pide el código de la app. \\ \hline
-3. Escribe el código de seis dígitos que muestra la app. & \\ \hline
-& 4. Revisa el código: acepta el de los treinta segundos anteriores y el de los siguientes, porque los relojes nunca van exactos, y cada código sirve una sola vez. \\ \hline
-& 5. Abre la sesión, que dura diez horas, con un identificador que la página no puede leer ni otro sitio puede usar. Anota la entrada en la bitácora. \\ \hline
-& 6. Lleva a la persona donde trabaja: a la Dirección, al cuadro síntesis; a la Unidad de Información para la Gestión, a la lista de libros, y a los demás, a sus indicadores. \\ \gruesa
+
+1. Ingresa su nombre de usuario y contraseña en la pantalla de inicio de sesión. & \\ \hline
+
+& 2. Verifica que la cuenta esté activa y que la contraseña coincida con la huella almacenada. Comprueba que la aplicación de autenticación esté configurada y solicita el código del segundo factor. \\ \hline
+
+3. Abre su aplicación de autenticación e ingresa el código de seis dígitos generado. & \\ \hline
+
+& 4. Verifica que el código sea válido y no haya sido utilizado anteriormente. Admite la ventana de treinta segundos anterior y posterior para compensar pequeñas diferencias entre los relojes. \\ \hline
+
+& 5. Crea una sesión válida durante diez horas, utilizando un identificador protegido que no puede ser leído por la página ni utilizado desde otro sitio. Registra el inicio de sesión en la bitácora de auditoría. \\ \hline
+
+& 6. Confirma el acceso y dirige al usuario a la pantalla correspondiente a su rol: Dirección al cuadro síntesis, Unidad de Información para la Gestión a la lista de libros REM, y los demás roles a sus indicadores. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Escribe un usuario que no existe, desactivado o sin contraseña, o una contraseña equivocada. & Responde con el mismo aviso y en el mismo tiempo en todos los casos, para que no se pueda averiguar qué usuarios existen. Lo cuenta como intento fallido y lo anota en la bitácora; de un usuario que no existe no guarda lo que se escribió. \\ \hline
-& 2a. Si la persona todavía no configura su app, porque su cuenta es anterior a los dos pasos o su contraseña se puso a mano, entra solo con la contraseña hasta que use un enlace (CU15). \\ \hline
-3a. Escribe un código equivocado o uno ya usado. & Lo cuenta como intento fallido. \\ \hline
-& 4a. Al quinto intento fallido seguido, bloquea la cuenta quince minutos. \\ \hline
-6a. Más tarde, cierra la sesión. & La corta al instante y lo anota en la bitácora. También la cortan desactivar a la persona o cambiarle el rol (CU16). \\ \gruesa
-\end{tabularx}\par}
+
+& 2a. Detecta que el nombre de usuario no existe, la cuenta está desactivada, no tiene contraseña configurada o la contraseña ingresada es incorrecta. \\ \hline
+
+& 2a.1. Rechaza el intento de acceso y muestra un mensaje genérico, sin revelar cuál de las condiciones provocó el rechazo. Mantiene un comportamiento de respuesta uniforme para evitar revelar la existencia de cuentas. \\ \hline
+
+& 2a.2. Registra el intento fallido en la bitácora, sin almacenar como usuario válido un identificador inexistente. \\ \hline
+
+& 2a.3. Si la cuenta existente acumula cinco intentos fallidos consecutivos, la bloquea durante quince minutos. En caso contrario, permite un nuevo intento desde el paso 1. \\ \hline
+
+& 2b. Detecta que la cuenta está activa y tiene una contraseña válida, pero todavía no ha configurado la aplicación de autenticación. \\ \hline
+
+& 2b.1. Informa que debe configurar el segundo factor mediante el procedimiento de CU15 antes de completar el inicio de sesión. \\ \hline
+
+& 2b.2. No crea una sesión y finaliza este flujo. \\ \hline
+
+& 4a. Detecta que el código ingresado es incorrecto, ha vencido o ya fue utilizado anteriormente. \\ \hline
+
+& 4a.1. Rechaza el código y registra el intento fallido en la bitácora de auditoría. \\ \hline
+
+& 4a.2. Si el usuario acumula cinco intentos fallidos consecutivos, bloquea la cuenta durante quince minutos y finaliza el flujo. \\ \hline
+
+& 4a.3. Si todavía puede intentarlo nuevamente, informa que el código no es válido y permite regresar al paso 3. \\ \hline
+
+6a. Después de acceder al sistema, solicita cerrar su sesión. & \\ \hline
+
+& 6a.1. Invalida inmediatamente la sesión activa e impide que su identificador vuelva a utilizarse. \\ \hline
+
+& 6a.2. Registra el cierre de sesión en la bitácora y devuelve al usuario a la pantalla de inicio de sesión. Finaliza este flujo. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item La sesión queda abierta; en la base queda solo la huella de su identificador.
-  \item La entrada, o el intento rechazado, queda en la bitácora de auditoría.
+  \item Si la autenticación se completa correctamente, el usuario dispone de una sesión activa con una duración máxima de diez horas.
+  \item El sistema conserva únicamente la huella del identificador de sesión en la base de datos.
+  \item El inicio de sesión exitoso queda registrado en la bitácora de auditoría.
+  \item Si la autenticación falla, no se crea una sesión y el intento rechazado queda registrado en la bitácora.
+  \item Si se alcanza el límite de intentos fallidos, la cuenta permanece bloqueada durante quince minutos.
 \end{itemize}
+
 
 \subsubsection{CU15 Poner o recuperar la contraseña con un enlace}
 \label{cu:poner-clave}
 
-\textbf{Descripción.} La persona pone su propia contraseña con un enlace que le llega al correo, de modo que nadie más la conoce, tampoco el administrador. Con el mismo enlace configura la app de autenticación del segundo paso. Sirve para la primera vez, para recuperar una contraseña olvidada y para cambiarla.
+\textbf{Descripción.} La persona establece su propia contraseña mediante un enlace que recibe en su correo electrónico, de modo que nadie más la conoce, incluido el administrador. Mediante este procedimiento también configura o verifica la aplicación de autenticación del segundo factor. El enlace permite establecer la contraseña por primera vez, recuperarla cuando se olvida o cambiarla posteriormente.
 
-\textbf{Actores.} Usuario y servicio de correo, que entrega el enlace.
+\textbf{Actores.} Usuario y servicio de correo, encargado de entregar el enlace.
 
 \etiquetaficha{Precondiciones.}
 \begin{itemize}
-  \item La persona tiene una cuenta activa con un correo registrado.
-  \item Le llegó un enlace: el primero lo manda el administrador al crear la cuenta (CU16).
+  \item La persona tiene una cuenta activa con un correo electrónico registrado.
+  \item La persona dispone de un enlace para establecer o recuperar su contraseña, enviado al crear la cuenta mediante CU16 o solicitado posteriormente.
 \end{itemize}
 
 \etiquetaficha{Flujo básico.}
@@ -927,40 +1453,106 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre el enlace que le llegó al correo. & \\ \hline
-& 2. Revisa que el enlace sirva: que no se haya usado, que no haya vencido y que no se haya pedido otro después. \\ \hline
-& 3. Como la app no está configurada, muestra un código QR y la clave para escribirla a mano si no se puede escanear. \\ \hline
-4. Registra KRISHNA en su app y escribe el código que muestra. & \\ \hline
-& 5. Revisa el código y, solo si coincide, pasa a la contraseña, con diez minutos para ponerla. Así se sabe que la app quedó bien antes de depender de ella para entrar. \\ \hline
-6. Escribe su contraseña dos veces. & \\ \hline
-& 7. Revisa que tenga al menos diez caracteres y no contenga el usuario, y la guarda procesada con Argon2id, nunca en claro. \\ \hline
-& 8. Deja el enlace sin efecto, cierra las sesiones abiertas de la persona, desbloquea la cuenta y anota el cambio en la bitácora. \\ \gruesa
+
+1. Abre el enlace para establecer su contraseña que recibió en su correo electrónico. & \\ \hline
+
+& 2. Verifica que el enlace sea válido, que no haya vencido, que no haya sido utilizado y que no exista otro enlace posterior que lo invalide. \\ \hline
+
+& 3. Comprueba que la aplicación de autenticación aún no está configurada y muestra un código QR junto con la clave que permite realizar la configuración manual. \\ \hline
+
+4. Registra KRISHNA en su aplicación de autenticación mediante el código QR o la clave manual e ingresa el código de seis dígitos generado. & \\ \hline
+
+& 5. Verifica que el código ingresado sea válido y confirma la configuración del segundo factor. Habilita el ingreso de la contraseña durante los siguientes diez minutos. \\ \hline
+
+6. Ingresa su nueva contraseña dos veces para confirmarla. & \\ \hline
+
+& 7. Comprueba que ambas contraseñas coincidan, que tengan al menos diez caracteres y que no contengan el nombre de usuario. Almacena la contraseña protegida mediante Argon2id, sin guardar su valor en texto claro. \\ \hline
+
+& 8. Invalida el enlace utilizado, cierra las sesiones anteriores de la persona, desbloquea la cuenta si corresponde y registra la operación en la bitácora de auditoría. \\ \hline
+
+& 9. Confirma que la contraseña fue establecida correctamente e informa que la persona puede iniciar sesión mediante CU14. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1a. Olvidó la contraseña: en la entrada pide un enlace con su usuario o su correo. & Responde lo mismo exista o no la cuenta, y manda el correo después de responder. El enlace vence en una hora, y entre un pedido y el siguiente hay que esperar dos minutos. \\ \hline
-1b. Estando adentro, pide cambiar su contraseña. & Le manda un enlace al correo: tener la sesión abierta no basta, porque puede ser un computador que otro dejó abierto. \\ \hline
-& 2a. Si el enlace ya no sirve, lo dice, y hay que pedir otro. \\ \hline
-& 3a. Si la persona ya tiene la app y el enlace lo pidió ella misma, pide el código de su app en lugar del QR. Al quinto código equivocado, el enlace deja de servir. \\ \hline
-4a. Perdió el teléfono. & Pide un enlace al administrador (CU16): ese enlace vuelve a configurar la app. \\ \hline
-& 5a. Si pasan más de diez minutos sin poner la contraseña, hay que escribir otro código. \\ \hline
-6a. Escribe una contraseña corta, que contiene el usuario o que no coincide en las dos veces. & No la guarda y dice por qué. \\ \gruesa
-\end{tabularx}\par}
+
+1a. En la pantalla de inicio de sesión, solicita recuperar su contraseña mediante su nombre de usuario o correo electrónico. & \\ \hline
+
+& 1a.1. Recibe la solicitud y presenta la misma respuesta independientemente de si la cuenta existe, evitando revelar información sobre los usuarios registrados. \\ \hline
+
+& 1a.2. Si existe una cuenta activa asociada, genera un enlace válido durante una hora y solicita su envío al servicio de correo. Aplica un intervalo mínimo de dos minutos entre solicitudes. \\ \hline
+
+1a.3. Recibe el enlace en su correo electrónico y lo abre. & \\ \hline
+
+& 1a.4. Continúa desde el paso 2 del flujo básico. \\ \hline
+
+1b. Mientras tiene una sesión iniciada, solicita cambiar su contraseña. & \\ \hline
+
+& 1b.1. Genera un enlace de cambio de contraseña y solicita enviarlo al correo registrado. No permite realizar el cambio únicamente por tener una sesión abierta. \\ \hline
+
+1b.2. Recibe el enlace en su correo y lo abre. & \\ \hline
+
+& 1b.3. Continúa desde el paso 2 del flujo básico. \\ \hline
+
+& 2a. Detecta que el enlace ya fue utilizado, venció o fue invalidado por una solicitud posterior. \\ \hline
+
+& 2a.1. Informa que el enlace no es válido y no permite continuar con el cambio de contraseña. \\ \hline
+
+& 2a.2. Indica que debe solicitar un nuevo enlace. Finaliza este flujo. \\ \hline
+
+& 3a. Detecta que la persona ya tiene configurada su aplicación de autenticación. \\ \hline
+
+& 3a.1. Solicita el código de la aplicación existente en lugar de mostrar un nuevo código QR. \\ \hline
+
+3a.2. Abre su aplicación e ingresa el código de seis dígitos generado. & \\ \hline
+
+& 3a.3. Continúa desde el paso 5 del flujo básico. \\ \hline
+
+3b. Informa al administrador que perdió el acceso a su teléfono o a la aplicación de autenticación. & \\ \hline
+
+& 3b.1. Requiere que el administrador genere un enlace de recuperación mediante CU16. \\ \hline
+
+& 3b.2. No permite continuar utilizando la configuración anterior sin completar el procedimiento de recuperación. Finaliza este flujo. \\ \hline
+
+& 5a. Detecta que el código de autenticación ingresado es incorrecto o no es válido. \\ \hline
+
+& 5a.1. Rechaza el código e informa que debe ingresar uno válido. \\ \hline
+
+& 5a.2. Si se acumulan cinco códigos incorrectos, invalida el enlace y finaliza el flujo. De lo contrario, permite regresar al paso 4, o al paso 3a.2 si la aplicación ya estaba configurada. \\ \hline
+
+& 7a. Detecta que transcurrieron más de diez minutos desde la verificación del código de autenticación sin completar el registro de la contraseña. \\ \hline
+
+& 7a.1. Informa que debe verificar nuevamente su aplicación de autenticación antes de establecer la contraseña. \\ \hline
+
+& 7a.2. Descarta la contraseña ingresada y permite regresar al paso 4, o al paso 3a.2 si la aplicación ya estaba configurada. \\ \hline
+
+& 7b. Detecta que las contraseñas ingresadas no coinciden, contienen el nombre de usuario o tienen menos de diez caracteres. \\ \hline
+
+& 7b.1. Informa los requisitos incumplidos y no guarda la contraseña. \\ \hline
+
+& 7b.2. Permite al actor corregirla y regresar al paso 6, siempre que no haya vencido el tiempo disponible. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item La contraseña queda guardada como huella y la app queda configurada.
-  \item El enlace ya no sirve, y las sesiones anteriores de la persona quedan cerradas.
-  \item Si el enlace llegó al correo registrado, el correo queda verificado.
-  \item Cada paso queda en la bitácora de auditoría.
+  \item La nueva contraseña queda almacenada de forma protegida mediante Argon2id y nunca en texto claro.
+  \item La aplicación de autenticación queda configurada o verificada para utilizar el segundo factor de acceso.
+  \item El enlace utilizado queda invalidado y las sesiones anteriores de la persona permanecen cerradas.
+  \item Si el enlace fue entregado al correo registrado, este queda verificado.
+  \item La operación realizada queda registrada en la bitácora de auditoría.
+  \item Si el procedimiento no se completa, la contraseña vigente permanece sin modificaciones.
 \end{itemize}
+
 
 \subsubsection{CU16 Administrar usuarios}
 \label{cu:administrar-usuarios}
@@ -980,29 +1572,98 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Corre el comando para crear un usuario, con su rol, su nombre y su correo. & \\ \hline
-& 2. Revisa que el usuario tenga entre 3 y 40 caracteres sin tildes ni espacios, que el correo tenga forma de correo y que el rol sea uno de los cinco. \\ \hline
-& 3. Crea la cuenta sin contraseña y manda a su correo un enlace para ponerla (CU15), que vence en tres días. \\ \hline
-4. Si es un referente, le asigna su unidad. & \\ \hline
-& 5. Guarda la unidad. Mientras no la tenga, el referente no ve ningún indicador. \\ \hline
-& 6. Anota cada acción en la bitácora. \\ \gruesa
+
+1. Ejecuta el comando para crear un usuario, indicando su nombre de usuario, nombre, correo electrónico y rol. Si es un referente de programa, indica también su unidad. & \\ \hline
+
+& 2. Verifica que el nombre de usuario tenga entre 3 y 40 caracteres, sin tildes ni espacios, que el correo tenga un formato válido y que el rol corresponda a uno de los cinco definidos en KRISHNA. \\ \hline
+
+& 3. Crea la cuenta sin contraseña y le asigna el rol indicado. Si es un referente de programa, guarda también la unidad proporcionada. \\ \hline
+
+& 4. Genera un enlace para establecer la contraseña, válido durante tres días, y solicita al servicio de correo que lo entregue al usuario para completar el procedimiento de CU15. \\ \hline
+
+& 5. Registra la creación de la cuenta en la bitácora de auditoría. \\ \hline
+
+& 6. Informa al administrador que la cuenta fue creada correctamente y que se generó el enlace para establecer la contraseña. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
 
 {\fuentecuadro\noindent
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-& 3a. Si KRISHNA no tiene cómo mandar correos, o el correo no sale, muestra el enlace en la terminal, para pasarlo por otro medio. \\ \hline
-4a. Cambia el rol, el usuario, el nombre o el correo de alguien. & Lo cambia. Cambiar el rol cierra sus sesiones, y cambiar el correo deja sin efecto sus enlaces. \\ \hline
-4b. Le manda otro enlace a alguien: se le venció, olvidó la contraseña o perdió el teléfono. & Lo manda; ese enlace vuelve a configurar la app. \\ \hline
-4c. Desactiva a alguien. & Corta sus sesiones al instante, y la persona no puede volver a entrar. \\ \hline
-4d. Pide eliminar a alguien. & Pide escribir el usuario de nuevo. Solo elimina a quien nunca registró nada; a quien sí, se lo desactiva, porque su nombre tiene que seguir en lo que hizo. \\ \hline
-4e. Como último recurso, le pone una contraseña a mano. & La pide dos veces, sin mostrarla y fuera de la línea del comando, para que no quede en el historial de la terminal. \\ \hline
-4f. Pide la lista de usuarios. & Muestra cada uno con su rol y su unidad, y marca a quien todavía no configura su app. \\ \gruesa
-\end{tabularx}\par}
+
+1a. En lugar de crear una cuenta, ejecuta el comando para modificar el rol, nombre de usuario, nombre o correo electrónico de una persona. & \\ \hline
+
+& 1a.1. Identifica la cuenta y aplica los cambios solicitados. \\ \hline
+
+& 1a.2. Si cambia el rol, cierra las sesiones activas de la persona. Si cambia el correo, deja sin efecto sus enlaces anteriores. \\ \hline
+
+& 1a.3. Registra la modificación en la bitácora e informa el resultado. Finaliza este flujo. \\ \hline
+
+1b. Ejecuta el comando para enviar otro enlace a una persona cuyo enlace venció, que olvidó su contraseña o que perdió su teléfono. & \\ \hline
+
+& 1b.1. Identifica la cuenta y genera un nuevo enlace de configuración o recuperación. \\ \hline
+
+& 1b.2. Solicita al servicio de correo que entregue el enlace, que permite establecer la contraseña y volver a configurar la aplicación de autenticación cuando corresponda (CU15). \\ \hline
+
+& 1b.3. Registra la operación en la bitácora e informa el resultado. Finaliza este flujo. \\ \hline
+
+1c. Ejecuta el comando para desactivar una cuenta. & \\ \hline
+
+& 1c.1. Identifica la cuenta y cambia su estado a desactivado. \\ \hline
+
+& 1c.2. Cierra inmediatamente sus sesiones activas e impide que la persona vuelva a iniciar sesión. \\ \hline
+
+& 1c.3. Registra la desactivación en la bitácora e informa el resultado. Finaliza este flujo. \\ \hline
+
+1d. Ejecuta el comando para eliminar una cuenta. & \\ \hline
+
+& 1d.1. Solicita escribir nuevamente el nombre de usuario para confirmar la operación. \\ \hline
+
+1d.2. Escribe el nombre de usuario y confirma la eliminación. & \\ \hline
+
+& 1d.3. Comprueba si la cuenta tiene acciones registradas. Si nunca registró ninguna, elimina la cuenta. Si tiene actividad registrada, la desactiva para conservar la identificación de sus acciones. \\ \hline
+
+& 1d.4. Registra la operación en la bitácora e informa si la cuenta fue eliminada o desactivada. Finaliza este flujo. \\ \hline
+
+1e. Como último recurso, ejecuta el comando para establecer manualmente una contraseña. & \\ \hline
+
+& 1e.1. Solicita ingresar la contraseña dos veces, sin mostrar los caracteres y sin incluirla como argumento del comando, para evitar que quede en el historial de la terminal. \\ \hline
+
+1e.2. Ingresa la contraseña y la confirma. & \\ \hline
+
+& 1e.3. Guarda la contraseña de la cuenta, registra la operación en la bitácora e informa el resultado. Finaliza este flujo. \\ \hline
+
+1f. Ejecuta el comando para consultar la lista de usuarios. & \\ \hline
+
+& 1f.1. Recupera las cuentas registradas, junto con sus roles y unidades correspondientes. \\ \hline
+
+& 1f.2. Muestra la lista e identifica a quienes todavía no han configurado su aplicación de autenticación. Finaliza este flujo. \\ \hline
+
+& 2a. Detecta que el nombre de usuario, correo electrónico o rol ingresado no cumple las restricciones establecidas. \\ \hline
+
+& 2a.1. Informa qué dato es incorrecto e impide crear la cuenta. \\ \hline
+
+& 2a.2. Permite al administrador corregir los parámetros y volver al paso 1. \\ \hline
+
+& 3a. Detecta que el usuario es un referente de programa y que todavía no tiene una unidad asignada. \\ \hline
+
+& 3a.1. Mantiene la cuenta creada sin unidad e informa que el referente no podrá consultar indicadores mientras no tenga una asignada. \\ \hline
+
+& 3a.2. Continúa desde el paso 4 del flujo básico. \\ \hline
+
+& 4a. Detecta que el servicio de correo no está disponible o que el enlace no pudo enviarse. \\ \hline
+
+& 4a.1. Muestra el enlace generado en la terminal para que el administrador pueda entregarlo mediante otro medio. \\ \hline
+
+& 4a.2. Continúa desde el paso 5 del flujo básico, registrando la creación de la cuenta. \\ \gruesa
+
+\end{xltabular}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
@@ -1011,10 +1672,12 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
   \item Cada acción queda en la bitácora de auditoría.
 \end{itemize}
 
+
+
 \subsubsection{CU17 Consultar la bitácora de auditoría}
 \label{cu:consultar-bitacora}
 
-\textbf{Descripción.} El administrador revisa quién hizo qué en KRISHNA, cuándo y sobre qué dato, y comprueba que la bitácora siga tal como se escribió.
+\textbf{Descripción.} El administrador consulta los registros de auditoría de KRISHNA para revisar quién realizó cada acción, cuándo ocurrió y sobre qué dato. También verifica la integridad de la bitácora mediante su cadena de huellas digitales, con el fin de identificar posibles alteraciones de registros anteriores.
 
 \textbf{Actores.} Administrador.
 
@@ -1029,14 +1692,23 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-1. Abre la pantalla de auditoría. & \\ \hline
-& 2. Revisa la cadena de huellas de la bitácora y dice si sigue intacta. \\ \hline
-& 3. Muestra los registros de lo más nuevo a lo más viejo, de a cien: quién, qué acción, sobre qué y cuándo, cada uno con una frase que lo resume. \\ \hline
-4. Filtra por acción, por persona o por fechas. & \\ \hline
-& 5. Muestra los registros que cumplen. \\ \hline
-6. Abre un registro. & \\ \hline
-& 7. Muestra su detalle completo. \\ \gruesa
+
+1. Abre la pantalla de auditoría de KRISHNA. & \\ \hline
+
+& 2. Verifica la cadena de huellas digitales de los registros de auditoría y confirma que su integridad se mantiene. \\ \hline
+
+& 3. Muestra los registros ordenados desde el más reciente hasta el más antiguo, en grupos de cien. Para cada registro, presenta el usuario, la acción realizada, el dato afectado, la fecha y una descripción resumida. \\ \hline
+
+4. Selecciona uno o más filtros para consultar los registros por acción, usuario o intervalo de fechas. & \\ \hline
+
+& 5. Aplica los filtros seleccionados y muestra los registros que cumplen las condiciones de búsqueda. \\ \hline
+
+6. Selecciona uno de los registros para consultar su información completa. & \\ \hline
+
+& 7. Muestra el detalle del registro de auditoría seleccionado. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Flujos alternativos.}
@@ -1045,15 +1717,33 @@ Cada caso de uso se especifica con su descripción, sus actores, sus precondicio
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \gruesa
 \textbf{Actor} & \textbf{Sistema} \\ \hline
-& 2a. Si alguien alteró un registro antiguo, la cadena se rompe desde ahí, y dice cuál es el primero alterado. \\ \hline
-3a. Pide ver más registros. & Muestra los cien siguientes. \\ \gruesa
+
+& 2a. Detecta que la cadena de huellas digitales no coincide con los registros almacenados, lo que indica una posible alteración. \\ \hline
+
+& 2a.1. Identifica el primer registro a partir del cual se pierde la integridad de la cadena. \\ \hline
+
+& 2a.2. Muestra una advertencia al administrador e indica el primer registro afectado. \\ \hline
+
+& 2a.3. Continúa desde el paso 3, manteniendo visible la advertencia de integridad. \\ \hline
+
+3a. Solicita consultar más registros de auditoría después del primer grupo mostrado. & \\ \hline
+
+& 3a.1. Recupera los siguientes cien registros, respetando el orden desde el más reciente hasta el más antiguo. \\ \hline
+
+& 3a.2. Muestra los registros recuperados y permite continuar la consulta o aplicar filtros desde el paso 4. \\ \gruesa
+
 \end{tabularx}\par}
+
 \medskip
 
 \etiquetaficha{Postcondiciones.}
 \begin{itemize}
-  \item No cambia ningún dato: la bitácora no se puede modificar ni vaciar.
+  \item El administrador puede consultar los registros de auditoría y sus detalles, de acuerdo con los filtros seleccionados.
+  \item El sistema informa si la cadena de huellas digitales mantiene su integridad o presenta posibles alteraciones.
+  \item La consulta no modifica ni elimina registros de auditoría.
+  \item La bitácora conserva su carácter de registro no modificable desde el sistema.
 \end{itemize}
+
 
 \section{Modelamiento de datos}
 \label{sec:modelamiento-datos}

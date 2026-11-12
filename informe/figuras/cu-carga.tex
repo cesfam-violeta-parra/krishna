@@ -13,10 +13,10 @@
 \node[caso] (cu04) at (7.0,-2.6)   {\textbf{CU04} Cargar el catálogo de definiciones};
 
 \umlactor{uig}{-0.4}{0.875}{U. de Información para la Gestión}
-\umlactor[derecha]{admin}{13.6}{-2.6}{Administrador}
+\umlactor{admin}{-0.4}{-2.6}{Administrador}
 
 \foreach \c in {cu01, cu02, cu03} {\draw[asociacion] (uig) -- (\c.west);}
-\draw[asociacion] (admin) -- (cu04.east);
+\draw[asociacion] (admin) -- (cu04.west);
 
 % Trazo invisible que fija el mismo ancho en los tres diagramas, para que se vean a
 % la misma escala.
