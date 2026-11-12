@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
 from krishna.almacen import auditoria
 from krishna.comandos import respaldos
@@ -510,9 +511,21 @@ def test_el_despliegue_respalda_y_prueba_el_respaldo_en_cajas():
     assert script.index("esperar_a_la_base krishna_base_1") < script.index("alembic upgrade head")
 
 
-@pytest.mark.parametrize("archivo", [".github/workflows/cd.yml", "backend/herramientas/atajos.sh"])
-def test_en_el_servidor_no_se_corre_python_fuera_de_una_caja(archivo):
+def lo_que_se_corre_en_el_servidor(archivo):
+    """El texto de un archivo que se corre en parra. De una guia, solo sus bloques de bash: son
+    los que alguien copia y pega en la terminal."""
     texto = (RAIZ / archivo).read_text(encoding="utf-8")
+    if archivo.endswith(".md"):
+        return "\n".join(re.findall(r"^```bash\n(.*?)^```", texto, re.MULTILINE | re.DOTALL))
+    return texto
+
+
+@pytest.mark.parametrize(
+    "archivo", [".github/workflows/cd.yml", "backend/herramientas/atajos.sh", "docs/DESPLIEGUE-PARRA.md"]
+)
+def test_en_el_servidor_no_se_corre_python_fuera_de_una_caja(archivo):
+    texto = lo_que_se_corre_en_el_servidor(archivo)
+    assert texto.strip(), f"{archivo} no tiene nada que revisar"
     for comando in comandos_de(texto):
         primera = comando.split()[0].strip("(")
         assert not primera.startswith("python"), f"{archivo} corre Python en el servidor: {comando}"
@@ -520,3 +533,44 @@ def test_en_el_servidor_no_se_corre_python_fuera_de_una_caja(archivo):
     for linea in re.sub(r"\\\n\s*", " ", texto).splitlines():
         if re.search(r"\bpython3?\b", linea) and not linea.lstrip().startswith("#"):
             assert "podman" in linea, f"{archivo}: {linea.strip()}"
+
+
+def test_los_respaldos_tienen_siempre_una_caja_que_los_monta():
+    """En Podman 5.8, `podman volume prune` borra todo volumen que ninguna caja usa, tenga nombre
+    o no. La base monta los respaldos, de solo lectura, para que una limpieza no se los lleve."""
+    compose = yaml.safe_load((RAIZ / "compose.yaml").read_text("utf-8"))
+    assert "krishna-respaldos:/respaldos:ro" in compose["services"]["base"]["volumes"]
+    assert compose["volumes"]["krishna-respaldos"] == {"name": "krishna-respaldos"}
+
+
+@pytest.mark.parametrize("archivo", [".github/workflows/cd.yml", "backend/herramientas/atajos.sh"])
+def test_compose_corre_los_comandos_sin_volver_a_levantar_la_base(archivo):
+    """Si alguna caja viene de un compose.yaml anterior, `podman compose run` sin --no-deps baja
+    todas las cajas y vuelve a partir la base justo cuando el comando se conecta."""
+    for comando in comandos_de((RAIZ / archivo).read_text(encoding="utf-8")):
+        if "podman compose run" in comando:
+            assert "--no-deps" in comando, f"{archivo}: {comando}"
+
+
+# Lo que muestra `quota -w` en parra: el sistema de archivos en una sola linea, lo usado y las
+# cuotas en KB. Cuando se pasa de la blanda, lo usado lleva un * y aparece el plazo de gracia.
+QUOTA_DE_PARRA = (
+    "Disk quotas for user alejandroortiz2101 (uid 1004): \n"
+    "     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n"
+    "/dev/mapper/rl_parra-home {usado}  8388608 10485760  {gracia}  44310       0       0\n"
+)
+
+
+@pytest.mark.parametrize(("usado", "gracia", "aviso"), [
+    ("1912832", "", ""),
+    ("6400000", "", "::warning::La cuenta de parra usa 6250 MB de su cuota de 8192 MB"),
+    ("8500000*", "6days", "::warning::La cuenta de parra usa 8300 MB de su cuota de 8192 MB"),
+])
+def test_el_despliegue_avisa_antes_de_llenar_la_cuota(usado, gracia, aviso):
+    linea = next(linea for linea in bloque_del_cd().splitlines() if linea.startswith("quota -w"))
+    muestra = QUOTA_DE_PARRA.format(usado=usado, gracia=gracia)
+    # quota se reemplaza por una funcion que responde lo que responderia en parra.
+    script = f"quota() {{ cat <<'FIN'\n{muestra}FIN\n}}\nset -e -o pipefail\n{linea}\n"
+    salida = subprocess.run(["bash"], input=script, capture_output=True, text=True, check=True).stdout
+    assert salida.startswith(aviso)
+    assert (aviso == "") == (salida == "")

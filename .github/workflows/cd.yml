@@ -130,7 +130,13 @@ jobs:
           # del dueño se le pide a la caja de la base para no depender de como este escrita
           # en el .env.
           clave_del_dueno=$(podman exec krishna_base_1 printenv POSTGRES_PASSWORD)
-          podman compose run --rm -e KRISHNA_BD_URL="postgresql+psycopg://krishna:${clave_del_dueno}@base:5432/krishna" servicio alembic upgrade head
+          # Las migraciones y el catalogo corren con --no-deps: compose corre solo el comando, sin
+          # volver a levantar la base, que ya esta al dia y aceptando conexiones. Sin eso, si alguna
+          # caja viene de un compose.yaml anterior, podman-compose 1.5 baja todas las cajas antes
+          # de correrlo, y la base vuelve a partir justo cuando el comando se conecta: asi fallo el
+          # despliegue de la v0.1.54, con «the database system is starting up», y KRISHNA quedo
+          # caido. Con --no-deps, el servicio y la pantalla siguen atendiendo hasta el final.
+          podman compose run --rm --no-deps -e KRISHNA_BD_URL="postgresql+psycopg://krishna:${clave_del_dueno}@base:5432/krishna" servicio alembic upgrade head
 
           # El rol lo crea una migracion, sin clave, porque ahi quedaria en el historial. Se
           # manda por la entrada estandar y no en la linea del comando, donde en un servidor
@@ -144,7 +150,7 @@ jobs:
           # de levantar el servicio para que nadie alcance a pedir un indicador con
           # media receta guardada. Lo que cambie queda en la bitacora de auditoria
           # firmado por «despliegue».
-          podman compose run --rm -e KRISHNA_QUIEN=despliegue servicio python -m krishna.comandos.catalogo
+          podman compose run --rm --no-deps -e KRISHNA_QUIEN=despliegue servicio python -m krishna.comandos.catalogo
 
           podman compose up -d --force-recreate servicio pantalla
 
@@ -157,6 +163,13 @@ jobs:
           podman image prune -f || echo "No se pudieron borrar las imagenes viejas." >&2
           echo "Espacio de la cuenta despues del despliegue:"
           quota -s || true
+          # Con la cuota llena podman no arranca, y en parra no se puede limpiar nada fuera de las
+          # cajas: hay que pedir que la suban (docs/DESPLIEGUE-PARRA.md, seccion 6). Para verlo venir,
+          # si la cuenta pasa del 75 % de la cuota blanda queda un aviso en el resumen del despliegue
+          # en GitHub, sin abrir el registro. quota -w deja cada sistema de archivos en una linea: la
+          # segunda columna es lo usado y la tercera la cuota blanda, en KB; un * marca lo que ya se
+          # paso. El aviso no detiene nada: KRISHNA ya esta arriba.
+          quota -w 2>/dev/null | awk 'NR > 2 && $3 + 0 > 0 { usado = $2; sub(/\*$/, "", usado); if (usado * 100 >= $3 * 75) printf "::warning::La cuenta de parra usa %d MB de su cuota de %d MB (docs/DESPLIEGUE-PARRA.md, seccion 6).\n", usado / 1024, $3 / 1024 }' || true
 
           # /sesion sin cookie responde 401 solo despues de abrir una conexion a la base: asi
           # se sabe que el servicio llega a ella y que su rol puede entrar. /api/ respondia
