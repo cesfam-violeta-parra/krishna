@@ -61,3 +61,97 @@ Incluir el detalle de las pruebas según las tablas de anexo~\ref{cap:anexo-prue
 \section{Conclusiones de Prueba}
 
 Concluya respecto al proceso y énfasis de las pruebas realizadas, así como en los resultados obtenidos.
+
+% =============================================================================
+% NOTAS PARA ESCRIBIR ESTE CAPÍTULO. Son comentarios: no se imprimen.
+%
+% El 11 de noviembre de 2026, al revisar el capítulo de requerimientos según las
+% anotaciones de la profesora guía, salió de él todo lo que decía si un requisito ya
+% se cumplía: la columna «Hoy» de los atributos de calidad (tabla tab:atributos) y
+% dos frases de la sección Interfaz de usuario. Van aquí, tal como estaban, para
+% escribir este capítulo. Según el informe, las mediciones se hicieron con datos
+% sintéticos. «Decía» es el texto del informe; «En el repositorio» señala dónde está
+% el detalle en ProyectoKrishna/.
+%
+% --- Columna «Hoy» de los atributos de calidad ---------------------------------
+%
+% RNF01, tiempos.
+%   Decía: Cumple en el computador de desarrollo: 3,3 segundos por libro (11 422
+%   casillas) y 0,037 segundos la síntesis. Falta medirlo en el servidor parra.
+%   El informe no daba fecha ni fuente.
+%   En el repositorio: docs/REVISION-COMPLETA.md, revisión del 29 de octubre de 2026
+%   (v0.1.37). Se midió en el Mac, con el servicio local y la base de demostración:
+%   3,3 s de mediana por libro de la serie A completo, guardado, validado y calculado
+%   (límite 180 s), y 0,037 s el cuadro síntesis en el percentil 95 (límite 3 s), con
+%   30 pedidos por consulta. La herramienta es backend/herramientas/medir_tiempos.py,
+%   que sirve también contra parra. La sección de base de datos del diseño cita las
+%   11 422 casillas de esta medición.
+%
+% RNF02, acceso por rol y por unidad.
+%   Decía: Cumple: lo verifican la prueba de punta a punta, en que un referente
+%   intenta abrir lo de otra unidad, y la revisión de que cada ruta del servicio pide
+%   su permiso.
+%   En el repositorio: backend/tests/test_punta_a_punta.py,
+%   backend/tests/test_rutas_protegidas.py y backend/tests/test_alcance_por_unidad.py.
+%
+% RNF03, disponibilidad.
+%   Decía: Pendiente: requiere la puesta en marcha en la infraestructura del CESFAM.
+%
+% RNF04, operación sin los desarrolladores.
+%   Decía: En parte: las metas, la población y las plantillas se manejan desde la
+%   pantalla. Un indicador nuevo se suma sin cambiar el código, editando el
+%   catálogo, pero hoy eso lo hace el equipo de desarrollo (RF05).
+%
+% RNF05, formato anual nuevo.
+%   Decía: Cumple: así conviven hoy los formatos 2025 y 2026 de la serie A y el de
+%   2026 de la serie P.
+%   En el repositorio: backend/tests/test_recetas_contra_formatos.py.
+%
+% RNF06, accesibilidad.
+%   Decía: Aplicado en el diseño, con una excepción decidida el 6 de noviembre de
+%   2026: las ayudas «i» no cumplen el criterio 1.4.13 (sección Interfaz de usuario).
+%   Falta una revisión formal de accesibilidad.
+%   En el repositorio: CHANGELOG.md, v0.1.47 (6 de noviembre de 2026), midió el
+%   contraste contra lo que de verdad queda detrás de cada texto: en la entrada,
+%   todo sobre 4,5:1 (lo más justo, 4,6), y adentro, 2.821 textos en 13 vistas, todos
+%   sobre 4,5:1. El criterio de cada tema está en docs/TEMAS.md.
+%
+% RNF07, navegadores.
+%   Decía: En parte: se revisó en un navegador de escritorio y en el ancho de un
+%   teléfono y de una tablet; falta probarlo en cada uno de los tres navegadores.
+%
+% RNF08, fuente sustituible.
+%   Decía: Cumple: una prueba automática conecta una fuente en memoria, en lugar del
+%   libro Excel, sin tocar el núcleo.
+%   En el repositorio: backend/tests/test_fuente_alternativa.py.
+%
+% RNF09, cifrado, respaldos, bitácora y linaje.
+%   Decía: En parte: el linaje cumple, y la bitácora, frente al rol del servicio; el
+%   dueño de la base podría rehacer la cadena entera, porque la huella no lleva una
+%   clave secreta (sección sec:bitacora-cadena del diseño). Se entra por HTTPS, pero
+%   el puerto 8006 sigue abierto sin cifrar. Cada despliegue respalda la base y los
+%   libros REM originales y, antes de migrar, restaura ese respaldo en una base
+%   desechable; si algo no vuelve entero, se detiene sin cambiar la base. Ese
+%   simulacro se hizo a mano el 10 de noviembre de 2026 y corre en cada despliegue
+%   desde el 11: las dos veces la base volvió entera, con la bitácora íntegra, y los
+%   24 libros volvieron idénticos a su huella, con los datos sintéticos de parra. Los
+%   respaldos siguen en el mismo servidor y se hacen solo al desplegar o a mano.
+%   En el repositorio: el simulacro en cada despliegue es de la v0.1.55
+%   (CHANGELOG.md); sus pruebas, backend/tests/test_respaldos.py, y las de la
+%   bitácora, backend/tests/test_auditoria_en_la_base.py.
+%
+% --- Lo que salió de la sección Interfaz de usuario ----------------------------
+%
+% Ninguna cifra aparece sola.
+%   Decía: Hoy se cumple por completo en el detalle de cada mes; en la pantalla
+%   Inicio, las cuatro cifras destacadas muestran su valor, su mes y cómo se
+%   movieron, sin su denominador ni su fuente.
+%   El informe no daba fecha ni fuente.
+%
+% Accesibilidad, ayudas «i».
+%   Decía: Las ayudas «i» son una excepción decidida el 6 de noviembre de 2026: se
+%   cierran apenas el cursor sale del círculo, aunque vaya hacia la ventana, y así no
+%   cumplen el criterio 1.4.13 de esas pautas. Las pautas son WCAG 2.1, nivel AA.
+%   En el repositorio: el comportamiento de las «i» viene de la v0.1.47
+%   (CHANGELOG.md, 6 de noviembre de 2026).
+% =============================================================================

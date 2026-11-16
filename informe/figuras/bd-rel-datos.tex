@@ -1,0 +1,85 @@
+% Modelo relacional del área Datos del establecimiento: las dos poblaciones, los tramos,
+% y las anotaciones de plantilla con sus respuestas. Las tablas de otras áreas van con
+% borde discontinuo y sin columnas.
+% Lo usa la subsección «Modelo relacional» del diseño físico de la base de datos.
+% Columnas, tipos y restricciones contados en la base de prueba con las 45 migraciones.
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% Las poblaciones
+\bdtabla{pinsc}{3.05,0}{5.8cm}{nucleo}{poblacion\_inscrita\_validada}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{anio}{int}
+  \bdcol{}{cantidad}{int}
+  \bdcol{}{fuente}{text}
+  \bdcol{}{registrado\_por}{text}
+  \bdcol{}{registrado\_en}{timestamptz}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdnota{una primera por (establecimiento\_id, anio)}}
+
+\bdtabla{ptram}{3.05,-5.2}{5.8cm}{nucleo}{poblacion\_por\_tramos}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{anio}{int}
+  \bdcol{}{fuente}{text}
+  \bdcol{}{registrado\_por}{text}
+  \bdcol{}{registrado\_en}{timestamptz}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdnota{una primera por (establecimiento\_id, anio)}}
+
+\bdtabla{tramo}{3.05,-10.0}{5.8cm}{nucleo}{tramo\_de\_poblacion}{%
+  \bdcol{PK FK}{poblacion\_id}{bigint}
+  \bdcol{PK}{sexo}{text}
+  \bdcol{PK}{edad\_desde}{int}
+  \bdcol{}{edad\_hasta}{int}
+  \bdcol{}{cantidad}{int}}
+
+% Las plantillas
+\bdtabla{reg}{10.14,-2.5}{5.0cm}{cruda}{registro\_de\_plantilla}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{FK}{definicion\_id}{bigint}
+  \bdcol{}{anio}{int}
+  \bdcol{}{corte}{int}
+  \bdcol{}{fuente}{text}
+  \bdcol{}{fecha\_del\_documento}{date}
+  \bdcol{}{registrado\_por}{text}
+  \bdcol{}{registrado\_en}{timestamptz}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdnota{una primera por (establecimiento\_id, codigo, anio, corte)}}
+
+\bdtabla{resp}{10.14,-9.2}{5.0cm}{cruda}{respuesta\_de\_plantilla}{%
+  \bdcol{PK FK}{registro\_id}{bigint}
+  \bdcol{PK}{clave}{text}
+  \bdcol{}{respuesta}{boolean}}
+
+% Tablas de otras áreas, a la altura de la columna que las nombra
+\bdajena[anchor=west]{est}{pinsc-d2 -| reg.west}{nucleo.establecimiento}{figura~\ref{fig:bd-rel-carga}}
+\bdajena[anchor=west, text width=3.4cm]{def}{[xshift=9mm]reg-d4}{indicadores.\allowbreak definicion\_indicador}{figura~\ref{fig:bd-rel-indicadores}}
+\bdajena[anchor=north west]{med}{[yshift=-7mm]resp.south west}{indicadores.medicion}{figura~\ref{fig:bd-rel-indicadores}}
+
+% Llaves foráneas. Las de las dos poblaciones al establecimiento se unen antes de la punta;
+% la del registro de plantilla llega por el otro lado.
+\draw[bdllave] (pinsc-d2) -- (est.west);
+\draw[bdrama] (ptram-d2) -- ++(4mm,0) -- ($(pinsc-d2)+(4mm,0)$);
+\bdunion{$(pinsc-d2)+(4mm,0)$}
+\draw[bdllave] (reg-d2) -- ++(4mm,0) |- (est.east);
+\draw[bdllave] (reg-d4) -- (def.west);
+% Las historias: cada lazo vuelve al id de su tabla.
+\bdlazoizq{pinsc}{8}
+\bdlazoizq{ptram}{7}
+\bdlazoizq{reg}{11}
+% El tramo apunta a su población, y la respuesta y la medición, al registro de plantilla:
+% cada una se une al lazo de esa tabla, que ya llega a su id.
+\draw[bdrama] (tramo-i1) -- ++(-4mm,0) -- ($(ptram-i7)+(-4mm,0)$);
+\bdunion{$(ptram-i7)+(-4mm,0)$}
+\draw[bdrama] (resp-i1) -- ++(-4mm,0) -- ($(reg-i11)+(-4mm,0)$);
+\bdunion{$(reg-i11)+(-4mm,0)$}
+\draw[bdrama] (med.west) -| ($(resp-i1)+(-4mm,0)$);
+\bdunion{$(resp-i1)+(-4mm,0)$}
+
+% El mismo ancho que las otras figuras del modelo relacional.
+\bdancho{18.6cm}
+
+\end{tikzpicture}

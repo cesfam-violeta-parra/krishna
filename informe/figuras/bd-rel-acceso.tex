@@ -1,0 +1,76 @@
+% Modelo relacional del área Acceso y auditoría: los usuarios, sus sesiones y sus enlaces
+% de clave, y la bitácora de auditoría.
+% Lo usa la subsección «Modelo relacional» del diseño físico de la base de datos.
+% Columnas, tipos y restricciones contados en la base de prueba con las 45 migraciones.
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+\bdtabla{usu}{3.25,0}{6.2cm}{nucleo}{usuario}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{UQ}{usuario}{text}
+  \bdcol{}{nombre}{text}
+  \bdcol{}{rol}{text}
+  \bdcol{}{unidad}{text}
+  \bdcol{UQ}{correo}{text}
+  \bdcol{}{correo\_verificado\_en}{timestamptz}
+  \bdcol{}{clave}{text}
+  \bdcol{}{activo}{boolean}
+  \bdcol{}{intentos\_fallidos}{int}
+  \bdcol{}{bloqueado\_hasta}{timestamptz}
+  \bdcol{}{secreto\_dos\_pasos}{text}
+  \bdcol{}{ultimo\_paso\_dos\_pasos}{bigint}
+  \bdcol{}{creado\_en}{timestamptz}}
+
+% Una línea más arriba que el usuario: su usuario_id queda a la altura del id del usuario.
+\bdtabla{enl}{11.05cm,11pt}{6.2cm}{nucleo}{enlace\_de\_clave}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{usuario\_id}{bigint}
+  \bdcol{UQ}{huella}{text}
+  \bdcol{}{tipo}{text}
+  \bdcol{}{creado\_en}{timestamptz}
+  \bdcol{}{vence\_en}{timestamptz}
+  \bdcol{}{enviado\_a}{text}
+  \bdcol{}{cerrado\_en}{timestamptz}
+  \bdcol{}{del\_administrador}{boolean}
+  \bdcol{}{secreto\_propuesto}{text}
+  \bdcol{}{codigos\_fallidos}{int}
+  \bdcol{}{codigo\_confirmado\_en}{timestamptz}
+  \bdcol{}{paso\_confirmado}{bigint}}
+
+\bdtabla{ses}{3.25,-7.2}{6.2cm}{nucleo}{sesion}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{usuario\_id}{bigint}
+  \bdcol{UQ}{huella}{text}
+  \bdcol{}{creada\_en}{timestamptz}
+  \bdcol{}{expira\_en}{timestamptz}
+  \bdcol{}{cerrada\_en}{timestamptz}}
+
+\bdtabla{reg}{11.05,-6.75}{6.2cm}{nucleo}{registro\_auditoria}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{UQ}{posicion}{bigint}
+  \bdcol{}{ocurrido\_en}{timestamptz}
+  \bdcol{}{usuario}{text}
+  \bdcol{}{accion}{text}
+  \bdcol{}{objeto}{text}
+  \bdcol{}{detalle}{jsonb}
+  \bdcol{}{huella\_anterior}{bytea}
+  \bdcol{}{huella}{bytea}
+  \bdnota{huella\_anterior: la huella del registro anterior, sin llave}
+  \bdnota{disparadores: encadenar, no\_se\_cambia y no\_se\_vacia}}
+
+% Llaves foráneas: cada flecha sale de su columna y llega al id del usuario.
+\draw[bdllave] (enl-i2) -- (usu-d1);
+\draw[bdllave] (ses-i2) -- ++(-4mm,0) |- (usu-i1);
+
+% La bitácora guarda el nombre del usuario, sin llave: la línea une las dos columnas usuario.
+% Cada registro sigue al anterior por su huella, que tampoco es una llave.
+\coordinate (canal) at ($(usu.east)!0.5!(enl.west)$);
+\coordinate (hueco) at ($(enl.south)!0.5!(reg.north)$);
+\draw[bdvalor] (reg-i4) -| (canal |- usu-d2) -- (usu-d2);
+\node[bdrotulo, anchor=west] at ([xshift=1.5mm]canal |- hueco)
+  {\texttt{usuario}: el nombre, sin llave};
+\draw[bdvalor] (reg-d8) -- ++(4mm,0) |- (reg-d9);
+
+% El mismo ancho que las otras figuras del modelo relacional.
+\bdancho{18.6cm}
+
+\end{tikzpicture}

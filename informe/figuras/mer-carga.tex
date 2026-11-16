@@ -2,27 +2,29 @@
 % Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. Aquí se detallan
 % también el establecimiento y el período, que son del núcleo y aparecen en las demás
 % áreas sin sus atributos. El libro va al centro: de él cuelga casi todo lo demás.
+% Las líneas entre una entidad y un rombo miden 1,3 en horizontal y 0,9 en vertical,
+% para que la cardinalidad quepa junto a la línea sin tocar el rombo.
 \begin{tikzpicture}[x=0.86cm, y=0.86cm]
 
 % Entidades
-\node[entidad] (est)    at (0,4)     {ESTABLECIMIENTO};
-\node[entidad] (per)    at (8,8.4)   {PERÍODO};
-\node[entidad] (libro)  at (8,4)     {LIBRO};
-\node[entidad] (serie)  at (16,4)    {SERIE REM};
-\node[entidad] (secc)   at (16,0)    {SECCIÓN};
-\node[entidad] (casi)   at (8,0)     {CASILLA};
-\node[entidad] (obs)    at (8,-3.8)  {OBSERVACIÓN};
-\node[entidad] (elim)   at (0,0)     {LIBRO ELIMINADO};
+\node[entidad] (est)    at (-0.85,4)     {ESTABLECIMIENTO};
+\node[entidad] (per)    at (8.2,9.01)    {PERÍODO};
+\node[entidad] (libro)  at (8.2,4)       {LIBRO};
+\node[entidad] (serie)  at (16.29,4)     {SERIE REM};
+\node[entidad] (secc)   at (16.29,-0.74) {SECCIÓN};
+\node[entidad] (casi)   at (8.2,-0.74)   {CASILLA};
+\node[entidad] (obs)    at (8.2,-5.0)    {OBSERVACIÓN};
+\node[entidad] (elim)   at (-0.85,-0.74) {LIBRO ELIMINADO};
 
 % Relaciones
-\node[relacion] (r1) at (4,4)     {entrega};
-\node[relacion] (r2) at (8,6.2)   {corresponde\\a};
-\node[relacion] (r3) at (12,4)    {es de};
-\node[relacion] (r4) at (16,2)    {se divide\\en};
-\node[relacion] (r5) at (8,2)     {contiene};
-\node[relacion] (r6) at (12,0)    {ubica};
-\node[relacion] (r7) at (8,-1.9)  {observa};
-\node[relacion] (r8) at (0,2)     {registra};
+\node[relacion] (r1) at (3.92,4)     {entrega};
+\node[relacion] (r2) at (8.2,6.51)   {corresponde\\a};
+\node[relacion] (r3) at (12.245,4)   {es de};
+\node[relacion] (r4) at (16.29,1.63) {se divide\\en};
+\node[relacion] (r5) at (8.2,1.63)   {contiene};
+\node[relacion] (r6) at (12.245,-0.74) {ubica};
+\node[relacion] (r7) at (8.2,-2.87)  {observa};
+\node[relacion] (r8) at (-0.85,1.63) {registra};
 
 \une{est}{r1}{1}{left}     \une{libro}{r1}{N}{right}
 \une{per}{r2}{1}{left}     \une{libro}{r2}{N}{right}
@@ -31,47 +33,47 @@
 \une{libro}{r5}{1}{left}   \une{casi}{r5}{N}{right}
 \une{secc}{r6}{1}{right}   \une{casi}{r6}{N}{left}
 \une{casi}{r7}{1}{left}    \une{obs}{r7}{N}{right}
-\une{est}{r8}{1}{right}    \une{elim}{r8}{N}{left}
+\une{est}{r8}{1}{left}     \une{elim}{r8}{N}{right}
 
 % Atributos
-\node[atributo] (a1) at (-1.7,5.7) {\clave{código DEIS}};
-\node[atributo] (a2) at (1.7,5.7)  {nombre};
+\node[atributo] (a1) at (-1.75,5.85) {\clave{código DEIS}};
+\node[atributo] (a2) at (1.3,5.85)   {nombre};
 \foreach \a in {a1,a2} {\draw[linea] (\a) -- (est);}
 
-\node[atributo] (a3) at (6.3,9.9)  {\clave{año}};
-\node[atributo] (a4) at (9.7,9.9)  {\clave{mes}};
+\node[atributo] (a3) at (5.15,9.01)  {\clave{año}};
+\node[atributo] (a4) at (11.25,9.01) {\clave{mes}};
 \foreach \a in {a3,a4} {\draw[linea] (\a) -- (per);}
 
-\node[atributo] (a5) at (5.4,5.6)  {\clave{huella}};
-\node[atributo] (a6) at (10.6,5.6) {estado};
-\node[atributo] (a7) at (5.3,2.5)  {cargado\\por};
-\node[atributo] (a8) at (10.7,2.5) {archivado\\en};
+\node[atributo] (a5) at (5.2,5.75)   {\clave{huella}};
+\node[atributo] (a6) at (11.3,5.75)  {estado};
+\node[atributo] (a7) at (5.2,2.35)   {cargado\\por};
+\node[atributo] (a8) at (11.2,2.35)  {archivado\\en};
 \foreach \a in {a5,a6,a7,a8} {\draw[linea] (\a) -- (libro);}
 
-\node[atributo] (a9)  at (14.4,5.7) {\clave{código}};
-\node[atributo] (a10) at (17.8,5.7) {\clave{año normativo}};
-\node[atributo] (a11) at (19.4,4)   {meses};
+\node[atributo] (a9)  at (14.95,5.85) {\clave{código}};
+\node[atributo] (a10) at (18.25,5.85) {\clave{año normativo}};
+\node[atributo] (a11) at (19.65,4)    {meses};
 \foreach \a in {a9,a10,a11} {\draw[linea] (\a) -- (serie);}
 
-\node[atributo] (a12) at (19.2,0.9)  {hoja};
-\node[atributo] (a13) at (19.2,-0.9) {código};
+\node[atributo] (a12) at (19.4,0.25)  {hoja};
+\node[atributo] (a13) at (19.4,-1.75) {código};
 \foreach \a in {a12,a13} {\draw[linea] (\a) -- (secc);}
 
-\node[atributo] (a14) at (5.0,0.9)   {fila};
-\node[atributo] (a15) at (5.0,-0.9)  {columna};
-\node[atributo] (a16) at (11.2,-1.4) {valor};
+\node[atributo] (a14) at (5.1,0.25)  {fila};
+\node[atributo] (a15) at (5.1,-1.75) {columna};
+\node[atributo] (a16) at (11.3,-2.15) {valor};
 \foreach \a in {a14,a15,a16} {\draw[linea] (\a) -- (casi);}
 
-\node[atributo] (a17) at (5.2,-4.9)  {regla};
-\node[atributo] (a18) at (8,-5.4)    {severidad};
-\node[atributo] (a19) at (10.8,-4.9) {mensaje};
+\node[atributo] (a17) at (5.0,-5.0)  {regla};
+\node[atributo] (a18) at (11.45,-4.45) {severidad};
+\node[atributo] (a19) at (11.45,-5.55) {mensaje};
 \foreach \a in {a17,a18,a19} {\draw[linea] (\a) -- (obs);}
 
-\node[atributo] (a20) at (-1.6,-1.6) {huella};
-\node[atributo] (a21) at (1.6,-1.6)  {eliminado\\en};
+\node[atributo] (a20) at (-2.2,-2.65) {huella};
+\node[atributo] (a21) at (0.55,-2.65) {eliminado\\en};
 \foreach \a in {a20,a21} {\draw[linea] (\a) -- (elim);}
 
 % Mismo ancho en los cinco diagramas del modelo, para que se vean a la misma escala.
 \path (-3.2,0) (20.6,0);
 
-\end{tikzpicture}
+\end{tikzpicture}%

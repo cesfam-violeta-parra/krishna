@@ -1,0 +1,99 @@
+% La plataforma que se espera de KRISHNA: un núcleo común y tres pisos de módulos, con lo que
+% es KRISHNA separado de lo que se le puede sumar.
+% Lo usa la sección «De módulo a plataforma» del capítulo de Diseño.
+% Los pisos, sus módulos y las conexiones hacia afuera salen de docs/VISION-PLATAFORMA.md;
+% las familias COMGES, Metas Sanitarias y PRAPS, de docs/TRABAJO-FUTURO.md, y el registro
+% clínico aparte, de docs/STACK-Y-ARQUITECTURA.md. Lo que va como KRISHNA se comprobó en el
+% código: el esquema nucleo de la base, los casos de uso del capítulo de Análisis y compose.yaml.
+% Dos estilos, de desp-estilos: krishna (borde continuo azul) y sumable (borde de puntos, fondo
+% gris y cursiva), que cubre los módulos, los datos del núcleo y las conexiones que se pueden sumar.
+% El bloque principal va de x = 0.9 a 12.0; la columna de la derecha, de 12.5 a 17.5.
+\begin{tikzpicture}
+
+% ---- Principios, arriba de todo ---------------------------------------------------
+\draw[despBorde, line width=0.8pt, fill=azulubb!4] (0.9,13.65) rectangle (17.5,14.3);
+\node[singuiones, font=\footnotesize, text=despLinea] at (9.2,13.975)
+  {\textbf{En todos los pisos,} KRISHNA no evalúa personas, no pondera entre familias y no decide.};
+
+% ---- Horizonte ------------------------------------------------------------------------
+\draw[despTenue, line width=0.8pt, dash pattern=on 0.8pt off 1.6pt] (0.9,13.2) -- (12.0,13.2);
+\node[singuiones, font=\footnotesize\itshape, text=despTenue, fill=white, inner sep=2pt] at (6.45,13.2)
+  {Horizonte, solo nombrado: un gemelo digital del establecimiento};
+
+% ---- Atención -------------------------------------------------------------------------
+\draw[piso] (0.9,10.2) rectangle (12.0,12.8);
+\node[titulopiso] at (1.05,12.67)
+  {Atención\quad{\mdseries\scriptsize se atiende a las personas; aquí aparece el dato de cada paciente}};
+\foreach \x/\t in {2.35/agenda, 5.08/box, 7.81/dental, 10.54/vacunatorio}
+  {\node[sumable, minimum width=2.5cm, minimum height=0.55cm] at (\x,11.55) {\t};}
+\foreach \x/\t in {2.815/procedimientos, 6.445/programas, 10.075/territorio}
+  {\node[sumable, minimum width=3.43cm, minimum height=0.55cm] at (\x,10.75) {\t};}
+
+% ---- Apoyo ------------------------------------------------------------------------------
+\draw[piso] (0.9,8.3) rectangle (12.0,9.8);
+\node[titulopiso] at (1.05,9.67) {Apoyo\quad{\mdseries\scriptsize se sostiene la atención}};
+\foreach \x/\t in {2.1/SOME, 4.275/farmacia, 6.45/laboratorio, 8.625/bodega, 10.8/personas}
+  {\node[sumable, minimum width=2.0cm, minimum height=0.55cm] at (\x,8.85) {\t};}
+
+% ---- Gestión ----------------------------------------------------------------------------
+\draw[piso] (0.9,4.5) rectangle (12.0,7.9);
+\node[titulopiso] at (1.05,7.77) {Gestión\quad{\mdseries\scriptsize se decide qué hacer}};
+\node[krishna, text width=3.6cm, minimum height=1.3cm] at (3.05,6.6)
+  {\textbf{Indicadores IAAPS}\\catálogo, cálculo, linaje, proyección, cierre de corte y síntesis};
+\node[sumable, text width=3.7cm, minimum height=0.8cm] at (3.05,5.15)
+  {COMGES, Metas Sanitarias y PRAPS};
+\node[krishna, text width=1.8cm, minimum height=1.3cm] at (6.25,6.6)
+  {\textbf{Compromisos}\\y su seguimiento};
+\node[krishna, text width=1.85cm, minimum height=1.3cm] at (8.55,6.6)
+  {\textbf{Reportería}\\exportaciones con registro};
+\node[sumable, text width=1.85cm, minimum height=0.8cm] at (8.55,5.15)
+  {el REM al nivel central};
+\node[sumable, text width=1.65cm, minimum height=2.25cm] at (10.83,5.88)
+  {\textbf{calidad}\\acreditación, eventos adversos y satisfacción};
+
+% ---- Núcleo -------------------------------------------------------------------------------
+\draw[piso, fill=azulubb!3, line width=0.9pt] (0.9,0.9) rectangle (12.0,4.1);
+\node[titulopiso] at (1.05,3.97)
+  {Núcleo\quad{\mdseries\scriptsize quién es cada persona, qué puede ver y qué quedó registrado}};
+\foreach \x/\t in {2.375/Identidad, 5.125/Estructura, 7.875/Auditoría, 10.575/Maestros}
+  {\node[singuiones, font=\footnotesize\bfseries, text=despLinea] at (\x,3.35) {\t};}
+\node[krishna, text width=2.25cm, minimum height=1.8cm] at (2.375,2.0)
+  {usuarios, cinco roles, alcance por unidad, sesiones y segundo paso};
+\node[krishna, text width=2.35cm, minimum height=0.8cm] at (5.125,2.58)
+  {establecimiento y unidad};
+\node[sumable, text width=2.35cm, minimum height=0.9cm] at (5.125,1.5)
+  {dirección, subdirecciones y sectores};
+\node[krishna, text width=2.25cm, minimum height=1.8cm] at (7.875,2.0)
+  {bitácora encadenada de lo que se hace en todas las áreas};
+\node[krishna, text width=2.35cm, minimum height=0.8cm] at (10.575,2.58)
+  {períodos y población inscrita};
+\node[sumable, text width=2.35cm, minimum height=0.9cm] at (10.575,1.5)
+  {padrón, prestaciones, FONASA y GES};
+
+% ---- Crecimiento ----------------------------------------------------------------------------
+\draw[despLinea, line width=1pt, -{Stealth[length=7pt]}] (0.4,4.7) -- (0.4,12.65);
+\node[singuiones, rotate=90, font=\scriptsize, text=despLinea, fill=white, inner sep=2pt] at (0.4,8.6)
+  {se crece hacia arriba: cada piso, un dato más sensible};
+
+% ---- Registro clínico, aparte -----------------------------------------------------------
+\node[sumable, text width=4.65cm, minimum height=2.6cm, anchor=north west, align=left] (clinico) at (12.5,12.8)
+  {\textbf{registro clínico, aparte}\\[1pt]ficha, diagnósticos e indicaciones de cada paciente: dato sensible (Ley 20.584 y Ley 21.719). Con su propio despliegue, comparte con la plataforma la identidad de los funcionarios y le entrega solo datos agregados};
+\draw[enlacesumable] (12.0,11.5) -- (12.5,11.5);
+
+% ---- Hacia afuera ---------------------------------------------------------------------------
+\draw[piso] (12.5,4.5) rectangle (17.5,9.8);
+\node[titulopiso] at (12.65,9.67) {Hacia afuera};
+\foreach \y/\t in {8.85/{DEIS: el REM, como salida}, 8.15/{FONASA: padrón y facturación},
+                   7.45/{SIGGES: garantías explícitas}, 6.75/{Servicio de Salud: red de derivación}}
+  {\node[sumable, text width=4.45cm, minimum height=0.5cm, align=left] at (15.0,\y) {\t};}
+\node[singuiones, anchor=north west, text width=4.6cm, align=left, font=\scriptsize, text=despLinea] at (12.65,6.25)
+  {KRISHNA recibe el libro REM y la población certificada por FONASA por la pantalla.};
+\draw[enlacesumable] (12.0,6.6) -- (12.5,6.6);
+
+% ---- Leyenda ----------------------------------------------------------------------------------
+\node[krishna, minimum width=0.9cm, minimum height=0.4cm] at (1.4,0.25) {};
+\node[singuiones, anchor=west, font=\footnotesize, text=despLinea] at (1.95,0.25) {KRISHNA};
+\node[sumable, minimum width=0.9cm, minimum height=0.4cm] at (4.6,0.25) {};
+\node[singuiones, anchor=west, font=\footnotesize, text=despLinea] at (5.15,0.25) {módulos y conexiones que se pueden sumar};
+
+\end{tikzpicture}

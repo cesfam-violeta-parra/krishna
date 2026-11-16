@@ -187,13 +187,16 @@
   note         = {Versión del 7 de agosto de 2026, que modifica el organigrama de la {E}structura {I}nterna}
 }
 
-@techreport{iso2001calidad,
-  author       = {{International Organization for Standardization}},
-  title        = {Software engineering. {Product} quality. {Part} 1: {Quality} model},
-  institution  = {International Organization for Standardization},
+@techreport{iso2023calidad,
+  author       = {{International Organization for Standardization} and {International Electrotechnical Commission}},
+  title        = {Systems and software engineering. {Systems} and software {Quality} {Requirements} and {Evaluation} ({SQuaRE}). {Product} quality model},
+  institution  = {International Organization for Standardization e International Electrotechnical Commission},
   type         = {Norma},
-  number       = {{ISO/IEC} 9126-1:2001},
-  year         = {2001}
+  number       = {{ISO/IEC} 25010:2023},
+  year         = {2023},
+  month        = {noviembre},
+  note         = {Segunda edición},
+  url          = {https://www.iso.org/standard/78176.html}
 }
 
 @article{chen1976,
@@ -226,4 +229,103 @@
   year         = {2014},
   month        = {enero},
   url          = {https://www.omg.org/spec/BPMN/2.0.2/}
+}
+
+% Citadas en el capítulo de Diseño.
+
+@article{codd1970,
+  author       = {Codd, Edgar F.},
+  title        = {A relational model of data for large shared data banks},
+  journal      = {Communications of the ACM},
+  year         = {1970},
+  volume       = {13},
+  number       = {6},
+  pages        = {377\guion{}387},
+  doi          = {10.1145/362384.362685}
+}
+
+@manual{postgresql16,
+  author       = {{The PostgreSQL Global Development Group}},
+  title        = {{PostgreSQL} 16 Documentation},
+  organization = {The PostgreSQL Global Development Group},
+  year         = {2026},
+  note         = {Consultada el 11 de noviembre de 2026},
+  url          = {https://www.postgresql.org/docs/16/}
+}
+
+@misc{ley20584,
+  author       = {{Ministerio de Salud}},
+  title        = {Ley 20.584: regula los derechos y deberes que tienen las personas en relación con acciones vinculadas a su atención en salud},
+  year         = {2012},
+  note         = {Promulgada el 13 de abril de 2012 y publicada el 24 de abril de 2012},
+  howpublished = {Biblioteca del Congreso Nacional, Ley Chile},
+  url          = {https://www.bcn.cl/leychile/navegar?idNorma=1039348}
+}
+
+@misc{ley21719,
+  author       = {{Ministerio Secretaría General de la Presidencia}},
+  title        = {Ley 21.719: regula la protección y el tratamiento de los datos personales y crea la {A}gencia de {P}rotección de {D}atos {P}ersonales},
+  year         = {2024},
+  note         = {Promulgada el 25 de noviembre de 2024 y publicada el 13 de diciembre de 2024},
+  howpublished = {Biblioteca del Congreso Nacional, Ley Chile},
+  url          = {https://www.bcn.cl/leychile/navegar?idNorma=1209272}
+}
+
+@techreport{rfc6238,
+  author       = {M'Raihi, David and Machani, Salah and Pei, Mingliang and Rydell, Johan},
+  title        = {{TOTP}: Time-Based One-Time Password Algorithm},
+  institution  = {Internet Engineering Task Force},
+  type         = {RFC},
+  number       = {6238},
+  year         = {2011},
+  month        = {mayo},
+  doi          = {10.17487/RFC6238},
+  url          = {https://www.rfc-editor.org/info/rfc6238}
+}
+
+@techreport{rfc9106,
+  author       = {Biryukov, Alex and Dinu, Daniel and Khovratovich, Dmitry and Josefsson, Simon},
+  title        = {{Argon2} Memory-Hard Function for Password Hashing and Proof-of-Work Applications},
+  institution  = {Internet Research Task Force},
+  type         = {RFC},
+  number       = {9106},
+  year         = {2021},
+  month        = {septiembre},
+  doi          = {10.17487/RFC9106},
+  url          = {https://www.rfc-editor.org/info/rfc9106}
+}
+
+@techreport{dworkin2007gcm,
+  author       = {Dworkin, Morris},
+  title        = {Recommendation for Block Cipher Modes of Operation: {G}alois/{C}ounter {M}ode ({GCM}) and {GMAC}},
+  institution  = {National Institute of Standards and Technology},
+  type         = {NIST Special Publication},
+  number       = {800-38D},
+  year         = {2007},
+  month        = {noviembre},
+  doi          = {10.6028/NIST.SP.800-38D},
+  url          = {https://csrc.nist.gov/pubs/sp/800/38/d/final}
+}
+
+@techreport{w3c2018wcag21,
+  author       = {{World Wide Web Consortium}},
+  title        = {{Web Content Accessibility Guidelines} ({WCAG}) 2.1},
+  institution  = {World Wide Web Consortium},
+  type         = {Recomendación del {W3C}},
+  year         = {2018},
+  month        = {junio},
+  note         = {Recomendación del 5 de junio de 2018},
+  url          = {https://www.w3.org/TR/WCAG21/}
+}
+
+@techreport{cockburn2005hexagonal,
+  author       = {Cockburn, Alistair},
+  title        = {The {H}exagonal ({P}orts \& {A}dapters) {A}rchitecture},
+  institution  = {Humans and Technology},
+  type         = {HaT Technical Report},
+  number       = {2005.02},
+  year         = {2005},
+  month        = {septiembre},
+  note         = {Versión 0.9, del 4 de septiembre de 2005. Consultado el 11 de noviembre de 2026},
+  url          = {https://alistair.cockburn.us/hexagonal-architecture}
 }

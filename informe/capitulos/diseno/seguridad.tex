@@ -1,0 +1,121 @@
+% Sección «Seguridad» del capítulo de Diseño (clave seg). Va después de la arquitectura
+% funcional y el despliegue, y antes de la interfaz. Explica cómo se diseñó la seguridad de
+% KRISHNA; el detalle de cada decisión está en docs/SEGURIDAD-DE-LA-AUTENTICACION.md y
+% docs/SEGURIDAD-CONTRA-INYECCION-SQL.md. Sus figuras están en figuras/seg-*.tex y cargan
+% antes figuras/uml-estilos y figuras/seg-estilos. Cita ley20584, ley21719, rfc6238, rfc9106 y
+% dworkin2007gcm.
+
+\section{Seguridad}
+\label{sec:seguridad}
+
+KRISHNA guarda los libros REM del CESFAM, las cifras que calcula con ellos y la bitácora de quién hizo qué. No guarda datos de pacientes: el REM registra cantidades y no personas, y la población llega como totales por sexo y edad. Así queda fuera de lo que la ley trata como dato sensible de salud: la información que surge de la ficha clínica \citep[arts.~12 y~13]{ley20584} y los datos relativos a la salud de una persona \citep[art.~primero]{ley21719}. Los datos personales que guarda son de funcionarios: los de sus usuarios y los de quienes quedan como autores de lo que se registra.
+
+La seguridad se diseñó para operar con los datos reales del establecimiento. Protege tres cosas: que cada persona vea y haga solo lo que le corresponde (RNF02), que nadie entre con la cuenta de otro (RF20) y que lo registrado no se pueda cambiar sin que se note (RF15 y RNF09). Para eso, cada pedido atraviesa seis capas (figura~\ref{fig:seg-capas}): la red, donde nginx agrega cabeceras de seguridad y limita los intentos de entrada (sección~\ref{sec:seg-cabeceras}); la sesión, que se abre con la contraseña y el código de una app (sección~\ref{sec:autenticacion}); el permiso del rol y el alcance por unidad (sección~\ref{sec:rbac}), y el SQL con parámetros y la base de datos (sección~\ref{sec:seguridad-base}). Lo que cambia algo, cada intento de entrar y cada exportación quedan en la bitácora (sección~\ref{sec:bitacora-cadena}).
+
+\begin{figure}[htb]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-capas}
+\caption{Las capas que atraviesa un pedido a una ruta protegida de KRISHNA, y lo que responde cada una cuando lo rechaza. Fuente: elaboración propia.}
+\label{fig:seg-capas}
+\end{figure}
+
+\subsection{Control de acceso por roles}
+\label{sec:rbac}
+
+El control de acceso tiene tres piezas: el usuario, su rol y, en el caso del referente de programa, su unidad (figura~\ref{fig:mer-acceso}). Cada usuario tiene un solo rol, y cada rol, un conjunto fijo de permisos, cada uno con el nombre de algo que se hace y no de una pantalla. Los once permisos y su reparto entre los cinco roles (tabla~\ref{tab:actores}) están en el código, en M04, y la tabla~\ref{tab:seg-permisos} los muestra. El rol es una columna de \texttt{nucleo.usuario} y no una tabla (sección~\ref{sec:mer-decisiones}).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}XC{1.4cm}C{1.55cm}C{1.95cm}C{1.8cm}C{2.2cm}@{}}
+\caption{Permisos de cada rol.}\label{tab:seg-permisos}\\
+\gruesa
+\textbf{Permiso y qué permite} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
+\endfirsthead
+\caption[]{Permisos de cada rol (continuación).}\\
+\gruesa
+\textbf{Permiso y qué permite} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
+\endhead
+\texttt{ver\_indicadores}: los indicadores con su origen, las metas, la población y las plantillas, y exportar su detalle & sí & su unidad & sí & sí & sí \\ \hline
+\texttt{ver\_indice}: el índice IAAPS, la comparación de dos años y los cierres & sí & no & no & sí & sí \\ \hline
+\texttt{ver\_sintesis}: ver y exportar el cuadro síntesis & sí & no & no & sí & sí \\ \hline
+\texttt{ver\_compromisos}: los compromisos y las observaciones & sí & su unidad & no & sí & sí \\ \hline
+\texttt{anotar\_compromisos}: anotar compromisos y observaciones, y su seguimiento & no & su unidad & no & sí & sí \\ \hline
+\texttt{anotar\_plantillas}: anotar las plantillas & no & su unidad & no & sí & sí \\ \hline
+\texttt{manejar\_libros}: subir, archivar, devolver, reintentar, recalcular y eliminar libros & no & no & sí & no & sí \\ \hline
+\texttt{poner\_poblacion}: registrar la población & no & no & sí & sí & sí \\ \hline
+\texttt{poner\_metas}: registrar las metas & no & no & no & sí & sí \\ \hline
+\texttt{cerrar\_cortes}: cerrar un corte & no & no & no & sí & sí \\ \hline
+\texttt{ver\_auditoria}: la bitácora y la revisión de su cadena & no & no & no & no & sí \\ \gruesa
+\end{xltabular}}
+
+El servicio revisa el permiso en cada pedido (M49): sin sesión responde 401, y sin permiso, 403. La pantalla solo usa el permiso para no ofrecer lo que después se rechazaría (sección~\ref{sec:menu-rol}). El rol y la unidad se leen de la base en cada pedido, así que un cambio rige desde el pedido siguiente. Toda ruta que entrega o cambia datos del establecimiento exige un permiso; sin sesión atienden solo entrar, salir, las del enlace para la contraseña y la que responde que el servicio funciona.
+
+\paragraph{El alcance por unidad.} El rol decide qué se puede hacer, y la unidad, sobre qué indicadores (RN7). Un referente de programa ve un indicador solo si su unidad es la misma que la del indicador, que dice el catálogo; así, un referente sin unidad no ve ninguno (M04). M35 aplica la regla en las rutas que entregan o reciben datos de un indicador: filtra las listas y revisa cada indicador pedido. Lo que no existe responde 404 antes de mirar la unidad, para no revelar de quién es algo que no hay, y lo de otra unidad responde 403.
+
+\subsection{Autenticación}
+\label{sec:autenticacion}
+
+Para entrar hacen falta algo que la persona sabe, su contraseña, y algo que tiene, el teléfono con su app de autenticación (CU14). La contraseña la pone cada persona con un enlace que le llega al correo, así que nadie más la conoce, tampoco el administrador (CU15). Las reglas están en M04 y M09, y el flujo, en M34. Las figuras~\ref{fig:seg-entrada} y~\ref{fig:seg-enlace} muestran los dos flujos en diagramas de secuencia UML \citep{omg2017uml}; los pedidos de la pantalla pasan por nginx, que no se dibuja.
+
+\paragraph{La entrada.} La pantalla manda dos veces el mismo pedido, \texttt{POST /sesion}: primero con el usuario y la contraseña, y después también con el código, y el servicio revisa todo cada vez. Con el código bueno abre la sesión: un token al azar que viaja en la cookie y del que la base guarda solo la huella, así que quien lea la tabla de sesiones no puede hacerse pasar por nadie. Todo rechazo de la contraseña responde lo mismo y pasa por Argon2id, también si la cuenta no existe o está bloqueada, así que ni el aviso ni lo que tarda la respuesta dicen si una cuenta existe. Quien no tiene configurada su app entra solo con la contraseña hasta que use un enlace.
+
+\begin{figure}[p]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-entrada}
+\caption{Diagrama de secuencia de la entrada en dos pasos (CU14). Quien no tiene configurada su app entra con el primer pedido. Fuente: elaboración propia.}
+\label{fig:seg-entrada}
+\end{figure}
+
+\paragraph{La contraseña con un enlace.} El enlace lo abre el administrador al crear una cuenta (CU16), o lo pide la persona en la entrada si olvidó su contraseña (CU15); en ese caso, el servicio responde lo mismo exista o no la cuenta y manda el correo después de responder, para que tampoco el tiempo delate la cuenta. Quien está adentro también cambia su contraseña con un enlace, porque una sesión abierta puede ser un computador que otro dejó abierto. El token del enlace va después del signo \# de la dirección, que el navegador no manda al servidor, así que no queda en los registros de nginx. Usarlo pide primero el código de la app y después la contraseña. Si la persona no tiene su app, o si el enlace lo mandó el administrador, el enlace la configura con un código QR, que es la salida de quien perdió el teléfono; en otro caso pide el código de su app, para que quien entró a su correo sin tener su teléfono no pueda cambiarle la contraseña.
+
+\begin{figure}[p]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-enlace}
+\caption{Diagrama de secuencia de la contraseña con un enlace al correo, al crear la cuenta (CU16) y al recuperarla (CU15). Fuente: elaboración propia.}
+\label{fig:seg-enlace}
+\end{figure}
+
+\paragraph{Los parámetros.} La contraseña se guarda como huella Argon2id, con los valores de la biblioteca argon2-cffi, que coinciden con la segunda opción que recomienda el RFC~9106: tres pasadas, 64 MiB de memoria y un paralelismo de cuatro \citep{rfc9106}. Debe tener al menos diez caracteres y no contener el nombre de usuario. El código es el TOTP del RFC~6238 \citep{rfc6238}: seis dígitos, uno nuevo cada treinta segundos, con un tramo de tolerancia a cada lado, y cada código sirve una sola vez. Al quinto fallo seguido, de la contraseña o del código, la cuenta se bloquea quince minutos. La sesión dura diez horas, sin alargarse, en una cookie \texttt{HttpOnly} y \texttt{SameSite=Strict}. El enlace dura tres días si lo manda el administrador y una hora si lo pide la persona, y sirve una sola vez.
+
+\paragraph{El secreto de la app, cifrado.} El secreto de la app no puede guardarse como una huella, porque KRISHNA lo necesita tal cual para calcular el código. Se guarda cifrado con AES-256-GCM \citep{dworkin2007gcm} (M40), con una clave que vive fuera de la base y de sus respaldos, y atado a su fila, así que copiado a la de otra persona no se puede leer. Protege de quien lee las tablas sin la clave; no de quien tiene la cuenta del servidor ni de quien ejecuta código dentro del servicio.
+
+\paragraph{Lo propuesto y lo decidido.} La autenticación partió de una propuesta inicial que se revisó parte por parte (\texttt{docs/SEGURIDAD-DE-LA-AUTENTICACION.md}). Se descartó pedir el teléfono al entrar, porque cualquiera que conozca a la persona sabe su número, y también un correo de respaldo, que sería otra puerta para robar la cuenta. La contraseña no se manda generada por correo, porque quedaría en la bandeja y la conocería el administrador, y la bitácora ya no podría afirmar que lo que hizo un usuario lo hizo él. El segundo paso es una app y no un SMS, que cuesta, obliga a entregar los teléfonos del personal a una empresa externa y se puede desviar con un duplicado de la tarjeta SIM.
+
+% El título, su frase de entrada y el primer punto de la lista van en la misma página.
+\needspace{7\baselineskip}
+\subsection{Protección de la base de datos}
+\label{sec:seguridad-base}
+
+La base se diseñó para que, aunque alguna vez se colara una inyección de SQL, el servicio no tuviera poder para sacar los datos, ejecutar programas ni cambiar lo que no se cambia. Tiene tres defensas:
+
+\begin{itemize}
+  \item \textbf{El rol del servicio.} El servicio y sus comandos entran con el rol \texttt{krishna\_servicio}, que no es superusuario ni dueño de ninguna tabla; solo las migraciones entran con el dueño de la base. El rol lee todas las tablas, pero escribe solo lo que el código escribe: en las tablas cuyas filas no se corrigen, entre ellas la bitácora, los cierres de corte y los compromisos, solo puede agregar. No puede usar \texttt{pg\_sleep}, con que se le pregunta a ciegas a una base por el tiempo, ni crear tablas temporales, y cada consulta suya tiene un límite de diez minutos. Una tabla nueva no le queda disponible sola: la migración que la crea le da sus permisos.
+  \item \textbf{La red de la base.} La base vive solo en la red interna, sin salida a internet y sin ninguna puerta publicada (sección~\ref{sec:despliegue}). Desde la pantalla no se la ve, y quien lograra ejecutar algo dentro de ella no tendría a dónde mandar los datos.
+  \item \textbf{El SQL con parámetros.} Todas las consultas están en \texttt{almacen/} (sección~\ref{sec:hexagonal}). Su texto es fijo y los datos van aparte, como parámetros, así que lo que alguien escribe nunca se lee como SQL. Los valores de una consulta que falla no llegan al registro del servicio, y un error de la base se responde con un mensaje que no dice nada de ella.
+\end{itemize}
+
+\subsection{Bitácora inalterable}
+\label{sec:bitacora-cadena}
+
+La bitácora de auditoría (RF15) es la tabla \texttt{nucleo.registro\_auditoria}: cada registro dice quién hizo qué acción, cuándo, sobre qué objeto y con qué detalle (figura~\ref{fig:mer-acceso}). Registra las acciones que define M05, en la misma transacción de lo que cuenta, y no anota las lecturas, salvo las exportaciones (RN9). Lo firma el usuario de la sesión, o «sistema», «terminal» o «despliegue» cuando la acción no viene de una sesión. Un intento de entrada con un usuario que no existe se anota sin lo escrito, porque a veces es la contraseña.
+
+La bitácora es inalterable de dos maneras (RNF09). La primera lo impide: el rol del servicio solo puede agregar registros, y dos disparadores rechazan cualquier cambio, borrado o vaciado, como en los cierres de corte y los compromisos (sección~\ref{sec:bd-historial}). La segunda lo hace visible: cada registro guarda una huella hecha con su contenido y con la huella del anterior, como los eslabones de una cadena (figura~\ref{fig:seg-cadena}). La huella la calcula la base al insertar, con un candado para que dos registros simultáneos no cuelguen del mismo anterior. El administrador revisa la cadena (CU17): la revisión recalcula cada huella y marca el primer registro alterado o el que falta. La cadena tiene un límite: el dueño de la base podría apagar los disparadores y rehacerla entera, porque la huella no lleva una clave secreta; por eso su clave se guarda aparte y solo la usan las migraciones.
+
+\begin{figure}[htb]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-cadena}
+\caption{La cadena de huellas de la bitácora de auditoría: cada huella pasa a ser la huella anterior del registro que sigue. Fuente: elaboración propia.}
+\label{fig:seg-cadena}
+\end{figure}
+
+\subsection{Cabeceras y límites de la red}
+\label{sec:seg-cabeceras}
+
+nginx, en el contenedor de la pantalla, agrega a cada respuesta, también a las de error, cuatro cabeceras de seguridad: \texttt{X-Content-Type-Options: nosniff}, para que el navegador no ejecute un JSON como script; \texttt{X-Frame-Options: DENY}, para que la pantalla no se pueda incrustar en otro sitio; \texttt{Referrer-Policy: same-origin}, para no mandar la dirección de KRISHNA a otros sitios, y una \texttt{Content-Security-Policy} que deja cargar solo lo que sirve el mismo KRISHNA, salvo las imágenes incrustadas, que es como llega el código QR. También acepta en \texttt{/api/} hasta 25~MB, para que quepa un libro REM, y veinte pedidos \texttt{POST} por minuto a \texttt{/api/sesion} y \texttt{/api/clave/} desde una misma dirección, con diez de holgura, para frenar a quien prueba una contraseña contra muchas cuentas, lo que el bloqueo de cada cuenta no frena. KRISHNA no manda \texttt{Strict-Transport-Security}, a propósito: valdría para todo el nombre \texttt{parra.chillan.ubiobio.cl} y todas sus puertas, y esa decisión le toca a la Universidad, que administra el nombre.

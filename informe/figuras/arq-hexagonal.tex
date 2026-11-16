@@ -1,0 +1,84 @@
+% Arquitectura hexagonal de KRISHNA con las dependencias reales entre los paquetes del
+% backend, contadas en los import de backend/src/krishna de la versión v0.1.55.
+% Lo usa la sección «Arquitectura hexagonal» del capítulo de Diseño.
+%
+% Una flecha va del paquete que importa al importado, y su número es la cantidad de pares
+% de módulos que la forman. El núcleo es el hexágono, con los dos puertos que declara
+% dominio/puertos.py en su borde. Las flechas discontinuas son las dependencias que no
+% pasan por un puerto: las de servicio hacia los adaptadores y la de comandos hacia
+% almacen. Las dependencias hacia comun se cuentan en su franja, sin flechas, salvo la de
+% dominio.
+\begin{tikzpicture}
+
+% --- Capas, de afuera hacia el núcleo -------------------------------------------
+\node[hexexterno, anchor=west, text=arqGris] at (-8.75,4.25) {entrada};
+\node[hexexterno, anchor=west, text=arqGris] at (-8.75,1.95) {adaptadores};
+\node[hexexterno, anchor=west, text=arqGris] at (-8.75,-1.55) {núcleo};
+
+% --- Entrada y casos de uso -------------------------------------------------------
+\node[hexexterno] (navegador) at (0.5,5.75) {navegador (pantalla React)};
+\node[hexexterno] (terminal) at (-5.1,5.75) {terminal};
+\node[hexcaja, fill=arqCaja, draw=arqBorde, text width=5.9cm] (servicio) at (0.5,4.25)
+  {\textbf{servicio} · 18 módulos\\los casos de uso y las rutas HTTP (FastAPI)};
+\node[hexcaja, text width=3.1cm] (comandos) at (-5.1,4.25) {\textbf{comandos} · 6 módulos\\terminal\\[1pt]
+  también importa dominio~(2), ingesta~(2) y salida~(1)};
+\draw[hexusa] (navegador) -- (servicio);
+\draw[hexusa] (terminal) -- (comandos);
+
+% --- Adaptadores -------------------------------------------------------------------------
+\node[hexcaja, text width=2.8cm] (almacen) at (-5.1,1.95)
+  {\textbf{almacen} · 10 módulos\\todo el SQL sobre PostgreSQL, escrito a mano};
+\node[hexcaja, text width=3.3cm] (ingesta) at (0.5,1.95)
+  {\textbf{ingesta} · 4 módulos\\LibroREM (openpyxl), validar (Pandera) y el catálogo (PyYAML)};
+\node[hexcaja, text width=2.8cm] (salida) at (6.1,1.95)
+  {\textbf{salida} · 3 módulos\\CorreoSMTP, CorreoEnCarpeta, planilla y QR};
+
+% --- Núcleo, con sus dos puertos ------------------------------------------------------
+% El hexágono tiene su centro en (0.5,-1.55). Va un poco más abajo que la fila de los
+% adaptadores para que la flecha de ingesta tenga largo para su número, y el nombre del
+% puerto quede junto al puerto y no junto al número.
+\draw[hexnucleo] (2.05,-1.55) -- (1.275,-0.208) -- (-0.275,-0.208) -- (-1.05,-1.55)
+  -- (-0.275,-2.892) -- (1.275,-2.892) -- cycle;
+\node[align=center, font=\small, text=arqLinea] at (0.5,-1.65)
+  {\textbf{dominio}\\[1pt]{\scriptsize 13 módulos}\\[-1pt]{\scriptsize reglas sin E/S}};
+% FuenteDeCasillas en el borde de arriba; Correo en el de arriba a la derecha.
+\fill[arqBorde] (0.35,-0.208) ++(-0.09,-0.09) rectangle ++(0.18,0.18);
+\fill[arqBorde, rotate around={-60:(1.6625,-0.879)}] (1.6625,-0.879) ++(-0.09,-0.09) rectangle ++(0.18,0.18);
+\node[hexexterno, anchor=south west, font=\scriptsize, align=left] at (0.5,-0.1) {puerto\\FuenteDeCasillas};
+\node[hexexterno, anchor=north west, font=\scriptsize] at (1.92,-0.93) {puerto Correo};
+
+% --- comun -------------------------------------------------------------------------------
+\node[hexcaja, text width=14.6cm] (comun) at (0.0,-3.9)
+  {\textbf{comun} · 3 módulos: errores, la hora de Chile y tipos. Lo importan dominio (4),
+   ingesta (4), servicio (6) y comandos (1); almacen y salida, no.};
+
+% --- Dependencias que apuntan hacia el núcleo ------------------------------------------
+% La de servicio baja entre almacen e ingesta y entra por el borde de arriba a la izquierda;
+% la de almacen llega al vértice izquierdo, más abajo, y así las dos no se cruzan.
+\draw[hexdepende] (comandos.east) -- node[hexcuenta, pos=0.5] {4} (servicio.west);
+\draw[hexdepende] ([xshift=-2.25cm]servicio.south) -- (-1.75,-0.62)
+  -- node[hexcuenta, pos=0.45] {49} (-0.513,-0.62);
+\draw[hexdepende] ([xshift=-0.15cm]ingesta.south) -- node[hexcuenta, pos=0.3] {4} (0.35,-0.12);
+\draw[hexdepende] ([xshift=0.6cm]almacen.south) -- node[hexcuenta, pos=0.3] {5} (-1.05,-1.55);
+\draw[hexdepende] (salida.south west) -- node[hexcuenta, pos=0.35] {1} (1.740,-0.834);
+\draw[hexdepende] (0.5,-2.892) -- node[hexcuenta, pos=0.5] {4} (0.5,0 |- comun.north);
+
+% --- Dependencias que no pasan por un puerto ---------------------------------------------
+\draw[hexsinpuerto] ([xshift=-2.9cm]servicio.south) -- node[hexcuenta, pos=0.5] {51} (almacen.north east);
+\draw[hexsinpuerto] (servicio.south -| ingesta.north) -- node[hexcuenta, pos=0.5] {5} (ingesta.north);
+\draw[hexsinpuerto] ([xshift=2.75cm]servicio.south) -- node[hexcuenta, pos=0.5] {3} (salida.north west);
+\draw[hexsinpuerto] (comandos.south) -- node[hexcuenta, pos=0.5] {1} (almacen.north);
+
+% --- Leyenda -------------------------------------------------------------------------------
+\begin{scope}[shift={(4.05,5.95)}]
+  \draw[hexdepende] (0,0) -- (0.6,0);
+  \node[hexexterno, anchor=west, font=\scriptsize] at (0.7,0) {importa (pares de módulos)};
+  \draw[hexsinpuerto] (0,-0.38) -- (0.6,-0.38);
+  \node[hexexterno, anchor=west, font=\scriptsize] at (0.7,-0.38) {importa sin pasar por un puerto};
+  \draw[hexusa] (0,-0.76) -- (0.6,-0.76);
+  \node[hexexterno, anchor=west, font=\scriptsize] at (0.7,-0.76) {llama desde afuera};
+  \fill[arqBorde] (0.21,-1.23) rectangle ++(0.18,0.18);
+  \node[hexexterno, anchor=west, font=\scriptsize] at (0.7,-1.14) {puerto del núcleo};
+\end{scope}
+
+\end{tikzpicture}

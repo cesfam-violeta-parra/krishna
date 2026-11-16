@@ -1,0 +1,59 @@
+% Diagrama de secuencia UML de la entrada en dos pasos (CU14). Lo usa la sección
+% Autenticación del capítulo de Diseño. El actor principal, el usuario, va a la izquierda.
+% Sigue a servicio/acceso.py (iniciar_sesion) y a servicio/principal.py (POST /sesion): la
+% pantalla manda dos veces el mismo pedido, la primera sin el código y la segunda con todo,
+% y el servicio revisa todo cada vez. Los pedidos de la pantalla pasan por nginx, que no se
+% dibuja (sección sec:seg-cabeceras).
+% Ningún texto pisa una línea de vida: el de una flecha va en el tramo libre entre dos
+% líneas de vida (\segmensajeen, cuando la flecha cruza otras), y los fragmentos alt
+% empiezan a la derecha de la app, para que su etiqueta y sus guardas queden en el tramo
+% entre la app y la pantalla. Los saltos de línea de los textos van a mano, para que cada
+% línea quepa en su tramo. Las alturas se eligieron para que ningún texto pise una flecha,
+% una guarda o una línea de separación: un texto de una línea ocupa unos 0.36 de alto, y
+% cada línea más, 0.33.
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% Participantes y líneas de vida. La base va en una caja angosta, de dos líneas, para que
+% el tramo entre el servicio y la base, el de los textos más largos, sea el más ancho.
+\segactor[1.4cm]{persona}{0.75}{Usuario}
+\segcaja{app}{3.0}{App de\\autenticación}
+\segcaja{pantalla}{6.8}{Pantalla}
+\segcaja{servicio}{10.4}{Servicio}
+\segcaja[segparticipante, text width=1.4cm]{base}{15.15}{Base de\\datos}
+\foreach \p in {persona, app, pantalla, servicio, base} {\segvida{\p}{-16.25}}
+
+% Primer pedido: la contraseña.
+\segmensajeen{0.75}{6.8}{-1.05}{4.9}{3.2cm}{usuario y contraseña}
+\segmensaje{6.8}{10.4}{-1.8}{3.3cm}{\texttt{POST /sesion}:\\usuario y contraseña}
+\segmensaje{10.4}{15.15}{-2.25}{4.35cm}{busca el usuario}
+\segmensaje[segrespuesta]{15.15}{10.4}{-3.1}{4.35cm}{su fila: huella, intentos\\y secreto cifrado}
+\segpropio{10.4}{-3.6}{4.2cm}{compara la contraseña con su\\huella Argon2id; sin cuenta,\\con una de relleno}
+
+\segfragmento{3.3}{-4.45}{16.0}{-7.4}{alt}
+\node[segguarda] at (4.0,-4.47) {[coincide, y el usuario\\tiene su app]};
+\segmensaje[segrespuesta]{10.4}{6.8}{-5.3}{3.3cm}{\texttt{falta\_codigo},\\sin abrir la sesión}
+\segseparador{3.3}{16.0}{-5.55}
+\node[segguarda] at (3.4,-5.58) {[no coincide, no hay cuenta\\o está bloqueada]};
+\segmensaje{10.4}{15.15}{-6.7}{4.35cm}{anota el rechazo; si la contraseña es\\equivocada, suma el fallo, y al\\quinto bloquea 15 minutos}
+\segmensaje[segrespuesta]{10.4}{6.8}{-7.15}{3.3cm}{401: el mismo aviso\\en todos los casos}
+
+% Segundo pedido: el código de la app, que se calcula en el teléfono.
+\segmensajeen[segrespuesta]{6.8}{0.75}{-7.9}{4.9}{3.2cm}{pide el código}
+\segmensaje{0.75}{3.0}{-8.4}{2.0cm}{abre la app}
+\segmensaje[segrespuesta]{3.0}{0.75}{-9.25}{2.0cm}{código de\\seis dígitos}
+\segmensajeen{0.75}{6.8}{-9.7}{4.9}{3.2cm}{el código}
+\segmensaje{6.8}{10.4}{-10.45}{3.3cm}{\texttt{POST /sesion}: usuario,\\contraseña y código}
+\segpropio{10.4}{-10.95}{4.2cm}{vuelve a revisar la contraseña,\\descifra el secreto y compara\\el código}
+
+\segfragmento{3.3}{-11.8}{16.0}{-15.1}{alt}
+\node[segguarda] at (4.0,-11.82) {[el código vale y no\\se había usado]};
+\segmensaje{10.4}{15.15}{-12.65}{4.35cm}{anota el paso usado y la entrada, y\\guarda la huella SHA-256 del token}
+\segmensaje[segrespuesta]{10.4}{6.8}{-13.3}{3.3cm}{cookie \texttt{krishna\_sesion}:\\\texttt{HttpOnly},\\\texttt{SameSite=Strict},\\diez horas}
+\segseparador{3.3}{16.0}{-13.55}
+\node[segguarda] at (3.4,-13.58) {[el código no vale\\o ya se usó]};
+\segmensaje{10.4}{15.15}{-14.4}{4.35cm}{suma el fallo; al quinto,\\bloquea 15 minutos}
+\segmensaje[segrespuesta]{10.4}{6.8}{-14.85}{3.3cm}{401: «El código\\no coincide.»}
+
+\segmensajeen[segrespuesta]{6.8}{0.75}{-15.95}{4.9}{3.2cm}{abre la pantalla\\donde trabaja}
+
+\end{tikzpicture}

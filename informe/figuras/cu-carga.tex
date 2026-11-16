@@ -1,25 +1,29 @@
 % Casos de uso del paquete Carga y cálculo (CU01 a CU04).
 % Lo usa la sección «Casos de uso y descripción» del capítulo de Análisis.
-% Los tres diagramas de casos de uso tienen el mismo ancho (actores en x = -0.4 y 13.6,
-% borde del sistema entre 3.0 y 11.0), para que se vean a la misma escala. Las líneas
-% llegan al borde de cada caso más cercano a su actor, para no cruzar los otros casos.
+% Los tres diagramas de casos de uso tienen el mismo ancho, 19 cm, para que se vean a la
+% misma escala, y cada uno va centrado en ese ancho (\umlcentrar). Los actores principales
+% van a la izquierda (x = -0.9), uno debajo del otro, y el borde del sistema, entre 3.0 y
+% 11.0, con los casos al centro (x = 7.0).
+% Cada caso tiene un solo actor principal, y los casos de cada actor van juntos y frente a
+% él, para que las líneas no se crucen. Cada actor va a la altura del centro de sus casos:
+% sus líneas salen de un mismo punto, a la derecha de su figura; la que va al caso del
+% medio sale horizontal y las otras, simétricas, pasan por encima de su nombre. Cada
+% línea llega al borde del caso más cercano a su actor.
 \begin{tikzpicture}
 
 \umlsistema{3.0}{-3.6}{11.0}{4.0}{KRISHNA}
 
 \node[caso] (cu01) at (7.0, 2.6)   {\textbf{CU01} Subir un libro REM};
-\node[caso] (cu02) at (7.0, 0.875) {\textbf{CU02} Archivar, devolver o eliminar un libro};
-\node[caso] (cu03) at (7.0,-0.875) {\textbf{CU03} Reintentar o recalcular una carga};
-\node[caso] (cu04) at (7.0,-2.6)   {\textbf{CU04} Cargar el catálogo de definiciones};
+\node[caso] (cu02) at (7.0, 0.875) {\textbf{CU02} Archivar, devolver\\o eliminar un libro};
+\node[caso] (cu03) at (7.0,-0.875) {\textbf{CU03} Reintentar\\o recalcular una carga};
+\node[caso] (cu04) at (7.0,-2.6)   {\textbf{CU04} Cargar el catálogo\\de definiciones};
 
-\umlactor{uig}{-0.4}{0.875}{U. de Información para la Gestión}
-\umlactor[derecha]{admin}{13.6}{-2.6}{Administrador}
+\umlactor{uig}{-0.9}{0.875}{U. de Información\\para la Gestión}
+\umlactor{admin}{-0.9}{-2.6}{Administrador}
 
-\foreach \c in {cu01, cu02, cu03} {\draw[asociacion] (uig) -- (\c.west);}
-\draw[asociacion] (admin) -- (cu04.east);
+\foreach \c in {cu01, cu02, cu03} {\draw[asociacion] (uig.east) -- (\c.west);}
+\draw[asociacion] (admin.east) -- (cu04.west);
 
-% Trazo invisible que fija el mismo ancho en los tres diagramas, para que se vean a
-% la misma escala.
-\path (-2.3,0) (16.7,0);
+\umlcentrar{19cm}
 
 \end{tikzpicture}

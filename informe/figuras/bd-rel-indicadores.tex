@@ -1,0 +1,119 @@
+% Modelo relacional del área Indicadores y linaje: las recetas, las mediciones, su linaje
+% y las metas. Las tablas de otras áreas van con borde discontinuo y sin columnas.
+% Lo usa la subsección «Modelo relacional» del diseño físico de la base de datos.
+% Columnas, tipos y restricciones contados en la base de prueba con las 45 migraciones.
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% A la izquierda, las metas y las recetas; al centro, la medición y su linaje. Las tablas de
+% otras áreas van junto a la columna que las nombra, casi todas a la derecha.
+
+\bdtabla{meta}{2.8,0}{5.5cm}{indicadores}{meta\_indicador}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{}{anio\_normativo}{int}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{clase}{text}
+  \bdcol{}{valor}{numeric}
+  \bdcol{}{fuente}{text}
+  \bdcol{}{origen}{text}
+  \bdcol{}{registrado\_por}{text}
+  \bdcol{}{registrado\_en}{timestamptz}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdnota{una primera por (codigo, anio\_normativo, establecimiento\_id)}}
+
+\bdtabla{def}{2.8,-7.1}{5.5cm}{indicadores}{definicion\_indicador}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{}{anio\_normativo}{int}
+  \bdcol{}{version}{int}
+  \bdcol{}{familia}{text}
+  \bdcol{}{enunciado}{text}
+  \bdcol{}{unidad\_responsable}{text}
+  \bdcol{}{factor}{numeric}
+  \bdcol{}{especificacion}{jsonb}
+  \bdcol{}{vigente\_desde}{date}
+  \bdcol{}{vigente\_hasta}{date}
+  \bdnota{UQ (codigo, anio\_normativo, version)}
+  \bdnota{UQ (id, codigo, anio\_normativo)}}
+
+\bdtabla{comp}{2.8,-13.8}{5.5cm}{indicadores}{componente\_definicion}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{definicion\_id}{bigint}
+  \bdcol{}{rol}{text}
+  \bdcol{FK}{seccion\_id}{bigint}
+  \bdcol{}{selector}{jsonb}
+  \bdcol{}{operador}{text}
+  \bdcol{}{filas}{text[]}
+  \bdcol{}{selector\_fila}{jsonb}}
+
+% El establecimiento, a la altura de establecimiento_id de la meta.
+\bdajena[anchor=west]{est}{[xshift=12mm]meta-d4}{nucleo.establecimiento}{figura~\ref{fig:bd-rel-carga}}
+
+\bdtabla{med}{10.02,-3.2}{5.9cm}{indicadores}{medicion}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{definicion\_id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{}{anio\_normativo}{int}
+  \bdcol{}{version\_definicion}{int}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{FK}{periodo\_id}{bigint}
+  \bdcol{}{corte}{int}
+  \bdcol{}{numerador}{numeric}
+  \bdcol{}{denominador}{numeric}
+  \bdcol{}{valor}{numeric}
+  \bdcol{}{no\_calculable}{boolean}
+  \bdcol{}{causa\_no\_calculable}{text}
+  \bdcol{}{calculado\_en}{timestamptz}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdcol{}{motivo\_reemplazo}{text}
+  \bdcol{FK}{carga\_id}{bigint}
+  \bdcol{FK}{registro\_de\_plantilla\_id}{bigint}
+  \bdcol{}{es\_primera}{boolean, generada}
+  \bdnota{FK (definicion\_id, codigo, anio\_normativo)}
+  \bdnota{UQ diferible (codigo, anio\_normativo, establecimiento\_id, periodo\_id, es\_primera)}}
+
+\bdtabla{lin}{10.02,-13.4}{5.9cm}{indicadores}{linaje\_medicion}{%
+  \bdcol{PK FK}{medicion\_id}{bigint}
+  \bdcol{PK FK}{celda\_origen\_id}{bigint}
+  \bdcol{PK}{rol}{text}
+  \bdcol{}{signo}{smallint}}
+
+% Tablas de otras áreas
+\bdajena[anchor=west]{per}{[xshift=9mm]med-d7}{nucleo.periodo}{figura~\ref{fig:bd-rel-carga}}
+\bdajena[anchor=west]{carga}{[xshift=9mm]med-d17}{cruda.carga}{figura~\ref{fig:bd-rel-carga}}
+\bdajena[anchor=north west, text width=3.6cm]{reg}{[yshift=-4mm]carga.south west}{cruda.\allowbreak registro\_de\_plantilla}{figura~\ref{fig:bd-rel-datos}}
+\bdajena[anchor=west]{celda}{lin-d2 -| per.west}{curada.celda\_origen}{figura~\ref{fig:bd-rel-carga}}
+\bdajena[anchor=north west]{seccion}{[xshift=4mm, yshift=-6mm]comp.south west}{curada.seccion\_rem}{figura~\ref{fig:bd-rel-carga}}
+
+% Llaves foráneas
+\draw[bdllave] (meta-d4) -- (est.west);
+\bdlazoizq{meta}{11}
+\draw[bdllave] (med-d6) -- ++(4mm,0) |- (est.east);
+\draw[bdllave] (med-d7) -- (per.west);
+\draw[bdllave] (med-d17) -- (carga.west);
+\draw[bdllave] (med-d18) -- ++(4mm,0) |- (reg.west);
+% La medición apunta a la versión de su definición. Por la izquierda, la línea cruzaría el
+% lazo de reemplaza_a, que sube por ese lado hasta el id. Por eso sale por la derecha, sube
+% por dentro de la línea de establecimiento_id, pasa sobre la tabla, a media altura del
+% pasillo que queda bajo nucleo.establecimiento, y baja a la definición por fuera del lazo.
+\coordinate (defsale) at ($(med-d2)+(2mm,0)$);
+\coordinate (defpasa) at ($(med.north)+(0,3.35mm)$);
+\coordinate (defbaja) at ($(med.west)+(-8mm,0)$);
+\draw[bdllave] (med-d2) -- (defsale) -- (defsale |- defpasa) -- (defbaja |- defpasa)
+  |- (def-d1);
+\bdlazoizq{med}{15}
+% El linaje apunta a su medición: se une al lazo, que ya llega al id de la medición.
+\draw[bdrama] (lin-i1) -- ++(-4mm,0) -- ($(med-i15)+(-4mm,0)$);
+\bdunion{$(med-i15)+(-4mm,0)$}
+\draw[bdllave] (lin-d2) -- (celda.west);
+\draw[bdllave] (comp-i2) -- ++(-4mm,0) |- (def-i1);
+\draw[bdllave] (comp-i4) -- ++(-4mm,0) |- (seccion.west);
+
+% La meta nombra al indicador por su código y su año, sin llave.
+\draw[bdvalor] ([xshift=4mm]meta.south) -- node[bdrotulo, right=1.5mm, text width=1.9cm, align=left]
+  {por código y año, sin llave} ([xshift=4mm]meta.south |- def.north);
+
+% El mismo ancho que las otras figuras del modelo relacional.
+\bdancho{18.6cm}
+
+\end{tikzpicture}

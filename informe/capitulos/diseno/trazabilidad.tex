@@ -1,0 +1,104 @@
+% Sección «Del requerimiento al diseño», la primera del capítulo de Diseño. Dice qué parte del
+% diseño responde a cada requerimiento funcional, cada regla de negocio y cada atributo de
+% calidad del capítulo de requerimientos. Sus tablas resumen lo que explican las secciones
+% siguientes: si una de ellas cambia una tabla de la base, un módulo, una pantalla o una
+% ruta, hay que revisar aquí la fila que la nombra.
+\section{Del requerimiento al diseño}
+\label{sec:trazabilidad}
+
+Esta sección muestra qué parte del diseño responde a cada requerimiento del capítulo~\ref{cap:requerimientos}. La tabla~\ref{tab:traza-rf} da, para cada requerimiento funcional, sus casos de uso (los de la tabla~\ref{tab:cu-rf}) y los elementos del diseño que lo cumplen: las tablas de la base de datos que guardan o entregan sus datos, los módulos del servicio que lo implementan, la pantalla desde la que se usa y los servicios REST que la atienden. Las reglas de negocio y los atributos de calidad no tienen casos de uso propios, porque rigen todas las funciones: las tablas~\ref{tab:traza-rn} y~\ref{tab:traza-rnf} dicen qué decisión del diseño atiende cada uno y en qué sección se explica.
+
+\subsection{Requerimientos funcionales}
+\label{sec:traza-rf}
+
+La tabla~\ref{tab:traza-rf} sigue el orden del capítulo de requerimientos, agrupada por objetivo del software. Cada tabla de la base va sin su esquema, que dice la sección~\ref{sec:bd-capas}; cada módulo, con su número de la tabla~\ref{tab:mod-propios}, y cada servicio, con su ruta, como en la tabla~\ref{tab:mod-rutas}, donde un camino que empieza con \texttt{…/} cuelga de un establecimiento. No se repiten en cada fila los módulos que sirven a casi todos los casos, como la bitácora, el control de cada pedido y el alcance por unidad (sección~\ref{sec:arbol}), ni M49, que atiende todas las rutas.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{2.75cm}L{1.25cm}L{3.55cm}L{1.9cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Elementos del diseño que cumplen cada requerimiento funcional.}\label{tab:traza-rf}\\
+\gruesa
+\textbf{Requerimiento} & \textbf{Casos de uso} & \textbf{Tablas de la base} & \textbf{Módulos} & \textbf{Pantalla y servicios} \\ \hline
+\endfirsthead
+\caption[]{Elementos del diseño que cumplen cada requerimiento funcional (continuación).}\\
+\gruesa
+\textbf{Requerimiento} & \textbf{Casos de uso} & \textbf{Tablas de la base} & \textbf{Módulos} & \textbf{Pantalla y servicios} \\ \hline
+\endhead
+\grupo{5}{OS1. Carga de libros}
+RF01 Cargar libros REM & CU01 & \texttt{carga}, \texttt{establecimiento}, \texttt{periodo}, \texttt{serie\_\allowbreak{}rem} & M18, M19, M30, M37, M52 & Libros REM; \texttt{POST /libros} y \texttt{GET /libros} \\ \hline
+RF02 Validar los libros & CU01 & \texttt{observacion\_\allowbreak{}validacion}, \texttt{seccion\_\allowbreak{}rem}, \texttt{celda\_\allowbreak{}origen} & M18, M20, M30, M37 & Libros REM, con el informe de cada libro; \texttt{GET /libros/\{carga\_\allowbreak{}id\}} \\ \hline
+RF03 Conservar el libro original & CU01, CU02 & \texttt{carga}, \texttt{carga\_\allowbreak{}eliminada} y el volumen \texttt{krishna-libros} & M30, M37 & Libros REM; las rutas de \texttt{/libros} que archivan, devuelven y eliminan un libro \\ \hline
+\grupo{5}{OS2. Cálculo trazable}
+RF05 Mantener el catálogo de definiciones & CU04 & \texttt{serie\_\allowbreak{}rem}, \texttt{seccion\_\allowbreak{}rem}, \texttt{definicion\_\allowbreak{}indicador}, \texttt{componente\_\allowbreak{}definicion}, \texttt{meta\_\allowbreak{}indicador} & M06, M17, M23, M38, M53 & Sin pantalla ni servicios (sección~\ref{sec:arbol}) \\ \hline
+RF06 Calcular los indicadores & CU01, CU03 & \texttt{medicion}, \texttt{linaje\_\allowbreak{}medicion}; lee \texttt{celda\_\allowbreak{}origen}, \texttt{componente\_\allowbreak{}definicion} y la población & M11, M13, M29, M30, M37, M55 & Libros REM y el mes; \texttt{POST /libros/\{carga\_\allowbreak{}id\}/\allowbreak{}reintentar} y \texttt{POST /cargas/\{carga\_\allowbreak{}id\}/\allowbreak{}recalcular} \\ \hline
+RF07 Mostrar el origen de cada cifra & CU08 & \texttt{linaje\_\allowbreak{}medicion}, \texttt{celda\_\allowbreak{}origen}, \texttt{carga}, \texttt{observacion\_\allowbreak{}validacion}, \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla} & M26, M28 & El mes, con sus casillas de origen; las rutas \texttt{linaje}, \texttt{carga} y \texttt{plantilla} de \texttt{/mediciones/\{medicion\_\allowbreak{}id\}} \\ \hline
+\grupo{5}{OS3. Datos del establecimiento}
+RF04 Anotar las plantillas de estructura y proceso & CU07 & \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla}, \texttt{respuesta\_\allowbreak{}de\_\allowbreak{}plantilla}, \texttt{medicion} & M12, M28, M47 & Plantillas; \texttt{GET …/plantillas} y \texttt{POST …/plantillas/\{codigo\}} \\ \hline
+RF17 Registrar la población y las metas & CU05, CU06 & \texttt{poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada}, \texttt{poblacion\_\allowbreak{}por\_\allowbreak{}tramos}, \texttt{tramo\_\allowbreak{}de\_\allowbreak{}poblacion}, \texttt{meta\_\allowbreak{}indicador} & M13, M23, M29, M46, M48 & Población y Metas; \texttt{GET} y \texttt{POST …/poblacion}, \texttt{POST …/poblacion-total}, y \texttt{GET} y \texttt{POST …/metas/\{codigo\}} \\ \hline
+\grupo{5}{OS4. Seguimiento antes del corte}
+RF08 Proyectar el cierre del año & CU08 & Ninguna propia: se calcula en cada consulta, con las mediciones y las metas vigentes & M14, M50 & La familia y la ficha del indicador; \texttt{GET …/proyeccion} \\ \hline
+RF09 Mostrar el cuadro síntesis & CU09 & Ninguna propia: se calcula en cada consulta, con lo vigente o con el cierre del corte & M16, M43, M51 & Síntesis; \texttt{GET …/sintesis} \\ \hline
+RF10 Navegar hasta el detalle & CU08, CU09 & Lee \texttt{definicion\_\allowbreak{}indicador} y \texttt{medicion} & M26, M38 & Indicadores, la familia, la ficha y el mes, unidos por enlaces y migas; \texttt{GET /indicadores} y \texttt{GET /mediciones} \\ \hline
+RF11 Buscar y filtrar indicadores & CU08 & Lee \texttt{definicion\_\allowbreak{}indicador} & M38 & El buscador de la barra superior, que acota el catálogo de \texttt{GET /indicadores} \\ \hline
+RF16 Comparar dos años & CU10 & Ninguna propia; lee \texttt{compromiso} & M39, M41, M43, M45 & Índice; \texttt{GET …/indice/\{anio\}/\allowbreak{}comparacion} \\ \hline
+RF18 Calcular el índice IAAPS & CU10 & Ninguna propia: se calcula en cada consulta, y el cierre la fija en \texttt{cierre\_\allowbreak{}de\_\allowbreak{}corte} & M10, M43, M45 & Índice; \texttt{GET …/indice} \\ \hline
+\grupo{5}{OS5. Seguimiento de acciones}
+RF12 Anotar compromisos y observaciones & CU12 & \texttt{compromiso}, \texttt{seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso} & M08, M25, M42 & Compromisos y la ficha; \texttt{GET} y \texttt{POST …/compromisos}, y \texttt{POST /compromisos/\{compromiso\_\allowbreak{}id\}/\allowbreak{}seguimiento} \\ \hline
+RF13 Exportar planillas & CU13 & \texttt{registro\_\allowbreak{}auditoria} & M33, M44 & Síntesis y la ficha, con su botón para exportar; \texttt{GET …/sintesis/\allowbreak{}exportar} y \texttt{GET /indicadores/\{codigo\}/\allowbreak{}exportar} \\ \hline
+RF19 Cerrar un corte & CU11 & \texttt{cierre\_\allowbreak{}de\_\allowbreak{}corte}, \texttt{indicador\_\allowbreak{}cerrado} & M07, M24, M39 & Índice, con el botón para cerrar; \texttt{POST …/indice/\{anio\}/\allowbreak{}cortes/\{corte\}/\allowbreak{}cierre} \\ \hline
+\grupo{5}{OS6. Acceso y auditoría}
+RF14 Administrar usuarios & CU16 & \texttt{usuario}, \texttt{enlace\_\allowbreak{}de\_\allowbreak{}clave}, \texttt{sesion} & M04, M21, M34, M35, M57 & Sin pantalla ni servicios propios (sección~\ref{sec:arbol}). Cada ruta que entrega o cambia datos exige el permiso del rol, y la barra muestra solo las secciones del rol \\ \hline
+RF15 Llevar la bitácora de auditoría & CU17 & \texttt{registro\_\allowbreak{}auditoria}, con sus funciones y disparadores & M05, M22, M36, M54 & Auditoría; \texttt{GET /auditoria} y \texttt{GET /auditoria/\allowbreak{}integridad} \\ \hline
+RF20 Entrar con contraseña y segundo paso & CU14, CU15 & \texttt{usuario}, \texttt{sesion}, \texttt{enlace\_\allowbreak{}de\_\allowbreak{}clave} & M04, M09, M21, M31, M32, M34, M40 & La entrada, la verificación del código y la página del enlace; \texttt{/sesion} y las cinco rutas de \texttt{/clave} \\ \gruesa
+\end{xltabular}}
+
+\subsection{Reglas de negocio}
+\label{sec:traza-rn}
+
+El capítulo de requerimientos establece cada regla de negocio como una condición o una restricción de los requerimientos (tabla~\ref{tab:reglas}). La tabla~\ref{tab:traza-rn} dice cómo la resuelve el diseño. La base sostiene RN1 y RN5 con columnas obligatorias, llaves foráneas y una restricción \texttt{CHECK}. RN2, RN3 y RN4 combinan restricciones de la base, como la definición única por código, año y versión, la primera versión única de cada medición y la huella única de cada libro, con reglas del servicio. Las demás las aplican el servicio y la pantalla.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.1cm}>{\raggedright\arraybackslash}XL{2.6cm}@{}}
+\caption{Cómo resuelve el diseño cada regla de negocio.}\label{tab:traza-rn}\\
+\gruesa
+\textbf{Regla} & \textbf{Cómo la resuelve el diseño} & \textbf{Sección} \\ \hline
+\endfirsthead
+\caption[]{Cómo resuelve el diseño cada regla de negocio (continuación).}\\
+\gruesa
+\textbf{Regla} & \textbf{Cómo la resuelve el diseño} & \textbf{Sección} \\ \hline
+\endhead
+RN1 & La medición tiene una columna obligatoria para cada uno de esos datos, con llaves foráneas hacia su definición, su establecimiento y su período, así que la base no acepta una medición sin ellos. La familia la da la definición. & \ref{sec:bd-fisica} y \ref{sec:bd-relacional} \\ \hline
+RN2 & Una definición se identifica por su código, su año normativo y su versión, y la base no admite dos iguales. Al cargar el catálogo, el servicio hace entrar como una versión nueva un cambio en la forma de calcular, y corrige en la versión vigente un cambio que es solo de texto (CU04). Cada medición apunta a la versión con que se calculó, así que las ya publicadas no cambian. & \ref{sec:bd-relacional} \\ \hline
+RN3 & Historial por reemplazo: la medición nueva apunta a la que reemplaza, con su motivo, y la anterior se conserva. La base deja una sola primera versión de cada medición y que cada versión se reemplace una sola vez. Que una medición publicada no se modifique lo asegura el servicio, que nunca la modifica; la excepción es eliminar un libro archivado (CU02), que borra sus mediciones y deja la eliminación en la bitácora. & \ref{sec:bd-historial} \\ \hline
+RN4 & El libro original no entra a la base: se guarda como archivo, tal como llegó, en un volumen aparte, y su huella es única. Un libro corregido se sube como un archivo nuevo, con su propia carga, y el anterior sigue guardado. El servicio elimina un libro solo después de archivarlo, y de lo eliminado queda un registro en \texttt{carga\_\allowbreak{}eliminada}. & \ref{sec:bd-fisica} y \ref{sec:estados} \\ \hline
+RN5 & El motor de cálculo deja sin valor y con su causa la medición sin denominador o con denominador cero, y una restricción \texttt{CHECK} de la medición le exige la causa y le prohíbe el valor a una medición no calculable. La pantalla la muestra en gris y nunca como cero. & \ref{sec:bd-relacional}, \ref{sec:bd-procedimientos} y \ref{sec:reglas-visuales} \\ \hline
+RN6 & La proyección no se guarda como una medición: se calcula en cada consulta (M14 y M50). La pantalla la muestra más chica que la cifra medida, en gris, con «\textasciitilde» delante y sin el verde ni el rojo de los estados. & \ref{sec:bd-procedimientos} y \ref{sec:reglas-visuales} \\ \hline
+RN7 & Cada rol tiene un conjunto fijo de permisos en el código, y el servicio revisa el permiso en cada pedido que entrega o cambia datos. Las rutas que responden algo de un indicador aplican además el alcance por unidad. La pantalla solo esconde lo que el rol no puede usar. & \ref{sec:rbac} y \ref{sec:menu-rol} \\ \hline
+RN8 & La serie guarda si sus cifras se suman entre meses, y la P se declara como no sumable: el cálculo toma la foto más reciente de la serie P en vez de sumar sus meses, y la proyección la deja con su valor actual. & \ref{sec:bd-relacional} y \ref{sec:bd-procedimientos} \\ \hline
+RN9 & Cada exportación se anota en la bitácora en la misma transacción que arma la planilla, con quién, qué y cuándo: si el registro no se guarda, la planilla no sale. & \ref{sec:bitacora-cadena} \\ \gruesa
+\end{xltabular}}
+
+\subsection{Atributos de calidad}
+\label{sec:traza-rnf}
+
+La tabla~\ref{tab:traza-rnf} dice qué decisión del diseño atiende cada atributo de calidad (tabla~\ref{tab:atributos}). Algunos dependen sobre todo de una decisión, como la modularidad de RNF08, que es la razón de la arquitectura hexagonal. Otros dependen también de dónde y cómo opera KRISHNA, como los tiempos de RNF01 o la disponibilidad de RNF03, y se comprueban midiendo; esas comprobaciones se presentan en el capítulo de pruebas.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{2.7cm}>{\raggedright\arraybackslash}XL{2.6cm}@{}}
+\caption{Decisiones de diseño que atienden cada atributo de calidad.}\label{tab:traza-rnf}\\
+\gruesa
+\textbf{Id} & \textbf{Atributo} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endfirsthead
+\caption[]{Decisiones de diseño que atienden cada atributo de calidad (continuación).}\\
+\gruesa
+\textbf{Id} & \textbf{Atributo} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endhead
+RNF01 & Eficiencia de desempeño: comportamiento temporal & Subir y procesar van separados: el servicio guarda el libro y responde, y lo procesa después, en segundo plano, así que la persona no espera el cálculo. Los tiempos exigidos se comprueban midiendo. & \ref{sec:flujo-carga} y el capítulo de pruebas \\ \hline
+RNF02 & Seguridad: confidencialidad e integridad & Control de acceso por roles: cada rol tiene permisos fijos en el código, el servicio revisa el permiso en cada pedido y el alcance por unidad acota lo que ve un referente. El servicio entra a la base con un rol que solo escribe lo que el código escribe. & \ref{sec:rbac} y \ref{sec:seguridad-base} \\ \hline
+RNF03 & Fiabilidad: disponibilidad & Depende sobre todo de la infraestructura en que opere KRISHNA. El diseño aporta que cada contenedor se vuelve a levantar si se detiene por una falla y que el servicio retoma la cola al arrancar. Se mide en la marcha blanca, contra la meta que se acuerde con la Unidad TIC. & \ref{sec:flujo-carga}, \ref{sec:despliegue} y el capítulo de pruebas \\ \hline
+RNF04 & Capacidad de interacción: operabilidad; Mantenibilidad: capacidad para ser modificado & Cada unidad registra lo suyo desde su pantalla, y la barra le muestra solo lo de su rol. Un indicador se declara en el catálogo y se carga con un comando; su definición se guarda como un documento \texttt{jsonb}, así que sumarlo no cambia el código ni la estructura de la base. & \ref{sec:menu-rol}, \ref{sec:bd-relacional} y \ref{sec:bd-migraciones} \\ \hline
+RNF05 & Mantenibilidad: capacidad para ser modificado & El formato de cada serie se declara en el catálogo por año normativo, con la posición de cada sección, y cada definición elige sus casillas por lo que significan y no por su posición. Un formato nuevo es una declaración más, y el motor de cálculo no cambia. & \ref{sec:bd-capas} y \ref{sec:bd-procedimientos} \\ \hline
+RNF06 & Capacidad de interacción: asistencia al usuario & Cada estado lleva, además de su color, su nombre y un glifo; el contraste se mide contra el peor fondo posible; el foco del teclado se ve siempre, y cada ayuda se abre también con el teclado. Que cada pantalla cumpla los criterios se comprueba en una revisión de accesibilidad. & \ref{sec:reglas-visuales} y el capítulo de pruebas \\ \hline
+RNF07 & Flexibilidad: adaptabilidad e instalabilidad & La interfaz es una aplicación web, que se usa desde el navegador sin instalar nada y se acomoda al ancho de la pantalla. Que funcione en cada navegador se comprueba recorriendo las pantallas en cada uno. & \ref{sec:interfaz}, \ref{sec:esquema-pantalla} y el capítulo de pruebas \\ \hline
+RNF08 & Mantenibilidad: modularidad & Arquitectura hexagonal: el núcleo declara el puerto \texttt{FuenteDeCasillas}, que el libro Excel cumple con un adaptador, y no conoce a sus adaptadores. Otra fuente es otro adaptador, que se elige al arrancar el servicio o un comando. & \ref{sec:hexagonal} \\ \hline
+RNF09 & Seguridad: confidencialidad, integridad y responsabilidad; Fiabilidad: capacidad de recuperación & Se entra por HTTPS, y a la puerta de la pantalla solo debe llegar el servidor de la Universidad. La bitácora solo recibe registros nuevos y encadena sus huellas, y cada cifra guarda su linaje. Cada despliegue respalda la base y los libros, y restaura el respaldo en una base desechable antes de aplicar las migraciones. & \ref{sec:despliegue}, \ref{sec:bitacora-cadena}, \ref{sec:bd-capas} y \ref{sec:ci-cd} \\ \gruesa
+\end{xltabular}}

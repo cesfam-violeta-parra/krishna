@@ -1,0 +1,193 @@
+% Estilos de las figuras de la arquitectura funcional: el árbol de descomposición, la
+% arquitectura hexagonal, el diagrama de secuencia de una carga y los diagramas de estado.
+% Se carga dentro del entorno figure (\input{figuras/arq-estilos}), igual que uml-estilos y
+% mer-estilos, así que los estilos valen solo para esa figura. La paleta es la del resto del
+% informe: el azul UBB y los grises. No usa bibliotecas de TikZ fuera de las que carga
+% formato.sty.
+
+% --------------------------------------------------------------------------
+%  1. PALETA
+% --------------------------------------------------------------------------
+\colorlet{arqLinea}{black!78}      % trazo general y texto
+\colorlet{arqBorde}{azulubb}       % borde de lo que está en foco
+\colorlet{arqCaja}{azulubb!6}      % relleno de las cajas en foco
+\colorlet{arqFuerte}{azulubb!16}   % relleno de la raíz y del paquete en foco
+\colorlet{arqCarril}{azulubb!4}    % fondo de un carril del árbol
+\colorlet{arqGris}{black!45}       % lo que está fuera de foco
+\colorlet{arqNota}{black!4}        % relleno de las notas
+
+% --------------------------------------------------------------------------
+%  2. ESTILOS
+% --------------------------------------------------------------------------
+\tikzset{
+  % evita cortes de palabra dentro de las figuras
+  singuiones/.style={execute at begin node={%
+    \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
+  % ---- árbol de descomposición funcional ---------------------------------
+  % la raíz, los tres paquetes de casos de uso y cada caso de uso
+  arbraiz/.style={singuiones, draw=arqBorde, line width=1pt, fill=arqFuerte,
+    rounded corners=2pt, align=center, font=\small\bfseries, text=arqLinea,
+    inner sep=4pt, minimum height=8mm, minimum width=3.4cm},
+  arbpaquete/.style={singuiones, draw=arqBorde, line width=1pt, fill=arqFuerte,
+    rounded corners=2pt, align=center, font=\scriptsize\bfseries, text=arqLinea,
+    inner sep=3pt, minimum height=7mm, text width=3.0cm},
+  % un paquete que se detalla en otra figura
+  arbajeno/.style={arbpaquete, draw=arqGris, dashed, line width=0.6pt, fill=white,
+    text=arqGris, font=\scriptsize},
+  % Los \strut al principio y al final del texto igualan la primera y la última línea de
+  % todos los casos, y así los de igual número de líneas quedan a la misma altura.
+  arbcaso/.style={singuiones, draw=arqBorde, line width=0.8pt, fill=arqCaja,
+    rounded corners=2pt, align=center, font=\scriptsize, text=arqLinea,
+    inner sep=2.5pt, anchor=north, execute at begin node=\strut,
+    execute at end node=\strut},
+  % la función que comparten varios casos de uso
+  arbcompartida/.style={arbcaso, dashed, fill=white},
+  % un módulo del backend: la hoja del árbol. El alto y la profundidad fijos del texto dejan
+  % todas las hojas de una fila con la misma línea base, tengan o no letras que bajan.
+  arbhoja/.style={singuiones, draw=arqLinea, line width=0.5pt, fill=white,
+    align=center, font=\scriptsize, text=arqLinea, inner sep=1.5pt,
+    minimum height=3.9mm, text height=6pt, text depth=1.8pt},
+  arbramal/.style={draw=arqLinea, line width=0.6pt},
+  arbespina/.style={draw=arqLinea!70, line width=0.6pt},
+  arbusa/.style={draw=arqLinea, line width=0.6pt, dashed, -{Stealth[length=4pt]}},
+  arbcarril/.style={fill=arqCarril, draw=none},
+  arbetiqueta/.style={font=\scriptsize\itshape, text=arqLinea, anchor=west, inner sep=1pt},
+  % ---- arquitectura hexagonal ---------------------------------------------
+  hexnucleo/.style={draw=arqBorde, line width=1.2pt, fill=arqFuerte},
+  hexaplicacion/.style={draw=arqBorde, line width=1pt, fill=arqCaja},
+  hexcaja/.style={singuiones, draw=arqLinea, line width=0.7pt, fill=white,
+    rounded corners=2pt, align=center, font=\scriptsize, text=arqLinea, inner sep=3pt},
+  hexpuerto/.style={singuiones, draw=arqBorde, line width=0.8pt, fill=white,
+    align=center, font=\scriptsize, text=arqLinea, inner sep=1.5pt},
+  hexexterno/.style={singuiones, align=center, font=\scriptsize\itshape, text=arqLinea,
+    inner sep=1pt},
+  % A depende de B: la flecha va de A a B
+  hexdepende/.style={draw=arqLinea, line width=0.8pt, -{Stealth[length=5pt]}},
+  % una dependencia que no pasa por un puerto
+  hexsinpuerto/.style={draw=arqLinea, line width=0.8pt, dashed, -{Stealth[length=5pt]}},
+  hexusa/.style={draw=arqGris, line width=0.6pt, -{Stealth[length=4pt]}},
+  hexcuenta/.style={font=\scriptsize\bfseries, text=arqBorde, fill=white, inner sep=1pt},
+  % ---- diagrama de secuencia ------------------------------------------------
+  secparticipante/.style={singuiones, draw=arqBorde, line width=0.8pt, fill=arqCaja,
+    align=center, font=\scriptsize, text=arqLinea, inner sep=2pt, text width=2.05cm,
+    minimum height=9mm, anchor=north},
+  secvida/.style={draw=arqLinea!60, line width=0.5pt, dashed},
+  secactiva/.style={draw=arqLinea, line width=0.5pt, fill=white},
+  % mensaje síncrono, su respuesta, y un mensaje sin respuesta (en segundo plano)
+  secmensaje/.style={draw=arqLinea, line width=0.6pt, -{Triangle[length=4pt, width=3pt]}},
+  secrespuesta/.style={draw=arqLinea, line width=0.6pt, dashed, -{Straight Barb[length=4pt]}},
+  secasincrono/.style={draw=arqLinea, line width=0.6pt, -{Straight Barb[length=4pt]}},
+  % El texto de un mensaje lleva fondo blanco: tapa las líneas de vida que cruza. El
+  % margen de arriba y abajo es corto para que el fondo no tape la flecha de debajo.
+  sectexto/.style={singuiones, font=\scriptsize, text=arqLinea, inner xsep=1pt,
+    inner ysep=0.5pt, fill=white},
+  secfragmento/.style={draw=arqLinea, line width=0.6pt},
+  secoperador/.style={font=\scriptsize\bfseries, text=arqLinea, inner sep=1.5pt,
+    anchor=north west, fill=white},
+  % La guarda va en la línea del operador y, como el texto de un mensaje, con fondo blanco.
+  secguarda/.style={font=\scriptsize\itshape, text=arqLinea, inner xsep=1pt,
+    inner ysep=0.5pt, fill=white, anchor=base west},
+  secnota/.style={singuiones, draw=arqLinea, line width=0.5pt, fill=arqNota,
+    font=\scriptsize, text=arqLinea, align=left, inner sep=2.5pt},
+  % ---- diagramas de estado ----------------------------------------------------
+  estado/.style={singuiones, draw=arqBorde, line width=0.9pt, fill=arqCaja,
+    rounded corners=5pt, align=center, font=\small, text=arqLinea,
+    minimum height=8mm, minimum width=2.4cm, inner sep=3pt},
+  estadocompuesto/.style={draw=arqBorde, line width=0.9pt, rounded corners=8pt, fill=white},
+  inicial/.style={circle, fill=arqLinea, draw=arqLinea, minimum size=2.6mm, inner sep=0pt},
+  final/.style={circle, draw=arqLinea, line width=0.7pt, fill=white, minimum size=3.6mm,
+    inner sep=0pt, path picture={\fill[arqLinea] (path picture bounding box.center) circle (1.05mm);}},
+  transicion/.style={draw=arqLinea, line width=0.7pt, -{Stealth[length=5pt]}},
+  rotulo/.style={singuiones, font=\scriptsize, text=arqLinea, align=center, inner sep=1.5pt,
+    fill=white},
+  % nota UML: hoja con la esquina superior derecha doblada, como en uml-estilos
+  notaestado/.style={singuiones, draw=none, fill=none, font=\scriptsize, text=arqLinea,
+    align=left, inner sep=4pt,
+    path picture={
+      \path[fill=arqNota, draw=arqLinea, line width=0.5pt]
+        (path picture bounding box.south west) --
+        (path picture bounding box.north west) --
+        ([xshift=-2.5mm]path picture bounding box.north east) --
+        ([yshift=-2.5mm]path picture bounding box.north east) --
+        (path picture bounding box.south east) -- cycle;
+      \path[draw=arqLinea, line width=0.5pt]
+        ([xshift=-2.5mm]path picture bounding box.north east) --
+        ([xshift=-2.5mm,yshift=-2.5mm]path picture bounding box.north east) --
+        ([yshift=-2.5mm]path picture bounding box.north east);}},
+  anclanota/.style={draw=arqLinea, line width=0.5pt, dashed},
+}
+
+% La referencia a la figura de otro paquete, bajo su nombre en el árbol. Va más chica que
+% el nombre, pero no tanto como \tiny: el árbol de Consulta y seguimiento se reduce al
+% girarlo, y con \tiny quedaría bajo los 6 puntos.
+\newcommand{\arbfigura}[1]{{\fontsize{6.8}{7.6}\selectfont figura~\ref{#1}}}
+
+% --------------------------------------------------------------------------
+%  3. MACROS DEL DIAGRAMA DE SECUENCIA
+%
+%    \secmsj{<x origen>}{<x destino>}{<y>}{<texto>}     mensaje síncrono
+%    \secres{<x origen>}{<x destino>}{<y>}{<texto>}     respuesta
+%    \secasi{<x origen>}{<x destino>}{<y>}{<texto>}     mensaje en segundo plano
+%    \secmsjd, \secresd y \secasid: lo mismo con el texto en dos líneas; reciben la de
+%      arriba y la de abajo en dos argumentos, después de <y>.
+%    \secpropio{<x>}{<y>}{<texto>}                      mensaje a sí mismo
+%    \secfrag{<x izq>}{<y arriba>}{<x der>}{<y abajo>}{<operador>}{<guarda>}
+%      Fragmento combinado (alt, loop) con su operador en la esquina y su guarda al lado.
+%    \secfragen{<x izq>}{<y arriba>}{<x der>}{<y abajo>}{<operador>}{<guarda>}{<x guarda>}
+%      Lo mismo, con la guarda desde <x guarda>: así no tapa una barra de activación.
+%    \secseparadoren{<x izq>}{<x der>}{<y>}{<guarda>}{<x guarda>}
+%      Línea de trazos que separa dos operandos de un fragmento alt, con la guarda del
+%      segundo desde <x guarda>.
+%  El texto de un mensaje va sobre la flecha, pegado a su origen, con su línea base a
+%  1,15 mm de la flecha; la segunda línea, si la hay, va 3,1 mm más arriba. Así todos
+%  quedan a la misma distancia de su flecha, bajen o no sus letras. Cada texto cabe entre
+%  su origen y su destino: la distancia entre dos líneas de vida la fija el mensaje más
+%  largo entre ellas. El operador se dibuja antes que el marco, con fondo blanco, para que
+%  el marco quede encima.
+% --------------------------------------------------------------------------
+\newcommand{\secetiqueta}[4]{%
+  \ifdim #1 pt<#2 pt\relax
+    \node[sectexto, anchor=base west] at (#1+0.1,#3+0.115) {#4};
+  \else
+    \node[sectexto, anchor=base east] at (#1-0.1,#3+0.115) {#4};
+  \fi}
+\newcommand{\secetiquetad}[5]{%
+  \secetiqueta{#1}{#2}{#3}{#5}%
+  \secetiqueta{#1}{#2}{#3+0.31}{#4}}
+\newcommand{\secmsj}[4]{%
+  \draw[secmensaje] (#1,#3) -- (#2,#3);
+  \secetiqueta{#1}{#2}{#3}{#4}}
+\newcommand{\secres}[4]{%
+  \draw[secrespuesta] (#1,#3) -- (#2,#3);
+  \secetiqueta{#1}{#2}{#3}{#4}}
+\newcommand{\secasi}[4]{%
+  \draw[secasincrono] (#1,#3) -- (#2,#3);
+  \secetiqueta{#1}{#2}{#3}{#4}}
+\newcommand{\secmsjd}[5]{%
+  \draw[secmensaje] (#1,#3) -- (#2,#3);
+  \secetiquetad{#1}{#2}{#3}{#4}{#5}}
+\newcommand{\secresd}[5]{%
+  \draw[secrespuesta] (#1,#3) -- (#2,#3);
+  \secetiquetad{#1}{#2}{#3}{#4}{#5}}
+\newcommand{\secasid}[5]{%
+  \draw[secasincrono] (#1,#3) -- (#2,#3);
+  \secetiquetad{#1}{#2}{#3}{#4}{#5}}
+% El texto de un mensaje a sí mismo va a la derecha del lazo, a media altura.
+\newcommand{\secpropio}[3]{%
+  \draw[secmensaje] (#1,#2) -- ++(0.35,0) -- ++(0,-0.25) -- ++(-0.35,0);
+  \node[sectexto, anchor=base west] at (#1+0.45,#2-0.204) {#3};}
+\newcommand{\secoperadorymarco}[5]{%
+  \node[secoperador] (operador) at (#1,#2) {#5};
+  \draw[secfragmento] (#1,#2) rectangle (#3,#4);
+  \draw[secfragmento] (operador.north east) -- ([yshift=1.2mm]operador.south east)
+    -- ([xshift=-1.2mm]operador.south east) -- (operador.south west);}
+\newcommand{\secfrag}[6]{%
+  \secoperadorymarco{#1}{#2}{#3}{#4}{#5}%
+  \node[secguarda] at ([xshift=1.5mm]operador.base east) {#6};}
+\newcommand{\secfragen}[7]{%
+  \secoperadorymarco{#1}{#2}{#3}{#4}{#5}%
+  \node[secguarda] at (operador.base -| #7,0) {#6};}
+% La guarda de un separador queda a la misma distancia de su línea que la de un marco.
+\newcommand{\secseparadoren}[5]{%
+  \draw[secfragmento, dashed] (#1,#3) -- (#2,#3);
+  \node[secguarda] at (#5,#3-0.27) {#4};}

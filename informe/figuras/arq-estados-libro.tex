@@ -1,0 +1,71 @@
+% Diagrama de estados UML de un libro REM guardado: una fila de cruda.carga.
+% Lo usa la sección «Estados» del capítulo de Diseño. Los estados son los que admite la
+% restricción carga_estado_check de la base (recibida, procesando, validada, en_cuarentena,
+% rechazada y sin_validar), y las transiciones salen de servicio/cargas.py y
+% almacen/repositorios.py en la versión v0.1.55. Archivar no es un estado más: es la columna
+% archivada_en, que cambia aparte; por eso el estado compuesto tiene dos regiones.
+\begin{tikzpicture}
+
+% --- El estado compuesto y sus dos regiones -------------------------------------------
+\draw[estadocompuesto] (0,0) rectangle (15.0,-9.95);
+\node[anchor=north west, font=\small\bfseries, text=arqLinea] at (0.15,-0.08) {Libro guardado};
+\node[anchor=north east, font=\scriptsize, text=arqLinea] at (14.85,-0.12) {una fila de cruda.carga};
+\draw[draw=arqBorde, line width=0.6pt] (0,-0.62) -- (15.0,-0.62);
+\draw[draw=arqLinea, line width=0.6pt, dashed] (0,-7.45) -- (15.0,-7.45);
+\node[anchor=north west, font=\scriptsize\itshape, text=arqLinea] at (0.15,-0.7) {columna estado};
+\node[anchor=north west, font=\scriptsize\itshape, text=arqLinea] at (0.15,-7.53) {columna archivada\_en};
+
+% Se entra al guardarlo: un libro rechazado al subirlo no queda en la base y no tiene estado.
+\node[inicial] (entra) at (2.0,1.15) {};
+\draw[transicion] (entra) -- (2.0,0);
+\node[rotulo, anchor=west, fill=none] at (2.2,0.55)
+  {subir (POST /libros) [pasa las revisiones al guardarlo] / guardar\_libro anota la carga y la bitácora};
+
+% --- Región del estado ------------------------------------------------------------------------
+\node[inicial] (i1) at (0.7,-2.75) {};
+\node[estado] (recibida) at (3.0,-2.75) {Recibida};
+\node[estado] (procesando) at (7.9,-2.75) {Procesando};
+\node[estado] (validada) at (13.0,-1.6) {Validada};
+\node[estado] (cuarentena) at (13.0,-2.95) {En cuarentena};
+\node[estado] (rechazada) at (13.0,-4.3) {Rechazada};
+\node[estado] (sinvalidar) at (2.4,-6.5) {Sin validar};
+
+\draw[transicion] (i1) -- (recibida);
+\draw[transicion] (recibida) -- node[rotulo, below=1pt, fill=none] {la cola la toma\\[-1pt][no archivado]} (procesando);
+\draw[transicion] (procesando.north east) -- node[rotulo, above=1pt, sloped, fill=none] {[sin bloqueantes]} (validada.west);
+\draw[transicion] (procesando.east) -- node[rotulo, below=1pt, sloped, fill=none] {[con bloqueantes]} (cuarentena.west);
+% La de rechazada sale de abajo de procesando: así es más larga que su rótulo, que va
+% debajo de ella, a lo largo, y a la derecha de la nota del comando.
+\draw[transicion] (procesando.south) -- node[rotulo, below=2pt, sloped, fill=none]
+  {falla al leer, al calcular\\[-1pt]o en la base / anota el motivo} (rechazada.west);
+\draw[transicion] (procesando.north) to[out=125, in=55]
+  node[rotulo, above=2pt, fill=none] {el servicio se reinicia (al arrancar)} (recibida.north);
+\draw[transicion] (rechazada.south) -- (13.0,-5.35) -- node[rotulo, below=1pt, fill=none]
+  {reintentar (POST /libros/\{id\}/reintentar) [no archivado]} (3.0,-5.35) -- (recibida.south);
+
+% El comando de terminal guarda y procesa en el acto, sin pasar por la cola.
+\node[notaestado, text width=3.9cm, anchor=north west] (notacomando) at (3.35,-3.55)
+  {Con el comando de terminal (M52), la carga pasa de Recibida a su estado final sin pasar por Procesando.};
+\draw[anclanota] (notacomando.north west) -- (recibida.south east);
+
+\node[notaestado, text width=9.6cm, anchor=west] (notasin) at (4.15,-6.5)
+  {Libros procesados sin la revisión de sus casillas. No se reintentan ni se vuelven a
+   procesar, y ningún flujo lleva a este estado.};
+\draw[anclanota] (sinvalidar) -- (notasin);
+
+% --- Región del archivo ---------------------------------------------------------------------
+\node[inicial] (i2) at (0.7,-8.8) {};
+\node[estado] (lista) at (3.0,-8.8) {En la lista};
+\node[estado] (archivado) at (10.0,-8.8) {Archivado};
+\node[final] (fin) at (16.3,-8.8) {};
+
+\draw[transicion] (i2) -- (lista);
+\draw[transicion] ([yshift=0.22cm]lista.east) -- node[rotulo, above=1pt, align=center, fill=none]
+  {archivar [no procesando] / rearma los\\[-1pt]indicadores que juntan A y P,\\[-1pt]salvo si se archivan todos} ([yshift=0.22cm]archivado.west);
+\draw[transicion] ([yshift=-0.22cm]archivado.west) -- node[rotulo, below=1pt, align=center, fill=none]
+  {devolver / los rearma y, si estaba\\[-1pt]recibida, la cola la toma} ([yshift=-0.22cm]lista.east);
+\draw[transicion] (archivado.east) -- (fin);
+\node[rotulo, anchor=south east, align=right, fill=none] at (14.85,-8.75)
+  {eliminar / borra casillas,\\[-1pt]mediciones y archivo;\\[-1pt]anota cruda.carga\_eliminada};
+
+\end{tikzpicture}

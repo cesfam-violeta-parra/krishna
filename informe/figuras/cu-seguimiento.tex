@@ -1,35 +1,35 @@
 % Casos de uso del paquete Consulta y seguimiento (CU05 a CU13).
 % Lo usa la sección «Casos de uso y descripción» del capítulo de Análisis.
-% El orden de los casos, de arriba abajo, deja juntos los que comparte cada actor de la
-% izquierda, para que se crucen las menos líneas posibles. La U. de Gestión Estratégica,
-% a la derecha, usa los nueve.
+% Mismo ancho, misma escala y mismas columnas que cu-carga.tex, y las líneas se trazan
+% igual. Los actores van a la izquierda en el orden de la tabla de actores, y los casos
+% de cada uno, juntos y frente a él, para que las líneas no se crucen. CU12 va al final
+% porque su nombre ocupa tres líneas. Cada actor va a la altura del centro de sus casos;
+% la U. de Gestión Estratégica, a media altura entre CU07 y CU11, y su línea a CU12 pasa
+% por encima de su nombre. Este paquete no tiene actor secundario.
 \begin{tikzpicture}
 
-\umlsistema{3.0}{-8.6}{11.0}{8.6}{KRISHNA}
+\umlsistema{3.0}{-8.4}{11.0}{8.6}{KRISHNA}
 
-\node[caso] (cu09) at (7.0,7.2) {\textbf{CU09} Consultar el cuadro síntesis};
-\node[caso] (cu10) at (7.0,5.45) {\textbf{CU10} Consultar el índice IAAPS y comparar años};
-\node[caso] (cu08) at (7.0,3.7) {\textbf{CU08} Consultar un indicador y su origen};
-\node[caso] (cu13) at (7.0,1.95) {\textbf{CU13} Exportar una planilla};
-\node[caso] (cu05) at (7.0,0.2) {\textbf{CU05} Registrar la población};
-\node[caso] (cu12) at (7.0,-1.9) {\textbf{CU12} Anotar un compromiso o una observación, y su seguimiento};
-\node[caso] (cu07) at (7.0,-4.0) {\textbf{CU07} Anotar una plantilla};
-\node[caso] (cu06) at (7.0,-5.75) {\textbf{CU06} Registrar una meta};
-\node[caso] (cu11) at (7.0,-7.5) {\textbf{CU11} Cerrar un corte};
+\node[caso] (cu08) at (7.0, 7.2)  {\textbf{CU08} Consultar un\\indicador y su origen};
+\node[caso] (cu13) at (7.0, 5.45) {\textbf{CU13} Exportar una planilla};
+\node[caso] (cu09) at (7.0, 3.7)  {\textbf{CU09} Consultar\\el cuadro síntesis};
+\node[caso] (cu10) at (7.0, 1.95) {\textbf{CU10} Consultar el índice\\IAAPS y comparar años};
+\node[caso] (cu05) at (7.0, 0.2)  {\textbf{CU05} Registrar la población};
+\node[caso] (cu06) at (7.0,-1.55) {\textbf{CU06} Registrar una meta};
+\node[caso] (cu07) at (7.0,-3.3)  {\textbf{CU07} Anotar una plantilla};
+\node[caso] (cu11) at (7.0,-5.05) {\textbf{CU11} Cerrar un corte};
+\node[caso] (cu12) at (7.0,-7.1)  {\textbf{CU12} Anotar un compromiso\\o una observación,\\y su seguimiento};
 
-\umlactor{dir}{-0.4}{5.45}{Dirección}
-\umlactor{uig}{-0.4}{0.2}{U. de Información para la Gestión}
-\umlactor{ref}{-0.4}{-4.0}{Referente de programa}
-\umlactor[derecha]{uge}{13.6}{0.0}{U. de Gestión Estratégica}
+\umlactor{usuario}{-0.9}{6.325}{Usuario}
+\umlactor{dir}{-0.9}{2.825}{Dirección}
+\umlactor{uig}{-0.9}{0.2}{U. de Información\\para la Gestión}
+\umlactor{uge}{-0.9}{-4.175}{U. de Gestión\\Estratégica}
 
-\foreach \c in {cu09, cu10, cu08, cu13} {\draw[asociacion] (dir) -- (\c.west);}
-\foreach \c in {cu08, cu13, cu05} {\draw[asociacion] (uig) -- (\c.west);}
-\foreach \c in {cu08, cu13, cu12, cu07} {\draw[asociacion] (ref) -- (\c.west);}
-\foreach \c in {cu09, cu10, cu08, cu13, cu05, cu12, cu07, cu06, cu11}
-  {\draw[asociacion] (uge) -- (\c.east);}
+\foreach \c in {cu08, cu13} {\draw[asociacion] (usuario.east) -- (\c.west);}
+\foreach \c in {cu09, cu10} {\draw[asociacion] (dir.east) -- (\c.west);}
+\draw[asociacion] (uig.east) -- (cu05.west);
+\foreach \c in {cu06, cu07, cu11, cu12} {\draw[asociacion] (uge.east) -- (\c.west);}
 
-% Trazo invisible que fija el mismo ancho en los tres diagramas, para que se vean a
-% la misma escala.
-\path (-2.3,0) (16.7,0);
+\umlcentrar{19cm}
 
 \end{tikzpicture}
