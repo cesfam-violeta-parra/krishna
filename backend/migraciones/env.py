@@ -67,10 +67,13 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
+    # Sin los valores de las consultas en sus errores, como el motor del servicio: lo que
+    # imprime una migracion que falla queda en el registro del despliegue en GitHub.
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        hide_parameters=True,
     )
 
     with connectable.connect() as connection:

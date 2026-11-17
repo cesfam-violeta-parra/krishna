@@ -3,6 +3,10 @@
 Definición técnica completa. Lo que viene del informe está marcado como tal; lo demás se decidió
 el 31 de agosto de 2026 y hay que incorporarlo al capítulo 6.
 
+> **Es el diseño de antes de la primera línea de código.** Lo construido lo sigue en lo grueso,
+> no en todo. Las secciones 5.3 y 8 están al día con el código de noviembre de 2026, y la 8 dice
+> qué quedó distinto en las demás. Donde este documento y el código no coinciden, manda el código.
+
 ---
 
 ## 1. Stack
@@ -403,44 +407,69 @@ RNF08 exige «sustituir la fuente de ingesta sin modificar el núcleo», con cri
 un puerto: el requisito pide arquitectura hexagonal sin nombrarla.
 
 ```
-                    ┌──────────────────────────────────┐
-   HTTP ──────────► │            servicio              │  FastAPI · auth · auditoría
-                    │   orquesta · abre transacciones  │
-                    └────────────────┬─────────────────┘
-                                     │ usa
-                    ┌────────────────▼─────────────────┐
-                    │             dominio              │  ← EL NÚCLEO
-                    │   definiciones · motor de cálculo│    Python puro, sin I/O
-                    │   linaje · proyección · estados  │    se prueba sin base de datos
-                    │                                  │
-                    │   declara los PUERTOS:           │
-                    │     FuenteDeCeldas               │
-                    │     RepositorioDefiniciones      │
-                    │     RepositorioMediciones        │
-                    └────────────────△─────────────────┘
-                                     │ implementan
-                 ┌───────────────────┴───────────────────┐
-      ┌──────────▼──────────┐              ┌─────────────▼────────────┐
-      │       ingesta       │              │         almacen          │
-      │  LectorREMExcel     │              │  RepositorioPostgres     │
-      │  ValidadorPandera   │              │  SQL · SQLAlchemy        │
-      └─────────────────────┘              └──────────────────────────┘
+          HTTP                                 terminal
+            │                                      │
+ ┌──────────▼─────────────────┐     ┌──────────────▼─────────────┐
+ │          servicio          │     │          comandos          │
+ │  FastAPI · sesiones        │     │  cargar · recalcular       │
+ │  ordena cada caso de uso   │     │  catálogo · usuarios       │
+ │  y abre las transacciones  │     │  respaldos                 │
+ └─────────────┬──────────────┘     └──────────────┬─────────────┘
+               └─────────────────┬─────────────────┘
+                                 │ usan
+               ┌─────────────────▼──────────────────┐
+               │              dominio               │  ← EL NÚCLEO
+               │  catálogo · motor de cálculo       │    Python puro, sin I/O
+               │  índice · síntesis · cierre        │    solo importa a comun
+               │  proyección · acceso · dos pasos   │    se prueba sin base de datos
+               │                                    │
+               │  declara los PUERTOS:              │
+               │    FuenteDeCasillas                │
+               │    Correo                          │
+               └─────────────────△──────────────────┘
+                                 │ importan a dominio
+       ┌─────────────────────────┼─────────────────────────┐
+┌──────┴───────────┐   ┌─────────┴────────┐   ┌────────────┴─────┐
+│     ingesta      │   │     almacen      │   │      salida      │
+│ LibroREM cumple  │   │ todo el SQL,     │   │ CorreoSMTP y     │
+│ FuenteDeCasillas │   │ con SQLAlchemy;  │   │ CorreoEnCarpeta  │
+│ validar_casillas │   │ no cumple ningún │   │ cumplen Correo   │
+│ catálogo YAML    │   │ puerto           │   │ planillas · QR   │
+└──────────────────┘   └──────────────────┘   └──────────────────┘
 ```
 
-> **La regla:** las flechas apuntan hacia adentro. `dominio` no importa a nadie; todos importan a
-> `dominio`.
+> **La regla:** las flechas apuntan hacia adentro. `dominio` solo importa a `comun`, que no
+> importa a nadie; los demás importan a `dominio`, nunca al revés.
+
+El núcleo declara dos puertos, en `backend/src/krishna/dominio/puertos.py`:
+
+| Puerto | Qué pide | Quién lo cumple |
+|---|---|---|
+| `FuenteDeCasillas` | De dónde salen las casillas de un período: de qué establecimiento, mes y serie es, su huella, dónde quedó guardado y las casillas de cada sección | `LibroREM` (`ingesta/fuente_excel.py`), con el libro Excel; en las pruebas, `FuenteEnMemoria` (`backend/tests/test_fuente_alternativa.py`) |
+| `Correo` | Por dónde salen los enlaces para poner la contraseña | `CorreoSMTP` y `CorreoEnCarpeta` (`salida/correo.py`): por un servidor de correo, o a una carpeta mientras se programa |
+
+No hay puertos de repositorio: `RepositorioDefiniciones` y `RepositorioMediciones` quedaron en el
+dibujo de agosto. `servicio` y `comandos` usan `almacen` directamente, y también partes de
+`ingesta` y `salida`, como la validación de las casillas y las planillas. Ninguna de esas flechas
+sale de `dominio`, que es lo que la regla protege, y todo el SQL queda en `almacen` (lo revisa
+`backend/tests/test_inyeccion_sql.py`). El precio es que cambiar PostgreSQL por otra base
+exigiría reescribir `almacen` y revisar `servicio`.
 
 Cuatro consecuencias, todas exigidas por requisitos existentes:
 
-- **RNF08 se cumple por construcción.** Pasar de archivo cargado a mano a integración directa es
-  otro adaptador de `FuenteDeCeldas`. El motor no cambia.
-- **A7 es posible.** Las pruebas unitarias de I1 corren contra el núcleo con una `FuenteEnMemoria`,
-  sin Docker ni Postgres. Si el motor dependiera de SQL, cada prueba necesitaría base de datos y
-  nadie las correría.
-- **La extracción de I3 deja de ser un salto.** Un puerto que hoy es una llamada a función mañana
-  es HTTP; solo cambia el adaptador.
-- **El cálculo queda auditable.** El motor es una función determinista: recibe definiciones y
-  celdas, devuelve mediciones con linaje. Es lo que hace posible el contraste de I4.
+- **RNF08 se cumple por construcción.** Pasar del libro cargado a mano a una integración directa
+  es otro adaptador de `FuenteDeCasillas`. Ni el motor ni el paso a paso de la carga cambian,
+  porque la carga recibe la función que abre la fuente: `backend/tests/test_fuente_alternativa.py`
+  carga, valida y calcula un período con una fuente que no abre ningún Excel.
+- **A7 es posible.** Las pruebas del núcleo —el motor, el índice, la síntesis, la proyección—
+  corren sin base de datos, porque el motor recibe las casillas y no va a buscarlas. Si
+  dependiera de SQL, cada prueba necesitaría base de datos y nadie las correría.
+- **Extraer un módulo no tocaría el núcleo.** Un puerto que hoy es una llamada a función mañana
+  puede ser HTTP: solo cambia el adaptador. No se ha extraído ninguno (5.2).
+- **El cálculo queda auditable.** El motor es una función determinista: recibe la receta y las
+  casillas ya encontradas, y devuelve la medición. Las casillas que recibió son su linaje, y
+  `servicio` lo guarda junto con ella, en la misma transacción. Es lo que hace posible el
+  contraste de I4.
 
 ### 5.4 Tres decisiones de implementación
 
@@ -598,7 +627,7 @@ Supongamos KRISHNA terminado y la necesidad de un software para el personal dent
 │              │   contexto: indicadores    │             │
 │              │   esquema  indicadores     │             │
 │              └─────────────▲──────────────┘             │
-│                            │  puerto FuenteDeCeldas     │
+│                            │  puerto FuenteDeCasillas   │
 │              ┌─────────────┴──────────────┐             │
 │              │  adaptador: Excel REM      │             │
 │              └────────────────────────────┘             │
@@ -649,7 +678,7 @@ interfaz». En la arquitectura es **un adaptador más del mismo puerto**, y los 
               ┌────────────────────────────┐
               │   contexto: indicadores    │
               └─────────────▲──────────────┘
-                            │  FuenteDeCeldas
+                            │  FuenteDeCasillas
               ┌─────────────┴──────────────┐
     ┌─────────┴─────────┐      ┌───────────┴──────────┐
     │ adaptador: Excel  │      │ adaptador: dental    │
@@ -744,11 +773,47 @@ auditoría en I2 e I3, compromisos de gestión en I3.
 
 ---
 
-## 8. Qué falta verificar
+## 8. Qué falta verificar, y lo que quedó distinto
 
-- **Características efectivas del servidor.** El informe dice que los requisitos son modestos y
-  «deben verificarse contra las características efectivas del equipo antes del despliegue».
-  Nadie lo ha verificado todavía.
-- **Que el servidor pueda ejecutar contenedores.** Es el supuesto sobre el que descansa toda la
-  operación.
-- **Docker Desktop no está corriendo** en la máquina de desarrollo, y `uv` no está instalado.
+Revisado el 17 de noviembre de 2026 contra el código de `develop`.
+
+**Lo que ya se sabe.** KRISHNA corre en contenedores en parra, el servidor de la universidad
+(`docs/DESPLIEGUE-PARRA.md`): Rocky Linux 9.8, Podman 5.8 sin root y sin permisos de
+administrador, y una cuota de 8 GB blandos. En el Mac se programa con Podman y no con Docker
+Desktop. El backend se instala con `pip`; las versiones exactas, las que usan el CI y la imagen
+de parra, están en `backend/requisitos.lock`. `uv` no se usa.
+
+**Lo que falta verificar.** El servidor del establecimiento, el de la Unidad TIC, que es donde
+el informe exige que vivan los datos reales: sus características efectivas, si puede ejecutar
+contenedores, y las dos condiciones de puesta en marcha de la sección 4, respaldos y mantención.
+Parra prueba que KRISHNA anda en contenedores sin root; de ese equipo no dice nada.
+
+**Lo que se construyó distinto de lo que dicen las demás secciones:**
+
+- **El acceso a datos** (sección 1). Todo el SQL del código de KRISHNA (`backend/src/krishna`)
+  vive en `almacen` y está escrito a mano: el que corren el servicio y los comandos de terminal,
+  como texto fijo con parámetros (`text()` de SQLAlchemy), y el que el simulacro de los respaldos
+  le pasa a psql, en `almacen/respaldos.py`. Las migraciones tienen el suyo. El motor de cálculo
+  no tiene SQL.
+- **Podman en vez de Docker** (secciones 1, 4 y 6). `compose.yaml` —no `docker-compose.yml`—,
+  en la raíz, levanta tres cajas en parra: la base, el servicio y la pantalla. En el Mac,
+  Podman corre solo PostgreSQL; el servicio y la pantalla se levantan directo (`README.md`).
+- **Dónde se almacena** (sección 4). El sistema vive en parra y no en el servidor del
+  establecimiento, y se entra desde internet: por HTTPS y, sin cifrar, por la 8006. Cada
+  despliegue respalda la base y los libros y prueba el respaldo, pero en el mismo servidor.
+- **Los esquemas** (secciones 2 y 3). Son `nucleo` —establecimientos, períodos, usuarios,
+  sesiones, la bitácora y la población—, `cruda`, `curada` e `indicadores`. No hay esquema
+  `servicio` ni vistas materializadas: hay vistas comunes, como
+  `indicadores.medicion_a_la_vista`, y el paso 5 del pipeline, la publicación, no existe.
+- **Ningún módulo se extrajo a un servicio propio** (sección 5.2). Es una sola aplicación.
+- **Los puertos** (sección 5.3, ya corregida). Son `FuenteDeCasillas` y `Correo`; no hay
+  puertos de repositorio.
+- **Los errores y `comun`** (sección 5.4). `DefinicionNoVigente` no existe, y
+  `CeldaNoEncontrada` no la lanza nadie. `FuenteNoDisponible` y `SeccionNoEncontrada` las lanza
+  `ingesta`, y `dominio` lanza `ParteSinCasillas`. `comun` tiene `Periodo`, `ReferenciaCelda` y
+  `CeldaResuelta`, no `Corte` ni `Serie`, y en `tiempo.py`, la fecha y la hora de Chile. Y
+  `ingesta` sí importa a `dominio`: el puerto de la fuente y las clases con que se declara el
+  catálogo.
+- **La estructura** (sección 6). Se sumaron `salida/` —correos, planillas y código QR— y
+  `comandos/`, y los libros sintéticos los arma `backend/herramientas/datos_sinteticos.py` en
+  `backend/datos/`; git no los sube.

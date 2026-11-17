@@ -29,6 +29,14 @@ y baja son siempre azul y violeta, que no son de ningún estado: subir no es bue
 mientras no haya una meta, y en varios indicadores subir es lo malo. Así, al cambiar de tema,
 cada color sigue diciendo lo mismo.
 
+**Los errores tienen su propio color.** Lo que no resultó —el enlace para cambiar la contraseña
+que no se pudo mandar, un recálculo que falló, una bitácora alterada— va en magenta, `#ff8aff`,
+el mismo en todos los temas (`--error`, con su fondo `--error-bg` y su borde `--error-bd`). No es
+un estado: el rojo queda para Bajo lo esperado y el compromiso que no se cumplió, y un error en
+rojo se leería como una cifra mala. Lo más justo es el chip «Alterada» de la bitácora, que va
+sobre su fondo dos veces; contra el punto más claro de cada video queda en 4,93:1 en
+Medianoche, 5,14 en Jinx, 5,27 en Navidad, 5,21 en Fiestas Patrias y 5,18 en Halloween.
+
 **Contraste (RNF06).** Todo texto queda sobre 4,5:1, medido contra lo que de verdad queda
 detrás en ese tema: en un tema oscuro, contra el punto más claro de su fondo; en uno claro,
 contra el más oscuro. Las líneas de los gráficos, sobre 3:1. Un tema que no pasa no se publica.

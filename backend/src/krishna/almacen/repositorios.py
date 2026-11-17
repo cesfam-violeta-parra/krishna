@@ -302,14 +302,16 @@ def eliminar(conexion, carga_id):
 
 
 def soltar_las_que_quedaron_procesando(conexion):
-    """Las que quedaron procesando cuando se cayo el servicio vuelven a la cola.
+    """Las que quedaron procesando sin nadie que las procese vuelven a la cola.
 
-    Su transaccion se deshizo con la caida, asi que no dejaron nada a medias: basta
-    con volver a ponerlas en recibida. Devuelve cuantas.
+    Quedan asi si el servicio se cae a la mitad de un libro, o si la base falla mientras
+    se procesa y falla otra vez al anotar el rechazo. Su transaccion se deshizo, asi que
+    no dejaron nada a medias: basta con volver a ponerlas en recibida. Devuelve cuantas.
 
-    Supone una sola instancia del servicio, que es como corre en parra (compose.yaml).
-    Con dos, al reiniciarse una devolveria a la cola lo que la otra esta procesando, y
-    ese libro se procesaria dos veces.
+    Se llama solo al arrancar el servicio, antes de procesar nada: ahi nadie las esta
+    procesando. Supone una sola instancia del servicio, que es como corre en parra
+    (compose.yaml): con dos, al reiniciarse una devolveria a la cola lo que la otra esta
+    procesando, y ese libro se procesaria dos veces.
     """
     return conexion.execute(
         text("UPDATE cruda.carga SET estado = 'recibida' WHERE estado = 'procesando'")

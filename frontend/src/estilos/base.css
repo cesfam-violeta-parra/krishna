@@ -4,7 +4,8 @@
 
 /* Sistema visual de KRISHNA: azul para identidad y navegacion, blanco para las
    superficies donde viven las cifras, y el rojo reservado para el estado "bajo lo
-   esperado" y el compromiso que no se cumplio. Los contrastes de texto cumplen 4.5:1
+   esperado" y el compromiso que no se cumplio. Los avisos de una linea que no resultaron
+   y la bitacora alterada van en su propio color, el magenta, que no es el de ningun estado. Los contrastes de texto cumplen 4.5:1
    (RNF06). */
 
 :root {
@@ -41,6 +42,15 @@
   --sin-dato: #56646f;
   --sin-dato-bg: #f1f4f7;
   --sin-dato-bd: #d9e1e8;
+
+  /* Lo que no resulto: un aviso de una linea —el enlace para cambiar la contraseña, un
+     recalculo— o una bitacora alterada. Las notas de por que no se pudo traer o guardar
+     algo siguen en el gris de .nota-rechazo. No es un estado y no se pinta con ninguno:
+     en rojo, un error se leeria como una cifra bajo lo esperado. Va siempre con su frase,
+     que dice que paso. Sobre blanco queda en 6,85:1, y sobre su fondo, en 5,97. */
+  --error: #a01896;
+  --error-bg: #fbeafd;
+  --error-bd: #efc5ee;
 
   /* La direccion de una serie: hacia donde se movio entre un periodo y el siguiente.
      No es un estado. Subir no es bueno ni malo mientras no haya una meta con que
@@ -202,9 +212,12 @@ button {
   color: var(--bajo);
 }
 
-.chip-detalle {
-  opacity: 0.8;
-  font-weight: 400;
+/* Un error no es un estado: su chip va en el color de los errores, nunca en el rojo de
+   bajo lo esperado. Lo usa el aviso de una bitacora alterada. */
+.chip.falla {
+  border-color: var(--error-bd);
+  background: var(--error-bg);
+  color: var(--error);
 }
 
 .chip.sin-dato {

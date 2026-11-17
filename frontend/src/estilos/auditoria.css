@@ -15,9 +15,11 @@
   font-size: 13.5px;
 }
 
+/* Una bitacora alterada es un error, no el estado de un indicador: va en el color de los
+   errores. */
 .integridad.alterada {
-  border-color: var(--bajo-bd);
-  background: var(--bajo-bg);
+  border-color: var(--error-bd);
+  background: var(--error-bg);
 }
 
 .filtros-auditoria {

@@ -5,13 +5,12 @@
 #
 # Uso:  python -m krishna.comandos.cargar RUTA_DEL_LIBRO
 
-import os
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.comandos.firma import quien_en_la_terminal
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, ProcesadoRechazado, cargar_libro, describir
@@ -26,7 +25,7 @@ def main():
         sys.exit(f"No existe el archivo {ruta}")
 
     load_dotenv()
-    motor = create_engine(os.environ["KRISHNA_BD_URL"])
+    motor = motor_de_la_base()
 
     try:
         resultado = cargar_libro(motor, LibroREM(ruta), quien_en_la_terminal())

@@ -178,7 +178,7 @@
 }
 
 .panel-error {
-  color: var(--bajo);
+  color: var(--error);
   font-size: 12px;
 }
 

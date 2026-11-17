@@ -784,7 +784,9 @@ def procesar_carga(motor, carga_id, abrir_fuente):
     """Lee, valida y calcula una carga guardada. Devuelve lo que paso.
 
     Todo va en una transaccion: si algo falla a la mitad no queda ninguna casilla ni
-    medicion, y la carga queda rechazada con su motivo. El libro sigue en disco.
+    medicion, y la carga queda rechazada con su motivo. El libro sigue en disco. Si la
+    base falla tambien al anotar el rechazo, ese error sale de aqui y la carga queda como
+    estaba —procesando, si la tomo la cola—: vuelve a la cola cuando el servicio arranca.
 
     Solo procesa una carga recibida o que se esta procesando. Procesar dos veces la
     misma intentaria guardar sus casillas de nuevo, y el choque la dejaria rechazada
@@ -838,7 +840,13 @@ def procesar_pendientes(motor, abrir_fuente):
 
     Si otro procesador ya esta trabajando, sale sin hacer nada: ese va a recoger lo que
     se haya guardado mientras tanto, porque vuelve a buscar despues de cada una. Un
-    libro rechazado no detiene la cola.
+    libro rechazado no detiene la cola, y uno que ni siquiera se pudo rechazar tampoco.
+
+    Lo que quedo procesando no se devuelve a la cola aqui sino al arrancar el servicio
+    (soltar_al_arrancar). Aqui no se puede saber si alguien lo esta procesando todavia: si
+    la base se reinicia a la mitad de un libro, suelta el candado sin que el procesador se
+    entere, y otra vuelta podria tomar ese mismo libro y rechazarlo mientras el primero
+    lo guarda.
     """
     with motor.connect() as candado:
         if not repositorios.tomar_candado(candado, CANDADO_DEL_PROCESADOR):
@@ -854,6 +862,12 @@ def procesar_pendientes(motor, abrir_fuente):
                     procesar_carga(motor, carga_id, abrir_fuente)
                 except LibroRechazado:
                     pass  # quedo rechazada con su motivo; se sigue con la siguiente
+                except Exception:
+                    # No se alcanzo a anotar como termino y la carga sigue procesando: vuelve
+                    # a la cola cuando el servicio arranca de nuevo. Mientras, se sigue con las
+                    # demas, para que un libro que no se deja rechazar no detenga a los de atras.
+                    log.exception("La carga %s quedó procesando: no se pudo anotar cómo terminó", carga_id)
+                    continue
                 hechas += 1
         finally:
             repositorios.soltar_candado(candado, CANDADO_DEL_PROCESADOR)

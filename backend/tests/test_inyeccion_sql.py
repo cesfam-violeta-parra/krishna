@@ -30,6 +30,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError, IntegrityError, InternalError, OperationalError, ProgrammingError
 
 from krishna.almacen import compromisos as almacen_compromisos
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.dominio.compromisos import CompromisoPedido
 from krishna.dominio.plantilla import LA_RESPUESTA
 from krishna.ingesta.catalogo_yaml import leer_catalogo
@@ -129,17 +130,61 @@ def test_ningun_sql_del_backend_se_arma_con_datos():
     assert armados == []
 
 
+# Como empieza cada orden de SQL del backend: en mayusculas, como estan escritas todas.
+ORDEN_DE_SQL = re.compile(r"\s*(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|GRANT|REVOKE|TRUNCATE|COPY)\b")
+
+
+def sql_suelto(fuente):
+    """Las lineas de un archivo con SQL: lo que sirve para ejecutarlo, importado o llamado, y
+    cada texto que empieza como una orden de SQL, aunque lo ejecute otro, como el psql del
+    simulacro de los respaldos."""
+    lineas = set()
+    for nodo in ast.walk(ast.parse(fuente)):
+        match nodo:
+            case ast.ImportFrom(module=modulo, names=nombres) if (modulo or "").split(".")[0] == "sqlalchemy":
+                if {alias.name for alias in nombres} & LLAMADAS_DE_SQL:
+                    lineas.add(nodo.lineno)
+            case ast.Call(func=ast.Name(id=llamada) | ast.Attribute(attr=llamada)) if llamada in LLAMADAS_DE_SQL:
+                lineas.add(nodo.lineno)
+            case ast.Constant(value=str() | bytes() as valor):
+                texto = valor.decode("utf-8", "replace") if isinstance(valor, bytes) else valor
+                if ORDEN_DE_SQL.match(texto):
+                    lineas.add(nodo.lineno)
+    return sorted(lineas)
+
+
 def test_el_sql_vive_solo_en_el_almacen():
     """Si hay un solo lugar con SQL, hay un solo lugar que revisar."""
-    afuera = []
-    for archivo, fuente in archivos_del_backend():
-        if archivo.relative_to(CODIGO_FUENTE).parts[0] == "almacen":
-            continue
-        for nodo in ast.walk(ast.parse(fuente)):
-            if isinstance(nodo, ast.ImportFrom) and nodo.module == "sqlalchemy":
-                if {alias.name for alias in nodo.names} & LLAMADAS_DE_SQL:
-                    afuera.append(str(archivo.relative_to(CODIGO_FUENTE)))
+    afuera = [
+        f"{archivo.relative_to(CODIGO_FUENTE)}:{linea}"
+        for archivo, fuente in archivos_del_backend()
+        if archivo.relative_to(CODIGO_FUENTE).parts[0] != "almacen"
+        for linea in sql_suelto(fuente)
+    ]
     assert afuera == []
+
+
+@pytest.mark.parametrize("linea", [
+    "from sqlalchemy import text",
+    "from sqlalchemy.sql import text",
+    "sqlalchemy.text(consulta)",
+    "conexion.exec_driver_sql(consulta)",
+    "CONSULTA = 'SELECT 1'",
+    "ROL = ('CREATE ROLE otro LOGIN',)",
+    "MARCA = b'COPY cruda.carga ('",
+])
+def test_la_revision_encuentra_el_sql_fuera_del_almacen(linea):
+    assert sql_suelto(linea) == [1]
+
+
+def test_la_revision_deja_pasar_lo_que_no_es_sql():
+    fuente = (
+        "from sqlalchemy.exc import IntegrityError\n"
+        "AVISO = 'Selecciona el libro que quieres subir'\n"
+        "MOTIVO = f'No se entiende una fila de cruda.carga en el pg_dump: {error}'\n"
+        "respuesta.text\n"
+    )
+    assert sql_suelto(fuente) == []
 
 
 def test_nadie_le_habla_a_la_base_sin_pasar_por_sqlalchemy():
@@ -609,6 +654,70 @@ def test_el_motor_del_servicio_no_anota_los_valores_de_las_consultas(monkeypatch
     from krishna.servicio import principal as servicio
 
     assert servicio.motor.hide_parameters is True
+
+
+CREAN_UN_MOTOR = {"create_engine", "engine_from_config", "create_async_engine"}
+
+
+def motores_creados(fuente):
+    """Las lineas de un archivo que crean un motor de SQLAlchemy, o importan con que crearlo."""
+    lineas = set()
+    for nodo in ast.walk(ast.parse(fuente)):
+        match nodo:
+            case ast.ImportFrom(names=nombres) if {alias.name for alias in nombres} & CREAN_UN_MOTOR:
+                lineas.add(nodo.lineno)
+            case ast.Call(func=ast.Name(id=llamada) | ast.Attribute(attr=llamada)) if llamada in CREAN_UN_MOTOR:
+                lineas.add(nodo.lineno)
+    return sorted(lineas)
+
+
+def test_el_servicio_y_los_comandos_entran_con_el_mismo_motor():
+    """Uno que no oculte los valores de las consultas los escribiria en la terminal del
+    comando o, con el del catalogo, en el registro del despliegue."""
+    crean = {
+        str(archivo.relative_to(CODIGO_FUENTE))
+        for archivo, fuente in archivos_del_backend()
+        if motores_creados(fuente)
+    }
+    assert crean == {"almacen/conexion.py"}
+
+
+def test_las_migraciones_tampoco_muestran_los_valores():
+    """Alembic arma su propio motor; lo que imprime al fallar queda en el registro del CD."""
+    env = (Path(__file__).resolve().parents[1] / "migraciones" / "env.py").read_text()
+
+    assert "hide_parameters=True" in env
+
+
+@pytest.mark.parametrize("linea", [
+    'motor = create_engine(os.environ["KRISHNA_BD_URL"])',
+    "motor = sqlalchemy.engine_from_config(opciones)",
+    "from sqlalchemy import create_engine as crear",
+])
+def test_la_revision_encuentra_un_motor_creado_aparte(linea):
+    assert motores_creados(linea) == [1]
+
+
+def error_de_una_consulta(motor):
+    """El texto del error de una consulta que falla, con un valor que no deberia aparecer."""
+    with motor.connect() as conexion, pytest.raises(DBAPIError) as error:
+        conexion.execute(text("SELECT CAST(:usuario AS text), 1 / 0"), {"usuario": "un-valor-secreto"})
+    return str(error.value)
+
+
+def test_un_error_con_el_motor_de_krishna_no_muestra_los_valores(motor_de_prueba, monkeypatch):
+    monkeypatch.setenv("KRISHNA_BD_URL", motor_de_prueba.url.render_as_string(hide_password=False))
+    motor = motor_de_la_base()
+    try:
+        texto = error_de_una_consulta(motor)
+    finally:
+        motor.dispose()
+
+    # La consulta sigue en el error, para saber que fallo; el valor, no.
+    assert "1 / 0" in texto
+    assert "un-valor-secreto" not in texto
+    # La alarma: el motor de las pruebas no los oculta, y con el, el valor aparece.
+    assert "un-valor-secreto" in error_de_una_consulta(motor_de_prueba)
 
 
 # ---------------------------------------------------------------------------

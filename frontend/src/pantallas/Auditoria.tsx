@@ -18,8 +18,8 @@ function Integridad({ integridad }: { integridad: IntegridadDeLaBitacora | null 
   if (integridad.primero_alterado !== null) {
     return (
       <div className="integridad alterada" role="alert">
-        <span className="chip bajo">
-          <span className="glifo" aria-hidden="true">▼</span>
+        <span className="chip falla">
+          <span className="glifo" aria-hidden="true">⊘</span>
           Alterada
         </span>
         Alguien cambió o borró la bitácora directamente en la base, desde el registro {integridad.primero_alterado}.

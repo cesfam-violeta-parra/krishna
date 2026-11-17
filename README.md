@@ -16,13 +16,14 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 |---|---|
 | [`docs/VISION-PLATAFORMA.md`](docs/VISION-PLATAFORMA.md) | La idea completa en diagramas. **Empezar por aquí** |
 | [`docs/ESQUEMA-FUNCIONAL-CESFAM.md`](docs/ESQUEMA-FUNCIONAL-CESFAM.md) | Las 101 funciones de un CESFAM y quién las cubre hoy |
-| [`docs/STACK-Y-ARQUITECTURA.md`](docs/STACK-Y-ARQUITECTURA.md) | Stack, base de datos, warehouse y arquitectura |
+| [`docs/STACK-Y-ARQUITECTURA.md`](docs/STACK-Y-ARQUITECTURA.md) | El diseño técnico de agosto de 2026 —stack, base de datos, warehouse y arquitectura— y lo que quedó distinto al construirlo |
 | [`docs/DISENO-INTERFAZ-brief.md`](docs/DISENO-INTERFAZ-brief.md) | Brief de diseño de la interfaz |
+| [`docs/TEMAS.md`](docs/TEMAS.md) | Los cinco temas de la pantalla: sus colores, su fondo y lo que no cambia de uno a otro |
 | [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md) | Dónde vive el sistema y cómo se despliega solo |
 | [`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`](docs/SEGURIDAD-DE-LA-AUTENTICACION.md) | Cómo se entra: la contraseña por un enlace al correo, los dos pasos con una app, por qué se eligió así y qué falta |
 | [`docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`](docs/SEGURIDAD-CONTRA-INYECCION-SQL.md) | La defensa contra la inyección de SQL en banda, a ciegas y fuera de banda: qué se encontró, qué se cambió y cómo se comprobó |
 | [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
-| [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias y PRAPS— y lo que ya se sabe para retomarlo |
+| [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias, PRAPS y los cuatro indicadores de IAAPS que no se calculan— y lo que ya se sabe para retomarlo |
 | [`docs/REVISION-COMPLETA.md`](docs/REVISION-COMPLETA.md) | La revisión de punta a punta: tiempos, la prueba que recorre todos los roles y lo que se arregló en pantalla |
 | [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
@@ -30,8 +31,9 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 ## Dónde corre
 
 El sistema vive en el servidor **parra** de la universidad y se entra por
-**http://parra.chillan.ubiobio.cl:8006**. Ahí se consultan los indicadores y se cargan
-los libros REM, sin instalar nada. El detalle está en
+**https://parra.chillan.ubiobio.cl/cvp/**. Ahí se consultan los indicadores y se cargan
+los libros REM, sin instalar nada. También se llega por
+`http://parra.chillan.ubiobio.cl:8006`, directo y sin cifrar. El detalle está en
 [`docs/DESPLIEGUE-PARRA.md`](docs/DESPLIEGUE-PARRA.md).
 
 **Cada push a `develop` se prueba y se despliega solo**: `.github/workflows/ci.yml` corre
@@ -258,13 +260,14 @@ pantalla, y cada cambio deja la anterior en el historial.
 backend/
   src/krishna/
     comun/      tipos y errores compartidos
-    dominio/    catálogo, motor de cálculo, linaje, índice
+    dominio/    las reglas: catálogo, motor de cálculo, índice, síntesis, acceso y los puertos
     ingesta/    lector REM y validación
     almacen/    acceso a datos: todo el SQL
     servicio/   API y el paso a paso de una carga
-    salida/     las planillas que se exportan, en Excel y en CSV
-    comandos/   los comandos de terminal: cargar, recalcular, catálogo y usuarios
+    salida/     las planillas que se exportan, en Excel y en CSV, los correos y el código QR
+    comandos/   los comandos de terminal: cargar, recalcular, catálogo, usuarios y respaldos
   migraciones/  Alembic
+  herramientas/ datos sintéticos, diccionario, medir los tiempos, los atajos de parra y el runner
   tests/
 catalogo/
   series/       dónde está cada tabla dentro de un formato del REM, uno por año
@@ -275,20 +278,22 @@ frontend/
   src/
     datos/      tipos del servicio y las llamadas
     navegacion/ las rutas y la dirección del navegador
-    pantallas/  una por piso del recorrido —portada, familia, indicador, mes—, más el cuadro síntesis, el índice, libros, metas, población, plantillas y auditoría
-    partes/     lo compartido: panel lateral, encabezado, filtros y los gráficos
-    estilos/    una hoja por pantalla, más la de los gráficos
+    pantallas/  la entrada, el inicio y una por piso del recorrido —portada, familia, indicador, mes—, más el cuadro síntesis, el índice, libros, compromisos, metas, población, plantillas y auditoría
+    partes/     lo compartido: la barra de arriba, el encabezado, los filtros y los gráficos
+    estilos/    una hoja por pantalla, más la de los gráficos, la del diseño oscuro y las de los temas
+    temas/      la lista de temas; sus videos de fondo están en imagenes/
 docs/           documentación del proyecto
 ```
 
-**La regla que sostiene todo:** `dominio` no importa a nadie; todos importan a
-`dominio`. Si el motor de cálculo alguna vez menciona Excel o PostgreSQL, se rompió.
+**La regla que sostiene todo:** `dominio` solo importa a `comun`, y los demás importan a
+`dominio`, nunca al revés. Si el motor de cálculo alguna vez menciona Excel o PostgreSQL, se
+rompió.
 
 ## Cómo se trabaja con git
 
 ```
-   main       producción
-   develop    desarrollo — la rama por defecto
+   develop    la rama por defecto: lo que se fusiona aquí se prueba y se despliega en parra
+   main       quedó en la v0.1.1, del 19 de septiembre de 2026, y no se despliega
 
    feature/   funcionalidad nueva
    fix/       corrección
@@ -296,8 +301,10 @@ docs/           documentación del proyecto
    docs/      documentación
 ```
 
-Las ramas de trabajo salen de `develop` y vuelven por pull request. A `main` solo
-llega lo que ya está probado en `develop`.
+Las ramas de trabajo salen de `develop` y vuelven por pull request. El CI prueba cada pull
+request; al fusionarlo, prueba `develop` de nuevo y, si pasa, el CD la despliega en parra.
+Ningún flujo mira `main`: un pull request hacia ella ni siquiera corre las pruebas. Qué
+hacer con `main` —ponerla al día con `develop`, o borrarla— está por decidir.
 
 ```bash
 git checkout develop && git pull

@@ -30,8 +30,10 @@ services:
       dockerfile: backend/Containerfile
     environment:
       # Entra con el rol de permisos justos, no con el dueño de la base. El despliegue crea
-      # esta clave en el .env y le da la misma al rol. Las migraciones son lo unico que entra
-      # con el dueño, y el despliegue les cambia esta direccion solo a ellas.
+      # esta clave en el .env y le da la misma al rol. De lo que corre con esta imagen, solo las
+      # migraciones entran con el dueño: el despliegue les cambia esta direccion solo a ellas.
+      # El pg_dump del respaldo y la clave del rol tambien entran con el dueño, pero desde la
+      # caja de la base.
       KRISHNA_BD_URL: postgresql+psycopg://krishna_servicio:${KRISHNA_DB_CLAVE_SERVICIO}@base:5432/krishna
       KRISHNA_LIBROS: /libros
       # Dentro del contenedor el paquete esta copiado en site-packages, asi que el

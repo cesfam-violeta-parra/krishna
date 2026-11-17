@@ -45,6 +45,12 @@ html.oscuro[data-tema='halloween'] {
   --sin-dato-bg: rgb(174 164 191 / 12%);
   --sin-dato-bd: rgb(174 164 191 / 28%);
 
+  /* Lo que no resultó, en el magenta de todos los temas (oscuro.css). Con blanco puro
+     detrás del vidrio, el chip «Alterada» de la bitácora queda en 5,18:1. */
+  --error: #ff8aff;
+  --error-bg: rgb(192 38 211 / 16%);
+  --error-bd: rgb(255 138 255 / 38%);
+
   /* Gráficos: sube en luz de luna y baja en violeta; los años, calabaza, hueso, baba y
      caramelo. */
   --direccion-sube: #7ab8ff;

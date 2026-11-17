@@ -14,7 +14,7 @@
 # Son dos permisos aunque hoy los tengan los mismos roles: el cuadro sintesis no da una
 # nota, y alguien podria necesitar uno sin el otro.
 #
-# Ademas del rol esta el alcance por unidad (RN7, HU-02): un referente de programa ve los
+# Ademas del rol esta el alcance por unidad (RN7): un referente de programa ve los
 # indicadores de su unidad y no los de otras. El catalogo dice de que unidad es cada
 # indicador, y el usuario, de cual es la persona. Los demas roles miran al establecimiento
 # entero.
@@ -43,7 +43,7 @@ ROLES = frozenset(NOMBRE_DEL_ROL)
 VER_INDICADORES = "ver_indicadores"
 VER_INDICE = "ver_indice"
 VER_SINTESIS = "ver_sintesis"
-# La bitacora de auditoria la consulta quien administra el sistema (HU-30).
+# La bitacora de auditoria la consulta quien administra el sistema (RF15).
 VER_AUDITORIA = "ver_auditoria"
 MANEJAR_LIBROS = "manejar_libros"
 PONER_METAS = "poner_metas"
@@ -73,8 +73,10 @@ PERMISOS_DEL_ROL = {
     }),
 }
 
-# Donde entra cada uno al iniciar sesion: donde trabaja. Dirección mira la sintesis; la
-# unidad que tabula, los libros por procesar; el resto, sus indicadores.
+# Donde trabaja cada uno: Dirección, en la sintesis; la unidad que tabula, en los libros por
+# procesar; el resto, en sus indicadores. El servicio lo manda con la sesion, y la pantalla
+# decide que abre (App.tsx, VISTA_DE_ENTRADA): el Inicio para todos, salvo para la U. de
+# Información para la Gestión, que entra a Libros REM.
 SINTESIS = "sintesis"
 LIBROS = "libros"
 INDICADORES = "indicadores"

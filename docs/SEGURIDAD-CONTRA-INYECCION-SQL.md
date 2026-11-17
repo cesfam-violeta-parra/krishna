@@ -56,7 +56,7 @@ en la base. Se distingue por cómo salen los datos:
 |---|---|---|
 | Las tres | Consultas con parámetros, y una prueba que revisa todo el backend para que siga así | `tests/test_inyeccion_sql.py` |
 | **En banda** | El motivo de un rechazo ya no incluye el texto de un error de la base | `servicio/cargas.py` |
-| **En banda** | Los valores de las consultas no llegan al registro (`hide_parameters`) | `servicio/principal.py` |
+| **En banda** | Los valores de las consultas no llegan al registro del servicio ni a la terminal de un comando (`hide_parameters`) | `almacen/conexion.py` |
 | **En banda** | Un error de la base responde 500 sin detalle. Ya lo hacía: ahora una prueba lo exige | `tests/test_inyeccion_sql.py` |
 | **A ciegas** | El rol no puede usar `pg_sleep`, y cada consulta tiene 10 minutos como máximo | La migración |
 | **A ciegas** | Un ataque recibe la misma respuesta que un texto cualquiera. Ya era así: ahora una prueba lo exige | `tests/test_inyeccion_sql.py` |
@@ -73,8 +73,10 @@ se ve bien y no protege.
 
 ## 5 · El rol del servicio
 
-El servicio y los comandos entran con `krishna_servicio`. Solo las migraciones entran con el
-dueño de la base, porque son lo único que cambia su estructura.
+El servicio y los comandos entran con `krishna_servicio`. De lo que corre con el código de
+KRISHNA, solo las migraciones entran con el dueño de la base, porque son lo único que cambia su
+estructura. El despliegue usa también al dueño para el `pg_dump` del respaldo y para ponerle su
+clave al rol, los dos dentro de la caja de la base (`.github/workflows/cd.yml`).
 
 **Puede:** leer todas las tablas, y escribir solo lo que el código escribe. Desde la v0.1.54,
 el secreto de la app de autenticación lo lee cifrado, con una clave que no está en la base
@@ -175,7 +177,7 @@ esta sección.
 | Qué se probó | Cómo | Resultado |
 |---|---|---|
 | Ningún SQL se arma con datos | Se revisa el código de todo el backend: 148 consultas | Ninguna armada con datos |
-| El SQL vive en un solo lugar | Se revisan los imports de todo el backend | Solo en `almacen/` |
+| El SQL vive en un solo lugar | Se revisan los imports, las llamadas y los textos de todo el backend | Solo en `almacen/` |
 | Ataque a todas las rutas | 22 ataques en cada entrada de las rutas, con los permisos del rol: 3.048 pedidos | Ningún error 500, ninguna respuesta delata a la base y las lecturas no distinguen un ataque de un texto cualquiera |
 | Ataque por el tiempo | Los mismos pedidos, con ataques que piden 4 segundos de espera | Ninguno pasó de 0,1 segundos |
 | Lo guardado no se ejecuta después | Una orden SQL como compromiso, como nombre de libro y en una casilla | Queda como texto, tal cual |
@@ -251,7 +253,7 @@ entra con el rol sin ser superusuario, y sigue llegando a `smtp.gmail.com:587` p
 | Las redes y la dirección de la base | `compose.yaml` |
 | La clave del rol, las migraciones con el dueño y la revisión final | `.github/workflows/cd.yml` |
 | Que un error de la base no llegue a la pantalla | `backend/src/krishna/servicio/cargas.py` |
-| Que los valores no lleguen al registro | `backend/src/krishna/servicio/principal.py` |
+| Que los valores no lleguen al registro ni a la terminal | `backend/src/krishna/almacen/conexion.py` |
 | Todas las pruebas de esto | `backend/tests/test_inyeccion_sql.py` |
 | Las cajas, sus redes y sus claves en parra | `docs/DESPLIEGUE-PARRA.md` |
 | Qué se guarda de cada clave | `docs/SEGURIDAD-DE-LA-AUTENTICACION.md` |

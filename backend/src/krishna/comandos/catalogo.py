@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.comandos.firma import quien_en_la_terminal
 from krishna.ingesta.catalogo_yaml import CatalogoInvalido
 from krishna.servicio.catalogo import cargar_catalogo, describir, resumir, revisar_catalogo
@@ -55,7 +55,7 @@ def main():
             print(f"Catalogo revisado en {carpeta}: {resumir(series, indicadores, metas)}. Sin problemas.")
             return
 
-        motor = create_engine(os.environ["KRISHNA_BD_URL"])
+        motor = motor_de_la_base()
         resultado = cargar_catalogo(motor, carpeta, quien=quien_en_la_terminal())
     except CatalogoInvalido as mal:
         sys.exit(f"El catalogo no se cargo, no se guardo nada.\n{mal}")

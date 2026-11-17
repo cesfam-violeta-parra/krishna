@@ -53,6 +53,15 @@ html.oscuro {
   --sin-dato-bg: rgb(148 163 184 / 12%);
   --sin-dato-bd: rgb(182 195 207 / 28%);
 
+  /* Lo que no resulto, en magenta: lejos del rojo de Bajo, del violeta de baja y del
+     acento de cada tema, y el mismo en todos los temas. Lo mas justo es el chip «Alterada»
+     de la bitacora, que va sobre su fondo dos veces, el de la caja y el suyo: sobre el
+     punto mas claro del video queda en 4,93:1, y aun con blanco puro detras del vidrio, en
+     4,75. Los errores de una linea van en menus opacos, en 8,45. */
+  --error: #ff8aff;
+  --error-bg: rgb(192 38 211 / 16%);
+  --error-bd: rgb(255 138 255 / 38%);
+
   --direccion-sube: #5cb4ff;
   --direccion-baja: #b794f6;
 
@@ -139,7 +148,7 @@ html.oscuro .contenido > p:not(.nota) {
 
 /* Lo de adentro de una tarjeta que tenia fondo propio pasa a un velo apenas mas claro que
    el vidrio. Se cambia el color de la superficie y no el fondo, asi cada caja conserva
-   sus estados: el azul al pasar el mouse, el rojo de una cadena alterada. */
+   sus estados: el azul al pasar el mouse, el magenta de una cadena alterada. */
 html.oscuro .sintesis-contexto > div,
 html.oscuro .sintesis-brechas,
 html.oscuro .sintesis-brecha,
@@ -247,17 +256,22 @@ html.oscuro .recorrido .flecha {
   color: rgb(var(--luz-clara, 143 211 255) / 80%);
 }
 
-/* El tablero de compromisos. Cada columna conserva su tono —Pendiente azul, Cumplido cian,
-   No se cumplio rojo—, pero como acento y no como banda: la cabeza es del mismo vidrio que
-   el resto, con un filo de luz del tono arriba, y el circulo del glifo y la cuenta van
-   tenidos de el. --tono es el filo y el borde al soltar; --tono-fuerte, el texto teñido,
-   claro para leerse sobre oscuro; la columna lleva apenas un tinte. */
+/* El tablero de compromisos. Cada columna conserva su tono —Pendiente en el acento del
+   tema, Cumplido cian, No se cumplio rojo—, pero como acento y no como banda: la cabeza es
+   del mismo vidrio que el resto, con un filo de luz del tono arriba, y el circulo del glifo
+   y la cuenta van tenidos de el. --tono es el filo y el borde al soltar; --tono-fuerte, el
+   texto teñido, claro para leerse sobre oscuro; la columna lleva apenas un tinte.
+
+   Pendiente sale de las variables del tema, con el azul de Medianoche de respaldo, como el
+   chip de un compromiso pendiente en la ficha del indicador: asi la columna y el chip dicen
+   lo mismo en cualquier tema. Su cuenta queda sobre 4,9:1 en el peor punto de cada tema.
+   Cumplido y No se cumplio conservan su tono en todos, como los estados del indicador. */
 html.oscuro .tono-pendiente {
-  --tono: #6dbdff;
-  --tono-fuerte: #b3dcff;
-  --tono-fondo: rgb(62 166 255 / 6%);
-  --tono-tinte: rgb(62 166 255 / 18%);
-  --tono-borde: rgb(143 211 255 / 22%);
+  --tono: var(--azul);
+  --tono-fuerte: var(--azul-oscuro);
+  --tono-fondo: rgb(var(--luz, 62 166 255) / 6%);
+  --tono-tinte: rgb(var(--luz, 62 166 255) / 18%);
+  --tono-borde: rgb(var(--luz-clara, 143 211 255) / 22%);
 }
 
 html.oscuro .tono-cumplido {

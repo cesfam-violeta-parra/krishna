@@ -3,12 +3,11 @@
 #
 # Uso:  python -m krishna.comandos.recalcular CARGA_ID "MOTIVO"
 
-import os
 import sys
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.comandos.firma import quien_en_la_terminal
 from krishna.servicio.cargas import LibroRechazado, describir, recalcular_carga
 
@@ -21,7 +20,7 @@ def main():
     motivo = sys.argv[2].strip()
 
     load_dotenv()
-    motor = create_engine(os.environ["KRISHNA_BD_URL"])
+    motor = motor_de_la_base()
 
     try:
         resultados = recalcular_carga(motor, carga_id, motivo, quien=quien_en_la_terminal())

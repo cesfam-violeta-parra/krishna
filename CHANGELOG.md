@@ -4,6 +4,112 @@ Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despli
 queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
 abre el `0.2.0`.
 
+## v0.1.59 — 17 de noviembre de 2026
+
+**El despliegue borra las imágenes viejas solo si KRISHNA responde, un libro que no se deja
+rechazar ya no detiene la cola, los comandos de terminal tampoco muestran los valores de una
+consulta que falla, los errores tienen su propio color y los documentos dicen lo que hay hoy.**
+
+- **`podman image prune -f` va al final de `.github/workflows/cd.yml`**, después de la
+  comprobación de `/api/sesion`. Antes corría entre levantar las cajas nuevas y esa comprobación:
+  si fallaba, la imagen anterior ya se había borrado. Ahora un despliegue que no pasa la
+  comprobación termina con error sin borrar nada, y la imagen anterior queda en parra, sin nombre,
+  hasta el siguiente que pase. El espacio de la cuenta y el aviso de la cuota se anotan después de
+  borrar, como antes; un despliegue que falla ya no los anota. Volver sola a la versión anterior
+  queda en lo que falta (`docs/DESPLIEGUE-PARRA.md`, sección 8).
+- **Lo que entra con el dueño de la base, dicho completo.** Los comentarios de `cd.yml` y
+  `compose.yaml` y dos guías, `docs/DESPLIEGUE-PARRA.md` y
+  `docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`, decían que las migraciones eran lo único; también
+  entran con él el `pg_dump` del respaldo y el `psql` que le pone su clave a `krishna_servicio`,
+  los dos dentro de la caja de la base, donde no hace falta su clave. No cambia ningún permiso.
+- **Dos pruebas nuevas del despliegue, con cuatro casos.** Una corre el final del despliegue con
+  podman, curl y quota de mentira y tres respuestas de `/api/sesion` —401, 000 y 502—: si no
+  responde 401, no se borra ninguna imagen, y si responde, se borran después. La otra revisa que
+  el guion sea lo último de `cd.yml`, porque `desplegar-krishna` le pasa a bash todo lo que sigue
+  a `run: |`. Con esos cuatro casos y los dos de más abajo, `test_respaldos.py` pasa de 45 a 51.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+- **Un libro que no se deja rechazar ya no detiene a los que vienen detrás** (`servicio/cargas.py`).
+  Si la base falla al procesarlo y otra vez al anotar el rechazo, hasta ahora la vuelta de la
+  cola se cortaba ahí. Ahora el libro queda en «procesando», en el registro del servicio queda
+  «quedó procesando: no se pudo anotar cómo terminó», y la cola sigue con los demás. Vuelve a la
+  cola al arrancar el servicio, como antes; para no esperar el próximo despliegue, se reinicia el
+  servicio (`docs/DESPLIEGUE-PARRA.md`, sección 4). Una vuelta de la cola no lo devuelve sola: si
+  la base se reinicia a la mitad de un libro, suelta el candado del procesador sin que este se
+  entere, y otra vuelta podría procesar el mismo libro y rechazarlo mientras el primero lo guarda.
+- `test_libros.py` pasa de 30 a 32 pruebas: la base que se cae a la mitad de un libro, y un
+  rechazo que no se pudo anotar con otro libro detrás. Las dos revisan que el libro vuelva a la
+  cola al arrancar y no antes. La del otro procesador revisa además que no se toque lo que ese
+  puede estar procesando.
+- **Un solo lugar crea el motor de la base**, `backend/src/krishna/almacen/conexion.py`, con las
+  opciones que ya tenía el servicio: `pool_pre_ping`, `pool_recycle` y `hide_parameters`. Los
+  comandos `cargar`, `recalcular`, `catalogo` y `usuarios` creaban el suyo sin `hide_parameters`:
+  un error de la base escribía en la terminal los valores de la consulta, como la huella de una
+  contraseña nueva o un correo, y el del catálogo, en el registro del despliegue. Las migraciones
+  arman su propio motor con Alembic (`migraciones/env.py`), y ahora también ocultan los valores.
+- **Poner una meta revisa la unidad**, como las demás rutas que escriben sobre un indicador
+  (`servicio/principal.py`). Hoy ningún rol que ve solo su unidad pone metas; una prueba nueva,
+  `test_alcance_al_escribir.py`, le presta el permiso al referente y muestra que no pondría las de
+  otra unidad.
+- **Los comentarios dicen adónde entra cada rol**: el servicio manda la sesión con «síntesis» para
+  Dirección, y la pantalla abre el Inicio para todos, salvo para la U. de Información para la
+  Gestión (`dominio/acceso.py`, `pantallas/Sintesis.tsx`). Los de `dominio/acceso.py` ya no citan
+  historias de usuario.
+- **El SQL de los respaldos pasó a `backend/src/krishna/almacen/respaldos.py`**: lo que se le hace
+  a una base nueva antes de restaurar, la consulta del simulacro y el comienzo del bloque de las
+  cargas en el `pg_dump`. La revisión de la bitácora ya no está escrita dos veces: el simulacro usa
+  la consulta del servicio, en `almacen/auditoria.py`. Lo que el despliegue le pasa a psql no
+  cambia ni un carácter.
+- **La prueba que revisa que el SQL viva solo en `almacen/` mira también las llamadas y los
+  textos**, no solo los imports: el SQL de los respaldos la pasaba. Otra revisa que solo
+  `almacen/conexion.py` cree un motor, y una tercera provoca un error de verdad con ese motor y
+  busca el valor en el texto, y una cuarta, que las migraciones tampoco los muestren. Con sus casos
+  de alarma, `test_inyeccion_sql.py` suma 14 pruebas;
+  `test_respaldos.py` suma una, que fija lo que el simulacro le pasa a psql.
+- **Un error ya no va en el rojo de «bajo lo esperado»**, que se leía como una cifra mala. El
+  aviso de que no se pudo mandar el enlace para cambiar la contraseña, el de un recálculo que
+  falló y la bitácora alterada van en magenta (`--error`, `#ff8aff`), el mismo en los cinco temas
+  y lejos del rojo de Bajo, del violeta de baja y del acento de cada uno. El chip «Alterada» deja
+  el ▼ de Bajo y lleva ⊘. Lo más justo, ese chip sobre el punto más claro de cada video, queda
+  entre 4,93 y 5,27:1; con el rojo quedaba entre 3,5 y 3,9 en los cuatro temas nuevos. Un libro
+  rechazado sigue en gris (`docs/DISENO-INTERFAZ-brief.md`, §6.6).
+- **La columna Pendiente del tablero de compromisos toma el acento del tema**, como el chip de un
+  compromiso pendiente en la ficha del indicador. Estaba fija en el azul de Medianoche.
+- **Si una pantalla se cae, dice que se puede seguir «desde la barra de arriba»**: desde la
+  v0.1.46 no hay panel lateral.
+- **`partes/EstadoDeLaMeta.tsx` se borró**, con la regla `.chip-detalle`, que solo usaba él: nadie
+  lo importa desde la v0.1.28, cuando el veredicto pasó a ser el del corte.
+- **Las pruebas de los colores.** `test_colores_de_la_interfaz.py` lee las hojas de estilos: el
+  rojo de Bajo lo usan solo los estados, cada error usa `--error`, el color de los errores pasa
+  4,5:1 en cada tema y en el diseño claro, y la columna Pendiente no tiene colores fijos. Son trece
+  pruebas nuevas.
+- **`README.md`**: se entra por HTTPS, en `/cvp/`. `develop` es lo que se prueba y se despliega,
+  y `main` quedó en la v0.1.1; qué se hace con ella está por decidir. La estructura nombra la barra
+  de arriba, Inicio, Compromisos, los temas y `backend/herramientas/`.
+- **`docs/DESPLIEGUE-PARRA.md`**: para saber si el servicio llega a la base, la sección 6 pide
+  `/api/sesion` y espera un 401, como el despliegue desde la v0.1.44; un 200 de `/api/` no lo
+  prueba. Los comandos de usuarios van con `--no-deps`, como los atajos desde la v0.1.56, y la
+  guía nombra todos los avisos del catálogo: decía «Dos cosas» y listaba tres.
+- **`docs/STACK-Y-ARQUITECTURA.md`**: la sección 5.3 dibuja los dos puertos que existen,
+  `FuenteDeCasillas` y `Correo`, y la 8 dice qué falta verificar y qué se construyó distinto del
+  diseño de agosto.
+- **`docs/TRABAJO-FUTURO.md`**: nombra los cuatro indicadores de IAAPS 2026 que no se calculan
+  —10, 11, 16 y 19—, de dónde saldrían y por qué hoy no dejan puntos sin saber en el índice.
+- **Cambiar la contraseña desde adentro** está en el menú de arriba a la derecha: la guía de parra
+  y `docs/SEGURIDAD-DE-LA-AUTENTICACION.md` ya no mandan a la llave del panel, y la segunda ya no
+  apunta a `CambiarMiClave.tsx`, que se borró.
+- **Las pruebas de los documentos.** Una nueva, en `test_catalogo.py`, revisa que los cuatro sin
+  receta sean los que nombra `TRABAJO-FUTURO.md`; la del índice revisa también que IAAPS-19 no
+  entre, y la de `--no-deps` lee también la guía de parra, con un caso más en `test_respaldos.py`.
+
+Lo que cambia en pantalla: el aviso de que no se pudo mandar el enlace para cambiar la contraseña,
+el de un recálculo que falló y la bitácora alterada pasan de rojo a magenta. En «Compromisos», lo
+pendiente sigue el tema: la columna Pendiente del tablero y, en la lista, el filtro «Pendientes»,
+el borde y el chip de cada pendiente, y el botón «Volver a pendiente» de las tarjetas. En Jinx,
+Navidad, Fiestas Patrias y Halloween pasan del azul al acento del tema; en Medianoche siguen
+azules, y su texto queda apenas más claro. La pantalla que se cae dice «la barra de arriba». Las
+demás pantallas quedan igual.
+
 ## v0.1.56 — 12 de noviembre de 2026
 
 **Una limpieza de podman ya no se lleva los respaldos, y la guía de parra ya no corre Python fuera

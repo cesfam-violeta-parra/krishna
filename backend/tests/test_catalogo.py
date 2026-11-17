@@ -564,6 +564,20 @@ def test_los_que_se_cumplen_enteros_son_los_de_la_orientacion_tecnica():
     }
 
 
+def test_en_2026_cuatro_no_tienen_fuente_y_tres_salen_de_plantillas():
+    """docs/TRABAJO-FUTURO.md nombra a los cuatro que no salen del REM ni de una plantilla, y
+    cuenta los demas. Si uno de ellos recibe su receta, o si otro la pierde, ese documento se
+    cambia junto con el catalogo."""
+    indicadores = recetas_del(2026)
+
+    sin_fuente = {i.codigo for i in indicadores if i.no_calculable_porque}
+    con_plantilla = {i.codigo for i in indicadores if i.plantilla is not None}
+
+    assert len(indicadores) == 24
+    assert sin_fuente == {"IAAPS-10", "IAAPS-11", "IAAPS-16", "IAAPS-19"}
+    assert con_plantilla == {"IAAPS-1", "IAAPS-2.1", "IAAPS-2.2"}
+
+
 def test_un_peso_sin_su_forma_de_cumplir_se_rechaza(escribir):
     with pytest.raises(CatalogoInvalido, match="cuanto pesa"):
         leer_catalogo(escribir(indicadores=con_cambios({"peso_en_el_indice": 5})))

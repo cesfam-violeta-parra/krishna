@@ -274,7 +274,7 @@
 }
 
 .barra-error {
-  color: var(--bajo);
+  color: var(--error);
 }
 
 .barra-clave-botones {
