@@ -125,10 +125,13 @@ jobs:
           podman rm -f -t 0 krishna_simulacro_base >/dev/null
           podman volume rm -f krishna-simulacro-libros >/dev/null
 
-          # Las migraciones cambian la estructura de la base, asi que son lo unico que entra
-          # con su dueño. El resto corre con krishna_servicio, que no puede hacerlo. La clave
-          # del dueño se le pide a la caja de la base para no depender de como este escrita
-          # en el .env.
+          # Con el dueño de la base entran tres pasos: el pg_dump del respaldo, que la lee entera;
+          # las migraciones, que cambian su estructura, y el que le pone su clave a krishna_servicio.
+          # El catalogo y el servicio entran con krishna_servicio, que no puede cambiar la
+          # estructura. El pg_dump y la clave del rol corren en la caja de la base, por su socket,
+          # donde la imagen de PostgreSQL no le pide clave al dueño; las migraciones llegan por la
+          # red y si la necesitan. La clave del dueño se le pide a la caja de la base para no
+          # depender de como este escrita en el .env.
           clave_del_dueno=$(podman exec krishna_base_1 printenv POSTGRES_PASSWORD)
           # Las migraciones y el catalogo corren con --no-deps: compose corre solo el comando, sin
           # volver a levantar la base, que ya esta al dia y aceptando conexiones. Sin eso, si alguna
@@ -154,12 +157,32 @@ jobs:
 
           podman compose up -d --force-recreate servicio pantalla
 
+          # Espera a que KRISHNA responda y llegue a la base: treinta intentos, uno cada dos
+          # segundos. /sesion sin cookie responde 401 solo despues de abrir una conexion a la base:
+          # asi se sabe que el servicio llega a ella y que su rol puede entrar. /api/ responde igual
+          # aunque no llegue a la base.
+          esperar_a_krishna() {
+            for intento in $(seq 1 30); do
+              [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8006/api/sesion)" = "401" ] && return 0
+              sleep 2
+            done
+            return 1
+          }
+          if ! esperar_a_krishna; then
+            echo "KRISHNA no respondio en 60 segundos. Ultimas lineas del servicio:" >&2
+            podman logs --tail 50 krishna_servicio_1 >&2
+            exit 1
+          fi
+          echo "KRISHNA responde y llega a la base."
+
           # Cada build deja la imagen anterior sin nombre. Sin borrarlas, se juntaron
           # hasta llenar la cuota de la cuenta en parra: con la cuota llena podman no
           # arranca y KRISHNA se cae. Se borran solo las que ya no usa ningun
-          # contenedor; los volumenes, donde vive la base, no se tocan.
-          # Si no se pudieran borrar, KRISHNA ya esta arriba con la imagen nueva: se avisa
-          # y el despliegue sigue.
+          # contenedor; los volumenes, donde vive la base, no se tocan. Va recien aqui,
+          # con KRISHNA respondiendo: si no responde, el despliegue se detiene arriba y la
+          # imagen anterior sigue en parra, sin nombre, hasta el siguiente despliegue que
+          # llegue hasta aqui. Si no se pudieran borrar, se avisa y el despliegue termina
+          # bien.
           podman image prune -f || echo "No se pudieron borrar las imagenes viejas." >&2
           echo "Espacio de la cuenta despues del despliegue:"
           quota -s || true
@@ -170,17 +193,3 @@ jobs:
           # segunda columna es lo usado y la tercera la cuota blanda, en KB; un * marca lo que ya se
           # paso. El aviso no detiene nada: KRISHNA ya esta arriba.
           quota -w 2>/dev/null | awk 'NR > 2 && $3 + 0 > 0 { usado = $2; sub(/\*$/, "", usado); if (usado * 100 >= $3 * 75) printf "::warning::La cuenta de parra usa %d MB de su cuota de %d MB (docs/DESPLIEGUE-PARRA.md, seccion 6).\n", usado / 1024, $3 / 1024 }' || true
-
-          # /sesion sin cookie responde 401 solo despues de abrir una conexion a la base: asi
-          # se sabe que el servicio llega a ella y que su rol puede entrar. /api/ respondia
-          # bien aunque la base estuviera perdida.
-          for intento in $(seq 1 30); do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8006/api/sesion)" = "401" ]; then
-              echo "KRISHNA responde y llega a la base."
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "KRISHNA no respondio en 60 segundos. Ultimas lineas del servicio:" >&2
-          podman logs --tail 50 krishna_servicio_1 >&2
-          exit 1

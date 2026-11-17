@@ -72,7 +72,10 @@ podman exec -it krishna_base_1 psql -U krishna -d krishna
 ```
 
 Hay dos claves, las dos en `~/krishna/.env`, que no está en git. `KRISHNA_DB_CLAVE` es la del
-dueño de la base, que solo usan las migraciones. `KRISHNA_DB_CLAVE_SERVICIO` es la del rol
+dueño de la base, que solo usan las migraciones, porque llegan a la base desde otra caja. Lo
+demás que entra con el dueño corre dentro de la caja de la base, donde la imagen de PostgreSQL no
+le pide clave: el `psql` de arriba, `respaldar-krishna`, la vuelta a un respaldo (sección 7) y,
+en cada despliegue, el respaldo y la clave del rol. `KRISHNA_DB_CLAVE_SERVICIO` es la del rol
 `krishna_servicio`, con el que entran el servicio y los comandos: la crea el despliegue y nadie
 tiene que conocerla. El porqué está en
 [SEGURIDAD-CONTRA-INYECCION-SQL.md](SEGURIDAD-CONTRA-INYECCION-SQL.md).
@@ -104,6 +107,7 @@ Cada push a `develop` se prueba y se despliega solo. Son dos flujos de GitHub Ac
         8. python -m krishna.comandos.catalogo, ya con ese rol
         9. podman compose up -d --force-recreate servicio pantalla
        10. comprueba que 127.0.0.1:8006/api/sesion responde 401, que exige llegar a la base
+       11. si respondió, borra las imágenes que ya no usa ninguna caja y anota el espacio
 ```
 
 Todo lo que corre en parra va en cajas: el runner solo llama a podman. Así lo pidieron los
@@ -142,9 +146,10 @@ ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'cat > ~/instalar-runner.sh' < b
 gh api -X POST repos/cesfam-violeta-parra/krishna/actions/runners/registration-token --jq .token | ssh alejandroortiz2101@parra.chillan.ubiobio.cl 'bash ~/instalar-runner.sh'
 ```
 
-**Las migraciones.** El paso 6 las aplica dentro de parra. Son lo único que entra con el dueño
-de la base, porque son lo único que cambia su estructura. Nadie las corre a mano, y nunca se
-baja una migración en parra.
+**Las migraciones.** El paso 6 las aplica dentro de parra, con el dueño de la base, porque son lo
+único que cambia su estructura. Con el dueño entran también el respaldo del paso 5, que lee la base
+entera, y el paso 7, que le pone su clave al rol; el catálogo y el servicio entran con
+`krishna_servicio`. Nadie corre las migraciones a mano, y nunca se baja una migración en parra.
 
 **Sin bajar las cajas.** Las migraciones y el catálogo corren con `podman compose run --no-deps`.
 Cuando un despliegue cambia `compose.yaml`, las cajas que ya andan quedan con la configuración
@@ -160,7 +165,7 @@ decidir si corresponde, porque si el catálogo no cambió no cambia nada. Va **d
 de las migraciones, que son las que dejan las tablas al día, y **antes** de levantar el
 servicio, para que nadie alcance a pedir un indicador con media receta guardada.
 
-Dos cosas que ese paso puede avisar, y que hay que leer en el registro del despliegue:
+Lo que ese paso puede avisar, y que hay que leer en el registro del despliegue:
 
 - **Una sección cambió de posición y ya tenía casillas leídas con la anterior.** Esas
   casillas quedaron guardadas donde estaban: corregir el formato no corrige lo que ya
@@ -173,6 +178,9 @@ Dos cosas que ese paso puede avisar, y que hay que leer en el registro del despl
   despliegue corre sin que nadie lo mire y no puede deshacer lo que alguien guardó a
   propósito, con su documento. El aviso dice las dos. Desde que una meta se pone a
   mano, se cambia en la pantalla; el aviso desaparece cuando el archivo dice lo mismo.
+- **Unas metas no se guardaron.** Las de un establecimiento que la base no tiene, o las de
+  un indicador que el catálogo no declara. El aviso dice el código DEIS o los indicadores, y
+  esas metas se guardan en el primer despliegue en que ya existan.
 
 Si el catálogo está mal escrito, el paso falla, no guarda nada y dice qué línea está
 mal. El despliegue se detiene ahí, con la versión anterior todavía en pie.
@@ -204,6 +212,15 @@ que haya un solo procesador.
 **Si el servicio se reinicia a la mitad**, lo que estaba procesándose vuelve a la cola
 y la cola se retoma sola al arrancar. Su transacción se había deshecho con la caída,
 así que no queda nada a medias.
+
+**Si la que falla es la base** —se reinicia sola, o la cuenta se queda sin espacio— y
+tampoco deja anotar el rechazo, el libro se queda en «procesando» hasta que el servicio
+vuelva a arrancar, y los que venían detrás no lo esperan. En el registro del servicio
+queda «quedó procesando: no se pudo anotar cómo terminó». Para que vuelva a la cola sin
+esperar el próximo despliegue, se reinicia el servicio: `cd ~/krishna && podman compose
+restart servicio`. Una vuelta de la cola no lo devuelve sola porque no puede saber si otra
+lo sigue procesando: si la base se reinicia a la mitad, suelta el candado sin que la
+primera se entere.
 
 **Hay dos clases de rechazo, y dejan cosas distintas:**
 
@@ -248,7 +265,7 @@ qué ve y qué puede hacer:
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
 
 ```bash
-cd ~/krishna && podman compose run --rm servicio python -m krishna.comandos.usuarios crear mperez --rol referente --nombre "María Pérez" --correo mperez@ejemplo.cl
+cd ~/krishna && podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios crear mperez --rol referente --nombre "María Pérez" --correo mperez@ejemplo.cl
 ```
 
 Crear un usuario no le pone contraseña: le manda a su correo un enlace para que ponga la
@@ -265,7 +282,7 @@ Un referente ve solo los indicadores de su unidad, y **sin unidad no ve ninguno*
 de crearlo se le asigna, escrita como la escribe el catálogo:
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios unidad referente1 "Curso de Vida"
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios unidad referente1 "Curso de Vida"
 ```
 
 Las unidades que tienen indicadores son Gestión Estratégica, Farmacia, Cuidados
@@ -276,23 +293,23 @@ de unidad se la quita.
 Los otros usos del mismo comando:
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios listar
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios listar
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios correo aortiz aortiz@ejemplo.cl
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios correo aortiz aortiz@ejemplo.cl
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios enlace aortiz
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios enlace aortiz
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios clave aortiz
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios clave aortiz
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios desactivar aortiz
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios desactivar aortiz
 ```
 
 `listar` muestra cada usuario con su rol, su unidad, su correo y si ya puso su
@@ -310,19 +327,19 @@ entrar más y cierra las sesiones y los enlaces que tenga abiertos.
 Para cambiar algo de un usuario ya creado:
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios rol mperez gestion_estrategica
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios rol mperez gestion_estrategica
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios renombrar mperez maria.perez
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios renombrar mperez maria.perez
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios nombre mperez "María Pérez Soto"
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios nombre mperez "María Pérez Soto"
 ```
 
 ```bash
-podman compose run --rm servicio python -m krishna.comandos.usuarios eliminar mperez
+podman compose run --rm --no-deps servicio python -m krishna.comandos.usuarios eliminar mperez
 ```
 
 `rol` le cambia el rol y cierra sus sesiones, para que vuelva a entrar con el nuevo. La
@@ -339,10 +356,11 @@ nombre está en lo que hizo y tiene que seguir diciendo quién fue, así que se 
 
 Cada persona puede cambiar su contraseña sin pasar por el administrador. Si la olvidó,
 con «¿Olvidaste tu contraseña?» en la pantalla de inicio de sesión; si está adentro, con
-la llave del pie del panel. En los dos casos le llega un enlace al correo, que vence en
-una hora. Pedirlo responde lo mismo exista o no la cuenta, y entre un pedido y el
-siguiente hay que esperar dos minutos. Un correo queda **verificado** cuando su dueño usa
-un enlace que le llegó ahí; cambiarlo lo deja sin verificar.
+«Cambiar mi contraseña», en el menú de sus iniciales, arriba a la derecha. En los dos casos
+le llega un enlace al correo, que vence en una hora. Pedirlo responde lo mismo exista o no
+la cuenta, y entre un pedido y el siguiente hay que esperar dos minutos. Un correo queda
+**verificado** cuando su dueño usa un enlace que le llegó ahí; cambiarlo lo deja sin
+verificar.
 
 ### Los dos pasos
 
@@ -354,7 +372,7 @@ pasos: la contraseña, y el código que la app muestra en ese momento, que cambi
 treinta segundos. Un código sirve una sola vez, y uno equivocado cuenta como un intento
 fallido, igual que una contraseña.
 
-- Un enlace que pide la persona misma —«¿Olvidaste tu contraseña?» o la llave del panel—
+- Un enlace que pide la persona misma —«¿Olvidaste tu contraseña?» o «Cambiar mi contraseña»—
   le pide el código de su app: quien entró a su correo sin tener su teléfono no puede
   cambiarle la contraseña. Al quinto código equivocado, el enlace deja de servir.
 - Un enlace que manda el administrador con `enlace` vuelve a configurar la app. Es la
@@ -469,10 +487,13 @@ podman logs --tail 50 krishna_servicio_1
 Lo último que dijo el servicio. Los errores de una carga aparecen aquí.
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8006/api/
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8006/api/sesion
 ```
 
-Un `200` significa que la pantalla alcanza al servicio y el servicio a la base.
+Un `401` significa que la pantalla alcanza al servicio y el servicio a la base: sin una sesión,
+el servicio responde 401 solo después de abrir una conexión con su rol. Es lo mismo que
+comprueba el despliegue en el paso 10 de la sección 3, antes de borrar las imágenes viejas.
+`/api/` no sirve para esto: responde `200` aunque el servicio no llegue a la base.
 
 **Si parra se reinicia**, las cajas sin root no se levantan solas, aunque el runner sí. Hay
 que volver a entrar y correr `cd ~/krishna && podman compose up -d`.
@@ -508,8 +529,10 @@ que cada cambio de código las reinstalaba enteras: 272 MB por despliegue. Desde
 la receta instala las librerías primero —se reutilizan mientras no cambien `pyproject.toml`
 ni `requisitos.lock`, y cada despliegue suma unos 3 MB—, y el CD borra las imágenes que ya
 no usa ningún contenedor (`podman image prune -f`) y deja en el log cuánto espacio queda.
-Si la cuenta pasa del 75 % de la cuota blanda, el despliegue lo avisa además en su resumen de
-GitHub, sin tener que abrir el registro.
+Lo hace al final, solo si KRISHNA respondió (paso 11 de la sección 3): si la comprobación falla,
+el despliegue no borra nada ni anota el espacio, y la imagen anterior queda en parra, sin nombre,
+hasta el siguiente despliegue que pase. Si la cuenta pasa del 75 % de la cuota blanda, el
+despliegue lo avisa además en su resumen de GitHub, sin tener que abrir el registro.
 
 ```bash
 quota -s
@@ -573,7 +596,8 @@ queda hecho igual, y si alguna vez tuvo ese libro lo sigue guardando como llegó
 **Cuántos quedan.** Los treinta respaldos de despliegue más nuevos, base y libros juntos. De
 `libros/` sale lo que ya no nombra ningún manifiesto: un libro eliminado desde la pantalla sigue
 respaldado mientras quede un respaldo de la base que lo tenga. Cada despliegue dice en su
-registro cuánto ocupan los respaldos, junto al `quota -s` de la cuenta (sección 6).
+registro cuánto ocupan los respaldos; el que termina bien anota además el `quota -s` de la
+cuenta (sección 6).
 
 **No cubre los libros cargados por terminal**: su carga guarda la ruta del archivo en el
 computador de quien la cargó, no una del volumen. El respaldo dice cuántas cargas son así.
@@ -672,6 +696,9 @@ dos cosas están en «Qué falta».
 - **Respaldos fuera de parra.** La base y los libros se respaldan en el mismo servidor, en la
   misma cuenta y el mismo disco: sirven si una migración sale mal o se borra algo por error, no
   si se pierde parra. Y solo se respalda al desplegar, no todos los días.
+- **Volver sola a la versión anterior** si la comprobación del paso 10 falla. Hoy el despliegue
+  se detiene con error y deja arriba los contenedores nuevos; la imagen anterior queda en
+  parra, sin nombre, y volver a ella o al respaldo del paso 5 es a mano.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
   infraestructura de la Unidad TIC del establecimiento, no en un servidor de la

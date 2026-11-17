@@ -45,6 +45,12 @@ html.oscuro[data-tema='jinx'] {
   --sin-dato-bg: rgb(166 176 192 / 12%);
   --sin-dato-bd: rgb(166 176 192 / 28%);
 
+  /* Lo que no resultó, en el magenta de todos los temas (oscuro.css). Con blanco puro
+     detrás del vidrio, el chip «Alterada» de la bitácora queda en 5,14:1. */
+  --error: #ff8aff;
+  --error-bg: rgb(192 38 211 / 16%);
+  --error-bd: rgb(255 138 255 / 38%);
+
   /* Gráficos. */
   --direccion-sube: #33b5ff;
   --direccion-baja: #b69aff;

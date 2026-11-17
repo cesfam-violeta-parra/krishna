@@ -1,6 +1,6 @@
 // El cuadro sintesis: como esta cada familia de indicadores en su ultimo corte.
 //
-// Es donde entra Dirección. Arriba, el contexto: que corte se mira, cuanto falta para el
+// La mira sobre todo Dirección. Arriba, el contexto: que corte se mira, cuanto falta para el
 // proximo y cuando se calculo lo ultimo. Debajo, una barra por familia con cuantos
 // indicadores hay en cada estado, y al costado las brechas que mas pesan.
 //

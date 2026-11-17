@@ -9,8 +9,36 @@ El 29 de octubre de 2026 el alcance del proyecto se redujo a la familia **IAAPS*
 **COMGES**, **Metas Sanitarias** y **PRAPS**, que eran parte del producto mínimo viable,
 quedan como trabajo futuro: esta tesis no las calcula.
 
-Las pantallas lo dicen así. Las tres aparecen en la portada, en el cuadro síntesis y en
-el panel, sin indicadores y marcadas como trabajo futuro, para que se vea lo que falta.
+Las pantallas lo dicen así. Las tres aparecen en la pantalla «Indicadores», cada una con su
+página, y en el cuadro síntesis, sin indicadores y marcadas como trabajo futuro, para que se
+vea lo que falta.
+
+## Los cuatro indicadores de IAAPS que no se calculan
+
+IAAPS 2026 tiene 24 indicadores, y KRISHNA tiene la receta de 20: 17 salen de las casillas
+del REM y 3 —IAAPS-1, 2.1 y 2.2— de plantillas, que alguien anota mirando un documento. Los
+otros cuatro no salen del REM, sino de registros que KRISHNA no lee:
+
+| Indicador | De dónde sale | En el índice del CESFAM en 2026 |
+|---|---|---|
+| IAAPS-10, cumplimiento de las garantías GES de ejecución en APS | El registro de garantías GES | No entra: se evalúa aparte, con su propia rebaja |
+| IAAPS-11, vacunación anti-influenza | El Registro Nacional de Inmunizaciones, y la población objetivo que calcula el DEIS | Pesa 5 puntos, pero el Ord. N°255 dice que este año no se evalúa: sus puntos se reparten entre los demás |
+| IAAPS-16, utilización de servicios de salud | La base del registro COMGES. Cuenta personas y no prestaciones, y según la orientación técnica, durante 2026 el Ministerio recién va a definir sus medios de verificación | Pesa 0: es línea base |
+| IAAPS-19, hospitalizaciones evitables | Los egresos hospitalarios del DEIS y los GRD de DIGERA | Pesa 0: es línea base |
+
+Están declarados en `catalogo/indicadores/iaaps-2026.yaml`, sin receta y con su
+`no_calculable_porque`, que es lo que muestran sus fichas: esconderlos dejaría creer que veinte
+son la familia entera (RN5). Por lo que dice la última columna, ninguno deja puntos sin saber
+en el índice de 2026.
+
+Para calcularlos hace falta su fuente. El diseño deja abierto otro adaptador del puerto
+`FuenteDeCasillas` (RNF08), que ya se probó con una fuente en memoria; falta ver cómo se
+declara en `catalogo/series/` un registro que no es un libro REM. La otra salida, anotar sus
+cifras con una plantilla, necesita un tipo nuevo: las de hoy solo responden sí o no. En los dos
+casos, su receta se escribe en el mismo archivo, en lugar de su `no_calculable_porque`.
+
+En 2025 tampoco se calculan IAAPS-10 ni IAAPS-11, por lo mismo. La utilización de servicios y
+las hospitalizaciones evitables no eran parte de IAAPS: la IAAPS-16 de 2025 es la caries.
 
 ## Por qué se pueden sumar después sin rehacer nada
 
@@ -64,5 +92,6 @@ calendario de evaluación, y habría que revisarlos uno por uno.
 - **Las series BS y D del REM.** RF01 pide leerlas, pero ningún indicador de IAAPS las
   usa. Sus formatos de 2026 ya están en `formatos-rem/2026/`; leerlas es declarar sus
   secciones en `catalogo/series/`, igual que la P.
-- **El formato de la serie P de 2025.** Sin él, de enero a mayo de 2026 los indicadores
-  que se dividen por una foto de la serie P no tienen la de diciembre de 2025, y lo dicen.
+- **El formato de la serie P de 2025.** Sin él, nueve indicadores de 2025 no se calculan
+  —6.1.A, 7, 9.1, 9.2, 9.3, 13, 14, 15 y 17—, y de enero a mayo de 2026 los indicadores que
+  se dividen por una foto de la serie P no tienen la de diciembre de 2025, y lo dicen.

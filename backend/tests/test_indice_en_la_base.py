@@ -71,6 +71,7 @@ def test_los_que_no_entran_dicen_por_que(conexion, cesfam):
     assert fila(indice, 1, "IAAPS-11")["estado"] == NO_SE_EVALUA
     assert "no se evalúa" in fila(indice, 1, "IAAPS-11")["por_que_no_se_evalua"]
     assert "línea base" in fila(indice, 1, "IAAPS-16")["por_que_no_se_evalua"]
+    assert "línea base" in fila(indice, 1, "IAAPS-19")["por_que_no_se_evalua"]
     # IAAPS-1, la autoevaluacion MAIS, solo en los cortes 3 y 4.
     assert fila(indice, 1, "IAAPS-1")["estado"] == NO_SE_EVALUA
     assert fila(indice, 3, "IAAPS-1")["estado"] != NO_SE_EVALUA

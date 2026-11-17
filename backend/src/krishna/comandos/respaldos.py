@@ -42,7 +42,8 @@
 # Todo queda en parra, en la misma cuenta y el mismo disco. Sirve si una migracion sale mal o
 # se borra algo por error, no si se pierde el servidor (docs/DESPLIEGUE-PARRA.md, seccion 7).
 #
-# Usa solo la biblioteca estandar.
+# El SQL que imprime para el simulacro, y el comienzo del bloque de las cargas que busca en el
+# pg_dump, estan en almacen/respaldos.py.
 
 import argparse
 import contextlib
@@ -59,6 +60,8 @@ import zlib
 from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+
+from krishna.almacen.respaldos import COPY_DE_LAS_CARGAS, CONSULTA_DEL_SIMULACRO, ROL_EN_UN_SERVIDOR_NUEVO
 
 QUEDAN = 30
 RESPALDOS = Path("/respaldos")
@@ -82,44 +85,6 @@ TROZO = 1 << 20
 # pg_dump lo escribe al final de un respaldo entero. Uno cortado justo entre dos ordenes se
 # restauraria sin un solo error y con datos de menos: esto es lo que lo delata.
 FIN_DEL_VOLCADO = b"-- PostgreSQL database dump complete"
-COPY_DE_LAS_CARGAS = b"COPY cruda.carga ("
-
-# Lo que la seccion 7 de DESPLIEGUE-PARRA.md pide antes de restaurar en un servidor nuevo: el
-# respaldo no trae el rol, que es de toda la instalacion, ni lo que se le quito a la base
-# entera. El simulacro restaura como en un servidor nuevo, asi que prueba tambien estos pasos.
-# Una prueba revisa que sean los mismos de la documentacion.
-ROL_EN_UN_SERVIDOR_NUEVO = (
-    "CREATE ROLE krishna_servicio LOGIN NOINHERIT",
-    "ALTER ROLE krishna_servicio SET statement_timeout = '10min'",
-    "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC",
-)
-
-# Si la bitacora sigue entera: la consulta de revisar_la_cadena, en almacen/auditoria.py. Aqui
-# se repite porque la corre el psql de la base desechable, no este codigo; una prueba revisa
-# que las dos digan lo mismo.
-CADENA = (
-    "SELECT count(*) AS registros, min(posicion) FILTER (WHERE alterado) AS primero_alterado"
-    "  FROM ("
-    "    SELECT posicion,"
-    "           huella <> nucleo.huella_de_auditoria("
-    "               huella_anterior, posicion, ocurrido_en, usuario, accion, objeto, detalle)"
-    "           OR huella_anterior IS DISTINCT FROM lag(huella) OVER (ORDER BY posicion)"
-    "           OR posicion <> coalesce(lag(posicion) OVER (ORDER BY posicion), 0) + 1"
-    "           AS alterado"
-    "      FROM nucleo.registro_auditoria"
-    "  ) cadena"
-)
-
-# Lo que el simulacro le pregunta a la base restaurada, en una sola respuesta.
-CONSULTA_DEL_SIMULACRO = (
-    "SELECT json_build_object("
-    " 'migracion', (SELECT version_num FROM alembic_version),"
-    " 'casillas', (SELECT count(*) FROM curada.celda_origen),"
-    " 'mediciones', (SELECT count(*) FROM indicadores.medicion),"
-    " 'cargas', (SELECT coalesce(json_agg(json_build_object("
-    "   'id', id, 'huella', huella_sha256, 'ruta', archivo_ruta) ORDER BY id), '[]') FROM cruda.carga),"
-    " 'cadena', (SELECT row_to_json(revisada) FROM (" + CADENA + ") revisada))"
-)
 
 
 class Falla(Exception):

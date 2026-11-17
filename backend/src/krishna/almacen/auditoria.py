@@ -76,6 +76,23 @@ def usuarios_de_la_bitacora(conexion):
     ).scalars().all()
 
 
+# Si la bitacora sigue entera: cuantos registros hay y la posicion del primero alterado. La
+# corre revisar_la_cadena, y tambien el simulacro de los respaldos, con el psql de la base
+# restaurada (almacen/respaldos.py).
+CADENA = (
+    "SELECT count(*) AS registros, min(posicion) FILTER (WHERE alterado) AS primero_alterado"
+    "  FROM ("
+    "    SELECT posicion,"
+    "           huella <> nucleo.huella_de_auditoria("
+    "               huella_anterior, posicion, ocurrido_en, usuario, accion, objeto, detalle)"
+    "           OR huella_anterior IS DISTINCT FROM lag(huella) OVER (ORDER BY posicion)"
+    "           OR posicion <> coalesce(lag(posicion) OVER (ORDER BY posicion), 0) + 1"
+    "           AS alterado"
+    "      FROM nucleo.registro_auditoria"
+    "  ) cadena"
+)
+
+
 def revisar_la_cadena(conexion):
     """Cuantos registros hay y la posicion del primero alterado, o None si ninguno.
 
@@ -84,20 +101,7 @@ def revisar_la_cadena(conexion):
     misma funcion de la base que la escribio: hacerlo aqui de nuevo arriesgaria que las
     dos formas de escribir un detalle no coincidieran.
     """
-    fila = conexion.execute(
-        text(
-            "SELECT count(*) AS registros, min(posicion) FILTER (WHERE alterado) AS primero_alterado"
-            "  FROM ("
-            "    SELECT posicion,"
-            "           huella <> nucleo.huella_de_auditoria("
-            "               huella_anterior, posicion, ocurrido_en, usuario, accion, objeto, detalle)"
-            "           OR huella_anterior IS DISTINCT FROM lag(huella) OVER (ORDER BY posicion)"
-            "           OR posicion <> coalesce(lag(posicion) OVER (ORDER BY posicion), 0) + 1"
-            "           AS alterado"
-            "      FROM nucleo.registro_auditoria"
-            "  ) cadena"
-        )
-    ).mappings().one()
+    fila = conexion.execute(text(CADENA)).mappings().one()
     return {"registros": fila["registros"], "primero_alterado": fila["primero_alterado"]}
 
 

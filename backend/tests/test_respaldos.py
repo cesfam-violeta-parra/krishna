@@ -20,6 +20,7 @@ import pytest
 import yaml
 
 from krishna.almacen import auditoria
+from krishna.almacen import respaldos as almacen_respaldos
 from krishna.comandos import respaldos
 
 RAIZ = Path(__file__).parents[2]
@@ -376,6 +377,7 @@ def test_el_simulacro_falla_y_lo_anota(tmp_path, que_falla):
 
 
 def test_la_cadena_es_la_misma_de_la_auditoria():
+    """El simulacro revisa la bitacora restaurada con la misma consulta del servicio."""
     class Conexion:
         def execute(self, sql):
             self.sql = str(sql)
@@ -389,14 +391,26 @@ def test_la_cadena_es_la_misma_de_la_auditoria():
 
     conexion = Conexion()
     auditoria.revisar_la_cadena(conexion)
-    assert " ".join(respaldos.CADENA.split()) == " ".join(conexion.sql.split())
-    assert respaldos.CADENA in respaldos.CONSULTA_DEL_SIMULACRO
+    assert conexion.sql == auditoria.CADENA
+    assert auditoria.CADENA in almacen_respaldos.CONSULTA_DEL_SIMULACRO
 
 
 def test_el_rol_es_el_que_pide_la_documentacion():
     documentacion = (RAIZ / "docs" / "DESPLIEGUE-PARRA.md").read_text(encoding="utf-8")
     linea = next(linea for linea in documentacion.splitlines() if "CREATE ROLE krishna_servicio" in linea)
-    assert tuple(re.findall(r'-c "([^"]+)"', linea)) == respaldos.ROL_EN_UN_SERVIDOR_NUEVO
+    assert tuple(re.findall(r'-c "([^"]+)"', linea)) == almacen_respaldos.ROL_EN_UN_SERVIDOR_NUEVO
+
+
+def test_el_simulacro_le_pasa_a_psql_el_sql_del_almacen(capsys):
+    """cd.yml le manda a psql lo que escriben «rol», antes de restaurar, y «consulta», despues."""
+    assert respaldos.main(["rol"]) == 0
+    assert capsys.readouterr().out == (
+        "CREATE ROLE krishna_servicio LOGIN NOINHERIT;\n"
+        "ALTER ROLE krishna_servicio SET statement_timeout = '10min';\n"
+        "REVOKE TEMPORARY ON DATABASE krishna FROM PUBLIC;\n"
+    )
+    assert respaldos.main(["consulta"]) == 0
+    assert capsys.readouterr().out == almacen_respaldos.CONSULTA_DEL_SIMULACRO + ";\n"
 
 
 # --- La carpeta de respaldos ---------------------------------------------------------------
@@ -543,11 +557,14 @@ def test_los_respaldos_tienen_siempre_una_caja_que_los_monta():
     assert compose["volumes"]["krishna-respaldos"] == {"name": "krishna-respaldos"}
 
 
-@pytest.mark.parametrize("archivo", [".github/workflows/cd.yml", "backend/herramientas/atajos.sh"])
+@pytest.mark.parametrize(
+    "archivo", [".github/workflows/cd.yml", "backend/herramientas/atajos.sh", "docs/DESPLIEGUE-PARRA.md"]
+)
 def test_compose_corre_los_comandos_sin_volver_a_levantar_la_base(archivo):
     """Si alguna caja viene de un compose.yaml anterior, `podman compose run` sin --no-deps baja
-    todas las cajas y vuelve a partir la base justo cuando el comando se conecta."""
-    for comando in comandos_de((RAIZ / archivo).read_text(encoding="utf-8")):
+    todas las cajas y vuelve a partir la base justo cuando el comando se conecta. De la guia
+    cuentan sus bloques de bash, que son los que alguien copia y pega en parra."""
+    for comando in comandos_de(lo_que_se_corre_en_el_servidor(archivo)):
         if "podman compose run" in comando:
             assert "--no-deps" in comando, f"{archivo}: {comando}"
 
@@ -574,3 +591,50 @@ def test_el_despliegue_avisa_antes_de_llenar_la_cuota(usado, gracia, aviso):
     salida = subprocess.run(["bash"], input=script, capture_output=True, text=True, check=True).stdout
     assert salida.startswith(aviso)
     assert (aviso == "") == (salida == "")
+
+
+def el_final_del_cd():
+    """Lo que corre el despliegue desde que levanta las cajas nuevas del servicio y la pantalla."""
+    script = bloque_del_cd().splitlines()
+    desde = script.index("podman compose up -d --force-recreate servicio pantalla")
+    return "\n".join(script[desde:])
+
+
+@pytest.mark.parametrize(("codigo", "borra"), [("401", True), ("000", False), ("502", False)])
+def test_las_imagenes_viejas_se_borran_solo_si_krishna_responde(tmp_path, codigo, borra):
+    """Si /api/sesion no responde 401, el despliegue termina con error sin borrar ninguna imagen:
+    la de la version anterior se queda en parra. 000 es que nadie contesta, y 502, que contesta la
+    pantalla y no el servicio."""
+    registro = tmp_path / "pedidos.log"
+    # podman y curl se reemplazan por funciones que anotan, en orden, lo que se les pide, y curl
+    # contesta siempre el mismo codigo; quota y sleep, por unas que no hacen nada.
+    simulado = (
+        'podman() { echo "podman $*" >> "$REGISTRO"; }\n'
+        'curl() { echo curl >> "$REGISTRO"; printf %s "$CODIGO"; }\n'
+        "quota() { :; }\n"
+        "sleep() { :; }\n"
+        "set -e -o pipefail\n"
+    )
+    resultado = subprocess.run(
+        ["bash"], input=simulado + el_final_del_cd(), capture_output=True, text=True,
+        env={**os.environ, "REGISTRO": str(registro), "CODIGO": codigo},
+    )
+    pedido = registro.read_text()
+    assert (resultado.returncode == 0) == borra, resultado.stderr
+    assert ("podman image prune" in pedido) == borra
+    if borra:
+        # Primero responde KRISHNA y despues se borra.
+        assert pedido.index("podman image prune") > pedido.rindex("curl")
+    else:
+        assert "podman logs --tail 50 krishna_servicio_1" in pedido
+
+
+def test_desplegar_krishna_recibe_el_guion_entero():
+    """desplegar-krishna (atajos.sh) le pasa a bash todo lo que sigue a la primera «run: |» de
+    cd.yml, hasta el final del archivo. Un paso nuevo despues de ese, como uno aparte para borrar
+    las imagenes, le llegaria a bash como si fuera un comando."""
+    cd = (RAIZ / ".github" / "workflows" / "cd.yml").read_text(encoding="utf-8").splitlines()
+    con_run = [i for i, linea in enumerate(cd) if "run: |" in linea]
+    assert len(con_run) == 1, "cd.yml tiene un solo «run: |»"
+    for linea in cd[con_run[0] + 1:]:
+        assert not linea.strip() or linea.startswith(" " * 10), f"cd.yml, fuera del guion: {linea}"

@@ -109,8 +109,9 @@ enlace que vence en una hora:
   enlaces el correo de otro.
 - Cuenta para el mismo límite de intentos de nginx que la entrada.
 
-**Cambiarla desde adentro**, con la llave del pie del panel, manda también un enlace al
-correo. Tener la sesión abierta no basta: puede ser un computador que otro dejó abierto.
+**Cambiarla desde adentro**, con «Cambiar mi contraseña» en el menú de sus iniciales, arriba
+a la derecha, manda también un enlace al correo. Tener la sesión abierta no basta: puede ser
+un computador que otro dejó abierto.
 
 **Cada enlace**:
 
@@ -407,7 +408,8 @@ lo manda.
 | Las tablas | `backend/migraciones/versions/b7d4e1a9c362_correo_y_enlaces_de_clave.py`, `c3e8a5d1f7b4_dos_pasos_con_app.py` y `b5d9e3a7c214_secreto_de_la_app_cifrado.py` |
 | La entrada y «¿Olvidaste tu contraseña?» | `frontend/src/pantallas/IniciarSesion.tsx` |
 | La página del enlace, con el QR | `frontend/src/pantallas/PonerClave.tsx` |
-| La llave del panel | `frontend/src/partes/CambiarMiClave.tsx` |
+| El código de la app, a pantalla completa | `frontend/src/partes/VerificacionDelCodigo.tsx` |
+| «Cambiar mi contraseña», en la barra de arriba | `frontend/src/partes/BarraSuperior.tsx` |
 | Límite de intentos y cabeceras de seguridad | `frontend/nginx.conf` y `frontend/cabeceras-de-seguridad.conf` |
 | Configuración del correo y de la dirección | `compose.yaml` y el `.env` de parra |
 | Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_rutas_protegidas.py`, `test_variables_de_entorno.py` y `test_secreto_cifrado.py` |

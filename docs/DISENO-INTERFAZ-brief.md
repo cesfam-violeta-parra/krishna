@@ -196,6 +196,7 @@ a la primera dirección, «selva con niebla», que se descartó en septiembre de
 | **Gris** | «No calculable». La falta de dato no es un error del establecimiento |
 | **Violeta** | Un tramo de serie que **baja**, frente al azul del que sube. Dirección, no estado |
 | **Cian** | El compromiso cumplido, en el tablero de compromisos, junto al azul de Pendiente y el rojo de No se cumplió. No es verde porque el verde dice que un indicador alcanzó su meta, y cumplir un compromiso no lo asegura |
+| **Magenta** | Los avisos de una línea que no resultaron —el enlace para cambiar la contraseña, un recálculo— y la bitácora alterada (`--error`). No es un estado y nunca se usa para una cifra. Las notas que dicen por qué no se pudo traer o guardar algo siguen en el gris de `.nota-rechazo`, como un libro rechazado (§6.6) |
 
 Si el rojo fuera también color de marca, un chip rojo y una barra roja significarían cosas
 distintas y nadie sabría cuál mirar.

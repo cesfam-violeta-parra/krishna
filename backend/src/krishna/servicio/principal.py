@@ -21,7 +21,6 @@ load_dotenv()
 from fastapi import BackgroundTasks, Body, Cookie, Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine
 from sqlalchemy.exc import DataError
 
 from krishna.almacen import catalogo as almacen_catalogo
@@ -29,6 +28,7 @@ from krishna.almacen import consultas, repositorios
 from krishna.almacen import compromisos as almacen_compromisos
 from krishna.almacen import plantilla as almacen_plantilla
 from krishna.almacen import poblacion as almacen_poblacion
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.comun.errores import FuenteNoDisponible
 from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.acceso import (
@@ -144,12 +144,9 @@ from krishna.servicio.sintesis import anio_a_mirar, estado_en_el_corte, sintesis
 
 log = logging.getLogger(__name__)
 
-# Si la base se reinicia, las conexiones guardadas quedan muertas, y sin pre_ping los
-# primeros pedidos responderian 500 hasta que se renovaran. Con pre_ping cada conexion
-# se prueba antes de usarse; recycle renueva las que llevan media hora abiertas. El texto de
-# un error de la base trae la consulta y sus valores, que pueden ser huellas de contraseñas o
-# correos: con hide_parameters, los valores no llegan al registro del servicio.
-motor = create_engine(os.environ["KRISHNA_BD_URL"], pool_pre_ping=True, pool_recycle=1800, hide_parameters=True)
+# El mismo motor de los comandos de terminal. Sus opciones, y por que lleva cada una, estan en
+# almacen/conexion.py.
+motor = motor_de_la_base()
 
 
 def abrir_libro_guardado(ruta):
@@ -837,6 +834,9 @@ def poner_una_meta(
     """Pone una meta a mano. No pisa la anterior: la reemplaza, y la anterior queda."""
     try:
         with motor.begin() as conexion:
+            # Como toda ruta que escribe sobre un indicador. Hoy ningun rol que ve solo su
+            # unidad pone metas, pero si alguno llegara a tenerlo, no pondria las de otra.
+            _indicador_a_su_alcance(conexion, quien, codigo, pedido.anio_normativo)
             nueva = poner_meta(
                 conexion, establecimiento_id, codigo, pedido.anio_normativo,
                 pedido.clase, pedido.valor, pedido.fuente, pedido.en_lugar_de,

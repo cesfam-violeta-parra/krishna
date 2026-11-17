@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from krishna.almacen import consultas, repositorios
 from krishna.ingesta.catalogo_yaml import leer_catalogo
@@ -259,8 +259,13 @@ def test_un_libro_rechazado_no_detiene_la_cola(conexion, motor, libro_de_prueba)
 def test_si_otro_procesador_trabaja_la_cola_no_se_toca(
     conexion, motor, motor_de_prueba, libro_de_prueba
 ):
-    """Con el candado tomado por otra conexion, este procesador sale sin hacer nada."""
+    """Con el candado tomado por otra conexion, este procesador sale sin hacer nada: ni
+    procesa lo que espera ni devuelve a la cola lo que el otro puede estar procesando."""
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
+    del_otro = guardar_libro(motor, LibroREM(libro_de_prueba("ABRIL")), "pytest")
+    conexion.execute(
+        text("UPDATE cruda.carga SET estado = 'procesando' WHERE id = :id"), {"id": del_otro["id"]}
+    )
 
     with motor_de_prueba.connect() as otro:
         otro.execute(text("SELECT pg_advisory_lock(:clave)"), {"clave": CANDADO_DEL_PROCESADOR})
@@ -271,6 +276,7 @@ def test_si_otro_procesador_trabaja_la_cola_no_se_toca(
 
     assert hechas == 0
     assert estado_de(conexion, carga["id"])["estado"] == "recibida"
+    assert estado_de(conexion, del_otro["id"])["estado"] == "procesando"
 
 
 def test_reintentar_vuelve_a_poner_en_la_cola_un_libro_rechazado(conexion, motor, libro_de_prueba):
@@ -338,6 +344,84 @@ def test_lo_que_quedo_procesando_vuelve_a_la_cola_al_arrancar(conexion, motor, l
 
     assert soltar_al_arrancar(motor) == 1
     assert estado_de(conexion, carga["id"])["estado"] == "recibida"
+
+
+class BaseQueSeCae(MotorPrestado):
+    """El motor prestado, con una base que se puede apagar.
+
+    Mientras caida, cada begin() falla como falla una base que no responde. connect()
+    sigue andando: el candado vive en esa conexion, y una base caida de verdad lo soltaria
+    sola al cortarse la sesion.
+    """
+
+    def __init__(self, conexion):
+        super().__init__(conexion)
+        self.caida = False
+
+    def begin(self):
+        if self.caida:
+            raise OperationalError("BEGIN", {}, Exception("la base no responde"))
+        return super().begin()
+
+
+@pytest.fixture
+def base_que_se_cae(conexion, motor):
+    """La base del motor de las pruebas, con su catalogo y su CESFAM, y que se puede apagar."""
+    return BaseQueSeCae(conexion)
+
+
+def test_si_la_base_se_cae_a_la_mitad_el_libro_vuelve_a_la_cola_al_arrancar(
+    conexion, base_que_se_cae, libro_de_prueba
+):
+    """La base se cae a la mitad de un libro y sigue caida al anotar el rechazo: la carga
+    queda procesando. Una vuelta de la cola no la toma, porque no puede saber si otro la
+    sigue procesando; al arrancar el servicio vuelve a la cola y se procesa entera."""
+    carga = guardar_libro(base_que_se_cae, LibroREM(libro_de_prueba("MARZO")), "pytest")
+
+    def se_cae_la_base(ruta):
+        base_que_se_cae.caida = True
+        return abrir(ruta)
+
+    with pytest.raises(OperationalError):
+        procesar_pendientes(base_que_se_cae, se_cae_la_base)
+    assert estado_de(conexion, carga["id"])["estado"] == "procesando"
+
+    base_que_se_cae.caida = False
+    assert procesar_pendientes(base_que_se_cae, abrir) == 0
+    assert estado_de(conexion, carga["id"])["estado"] == "procesando"
+
+    assert soltar_al_arrancar(base_que_se_cae) == 1
+    assert procesar_pendientes(base_que_se_cae, abrir) == 1
+    assert estado_de(conexion, carga["id"])["estado"] == "validada"
+
+
+def test_un_libro_que_no_se_pudo_rechazar_no_detiene_la_cola(
+    conexion, motor, libro_de_prueba, monkeypatch
+):
+    """Si anotar el rechazo de un libro falla, ese libro queda procesando y la cola sigue
+    con los que vienen detras. Al arrancar el servicio vuelve a la cola."""
+    ruta_mala = libro_de_prueba("MARZO")
+    malo = guardar_libro(motor, LibroREM(ruta_mala), "pytest")
+    bueno = guardar_libro(motor, LibroREM(libro_de_prueba("ABRIL")), "pytest")
+
+    def el_malo_no_se_abre(ruta):
+        if Path(ruta).name == ruta_mala.name:
+            raise OSError("el disco no responde")
+        return abrir(ruta)
+
+    def la_base_no_responde(*_):
+        raise OperationalError("UPDATE cruda.carga", {}, Exception("la base no responde"))
+
+    with monkeypatch.context() as cambios:
+        cambios.setattr(repositorios, "marcar_rechazada", la_base_no_responde)
+        assert procesar_pendientes(motor, el_malo_no_se_abre) == 1
+
+    assert estado_de(conexion, malo["id"])["estado"] == "procesando"
+    assert estado_de(conexion, bueno["id"])["estado"] == "validada"
+
+    assert soltar_al_arrancar(motor) == 1
+    assert procesar_pendientes(motor, abrir) == 1
+    assert estado_de(conexion, malo["id"])["estado"] == "validada"
 
 
 # ---------------------------------------------------------------------------

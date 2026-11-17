@@ -38,15 +38,14 @@
 # parra, y asi se crean los demas.
 
 import argparse
-import os
 import sys
 from datetime import UTC, datetime
 from getpass import getpass
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
 from krishna.almacen import acceso as almacen
+from krishna.almacen.conexion import motor_de_la_base
 from krishna.comandos.firma import quien_en_la_terminal
 from krishna.comun.tiempo import fecha_y_hora_en_chile
 from krishna.dominio.acceso import NOMBRE_DEL_ROL, REFERENTE, ROLES, correo_escrito, usuario_escrito
@@ -257,7 +256,7 @@ def ejecutar(motor, argv, pedir=getpass, correo=None, preguntar=input):
 
 def main():
     load_dotenv()
-    motor = create_engine(os.environ["KRISHNA_BD_URL"])
+    motor = motor_de_la_base()
     try:
         for linea in ejecutar(motor, sys.argv[1:], correo=correo_configurado()):
             print(linea)
