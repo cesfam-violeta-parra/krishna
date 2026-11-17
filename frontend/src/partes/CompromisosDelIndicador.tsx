@@ -5,8 +5,8 @@
 // compromiso se cumplio. Nada se corrige: lo que pasa despues queda como seguimiento, y
 // el compromiso sigue diciendo lo que se prometio.
 //
-// Lo ve la unidad del indicador y Dirección; lo anota el referente de la unidad y Gestión
-// Estratégica. Quien no puede verlos no ve el bloque.
+// Lo ve la unidad del indicador y Dirección; lo anota Gestión Estratégica. Quien no puede
+// verlos no ve el bloque, y quien no puede anotar lo ve sin botones.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'

@@ -239,11 +239,15 @@ qué ve y qué puede hacer:
 
 | Rol | Al entrar llega a | Además de ver los indicadores, puede |
 |---|---|---|
-| `direccion` | Cuadro síntesis | ver el índice, el cuadro síntesis y los compromisos |
-| `referente` | Indicadores | anotar plantillas y compromisos. Ve solo los indicadores de su unidad |
+| `direccion` | Inicio | ver el índice, el cuadro síntesis y los compromisos |
+| `referente` | Inicio | ver los compromisos. Ve solo los indicadores y los compromisos de su unidad, y no anota nada |
 | `informacion_para_la_gestion` | Libros REM | subir, archivar, eliminar y recalcular libros; poner la población |
-| `gestion_estrategica` | Indicadores | ver el índice y el cuadro síntesis; poner metas y población; anotar plantillas y compromisos; cerrar cortes |
-| `administrador` | Indicadores | todo lo anterior, y ver la bitácora de auditoría |
+| `gestion_estrategica` | Inicio | ver el índice y el cuadro síntesis; poner metas; anotar plantillas, compromisos y observaciones; cerrar cortes |
+| `administrador` | Inicio | todo lo anterior, y ver la bitácora de auditoría |
+
+Cada cosa que se registra tiene un solo responsable: la población la pone la U. de
+Información para la Gestión, y las plantillas y los compromisos los anota Gestión
+Estratégica. El administrador puede todo.
 
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
 
@@ -447,8 +451,8 @@ KRISHNA lee los libros de 2025 y de 2026: cada año tiene su formato declarado e
 formato declarado se rechaza al subirlo, con ese motivo.
 
 Los indicadores de un año dividen por la población del año anterior. Para los de 2025
-hace falta la de 2024: la total, que se escribe en la base, y la de sexo y edad, que se
-pone en la pantalla «Población».
+hace falta la de 2024, la total y la de sexo y edad, que la U. de Información para la
+Gestión pone en la pantalla «Población».
 
 ---
 
