@@ -24,6 +24,7 @@ Libros Excel (REM)  →  almacenamiento  →  validación  →  cálculo  →  d
 | [`docs/DEMOSTRACION-I2.md`](docs/DEMOSTRACION-I2.md) | Guion y acta de la demostración del incremento 2 ante Dirección |
 | [`docs/TRABAJO-FUTURO.md`](docs/TRABAJO-FUTURO.md) | Lo que queda fuera de la tesis —COMGES, Metas Sanitarias y PRAPS— y lo que ya se sabe para retomarlo |
 | [`docs/REVISION-COMPLETA.md`](docs/REVISION-COMPLETA.md) | La revisión de punta a punta: tiempos, la prueba que recorre todos los roles y lo que se arregló en pantalla |
+| [`docs/PRUEBAS-DE-ESFUERZO.md`](docs/PRUEBAS-DE-ESFUERZO.md) | Protocolo, comandos y resultados de concurrencia y carga de libros REM |
 | [`docs/INFRAESTRUCTURA.md`](docs/INFRAESTRUCTURA.md) | Entorno de demostración anterior, con túnel |
 | [`docs/NOMBRE-DEL-SISTEMA.md`](docs/NOMBRE-DEL-SISTEMA.md) | Justificación del nombre |
 

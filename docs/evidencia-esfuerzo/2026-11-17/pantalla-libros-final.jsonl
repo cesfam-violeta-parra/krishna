@@ -1,0 +1,6 @@
+{"etapa":"libro-0","clientes":0,"vuelta":1,"accion":"http_201","ms":525.3000000119209}
+{"etapa":"libro-0","clientes":0,"vuelta":1,"accion":"libro_visible","ms":3711.4000000059605}
+{"etapa":"libro-0","clientes":0,"vuelta":1,"accion":"validacion","ms":3756.699999988079}
+{"etapa":"libro-20","clientes":20,"vuelta":1,"accion":"http_201","ms":843}
+{"etapa":"libro-20","clientes":20,"vuelta":1,"accion":"libro_visible","ms":25092.79999998212}
+{"etapa":"libro-20","clientes":20,"vuelta":1,"accion":"validacion","ms":25135.59999999404}
