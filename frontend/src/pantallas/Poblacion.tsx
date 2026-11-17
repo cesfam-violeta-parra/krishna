@@ -4,8 +4,8 @@
 // La total divide a IAAPS-3 y a los demas indicadores que miran a toda la poblacion.
 // Varios no dividen por toda sino por una parte: los hombres de 20 a 64 años, las
 // personas de 65 y mas, los niños menores de 3. Esa parte sale de los tramos. Las dos las
-// escribe el referente con el documento de FONASA al lado, igual que las metas, y
-// cambiarlas no borra la anterior.
+// escribe la U. de Información para la Gestión con el documento de FONASA al lado, igual
+// que las metas, y cambiarlas no borra la anterior.
 //
 // Un tramo que no viene en el documento se deja vacio. Los indicadores que lo necesiten
 // quedan sin calcular y dicen por que; un cero diria que no hay nadie (RN5).

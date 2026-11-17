@@ -8,9 +8,17 @@ from sqlalchemy import text
 
 from krishna.almacen.auditoria import registros
 from krishna.dominio import auditoria as acciones
-from krishna.dominio.acceso import ADMINISTRADOR, REFERENTE, ve_el_indicador
+from krishna.dominio.acceso import (
+    ADMINISTRADOR,
+    ANOTAR_PLANTILLAS,
+    PERMISOS_DEL_ROL,
+    REFERENTE,
+    ve_el_indicador,
+)
+from krishna.dominio.plantilla import LA_RESPUESTA
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.acceso import UsuarioRechazado, asignar_unidad, crear_usuario
+from krishna.servicio.alcance import DE_OTRA_UNIDAD as FUERA_DE_SU_ALCANCE
 from krishna.servicio.cargas import guardar_libro, procesar_carga
 # tests/ no es un paquete: pytest pone esa carpeta en el camino.
 from app_de_prueba import codigo_de_la_app, dejar_la_app
@@ -119,15 +127,46 @@ def test_el_estado_la_proyeccion_y_las_metas_traen_solo_lo_suyo(principal, refer
     assert ajena.status_code == 403
 
 
-def test_las_plantillas_de_otra_unidad_no_se_ven_ni_se_anotan(principal, referente, con_libro):  # noqa: F811
+def test_las_plantillas_de_otra_unidad_no_se_ven(principal, referente, con_libro):  # noqa: F811
     """IAAPS-1 y 2.x se anotan en plantillas, y la propuesta no los pone en Curso de Vida."""
     cliente = entrar(principal, referente)
 
     assert cliente.get(f"/establecimientos/{con_libro}/plantillas?anio=2026").json() == []
-    anotada = cliente.post(f"/establecimientos/{con_libro}/plantillas/IAAPS-2.2", json={
-        "anio": 2026, "corte": 1, "respuestas": {}, "fuente": "un documento", "en_lugar_de": None,
-    })
-    assert anotada.status_code == 403
+
+
+def visita():
+    """Lo que dice el formulario de la visita de supervision, para IAAPS-2.1."""
+    return {
+        "anio": 2026, "corte": 1, "respuestas": {LA_RESPUESTA: True}, "fuente": "Visita de supervisión",
+        "fecha_del_documento": "2026-05-20", "en_lugar_de": None,
+    }
+
+
+def test_el_referente_no_anota_plantillas_ni_las_de_su_unidad(principal, conexion, referente, con_libro):  # noqa: F811
+    """Las ve, pero las anota Gestión Estratégica: IAAPS-2.1 es de la unidad de Gestión Estratégica."""
+    asignar_unidad(conexion, referente, "Gestión Estratégica", quien="admin")
+    cliente = entrar(principal, referente)
+
+    visibles = {p["codigo"] for p in cliente.get(f"/establecimientos/{con_libro}/plantillas?anio=2026").json()}
+    assert "IAAPS-2.1" in visibles
+    rechazada = cliente.post(f"/establecimientos/{con_libro}/plantillas/IAAPS-2.1", json=visita())
+    assert (rechazada.status_code, rechazada.json()["detail"]) == (403, "Tu rol no permite hacer esto.")
+
+
+def test_si_un_referente_anotara_plantillas_seguiria_limitado_a_su_unidad(
+    principal, conexion, referente, con_libro, monkeypatch  # noqa: F811
+):
+    """Hoy ningun rol que ve solo su unidad anota, pero la ruta revisa igual el alcance: con el
+    permiso prestado, el referente anota la de su unidad y no la de Farmacia."""
+    monkeypatch.setitem(PERMISOS_DEL_ROL, REFERENTE, PERMISOS_DEL_ROL[REFERENTE] | {ANOTAR_PLANTILLAS})
+    asignar_unidad(conexion, referente, "Gestión Estratégica", quien="admin")
+    cliente = entrar(principal, referente)
+
+    propia = cliente.post(f"/establecimientos/{con_libro}/plantillas/IAAPS-2.1", json=visita())
+    ajena = cliente.post(f"/establecimientos/{con_libro}/plantillas/IAAPS-2.2", json=visita())
+
+    assert propia.status_code == 201, propia.text
+    assert (ajena.status_code, ajena.json()["detail"]) == (403, FUERA_DE_SU_ALCANCE)
 
 
 def test_no_exporta_un_indicador_de_otra_unidad(principal, referente, con_libro):  # noqa: F811

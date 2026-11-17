@@ -16,6 +16,7 @@ from krishna.dominio.acceso import (
     ANOTAR_COMPROMISOS,
     ANOTAR_PLANTILLAS,
     CERRAR_CORTES,
+    GESTION_ESTRATEGICA,
     INFORMACION_PARA_LA_GESTION,
     MANEJAR_LIBROS,
     NOMBRE_DEL_ROL,
@@ -223,9 +224,7 @@ def test_la_cookie_no_la_lee_la_pagina_ni_viaja_desde_otro_sitio(principal, usua
     cookie = respuesta.headers["set-cookie"]
     assert "HttpOnly" in cookie
     assert "SameSite=strict" in cookie
-    assert respuesta.json()["permisos"] == [
-        "anotar_compromisos", "anotar_plantillas", "ver_compromisos", "ver_indicadores",
-    ]
+    assert respuesta.json()["permisos"] == ["ver_compromisos", "ver_indicadores"]
 
 
 def atributos(respuesta):
@@ -324,6 +323,33 @@ def test_un_libro_subido_queda_a_nombre_de_quien_lo_subio(
         text("SELECT cargado_por FROM cruda.carga WHERE id = :id"), {"id": respuesta.json()["carga"]}
     ).scalar()
     assert cargado_por == "informacion-para-la-gestion"
+
+
+def test_la_poblacion_la_pone_informacion_para_la_gestion_y_no_gestion_estrategica(principal, usuarios, conexion):
+    """Un solo responsable por registro: Gestión Estratégica la ve, pero no la pone."""
+    cesfam = conexion.execute(text(
+        "INSERT INTO nucleo.establecimiento (codigo_deis, nombre, servicio_salud)"
+        " VALUES ('123456', 'CESFAM DE PRUEBA', 'Servicio de Salud de prueba') RETURNING id"
+    )).scalar()
+    pedidos = {
+        "poblacion": {
+            "anio": 2025, "fuente": "FONASA, corte 2025",
+            "tramos": [{"sexo": "hombres", "desde": 20, "hasta": 24, "cantidad": 100}],
+        },
+        "poblacion-total": {"anio": 2025, "cantidad": 7200, "fuente": "FONASA, corte 2025"},
+    }
+    gestion = con_sesion(principal, GESTION_ESTRATEGICA)
+    informacion = con_sesion(principal, INFORMACION_PARA_LA_GESTION)
+
+    assert "poner_poblacion" not in gestion.get("/sesion").json()["permisos"]
+    for ruta, pedido in pedidos.items():
+        respuesta = gestion.post(f"/establecimientos/{cesfam}/{ruta}", json=pedido)
+        assert (respuesta.status_code, respuesta.json()["detail"]) == (403, "Tu rol no permite hacer esto.")
+    nada = gestion.get(f"/establecimientos/{cesfam}/poblacion", params={"anio": 2025}).json()
+    assert (nada["vigente"], nada["total"]) == (None, None)
+
+    for ruta, pedido in pedidos.items():
+        assert informacion.post(f"/establecimientos/{cesfam}/{ruta}", json=pedido).status_code == 201
 
 
 def test_la_documentacion_de_la_api_no_esta_abierta(principal):

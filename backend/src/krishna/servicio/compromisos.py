@@ -3,8 +3,9 @@
 #
 # Las reglas de lo que se puede anotar estan en dominio/compromisos.py; aqui se revisa que
 # el establecimiento y el indicador existan, se guarda y se deja en la bitacora. Quien
-# puede anotar sobre que indicador —el referente, solo los de su unidad— lo decide la ruta
-# con el alcance por unidad, igual que en las plantillas.
+# puede anotar lo decide la ruta con el permiso: Gestión Estratégica y el administrador,
+# que miran el establecimiento entero. La ruta revisa ademas el alcance por unidad, igual
+# que en las plantillas, por si alguna vez anota un rol que ve solo su unidad.
 
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo

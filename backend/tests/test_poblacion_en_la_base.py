@@ -82,7 +82,7 @@ def test_un_documento_sin_fuente_no_entra(conexion, cesfam):
 # ---------------------------------------------------------------------------
 
 def poner(conexion, cesfam, tramos=TRAMOS, fuente="FONASA, corte 2025", en_lugar_de=None):
-    return poner_poblacion(conexion, cesfam, 2025, tramos, fuente, en_lugar_de, registrado_por="gestora")
+    return poner_poblacion(conexion, cesfam, 2025, tramos, fuente, en_lugar_de, registrado_por="uig")
 
 
 def test_la_pantalla_guarda_un_documento_y_lo_reemplaza_despues(conexion, cesfam):
@@ -94,7 +94,7 @@ def test_la_pantalla_guarda_un_documento_y_lo_reemplaza_despues(conexion, cesfam
     vigente = almacen.vigente(conexion, cesfam, 2025)
     assert vigente["id"] == segundo
     # Queda a nombre de quien lo puso.
-    assert vigente["registrado_por"] == "gestora"
+    assert vigente["registrado_por"] == "uig"
 
 
 def test_sin_documento_no_se_guarda(conexion, cesfam):
@@ -163,7 +163,7 @@ def test_la_poblacion_total_no_reemplaza_una_que_no_se_vio(conexion, cesfam):
     poner_poblacion_total(conexion, cesfam, 2025, 7200, "FONASA, corte 2025", None, registrado_por="uig")
 
     with pytest.raises(PoblacionQueCambio):
-        poner_poblacion_total(conexion, cesfam, 2025, 7350, "otro documento", None, registrado_por="gestion")
+        poner_poblacion_total(conexion, cesfam, 2025, 7350, "otro documento", None, registrado_por="uig")
 
 
 @pytest.mark.parametrize("cantidad, fuente, se_reclama", [

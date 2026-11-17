@@ -1,8 +1,8 @@
 # Anotar una plantilla de estructura y proceso, y calcular la medicion de su corte.
 #
-# IAAPS-1, 2.1 y 2.2 no salen del REM: el referente mira un documento —la plataforma
-# MAIS, el formulario de la visita de supervision— y anota lo que dice, una vez por
-# corte. Aqui se revisa la anotacion y se calcula su medicion, que queda en el ultimo
+# IAAPS-1, 2.1 y 2.2 no salen del REM: Gestión Estratégica mira un documento —la
+# plataforma MAIS, el formulario de la visita de supervision— y anota lo que dice, una
+# vez por corte. Aqui se revisa la anotacion y se calcula su medicion, que queda en el ultimo
 # mes del corte: mayo, julio, septiembre o diciembre.
 #
 # Las mismas reglas que las metas: ninguna anotacion sin su documento y su fecha; una

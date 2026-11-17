@@ -1,8 +1,9 @@
 # La poblacion por sexo y edad puesta desde la pantalla.
 #
 # FONASA valida la poblacion inscrita una vez al año y el CESFAM la recibe en un
-# documento. La escribe aqui el mismo referente que la recibe, con el documento al lado,
-# igual que las metas: el sistema se opera sin sus desarrolladores (RNF04).
+# documento. La escribe aqui la U. de Información para la Gestión, que la recibe, con el
+# documento al lado, igual que las metas: el sistema se opera sin sus desarrolladores
+# (RNF04).
 #
 # Las mismas tres reglas que las metas: ningun documento sin decir cual es; uno nuevo
 # no pisa al anterior, lo reemplaza y el anterior queda; y no se reemplaza uno que no

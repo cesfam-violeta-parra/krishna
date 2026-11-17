@@ -3,7 +3,7 @@
 # El Servicio de Salud fija las metas de cada establecimiento por oficio, y llegan
 # cuando llegan: el Ord. N°255 llego en mayo. Si solo se pudieran escribir en
 # catalogo/, cada oficio esperaria a que alguien del equipo editara un archivo y
-# desplegara. Asi las pone el referente IAAPS el mismo dia que llega el documento, y
+# desplegara. Asi las pone Gestión Estratégica el mismo dia que llega el documento, y
 # el sistema se opera sin sus desarrolladores (RNF04).
 #
 # Ademas de las reglas de forma, que las dice dominio, hay tres:
