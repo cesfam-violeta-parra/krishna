@@ -1,66 +1,64 @@
 \capitulo{Pruebas}
 \label{cap:pruebas}
 
-\begin{alborde}
-Adaptación basada en \textit{IEEE Software Test Documentation} Std 829-1998
-\end{alborde}
+\section{Alcance y entorno}
 
-\section{Elementos de prueba}
+Las pruebas de sistema cubrieron la consulta del cuadro síntesis, el índice IAAPS y la comparación anual, además de la recepción y validación de libros REM. El objetivo de las pruebas de esfuerzo fue determinar a partir de qué carga aumenta de forma repetible la espera en pantalla, observar qué funciones se degradan al aumentar la concurrencia y comprobar la recuperación al retirar la carga.
 
-\begin{alborde}
-Componentes, módulos o sistemas que serán probados. Cada uno de estos elementos se describe brevemente.
-\end{alborde}
+El ensayo se ejecutó el 17 de noviembre de 2026 en un Mac con Apple M1 Pro, ocho núcleos y 16 GB de memoria. La aplicación, PostgreSQL 18.6 y el generador de carga compartieron el equipo. La interfaz se automatizó con Chromium y Playwright. Se usaron un establecimiento ficticio y libros REM sintéticos en una base aislada. Los resultados corresponden a esta configuración local.
 
-\section{Especificación de las pruebas}
+\section{Diseño de las pruebas}
 
-\begin{alborde}
-Indicar las características que serán probadas, por ejemplo funcionalidad, desempeño, resistencia, interfaz y navegación o seguridad.
-\end{alborde}
+Para la línea base se usó únicamente el navegador. Luego se añadieron clientes HTTP que consultaban síntesis, índice y comparación anual. El navegador repitió hasta tres veces cada acción por escalón. El tiempo se midió desde la interacción hasta que se mostraron los datos en pantalla. Después de retirar la carga, se repitió la navegación con el navegador como único cliente.
 
-\vspace{\baselineskip}
-\begin{itemize}[leftmargin=2.4cm]
-  \item Características a probar. Por ejemplo: funcionalidad, desempeño, resistencia, interfaz y navegación o seguridad.
-  \item Nivel de prueba. Por ejemplo: Unidad, Integración, Sistema, Aceptación
-  \item Objetivo de la Prueba. Que se espera encontrar o detectar
-  \item Enfoque para la definición de casos de prueba. Por ejemplo: Caja negra, caja blanca
-  \item Técnicas para la definición de casos de prueba. Por ejemplo: Técnicas para la definición de casos de prueba (valores límites, particiones, complejidad ciclomática, etc. )
-  \item Actividades de prueba. Procedimiento necesario para ejecutar las pruebas, incluye la preparación o configuración de hardware o software, la ejecución de las pruebas según el orden requerido, la acciones después de ejecutar las pruebas.
-  \item Criterios de cumplimiento. Criterio a cumplir para dar por terminada y superada la prueba.
-\end{itemize}
+Para las subidas se midieron tres momentos desde la selección del archivo: la confirmación HTTP, la aparición de la fila y el estado «Listo». En las ráfagas simultáneas se contrastaron las respuestas del cliente con los estados finales en PostgreSQL. La respuesta HTTP 201 indica que el archivo se recibió. La validación sucede en segundo plano.
 
-\vspace{\baselineskip}
-\noindent\hspace*{-\sangria}{\fuentetabla
-\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}X|C{1.1cm}|C{1.2cm}|C{1.6cm}|L{2.6cm}|C{1.4cm}|X@{}}
-\gruesa
-\textbf{Características a probar} & \textbf{Nivel de prueba} & \textbf{Objetivo de la Prueba} & \textbf{Enfoque para la definición de casos de prueba} & \textbf{Técnicas para la definición de casos de prueba} & \textbf{Actividades de prueba} & \textbf{Criterios de cumplimiento} \\ \hline
- & & & & & & \\[8pt] \hline
- & & & & & & \\ \hline
- & & & & & & \\ \hline
- & & & & & & \\ \hline
- & & & & & & \\ \gruesa
-\end{tabularx}}
+El requisito RNF01 establece menos de 3 segundos en el percentil 95 de síntesis y menos de 180 segundos para guardar, validar y calcular un libro completo de la serie A. Se registró por separado el inicio de la lentitud visible, comparando cada acción con su línea base. El protocolo, los comandos, los scripts y las observaciones individuales se conservan en \texttt{docs/PRUEBAS-DE-ESFUERZO.md} y en el directorio de evidencia de la rama \texttt{codex/pruebas-de-esfuerzo}.
 
-\section{Responsables de las pruebas}
+\section{Resultados}
 
-\begin{alborde}
-Detallar los responsables de la ejecución de las distintas pruebas que serán realizadas, ya sean por elementos o por niveles.
-\end{alborde}
+\subsection{Navegación bajo carga}
 
-\section{Calendario de pruebas}
+La primera lentitud repetible apareció con diez clientes adicionales. La mediana de la comparación anual subió de 0,247 a 0,601 segundos, y la del índice IAAPS de 0,100 a 0,408 segundos. Las tres comparaciones de ese escalón superaron la espera más larga observada en la línea base. Con veinte clientes, la mediana del índice fue de 0,991 segundos y la de la comparación de 0,908 segundos.
 
-\begin{alborde}
-Calendarización de las distintas actividades de prueba que serán realizadas, ya sean por elementos, niveles o características.
-\end{alborde}
+En la serie ampliada (figura~\ref{fig:esfuerzo-navegacion}), el cuadro síntesis pasó de 0,066 segundos con el navegador solo a 3,503 con 60 clientes adicionales, 5,960 con 100 y 9,339 con 150. Estos valores son medianas de las acciones completadas dentro de la ventana de prueba. A 200 clientes, el primer intento de síntesis pasó 15 segundos sin datos y el segundo terminó después de la ventana. El generador registró 169 fallos en 1,369 consultas HTTP. Al retirar la carga, las nueve acciones del navegador completaron y síntesis volvió a una mediana de 0,069 segundos.
 
-\section{Detalle de las pruebas}
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../docs/evidencia-esfuerzo/2026-11-17/graficos/navegacion-bajo-carga.png}
+  \caption{Tiempos de navegación durante los escalones de mayor concurrencia.}
+  \label{fig:esfuerzo-navegacion}
+\end{figure}
 
-\begin{alborde}
-Incluir el detalle de las pruebas según las tablas de anexo~\ref{cap:anexo-pruebas}.
-\end{alborde}
+En la prueba de consultas por API, el p95 de síntesis fue de 1,704 segundos con 50 clientes y de 4,339 segundos con 100. Ambos escalones completaron sus solicitudes. La espera visible del navegador y el p95 de la API se reportan como mediciones distintas.
 
-\section{Conclusiones de Prueba}
+\subsection{Subida y validación de libros}
 
-Concluya respecto al proceso y énfasis de las pruebas realizadas, así como en los resultados obtenidos.
+En la prueba con un libro por condición, la interfaz mostró el estado «Listo» a los 3,757 segundos con el navegador solo y a los 25,136 segundos al subirlo con veinte clientes adicionales. El servicio confirmó la recepción en menos de un segundo en ambos casos. La figura~\ref{fig:esfuerzo-libro} muestra los tres momentos medidos.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../docs/evidencia-esfuerzo/2026-11-17/graficos/subida-rem-en-pantalla.png}
+  \caption{Espera visible en la subida de un libro REM con y sin carga de consultas.}
+  \label{fig:esfuerzo-libro}
+\end{figure}
+
+En la prueba mixta con veinte clientes y una ráfaga de siete libros, los siete se validaron y el último se confirmó a los 35,770 segundos. El p95 del cuadro síntesis fue de 0,649 segundos.
+
+En la ráfaga de 64 archivos, 21 recibieron HTTP 201 y otros 40 se validaron pese a que el cliente agotó la espera. Tres quedaron sin registro. En la ráfaga independiente de 96 archivos, iniciada con la cola vacía, 19 recibieron HTTP 201 y otros 36 se validaron pese a que el cliente agotó la espera. Los 41 restantes tuvieron errores de conexión y quedaron sin registro. La cola terminó vacía. El mayor tiempo interno entre registro y validación fue de 78,245 segundos para la ráfaga de 96. Esa marca comienza en el registro interno del archivo.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../docs/evidencia-esfuerzo/2026-11-17/graficos/resultados-rafagas-rem.png}
+  \caption{Confirmaciones y errores desde el cliente en las dos ráfagas de mayor tamaño.}
+  \label{fig:esfuerzo-rafagas}
+\end{figure}
+
+\section{Conclusiones y limitaciones}
+
+La comparación anual y el índice mostraron esperas repetibles desde diez clientes adicionales en el ensayo de navegador. A 200 clientes, el cuadro síntesis quedó temporalmente sin datos visibles y volvió cerca de la línea base al retirar la carga. En las ráfagas de libros, la confirmación y el registro quedaron desfasados en decenas de solicitudes. Por ello, la evaluación de una subida bajo carga requiere comprobar el estado del archivo en el servicio.
+
+Las etapas fueron breves y se ejecutaron en un equipo donde también corría el generador de carga. Las muestras del navegador fueron pequeñas y miden espera visible automatizada. La capacidad del despliegue en Parra y la experiencia de usuarios del CESFAM quedan por medir.
 
 % =============================================================================
 % NOTAS PARA ESCRIBIR ESTE CAPÍTULO. Son comentarios: no se imprimen.
