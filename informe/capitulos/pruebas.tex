@@ -7,6 +7,28 @@ Las pruebas de sistema cubrieron la consulta del cuadro síntesis, el índice IA
 
 El ensayo se ejecutó el 17 de noviembre de 2026 en un Mac con Apple M1 Pro, ocho núcleos y 16 GB de memoria. La aplicación, PostgreSQL 18.6 y el generador de carga compartieron el equipo. La interfaz se automatizó con Chromium y Playwright. Se usaron un establecimiento ficticio y libros REM sintéticos en una base aislada. Los resultados corresponden a esta configuración local.
 
+\begin{table}[!htbp]
+  \centering
+  \caption{Características del entorno de las pruebas de esfuerzo.}
+  \label{tab:equipo-pruebas}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \hline
+    \textbf{Componente} & \textbf{Configuración} \\ \hline
+    Procesador & Apple M1 Pro, arquitectura ARM64 \\
+    Núcleos & 8: 6 de rendimiento y 2 de eficiencia \\
+    Memoria RAM & 16 GB \\
+    Sistema operativo & macOS 26.4.1 \\
+    Backend & Python 3.14.8, un proceso Uvicorn \\
+    Base de datos & PostgreSQL 18.6, instancia local aislada \\
+    Frontend & Vite 8.3.5, Node.js 26.10.0 \\
+    Navegador & Chromium 150.0.7871.24, ventana de 1280 $\times$ 900 \\
+    Automatización & Playwright 1.60.0 \\
+    Comunicación & HTTP por la interfaz local de bucle invertido \\ \hline
+  \end{tabularx}
+\end{table}
+
+La tabla~\ref{tab:equipo-pruebas} identifica el entorno de medición. El navegador, el generador de carga, el servicio y la base de datos compartieron los recursos del equipo.
+
 \section{Diseño de las pruebas}
 
 Para la línea base se usó únicamente el navegador. Luego se añadieron clientes HTTP que consultaban síntesis, índice y comparación anual. El navegador repitió hasta tres veces cada acción por escalón. El tiempo se midió desde la interacción hasta que se mostraron los datos en pantalla. Después de retirar la carga, se repitió la navegación con el navegador como único cliente.
