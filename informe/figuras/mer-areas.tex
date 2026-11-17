@@ -1,0 +1,41 @@
+% Mapa general del modelo de datos: las áreas, sus entidades y cómo se relacionan.
+% Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. Cada área se
+% detalla en su propia figura, en notación de Chen. El núcleo va arriba, como una banda,
+% porque casi todo lo demás es de un establecimiento: dibujar esa relación desde cada
+% área llenaría el mapa de líneas que dicen lo mismo.
+% Va en dos columnas para caber en el ancho de la página sin achicar la letra.
+\begin{tikzpicture}
+
+% Núcleo
+\node[area, text width=13.4cm] (nucleo) at (4.25,9.4)
+  {\textbf{Núcleo:} ESTABLECIMIENTO · PERÍODO\\[2pt]
+   {\footnotesize Lo que KRISHNA recibe, calcula y registra es de un establecimiento; los libros y las mediciones, además, son de un período (figura~\ref{fig:mer-carga}).}};
+
+% Áreas
+\node[area] (carga) at (0,5.6)
+  {\textbf{Carga del REM}\\[3pt]\footnotesize SERIE REM · SECCIÓN\\LIBRO · CASILLA\\OBSERVACIÓN\\LIBRO ELIMINADO\\[3pt]
+   {\scriptsize\itshape figura~\ref{fig:mer-carga}}};
+\node[area] (indicadores) at (8.5,5.6)
+  {\textbf{Indicadores y linaje}\\[3pt]\footnotesize DEFINICIÓN · COMPONENTE\\MEDICIÓN · META\\[3pt]
+   {\scriptsize\itshape figura~\ref{fig:mer-indicadores}}};
+\node[area] (datos) at (0,0.2)
+  {\textbf{Datos del establecimiento}\\[3pt]\footnotesize POBLACIÓN INSCRITA\\POBLACIÓN POR TRAMOS · TRAMO\\REGISTRO DE PLANTILLA\\RESPUESTA\\[3pt]
+   {\scriptsize\itshape figura~\ref{fig:mer-datos}}};
+\node[area] (seguimiento) at (8.5,0.2)
+  {\textbf{Seguimiento}\\[3pt]\footnotesize CIERRE DE CORTE\\INDICADOR CERRADO\\COMPROMISO · SEGUIMIENTO\\[3pt]
+   {\scriptsize\itshape figura~\ref{fig:mer-seguimiento}}};
+\node[area] (acceso) at (4.25,-4.4)
+  {\textbf{Acceso y auditoría}\\[3pt]\footnotesize USUARIO · SESIÓN\\ENLACE DE CLAVE\\REGISTRO DE AUDITORÍA\\[3pt]
+   {\scriptsize\itshape figura~\ref{fig:mer-acceso}}};
+
+% Relaciones entre áreas
+\draw[enlacearea] (carga) -- node[etiquetaenlace, text width=2.4cm]
+  {cada medición sale de casillas de un libro} (indicadores);
+\draw[enlacearea] (indicadores) -- node[etiquetaenlace, text width=3.2cm, right=1mm]
+  {un cierre fija las cifras de un corte, y un compromiso se anota sobre un indicador} (seguimiento);
+\draw[enlacearea] (datos) -- node[etiquetaenlace, text width=3.0cm]
+  {una plantilla origina la medición de su corte, y la población es su denominador} (indicadores);
+\node[etiquetaenlace, text width=5.6cm, fill=none, below=2mm of acceso]
+  {\itshape La bitácora registra lo que se hace en todas las áreas.};
+
+\end{tikzpicture}

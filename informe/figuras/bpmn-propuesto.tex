@@ -1,0 +1,162 @@
+% Proceso futuro del ciclo del dato en el CESFAM Violeta Parra, con KRISHNA, en BPMN 2.0.
+% Lo usa la sección «Procesos de negocio futuros» del capítulo de Análisis, en una página
+% horizontal. Tiene los carriles del proceso actual (bpmn-actual.tex) más el de KRISHNA.
+% El recorrido va hacia la derecha por los carriles de arriba, baja por la derecha y vuelve
+% hacia la izquierda por los de abajo, hasta implementar los cambios y volver a medir.
+% Las coordenadas de columnas (\cA…\cG) y carriles (\yOper…\yAnal) se cambian arriba;
+% el resto de los elementos se ubica respecto de ellas.
+\begin{tikzpicture}
+
+% Este diagrama es más ancho que el actual: el borde derecho de los carriles se corre
+% aquí, dentro de la figura, para no cambiar el del otro.
+\def\bpmnDer{25.3}
+% Fondo del carril de KRISHNA, para distinguir lo que hace el sistema.
+\colorlet{bpmnLaneSis}{azulubb!5}
+
+% --------------------------------------------------------------------------
+%  REJILLA: columnas (x) y carriles (y).  Mover un elemento = cambiar aqui.
+% --------------------------------------------------------------------------
+\def\cA{1.6}   \def\cB{4.6}   \def\cC{8.2}   \def\cD{12.2}
+\def\cE{15.9}  \def\cF{19.1}  \def\cG{22.9}
+
+\def\yOper{0}       % Operators
+\def\ySupp{-3.4}    % Support Staff
+\def\yKri{-6.8}     % KRISHNA
+\def\yGest{-10.2}   % U. Gestion Estrategica
+\def\yChief{-13.6}  % Chief
+\def\yAnal{-17.0}   % Analysts
+
+% --------------------------------------------------------------------------
+%  CARRILES Y POOL
+% --------------------------------------------------------------------------
+\bpmnlane{\yOper}{Operators\\[2pt]\scriptsize\mdseries
+  SD Gestión Clínica y\\SD Apoyo Diagnóstico y\\Terapéutico}
+\bpmnlane{\ySupp}{Support Staff\\[2pt]\scriptsize\mdseries
+  SD Administrativa\\(U. Información para\\la Gestión)}
+\bpmnlane[bpmnLaneSis]{\yKri}{KRISHNA\\[2pt]\scriptsize\mdseries
+  el sistema\\del proyecto}
+\bpmnlane{\yGest}{U. Gestión\\Estratégica\\[2pt]\scriptsize\mdseries
+  asesor de Dirección}
+\bpmnlane{\yChief}{Chief\\[2pt]\scriptsize\mdseries
+  Dirección y las cuatro\\subdirecciones}
+\bpmnlane{\yAnal}{Analysts\\[2pt]\scriptsize\mdseries
+  SD Modelo de Atención}
+\bpmnpool{\yOper}{\yAnal}{CESFAM}
+
+% ==========================================================================
+%  1. OPERATORS: la atencion genera el dato, igual que hoy
+% ==========================================================================
+\node[inicio] (inicio) at (\cA,\yOper) {};
+\node[etiqevento, above=2mm of inicio] {Paciente ingresa a atención};
+\node[tarea] (t1) at (\cB,\yOper) {Atender al paciente y registrar en la ficha clínica};
+\node[dato] (d1) at (\cC,\yOper) {Fichas clínicas y registros};
+
+\draw[flujo] (inicio) -- (t1);
+\draw[asociacion] (t1) -- (d1);
+
+% ==========================================================================
+%  2. SUPPORT STAFF: tabula los REM, los envia al DEIS y los sube a KRISHNA
+% ==========================================================================
+\node[tarea] (t2) at (\cB,\ySupp) {Recibir los datos de fichas y registros};
+\node[tarea] (t3) at (\cC,\ySupp) {Tabular los datos en los REM};
+\node[tareausuario] (t4) at (\cD,\ySupp) {Subir los libros REM a KRISHNA};
+\node[tareausuario] (t5) at (\cE,\ySupp) {Corregir el libro y volver a subirlo};
+
+\draw[flujo] ([xshift=8mm]t1.south) -- ([xshift=8mm]t2.north);
+\draw[flujo] (t2) -- (t3);
+\draw[flujo] (t3) -- (t4);
+\draw[flujo] (t5) -- (t4);
+
+% Pool externo, cerrado: el Ministerio sigue recibiendo el REM por el sistema de cargas
+% del DEIS. KRISHNA no reemplaza ese envio.
+\def\xMinIzq{25.9} \def\xMinDer{27.0}
+\draw[bpmnLinea, line width=1.1pt, fill=bpmnPool]
+  (\xMinIzq,{\yAnal-\bpmnAlturaLane/2}) rectangle (\xMinDer,{\yOper+\bpmnAlturaLane/2});
+\node[rotate=90, font=\bfseries, text=bpmnLinea, align=center]
+  at ({(\xMinIzq+\xMinDer)/2},{(\yOper+\yAnal)/2})
+  {Ministerio de Salud\\[1pt]{\mdseries\small sistema de cargas del DEIS}};
+\draw[mensaje] (t3.north) |- (\xMinIzq,{\ySupp+1.45})
+  node[etiqflujo, pos=0.86, below=1pt] {carga mensual del REM};
+
+% ==========================================================================
+%  3. KRISHNA: valida, calcula y proyecta
+% ==========================================================================
+\node[almacen] (base) at (\cB,\yKri) {Base de KRISHNA};
+\node[tareaservicio] (k1) at (\cD,\yKri) {Validar el libro};
+\node[gateway] (gwk) at (\cE,\yKri) {$\times$};
+\node[etiqevento, below=2mm of gwk, text width=2.6cm] {¿Hay observaciones que bloquean?};
+\node[tareaservicio] (k2) at (\cF,\yKri) {Calcular los indicadores con su linaje};
+\node[tareaservicio] (k3) at (\cG,\yKri) {Proyectar al cierre y armar el cuadro síntesis};
+
+\draw[flujo] (t4) -- (k1);
+\draw[asociacion] (k1) -- (base)
+  node[etiqflujo, fill=bpmnLaneSis, midway, above] {guarda el libro};
+\draw[flujo] (k1) -- (gwk);
+\draw[flujo] (gwk) -- (k2) node[etiqflujo, fill=bpmnLaneSis, midway, above] {no};
+\draw[flujo] (gwk) -- (t5) node[etiqflujo, pos=0.5, right=1mm] {sí};
+\draw[flujo] (k2) -- (k3);
+
+% ==========================================================================
+%  4. U. GESTION ESTRATEGICA: registra los datos del CESFAM, revisa y cierra
+% ==========================================================================
+% Los datos que no vienen en el REM llegan cuando llega su documento, aparte del ciclo
+% mensual: por eso tienen su propio inicio y su propio fin.
+\node[inicio] (inicio2) at (\cA,\yGest) {};
+\node[etiqevento, above=2mm of inicio2, text width=2.0cm] {Llega un documento};
+% Las tareas de cuatro lineas llevan mas alto, para que el marcador no pise el texto.
+\node[tareausuario, minimum height=2.8cm] (g1) at (\cB,\yGest)
+  {Registrar metas, población y plantillas, con su documento};
+\node[fin] (fin2) at (\cC,\yGest) {};
+\node[etiqevento, below=2mm of fin2, text width=1.6cm] {Dato registrado};
+
+\draw[flujo] (inicio2) -- (g1);
+\draw[flujo] (g1) -- (fin2);
+\draw[asociacion] (g1) -- (base) node[etiqflujo, midway, right=1mm] {registra};
+
+\node[tareausuario] (g2) at (\cG,\yGest) {Revisar el estado y las brechas};
+\node[tareausuario, minimum height=2.8cm] (g3) at (\cF,\yGest)
+  {Cerrar el corte y exportar la síntesis para el comité};
+\node[tareausuario] (g4) at (\cD,\yGest) {Registrar los compromisos y su seguimiento};
+
+\draw[flujo] (k3) -- (g2);
+\draw[flujo] (g2) -- (g3);
+
+% ==========================================================================
+%  5. CHIEF: el comite analiza la sintesis y acuerda compromisos
+% ==========================================================================
+\node[tarea] (c1) at (\cF,\yChief) {Analizar el cuadro síntesis en comité};
+\node[gateway] (gwc) at (\cE,\yChief) {$\times$};
+\node[etiqevento, above=2mm of gwc, text width=2.6cm] {¿Se requieren cambios?};
+\node[tarea] (c2) at (\cD,\yChief) {Acordar compromisos con responsable y plazo};
+
+% Rama "no": el ciclo del periodo cierra conforme. La flecha pasa bajo el comite
+% para que el fin quede a la derecha, lejos de la vuelta del ciclo.
+\node[fin] (fin) at (\cG,\yChief) {};
+\node[etiqevento, above=2mm of fin, text width=2.4cm] {Ciclo del período cerrado conforme};
+
+\draw[flujo] (g3) -- (c1);
+\draw[flujo] (c1) -- (gwc);
+\draw[flujo] (gwc) -- (c2) node[etiqflujo, midway, above] {sí};
+\draw[flujo] (gwc.south) -- ++(0,-0.45) -| (fin.south)
+  node[etiqflujo, pos=0.12, above] {no};
+\draw[flujo] (c2) -- (g4);
+
+% ==========================================================================
+%  6. ANALYSTS: implementan los cambios, igual que hoy
+% ==========================================================================
+\def\xBajada{10.1}
+\node[tarea] (a1) at (\xBajada,\yAnal) {Implementar los cambios en la atención};
+
+% Los compromisos registrados bajan a Analysts por la izquierda de la tarea del comite.
+\draw[flujo] (g4.west) -- (\xBajada,\yGest) -- (a1.north);
+
+% ==========================================================================
+%  RETORNO DEL CICLO: tras implementar los cambios se vuelve a medir.
+% ==========================================================================
+\draw[flujo, rounded corners=8pt]
+  (a1.south) -- (\xBajada,{\yAnal-1.3}) -- (0.35,{\yAnal-1.3}) -- (0.35,-1.45)
+  -- (3.8,-1.45) -- ([xshift=-8mm]t1.south);
+\node[etiqflujo, text width=5.4cm] at (4.6,{\yAnal-1.3})
+  {la atención continúa con los cambios aplicados y se vuelve a medir};
+
+\end{tikzpicture}

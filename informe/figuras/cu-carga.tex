@@ -1,0 +1,25 @@
+% Casos de uso del paquete Carga y cálculo (CU01 a CU04).
+% Lo usa la sección «Casos de uso y descripción» del capítulo de Análisis.
+% Los tres diagramas de casos de uso tienen el mismo ancho (actores en x = -0.4 y 13.6,
+% borde del sistema entre 3.0 y 11.0), para que se vean a la misma escala. Las líneas
+% llegan al borde de cada caso más cercano a su actor, para no cruzar los otros casos.
+\begin{tikzpicture}
+
+\umlsistema{3.0}{-3.6}{11.0}{4.0}{KRISHNA}
+
+\node[caso] (cu01) at (7.0, 2.6)   {\textbf{CU01} Subir un libro REM};
+\node[caso] (cu02) at (7.0, 0.875) {\textbf{CU02} Archivar, devolver o eliminar un libro};
+\node[caso] (cu03) at (7.0,-0.875) {\textbf{CU03} Reintentar o recalcular una carga};
+\node[caso] (cu04) at (7.0,-2.6)   {\textbf{CU04} Cargar el catálogo de definiciones};
+
+\umlactor{uig}{-0.4}{0.875}{U. de Información para la Gestión}
+\umlactor{admin}{-0.4}{-2.6}{Administrador}
+
+\foreach \c in {cu01, cu02, cu03} {\draw[asociacion] (uig) -- (\c.west);}
+\draw[asociacion] (admin) -- (cu04.west);
+
+% Trazo invisible que fija el mismo ancho en los tres diagramas, para que se vean a
+% la misma escala.
+\path (-2.3,0) (16.7,0);
+
+\end{tikzpicture}
