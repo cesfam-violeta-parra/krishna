@@ -24,6 +24,8 @@ con la contraseña.
   quien ya escaneó el código QR, y entran con su código (`tests/app_de_prueba.py`). Tres pruebas
   nuevas: sin la app no se entra, y a quien no la tiene no se le pone la contraseña a mano ni se
   le pide.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
 
 En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
 
