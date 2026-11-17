@@ -20,6 +20,8 @@ no anota nada. El administrador sigue pudiendo todo.
 - **Las rutas no cambian**: cada una pide el mismo permiso que antes. Al anotar se sigue
   revisando el alcance por unidad, por si algún día anota un rol que ve solo su unidad; dos
   pruebas le prestan el permiso al referente y muestran que sigue limitado a la suya.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
 - **Pruebas.** En la de punta a punta, Gestión Estratégica anota el compromiso de IAAPS-12 y el
   referente lo ve ya cumplido, después de que el servicio le rechazara anotarlo. Hay siete
   pruebas nuevas y dos menos, las que daban por hecho que el referente anotaba.
