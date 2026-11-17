@@ -110,6 +110,31 @@ Navidad, Fiestas Patrias y Halloween pasan del azul al acento del tema; en Media
 azules, y su texto queda apenas más claro. La pantalla que se cae dice «la barra de arriba». Las
 demás pantallas quedan igual.
 
+## v0.1.57 — 12 de noviembre de 2026
+
+**Nadie entra sin la app de autenticación.** RF20 pide el código de la app siempre, y hasta
+ahora quien se creó antes de los dos pasos, o tenía una contraseña puesta a mano, entraba solo
+con la contraseña.
+
+- **Con la contraseña bien y sin la app, la entrada no abre la sesión** (`servicio/acceso.py`).
+  Dice «Antes de entrar tienes que configurar tu app de autenticación: pide un enlace con
+  «¿Olvidaste tu contraseña?» o al administrador.», y ese enlace se la configura, porque no
+  tiene una que le pida el código. No cuenta como intento fallido y queda en la bitácora. Con la
+  contraseña mala la respuesta es la de siempre: no se sabe qué cuentas tienen app.
+- **`usuarios clave` le pone contraseña a mano solo a quien ya tiene la app**, y lo revisa antes
+  de pedirla. A los demás les sirve un enlace.
+- **Antes de desplegar, conviene mandarle un enlace a cada cuenta sin app**: `listar-usuarios`
+  las marca «sin app de autenticación» y `mandar-enlace` se lo manda. Si no, cada una pide el
+  suyo al entrar.
+- Las pruebas que entran sin tratar de los dos pasos dejan la app configurada en la base, como
+  quien ya escaneó el código QR, y entran con su código (`tests/app_de_prueba.py`). Tres pruebas
+  nuevas: sin la app no se entra, y a quien no la tiene no se le pone la contraseña a mano ni se
+  le pide.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+
+En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
+
 ## v0.1.56 — 12 de noviembre de 2026
 
 **Una limpieza de podman ya no se lleva los respaldos, y la guía de parra ya no corre Python fuera

@@ -13,6 +13,7 @@ from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.acceso import UsuarioRechazado, asignar_unidad, crear_usuario
 from krishna.servicio.cargas import guardar_libro, procesar_carga
 # tests/ no es un paquete: pytest pone esa carpeta en el camino.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_libros import MotorPrestado, abrir, motor  # noqa: F401
 from test_rutas_protegidas import principal  # noqa: F401
 
@@ -50,13 +51,15 @@ def con_libro(conexion, motor, libro_de_prueba):  # noqa: F811
 @pytest.fixture
 def referente(conexion, con_libro):
     crear_usuario(conexion, "referente", "Referente de prueba", REFERENTE, CLAVE, quien="prueba")
+    dejar_la_app(conexion, "referente")
     asignar_unidad(conexion, "referente", "Curso de Vida", quien="admin")
     return "referente"
 
 
 def entrar(principal, usuario):  # noqa: F811
     cliente = TestClient(principal.app)
-    assert cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE}).status_code == 200
+    respuesta = cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE, "codigo": codigo_de_la_app()})
+    assert respuesta.status_code == 200, respuesta.text
     return cliente
 
 
@@ -136,12 +139,14 @@ def test_no_exporta_un_indicador_de_otra_unidad(principal, referente, con_libro)
 
 def test_un_referente_sin_unidad_no_ve_ningun_indicador(principal, conexion, con_libro):  # noqa: F811
     crear_usuario(conexion, "nuevo", "Referente nuevo", REFERENTE, CLAVE, quien="prueba")
+    dejar_la_app(conexion, "nuevo")
 
     assert entrar(principal, "nuevo").get("/indicadores").json() == []
 
 
 def test_el_administrador_sigue_viendo_todo(principal, conexion, con_libro):  # noqa: F811
     crear_usuario(conexion, "admin", "Administrador", ADMINISTRADOR, CLAVE, quien="prueba")
+    dejar_la_app(conexion, "admin")
 
     codigos = {i["codigo"] for i in entrar(principal, "admin").get("/indicadores").json()}
     assert {DE_CURSO_DE_VIDA, DE_OTRA_UNIDAD} <= codigos
