@@ -15,7 +15,19 @@
 
 Esta sección lleva a la base de datos el modelo de datos del capítulo de análisis (sección~\ref{sec:modelamiento-datos}). KRISHNA guarda sus datos en PostgreSQL 16 \citep{postgresql16}. Se eligió una base relacional por dos razones. El linaje une cada medición con muchas casillas, y cada casilla con muchas mediciones: es una relación de muchos a muchos, que en una base relacional es una tabla que se consulta. Y varias reglas de negocio se escriben como restricciones de la base, que rechaza lo que no las respeta: por ejemplo, no acepta una medición sin su indicador, su establecimiento, su período, su corte, la versión de la definición con que se calculó y la fecha del cálculo (RN1 y RN2).
 
-No hay un mapeador objeto-relacional (ORM). Cada consulta se escribe a mano, siempre con los datos como parámetros, y todo el SQL con que el servicio y sus comandos leen y escriben los datos está en un solo paquete, \texttt{almacen}, el adaptador de la base (sección~\ref{sec:hexagonal}). La sección~\ref{sec:seguridad-base} describe cómo se protege la base.
+
+No se utiliza un mapeador objeto-relacional
+(ORM). Las consultas SQL se escriben de forma
+explícita y utilizan parámetros para separar
+las instrucciones de los valores recibidos.
+
+La responsabilidad principal de persistencia
+se concentra en el paquete \texttt{almacen}.
+Sin embargo, la especificación también
+documenta accesos directos desde
+\texttt{servicio} y \texttt{comandos}.
+Estas dependencias se representan en la
+sección~\ref{sec:hexagonal}.
 
 El libro REM original no entra a la base. Se guarda como archivo, tal como llegó, en un volumen aparte, y no se modifica nunca (RN4). La base guarda dónde quedó y su huella \mbox{SHA-256}, calculada sobre los bytes del archivo. La huella es única, así que el mismo archivo no se carga dos veces, aunque las dos cargas lleguen a la vez.
 

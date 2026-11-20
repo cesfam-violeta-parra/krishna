@@ -10,11 +10,23 @@
 \subsection{Despliegue}
 \label{sec:despliegue}
 
-KRISHNA se diseñó para correr en un solo servidor, repartido en contenedores. La figura~\ref{fig:desp-despliegue} muestra su despliegue en \texttt{parra}, un servidor de la Universidad. Con datos reales, el mismo despliegue corre dentro del establecimiento, de modo que esos datos no salgan de él. En el diagrama, en notación UML \citep{omg2017uml}, cada caja en perspectiva es un nodo: un equipo o un entorno donde algo se ejecuta. Los cilindros son los volúmenes donde quedan los datos; las líneas, los caminos de comunicación, con su protocolo y su puerta, y el nodo de trazos, los contenedores que existen solo mientras corre un despliegue.
+
+El diseño de despliegue de KRISHNA contempla una
+arquitectura basada en contenedores. El escenario
+universitario descrito en esta sección utiliza el
+servidor \texttt{parra}, donde se alojan los componentes
+necesarios para ejecutar la aplicación.
+
+Para una futura operación institucional con datos
+reales del CESFAM, se contempla reproducir esta
+arquitectura en una infraestructura autorizada por
+el establecimiento, manteniendo los controles de
+acceso, los respaldos y las restricciones de
+comunicación correspondientes.
 
 % Página horizontal, como los procesos del capítulo de Análisis: el diagrama es más
 % ancho que alto.
-\afterpage{\begin{landscape}
+\begin{landscape}
 \begin{figure}[H]
 \centering
 \input{figuras/desp-estilos}
@@ -22,9 +34,17 @@ KRISHNA se diseñó para correr en un solo servidor, repartido en contenedores. 
 \caption{Diagrama de despliegue de KRISHNA en el servidor \texttt{parra}, en notación UML. Fuente: elaboración propia, a partir de \texttt{compose.yaml}, las recetas de los contenedores, \texttt{.github/workflows/cd.yml} y \texttt{docs/DESPLIEGUE-PARRA.md}.}
 \label{fig:desp-despliegue}
 \end{figure}
-\end{landscape}}
+\end{landscape}
 
-\paragraph{Cómo se entra.} Se entra por HTTPS, en \url{https://parra.chillan.ubiobio.cl/cvp/}, así que la conexión va cifrada (RNF09). El servidor web de la Universidad, que no es parte de KRISHNA, recibe la conexión y le pasa a la puerta 8006 de \texttt{parra} lo que viene después de \texttt{/cvp}; el tramo entre los dos va por HTTP. Como la pantalla vive en una carpeta de otro servidor, pide sus archivos y sus datos con direcciones relativas. Los enlaces que KRISHNA manda por correo apuntan a la misma dirección, así que también viajan cifrados.
+
+\paragraph{Cómo se entra.}
+El acceso público a KRISHNA se realiza mediante HTTPS,
+a través de \url{https://parra.chillan.ubiobio.cl/cvp/}.
+Este protocolo protege la comunicación entre el
+navegador y el servidor web institucional. Sin embargo,
+el tramo desde dicho servidor hasta el puerto 8006
+de \texttt{parra} utiliza HTTP, por lo que no corresponde
+afirmar que todo el recorrido está cifrado.
 
 \paragraph{Los contenedores.} En \texttt{parra}, KRISHNA corre en una cuenta sin permisos de administrador, sobre Rocky Linux 9.8, Podman 5.8 sin root, nginx 1.29 y PostgreSQL 16. \texttt{podman-compose} lee \texttt{compose.yaml} y levanta tres contenedores: la \textbf{pantalla}, donde nginx entrega la aplicación de React y le pasa al servicio lo que llega a \texttt{/api/}; el \textbf{servicio}, la aplicación FastAPI en Python 3.14, y la \textbf{base de datos}. Si uno de ellos se detiene por una falla, Podman lo vuelve a levantar, como pide \texttt{compose.yaml} para los tres. El servicio recibe los libros REM en Excel (\texttt{.xlsx} o \texttt{.xlsm}), los lee con el formato que el catálogo declara para su año, calcula los indicadores, responde los datos y arma las planillas que se exportan, en Excel o en CSV. Las imágenes del servicio y de la pantalla se construyen en el mismo servidor, en cada despliegue, con las recetas del repositorio. La imagen del servicio corre además en contenedores de paso, que existen solo mientras dura su tarea: aplicar las migraciones, cargar el catálogo, respaldar y correr los comandos de la terminal (sección~\ref{sec:arbol}).
 

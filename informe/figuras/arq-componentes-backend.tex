@@ -1,0 +1,82 @@
+
+% Figura 5.8: paquetes, puertos y adaptadores del backend KRISHNA
+\begin{tikzpicture}[
+paquete/.style={draw=azulubb,line width=.8pt,fill=azulubb!6,rectangle,text width=2.65cm,minimum height=1.05cm,align=center,inner sep=3pt,font=\small},
+nucleo/.style={paquete,fill=azulubb!16,line width=1pt},
+adaptador/.style={draw=azulubb,line width=.8pt,fill=white,rectangle,text width=3.3cm,minimum height=1.08cm,align=center,inner sep=3pt,font=\small},
+puerto/.style={draw=azulubb,line width=1pt,fill=azulubb!12,rectangle,text width=3.3cm,minimum height=1.08cm,align=center,inner sep=3pt,font=\small},
+dep/.style={draw=black!80,dashed,line width=.8pt,-{Stealth[open,length=5pt]}},
+realiza/.style={draw=black!80,dashed,line width=.85pt,-{Triangle[open,length=7pt,width=6pt]}},
+documentada/.style={draw=black!70,densely dotted,line width=1pt},
+etiq/.style={font=\scriptsize,fill=white,inner sep=1.4pt,align=center},
+subtitulo/.style={font=\small\bfseries,anchor=west,text=black!85},
+nota/.style={font=\scriptsize,anchor=west,text=black!75}
+]
+% PANEL (a): DEPENDENCIAS ENTRE PAQUETES
+\node[subtitulo] at (-7.12,5.04) {(a) Dependencias representativas entre paquetes};
+\node[paquete] (cli) at (-5.55,3.7) {\texttt{comandos}\\\scriptsize entrada por CLI};
+\node[paquete] (servicio) at (0,3.7) {\texttt{servicio}\\\scriptsize rutas HTTP y coordinación};
+\node[paquete] (salida) at (5.55,3.7) {\texttt{salida}\\\scriptsize correo, QR y\\exportaciones};
+\node[paquete] (almacen) at (-5.55,1.0) {\texttt{almacen}\\\scriptsize persistencia SQL};
+\node[nucleo] (dominio) at (0,1.0) {\texttt{dominio}\\\scriptsize reglas y puertos};
+\node[paquete] (ingesta) at (5.55,1.0) {\texttt{ingesta}\\\scriptsize lectura y validación};
+\node[paquete] (comun) at (0,-1.45) {\texttt{comun}\\\scriptsize errores,\\fechas y tipos};
+% Pestañas UML de paquetes
+\foreach \n in {cli,servicio,salida,almacen,dominio,ingesta,comun}{
+\draw[draw=azulubb,fill=white,line width=.55pt]
+($(\n.north west)+(.14cm,0)$)
+-- ++(0,.17cm)
+-- ++(.52cm,0)
+-- ++(.14cm,-.17cm)
+-- cycle;
+}
+% Dependencias representativas
+\draw[dep] (cli.east)
+-- node[etiq,above]{usa} (servicio.west);
+\draw[dep] (servicio.east)
+-- node[etiq,above]{usa} (salida.west);
+\draw[dep] (cli.south)
+-- node[etiq,left]{acceso directo} (almacen.north);
+\draw[dep] (servicio.south)
+-- node[etiq,right]{reglas} (dominio.north);
+\draw[dep] (servicio.south west)
+-- node[etiq,above,pos=.62]{acceso directo}
+(almacen.north east);
+\draw[dep] (servicio.south east)
+-- node[etiq,above,pos=.56]{usa}
+(ingesta.north west);
+\draw[dep] (almacen.east)
+-- node[etiq,above]{usa} (dominio.west);
+\draw[dep] (ingesta.west)
+-- node[etiq,above]{usa} (dominio.east);
+\draw[dep] (dominio.south)
+-- node[etiq,right]{usa} (comun.north);
+% PANEL (b): PUERTOS Y ADAPTADORES
+\node[subtitulo] at (-7.12,-2.95) {(b) Puertos y adaptadores documentados};
+\node[font=\scriptsize\bfseries,anchor=center,text=black!80]
+at (-3.6,-3.7) {Adaptadores propios};
+\node[font=\scriptsize\bfseries,anchor=center,text=black!80]
+at (3.6,-3.7) {Puertos del dominio};
+% Adaptador Excel y puerto FuenteDeCasillas
+\node[adaptador] (excel) at (-3.6,-4.75)
+{\texttt{fuente\_excel.py}\\\scriptsize lectura de libros Excel};
+\node[puerto] (fuente) at (3.6,-4.75)
+{\texttt{FuenteDeCasillas}\\\scriptsize puerto verificado};
+% Correo documentado, sin asegurar el nombre del puerto
+\node[adaptador] (correo) at (-3.6,-6.30)
+{\texttt{correo.py}\\\scriptsize envío documentado};
+\node[puerto] (correoPuerto) at (3.6,-6.30)
+{Puerto de correo\\\scriptsize nombre no verificado};
+% Realización del puerto de casillas
+\draw[realiza] (excel.east)
+-- node[etiq,above]{realiza} (fuente.west);
+% Relación de correo indicada solo por el diseño
+\draw[documentada] (correo.east)
+-- node[etiq,above]{relación documentada}
+(correoPuerto.west);
+% Leyenda
+\node[nota] at (-7.12,-7.42)
+{Azul: código propio. Panel (a): dependencias de uso; panel (b): relación entre adaptador y puerto.};
+\node[nota] at (-7.12,-7.80)
+{Triángulo: realización contrastada; línea punteada sin punta: diseño de correo no verificado.};
+\end{tikzpicture}

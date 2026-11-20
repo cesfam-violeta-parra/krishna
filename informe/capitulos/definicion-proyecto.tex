@@ -104,7 +104,7 @@ La tabla~\ref{tab:tecnicas} resume las técnicas y notaciones que se usan y el p
 BPMN 2.0 & Modelar el proceso actual de generación de indicadores y el proceso futuro con el sistema \\ \hline
 Casos de uso (UML) & Representar, a partir de los requerimientos funcionales, las funciones del sistema y los actores que las usan, cada una con su especificación \\ \hline
 Modelo entidad-relación & Modelar los datos del sistema antes de llevarlos a la base \\ \hline
-Arquitectura hexagonal (puertos y adaptadores) & Aislar el motor de cálculo de Excel y de PostgreSQL, de modo que una fuente de datos distinta se incorpore sin modificar el núcleo (RNF08) \\ \hline
+Arquitectura modular con puertos y adaptadores parciales & Aislar el motor de cálculo de Excel y de PostgreSQL, de modo que una fuente de datos distinta se incorpore sin modificar el núcleo (RNF08) \\ \hline
 Almacenamiento por capas & Separar en la base la carga de cada libro (capa cruda), lo que dice cada casilla del formulario (capa curada) y los indicadores calculados con su linaje (capa de indicadores). El libro original no entra a la base: se guarda tal como llegó en un volumen aparte, y la capa cruda anota su ruta y su huella \\ \hline
 Linaje de datos & Registrar, para cada medición, las celdas exactas del formulario de las que proviene \\ \hline
 Contratos de datos & Verificar que un libro cumple el esquema esperado antes de calcular con él \\ \hline

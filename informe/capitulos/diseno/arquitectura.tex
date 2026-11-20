@@ -1,120 +1,91 @@
 \section{Diseño de arquitectura funcional}
 \label{sec:arquitectura}
 
-% Los árboles de esta sección miden más de media página. Con los valores de LaTeX, uno que
-% no cabe donde se nombra queda solo en una página de figuras, con el resto en blanco. Con
-% estos, va arriba de una página que sigue con texto, y solo una figura de casi una página,
-% como las dos horizontales, ocupa una página de figuras. Al final de la sección se vuelve
-% a los valores que había.
-\let\topfractionAntesDeLaArquitectura\topfraction
-\let\textfractionAntesDeLaArquitectura\textfraction
-\let\floatpagefractionAntesDeLaArquitectura\floatpagefraction
-\renewcommand{\topfraction}{0.85}
-\renewcommand{\textfraction}{0.1}
-\renewcommand{\floatpagefraction}{0.85}
+Esta sección presenta la estructura de KRISHNA en dos niveles. Primero muestra los componentes principales de la aplicación y sus conexiones; luego describe la organización interna del backend y las decisiones que aíslan las reglas de negocio de las tecnologías de entrada y salida. Por último, ejemplifica la colaboración entre componentes con la carga de un libro REM y describe los estados de los objetos de negocio. El despliegue físico y la automatización se tratan en la sección~\ref{sec:despliegue}.
 
-Esta sección muestra cómo se reparte el código de KRISHNA para cumplir los casos de uso del capítulo de análisis (sección~\ref{sec:casos-uso}). Parte con el árbol de descomposición funcional, que baja de KRISHNA a los paquetes de casos de uso, de ahí a cada caso y, al final, a los módulos que lo implementan. Sigue con la arquitectura hexagonal que ordena las dependencias entre esos módulos, con el recorrido de una carga y con los estados de un libro, un corte y un compromiso. El despliegue, que también es parte de la arquitectura, se describe en la sección~\ref{sec:despliegue}.
+La representación se basa en los paquetes y responsabilidades especificados en la sección~\ref{sec:modulos}. Distingue \emph{componentes de software} y \emph{casos de uso}: los casos de uso expresan lo que hace el sistema, mientras que los componentes indican dónde se implementan esas responsabilidades. Las figuras de esta sección representan una vista lógica del diseño; su contraste definitivo con el árbol de dependencias del código debe efectuarse sobre la versión del backend que se entregue.
 
-El servicio está escrito en Python, y cada uno de sus módulos se identifica con un número, de M01 a M57, el mismo de la especificación de módulos (sección~\ref{sec:modulos}). La pantalla, escrita en React, tiene su propia sección (sección~\ref{sec:interfaz}); aquí aparece solo como quien llama al servicio.
-
-\subsection{Árbol de descomposición funcional}
+\Needspace{14\baselineskip} 
+\subsection{Vista general y organización de componentes}
 \label{sec:arbol}
 
-El árbol se lee de arriba abajo, y cada nivel descompone al anterior. Los primeros niveles son los del diagrama de casos de uso: KRISHNA; los paquetes Carga y cálculo, Consulta y seguimiento, y Acceso y administración (figuras~\ref{fig:cu-carga}, \ref{fig:cu-seguimiento} y~\ref{fig:cu-acceso}), y los diecisiete casos de uso. El último nivel son los módulos de código. Cada rama baja desde la entrada del caso, que es una ruta del servicio o un comando de terminal, hasta los módulos que usa, ordenados en carriles, uno por paquete de código. Hay una figura por paquete de casos de uso: en cada una, el paquete que se detalla va en azul, y los otros dos, con borde de trazos.
+KRISHNA es una aplicación web con una interfaz React que consume una API REST implementada con FastAPI. El backend coordina las operaciones y consulta PostgreSQL; además, recibe libros REM, conserva sus originales, produce archivos de exportación y utiliza un servicio de correo para los enlaces de acceso. Las tareas administrativas y de mantenimiento pueden ejecutarse desde la terminal, sin pasar por la interfaz. La figura~\ref{fig:arq-vista-general} distingue estas piezas y sus comunicaciones principales mediante una vista de componentes UML: los símbolos identifican componentes de software y las flechas discontinuas representan dependencias, no secuencias de ejecución \citep{omg2017uml}.
 
 \begin{figure}[tbp]
 \centering
-\input{figuras/arq-estilos}
-\resizebox{\linewidth}{!}{\input{figuras/arq-arbol-carga}}
-\caption{Árbol de descomposición funcional del paquete Carga y cálculo. Cada hoja es un módulo, con su número y su nombre, en el carril de su paquete de código; los módulos transversales no se repiten. Fuente: elaboración propia.}
-\label{fig:arq-arbol-carga}
+\resizebox{\linewidth}{!}{\input{figuras/arq-vista-general}}
+\caption{Diagrama de componentes UML de KRISHNA: puntos de entrada, coordinación, lectura del REM y persistencia. Las dependencias discontinuas indican uso y no la secuencia temporal. Se excluyen las salidas de correo y exportaciones para conservar la legibilidad; figuran en la especificación de módulos. Fuente: elaboración propia a partir del diseño documentado.}
+\label{fig:arq-vista-general}
 \end{figure}
 
-\Needspace{4\baselineskip}
-Cuatro grupos de módulos sirven a casi todos los casos y, para que el árbol se pueda leer, no se repiten en cada rama:
+El frontend se ocupa de la presentación, la navegación y la captura de acciones del usuario. No ejecuta el motor de indicadores ni accede directamente a PostgreSQL: solicita las operaciones al servicio HTTP. El backend centraliza las reglas, la validación y el acceso a datos. Los libros REM y sus archivos originales se distinguen de la base de datos, porque el libro se conserva como documento y las casillas extraídas y los resultados se almacenan en las tablas descritas en la sección~\ref{sec:bd-fisica}. La relación entre componentes de software y los contenedores que los ejecutan se detalla en la sección~\ref{sec:despliegue}.
 
-\begin{itemize}
-  \item \textbf{comun} (M01 y M02): los errores del negocio y la fecha de Chile.
-  \item \textbf{La bitácora de auditoría} (M05 y M22), que escriben todos los casos que cambian algo, abren una sesión o exportan. Aparece solo bajo CU17, que la consulta.
-  \item \textbf{El control de cada pedido} (M04, M21 y M34): toda ruta que pide una sesión revisa quién la hace y si su rol tiene el permiso (sección~\ref{sec:rbac}). Aparece solo bajo CU14, CU15 y CU16, donde es el caso mismo.
-  \item \textbf{El alcance por unidad} (M35, con M04), que deja que un referente vea solo los indicadores de su unidad. Lo aplican las rutas que entregan o reciben datos de un indicador; entre los casos del referente, CU08 y CU13.
-\end{itemize}
+El backend se organiza en siete paquetes con responsabilidades distintas. \texttt{servicio} expone las rutas HTTP y coordina los casos de uso; \texttt{comandos} proporciona las entradas de terminal; \texttt{dominio} contiene las reglas de cálculo y de seguimiento; \texttt{ingesta} interpreta y valida libros y catálogos; \texttt{almacen} concentra la persistencia SQL; \texttt{salida} prepara correos, códigos QR y exportaciones; y \texttt{comun} reúne tipos y utilidades compartidos. La sección~\ref{sec:modulos} identifica los módulos específicos M01--M57 de estos paquetes.
 
-En Carga y cálculo (figura~\ref{fig:arq-arbol-carga}), CU01, CU02 y CU03 tienen casi las mismas hojas porque los tres terminan en el mismo módulo, M37, que procesa los libros y calcula sus indicadores. Subir un libro lo deja en la cola; reintentarlo lo devuelve a ella; recalcular una carga calcula de nuevo sin leer el libro, y archivar, devolver o eliminar un libro rearma los indicadores que juntan las series A y P, que dependen de qué libros están a la vista. Así, un libro se procesa y se calcula con el mismo código por cualquiera de esos caminos. CU01 y CU03 tienen además un comando de terminal (M52 y M55), y CU04 se ejecuta solo con un comando en el servidor (M53), sin ruta ni pantalla. Los comandos que escriben en la base firman la bitácora con M54.
+Los tres grupos de casos de uso no son subsistemas separados: varios comparten componentes. En Carga y cálculo (CU01--CU04), la coordinación de cargas (M37) emplea la lectura y validación de \texttt{ingesta}, las reglas de \texttt{dominio} y los repositorios de \texttt{almacen}; la carga del catálogo también dispone de un comando (M53). En Consulta y seguimiento (CU05--CU13), los servicios de metas, población, cortes, síntesis y exportación reutilizan el estado del corte calculado por M43. En Acceso y administración (CU14--CU17), las operaciones comparten controles de sesión y permisos, persistencia de usuarios y registro de auditoría. Esta relación se detalla, por requerimiento, en la tabla~\ref{tab:traza-rf}, y por módulo, en la tabla~\ref{tab:mod-propios}; no es necesario repetir los 57 archivos en un árbol por caso de uso.
 
-En Consulta y seguimiento (figura~\ref{fig:arq-arbol-seguimiento}), los casos se ordenan por lo que hacen: primero los cuatro que registran o anotan datos (CU05, CU06, CU07 y CU12) y después los cinco que muestran un corte (CU08, CU09, CU10, CU11 y CU13). Estos cinco comparten una función, la que calcula cómo está cada indicador en un corte con los datos vigentes (M43). Sus módulos van una sola vez, en una franja abajo, y cada caso muestra arriba solo los que le agrega. Compartirla es una decisión de diseño: los cinco casos muestran las mismas cifras de un corte, y CU11 lo cierra con esa misma función, así que lo que queda fijo al cerrar es lo que mostraban las pantallas.
+Los controles transversales se aplican al conjunto del sistema: los módulos de acceso y permisos (M04, M21 y M34), el alcance de datos por unidad (M35) y la bitácora (M05 y M22). El respaldo y la comprobación de restauración (M56) pertenecen a la operación del sistema, no a una pantalla o caso de uso ordinario. Así se separan las responsabilidades funcionales de las preocupaciones de seguridad y mantenimiento.
 
-% Página horizontal. El árbol es más ancho que alto, así que va girado en una página de
-% figuras, y el \special le pide al PDF que muestre esa página girada, como lo hace
-% pdflscape. A diferencia del entorno landscape, no hace \clearpage: es una figura más, que
-% sale en la primera página de figuras después de nombrarse y en orden con las demás, y no
-% saca antes de tiempo las figuras que esperan lugar.
-\begin{figure}[p]
-\raisebox{\depth}{\rotatebox{-90}{\begin{minipage}{\textheight}
-\special{pdf: put @thispage <</Rotate 270>>}%
-\centering
-\input{figuras/arq-estilos}
-\resizebox{\linewidth}{!}{\input{figuras/arq-arbol-seguimiento}}
-\caption{Árbol de descomposición funcional del paquete Consulta y seguimiento. La franja de abajo es la función que comparten los cinco casos de la derecha; cada uno de ellos muestra solo los módulos que le agrega. Fuente: elaboración propia.}
-\label{fig:arq-arbol-seguimiento}
-\end{minipage}}}
-\end{figure}
-
-En Acceso y administración (figura~\ref{fig:arq-arbol-acceso}), CU14 y CU15 se apoyan en M09, que calcula el código de la app de autenticación, y en M40, que guarda cifrado el secreto de esa app y lo descifra solo donde se calcula un código. CU15 manda el enlace por el puerto de correo (M15), cuyo adaptador es M32, y muestra el código QR con M31. CU16 se ejecuta con un comando en el servidor (M57). La seguridad de estos casos se describe en la sección~\ref{sec:seguridad}.
-
-\begin{figure}[tbp]
-\centering
-\input{figuras/arq-estilos}
-\resizebox{\linewidth}{!}{\input{figuras/arq-arbol-acceso}}
-\caption{Árbol de descomposición funcional del paquete Acceso y administración. Fuente: elaboración propia.}
-\label{fig:arq-arbol-acceso}
-\end{figure}
-
-Dos módulos no cuelgan de ningún caso de uso. M56 respalda la base y los libros originales y comprueba que cada respaldo se puede restaurar (RNF09): nadie lo usa desde la pantalla, sino que lo corren el despliegue continuo y los atajos de terminal del servidor (sección~\ref{sec:ci-cd}). M03 define tipos de datos que usan solo las pruebas automáticas.
-
-\subsection{Arquitectura hexagonal}
+\subsection{Arquitectura interna del backend y puertos y adaptadores}
 \label{sec:hexagonal}
 
-\citet{cockburn2005hexagonal} propuso la arquitectura hexagonal, o de puertos y adaptadores, para que una aplicación se pueda usar igual desde una persona, desde otro programa o desde una prueba automática, y se pueda desarrollar y probar aislada de sus dispositivos y sus bases de datos. La aplicación se comunica con el exterior por puertos, y en cada puerto un adaptador traduce entre la aplicación y una tecnología concreta. La regla es que las dependencias apuntan hacia adentro: el núcleo no conoce a sus adaptadores. KRISHNA la adopta porque RNF08 la pide sin nombrarla: sustituir la fuente de los datos sin modificar el núcleo es, justamente, conectar otro adaptador al mismo puerto.
+La arquitectura de puertos y adaptadores propuesta por \citet{cockburn2005hexagonal} busca que las reglas de una aplicación puedan utilizarse y probarse sin depender de una interfaz o tecnología particular. En KRISHNA esta idea se aplica sobre todo al núcleo \texttt{dominio}: las reglas de indicadores reciben datos mediante interfaces definidas en el propio dominio y no necesitan abrir directamente un libro Excel ni conectarse a PostgreSQL. 
 
-El servicio se divide en siete paquetes (figura~\ref{fig:arq-hexagonal}). El núcleo es \texttt{dominio}, con las reglas del negocio: el motor de cálculo, el catálogo, el índice, la síntesis y el cierre, entre otras. Los adaptadores son tres: \texttt{ingesta} lee los libros y el catálogo, \texttt{almacen} guarda y lee en la base de datos, y \texttt{salida} manda los correos y arma las planillas y el código QR. \texttt{servicio} ordena los pasos de cada caso de uso, abre las transacciones y atiende la red; \texttt{comandos} es la entrada por la terminal, y \texttt{comun} reúne lo que comparten los demás.
+La figura~\ref{fig:arq-hexagonal} presenta dos
+vistas complementarias de la arquitectura interna
+del backend. El panel (a) muestra las dependencias
+representativas entre los siete paquetes de KRISHNA,
+incluidos los accesos directos desde
+\texttt{servicio} y \texttt{comandos} hacia
+\texttt{almacen}. El panel (b) detalla la relación
+entre los puertos declarados en el dominio y
+sus adaptadores documentados.
 
-\begin{figure}[tbp]
+Esta organización corresponde a una arquitectura
+modular con aplicación parcial de puertos y
+adaptadores, sin afirmar un aislamiento hexagonal
+estricto para todo el sistema.
+
+\paragraph{Relación con los requerimientos.} Esta separación contribuye a RNF08 (modularidad y cambio de fuente) y al versionado de reglas de indicadores: las definiciones por año pueden cambiar sin convertir cada fórmula en código distinto. La figura no supone que una tecnología imponga por sí sola el patrón; la adecuación del diseño debe contrastarse con los archivos y dependencias reales del repositorio.
+
+\begin{figure}[H]
 \centering
-\input{figuras/arq-estilos}
-\resizebox{\linewidth}{!}{\input{figuras/arq-hexagonal}}
-\caption{Arquitectura hexagonal de KRISHNA, con las dependencias entre sus paquetes. Fuente: elaboración propia.}
+\resizebox{\linewidth}{!}{\input{figuras/arq-componentes-backend}}
+\caption{Diagrama de paquetes UML del backend: dependencias principales de uso entre los siete paquetes. Las flechas discontinuas parten del cliente y apuntan al proveedor; el uso directo de \texttt{almacen} desde \texttt{servicio} impide afirmar que todo el sistema aplica puertos y adaptadores estrictamente. Fuente: elaboración propia a partir de la estructura documentada y contraste estructural con código disponible de octubre de 2026.}
 \label{fig:arq-hexagonal}
 \end{figure}
 
-El núcleo declara dos puertos. \texttt{FuenteDeCasillas} dice de dónde salen las casillas de un período: lo implementa el adaptador que lee un libro Excel, y puede implementarlo cualquier otra fuente, como la fuente en memoria con que las pruebas automáticas cargan y calculan un período sin abrir ningún Excel. \texttt{Correo} dice por dónde salen los enlaces para poner la contraseña: lo implementan un adaptador que manda por un servidor de correo y otro que deja cada mensaje en una carpeta mientras se programa. Los adaptadores se eligen en el borde, al arrancar el servicio o un comando, y el módulo que procesa las cargas no sabe de qué está hecha la fuente: recibe una función que la abre.
+El puerto \texttt{FuenteDeCasillas}, declarado en \texttt{dominio/puertos.py} en la copia del código disponible para contraste, abstrae la obtención de casillas de un período: puede satisfacerse con la lectura de libros Excel, y las pruebas pueden proporcionar una fuente en memoria. El informe describe además un contrato de correo para los enlaces de contraseña y sus implementaciones de envío; esta parte debe contrastarse con la rama vigente, pues la copia de código disponible es anterior a los últimos cambios de autenticación. Estas sustituciones permiten probar las reglas y cambiar proveedores concretos sin reescribir los cálculos. Para una fuente nueva, debe implementarse el contrato de entrada y configurarse su selección en el borde del sistema.
 
-En el núcleo, la regla no tiene excepciones. \texttt{dominio} importa solo \texttt{comun} y sus propios módulos: no conoce Excel, PostgreSQL ni FastAPI, no abre archivos ni lee variables de entorno, y la fecha del día le llega como parámetro. Por eso sus reglas se prueban sin base de datos. Los tres adaptadores importan solo \texttt{dominio} y \texttt{comun}, ninguno importa a otro, y no hay dependencias circulares.
+\textbf{Alcance del patrón.} No sería preciso calificar todo el backend como una arquitectura hexagonal estricta: la especificación del proyecto indica que \texttt{servicio} accede directamente a \texttt{almacen}, y también utiliza componentes de \texttt{ingesta} y \texttt{salida}; \texttt{comandos} puede acceder a \texttt{almacen}. Esas dependencias evitan afirmar que todas las operaciones pasen por puertos de persistencia. La separación del núcleo sí busca que \texttt{dominio} no dependa de Excel, FastAPI o PostgreSQL. Por ello, la denominación que mejor describe el diseño documentado es \emph{arquitectura modular con aislamiento del dominio y aplicación parcial de puertos y adaptadores}. Una eventual sustitución de PostgreSQL exigiría revisar \texttt{almacen} y sus consumidores, aunque el motor de cálculo permaneciera aislado.
 
-En el patrón original, los casos de uso están dentro del hexágono y conocen solo los puertos. En KRISHNA, \texttt{servicio} queda en la capa de afuera, junto a la entrada HTTP y los comandos: usa \texttt{almacen} directamente, sin un puerto de repositorio, y también partes de \texttt{ingesta} y \texttt{salida}, como la validación de las casillas y las planillas. Son las flechas de trazos de la figura, junto con la de \texttt{comandos}, que lee los usuarios directamente de \texttt{almacen}. Ninguna sale de \texttt{dominio}, que es lo que la regla protege, y todo el SQL queda en \texttt{almacen}. La consecuencia es concreta: cambiar el libro Excel por otra fuente no toca el núcleo ni el paso a paso de la carga, porque basta otro adaptador y el lugar donde se elige; cambiar PostgreSQL por otra base, en cambio, exigiría reescribir \texttt{almacen} y revisar \texttt{servicio}.
+\FloatBarrier
 
-\paragraph{Cómo crece.} Dos decisiones dejan que KRISHNA crezca sin rehacer lo que existe. Una fuente de datos nueva es otro adaptador del puerto \texttt{FuenteDeCasillas} (RNF08), y un indicador nuevo o el formato de un año nuevo se declaran en el catálogo, sin cambiar el motor de cálculo (RNF04 y RNF05).
-
-\subsection{Flujo de una carga}
+\subsection{Recorrido de una carga REM}
 \label{sec:flujo-carga}
 
-La figura~\ref{fig:arq-secuencia-carga} sigue, en notación UML \citep{omg2017uml}, lo que pasa desde que la Unidad de Información para la Gestión sube un libro REM hasta que sus indicadores quedan calculados. Es el flujo básico de CU01 (sección~\ref{cu:subir-libro}) visto por dentro.
+El caso de uso CU01 se describe con \emph{dos diagramas de actividades UML} \citep{omg2017uml}: la recepción de una solicitud HTTP (figura~\ref{fig:arq-recepcion-carga}) y el procesamiento posterior de una carga pendiente (figura~\ref{fig:arq-secuencia-carga}). La separación es intencional: la confirmación al usuario no espera al cálculo. Cada diagrama posee su propio nodo inicial y final porque modela una actividad distinta, coordinada por el estado persistido de la carga. Las flechas representan flujos de control; los rombos representan decisiones con condiciones excluyentes.
 
-% Página horizontal, girada como el árbol de Consulta y seguimiento.
-\begin{figure}[p]
-\raisebox{\depth}{\rotatebox{-90}{\begin{minipage}{\textheight}
-\special{pdf: put @thispage <</Rotate 270>>}%
+La ruta \texttt{POST /libros} valida la recepción del archivo, guarda su original y registra la carga con estado \texttt{recibida}. Después programa el procesamiento y devuelve el identificador de la carga con HTTP 201. Un libro inválido puede dar lugar a respuestas de error sin registrar carga persistente. La persona consulta posteriormente el estado; no permanece bloqueada mientras se procesan las casillas.
+
+\begin{figure}[H]
 \centering
-\input{figuras/arq-estilos}
-\resizebox{!}{14.7cm}{\input{figuras/arq-secuencia-carga}}
-\caption{Diagrama de secuencia de una carga, desde que se sube un libro REM hasta que sus indicadores quedan calculados. Fuente: elaboración propia.}
-\label{fig:arq-secuencia-carga}
-\end{minipage}}}
+\resizebox{0.72\linewidth}{!}{\input{figuras/arq-actividad-recepcion}}
+\caption{Actividad UML de recepción de CU01. La solicitud guarda el libro y devuelve HTTP 201 cuando la carga queda registrada como \texttt{recibida}; la tarea diferida no forma parte de la espera de esa respuesta. Fuente: elaboración propia a partir de la ruta \texttt{POST /libros} documentada en KRISHNA.}
+\label{fig:arq-recepcion-carga}
 \end{figure}
 
-La decisión principal es separar subir de procesar. Al subir un libro, el pedido solo lo revisa y guarda el original, y responde; el procesamiento corre después, en segundo plano y de a un libro, así que la persona no espera a que se calculen los indicadores. La cola no es un componente aparte: son las cargas recibidas y sin archivar, que se toman por orden de llegada. Un candado de PostgreSQL deja un solo procesador a la vez, y cada carga se toma marcándola como procesando en una sola sentencia, de modo que dos procesadores nunca tomarían la misma.
 
-Cada libro se procesa en una sola transacción: se leen y se validan las casillas de cada sección, se guardan con sus observaciones, se calculan los indicadores de la serie con su linaje, se rearman los que juntan las series A y P, y se anota todo en la bitácora. Si algo falla, la transacción se deshace entera y el libro queda rechazado con su motivo, sin casillas ni mediciones a medias. Un libro rechazado no detiene la cola y se puede reintentar sin subirlo de nuevo (CU03). Una observación bloqueante, en cambio, no rechaza el libro: lo deja en cuarentena, y se calculan los indicadores que no usan las secciones bloqueadas (RF02). Si el servicio se detiene a mitad de una carga, la transacción se deshace, y al arrancar de nuevo el servicio devuelve a la cola las cargas que quedaron procesando. El comando de terminal hace lo mismo sin pasar por la cola: guarda y procesa el libro en el acto.
+En segundo plano, el procesador toma cargas pendientes, con exclusión para evitar que dos procesadores hagan el mismo trabajo. En una transacción, utiliza el lector de \texttt{ingesta}, las reglas de \texttt{dominio} y la persistencia de \texttt{almacen}; obtiene observaciones y genera mediciones y linaje. Ante un fallo de procesamiento, se revierten los cambios parciales de la transacción. El estado de rechazo y su motivo deben registrarse mediante una operación de persistencia independiente de la transacción revertida, para conservar la información del error. Las observaciones bloqueantes dejan el libro en cuarentena y el cálculo considera únicamente las partes no afectadas; en caso contrario, queda validado. La bitácora registra las operaciones según el resultado. La carga también puede reintentarse sin volver a enviar su archivo original, de acuerdo con CU03.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.78\linewidth}{!}{\input{figuras/arq-actividad-procesamiento}}
+\caption{Actividad UML del procesamiento diferido de una carga REM. Se distinguen rechazo con reversión, cuarentena por observaciones bloqueantes y validación. Esta figura describe una carga, no la iteración completa de la cola. Fuente: elaboración propia a partir de la lógica de cargas documentada en KRISHNA.}
+\label{fig:arq-secuencia-carga}
+\end{figure}
+
+\FloatBarrier
 
 \subsection{Estados}
 \label{sec:estados}
@@ -151,7 +122,3 @@ Tres objetos tienen un ciclo que ordena el trabajo con los indicadores: un libro
 \label{fig:arq-estados-compromiso}
 \end{figure}
 
-% Vuelven los valores de los flotantes que había antes de la sección.
-\let\topfraction\topfractionAntesDeLaArquitectura
-\let\textfraction\textfractionAntesDeLaArquitectura
-\let\floatpagefraction\floatpagefractionAntesDeLaArquitectura
