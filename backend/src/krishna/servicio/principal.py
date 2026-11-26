@@ -1181,7 +1181,7 @@ def plantilla_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(V
 # Compromisos de gestion y observaciones (RF12, HU-11, HU-12, HU-28).
 #
 # Los ve la unidad del indicador y Dirección; un referente, solo los de su unidad, igual
-# que sus indicadores. Los anota el referente de la unidad y Gestión Estratégica.
+# que sus indicadores. Los anota Gestión Estratégica.
 # ---------------------------------------------------------------------------
 
 class CompromisoPedidoEnLaRuta(BaseModel):

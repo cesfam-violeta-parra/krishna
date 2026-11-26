@@ -27,7 +27,8 @@
 #
 # «clave» le pone una contraseña a mano, cuando no hay otra salida. Se pide aparte y sin
 # mostrarla, dos veces. Nunca va en la linea del comando: ahi quedaria guardada en el
-# historial de la terminal.
+# historial de la terminal. Solo a quien ya configuro su app: sin ella nadie entra, y a
+# quien no la tiene lo que le sirve es «enlace».
 #
 # «rol» le cambia el rol y cierra sus sesiones. «renombrar» le cambia el usuario con que
 # entra, y «nombre», el de la persona; lo demas sigue igual. «eliminar» borra solo a quien
@@ -62,6 +63,7 @@ from krishna.servicio.acceso import (
     desactivar,
     eliminar_usuario,
     enlace_del_administrador,
+    exigir_la_app,
     mensaje_del_enlace,
     poner_correo,
     que_se_puede_eliminar,
@@ -248,6 +250,9 @@ def ejecutar(motor, argv, pedir=getpass, correo=None, preguntar=input):
             cambiar_nombre(conexion, argumentos.usuario, argumentos.nombre, quien=quien)
         return [f"El nombre de {usuario_escrito(argumentos.usuario)} queda en «{argumentos.nombre.strip()}»."]
 
+    # Antes de pedir la contraseña: sin la app no le serviria, y se escribiria dos veces para nada.
+    with motor.connect() as conexion:
+        exigir_la_app(conexion, argumentos.usuario)
     clave = pedir_clave_dos_veces(pedir)
     with motor.begin() as conexion:
         cambiar_clave(conexion, argumentos.usuario, clave, quien=quien)

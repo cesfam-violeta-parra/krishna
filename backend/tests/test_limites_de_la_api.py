@@ -4,7 +4,7 @@
 import pytest
 from sqlalchemy import text
 
-from krishna.dominio.acceso import ADMINISTRADOR, GESTION_ESTRATEGICA
+from krishna.dominio.acceso import ADMINISTRADOR, INFORMACION_PARA_LA_GESTION
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino. principal y usuarios son fixtures de alla.
 from test_rutas_protegidas import con_sesion, principal, usuarios  # noqa: F401
@@ -29,7 +29,7 @@ def poblacion(cantidad=100, anio=2025, desde=20):
 
 def test_un_numero_enorme_en_la_poblacion_se_explica(principal, usuarios, cesfam):  # noqa: F811
     """Un dedo pegado al teclado: antes la base no lo podia guardar y respondia 500."""
-    cliente = con_sesion(principal, GESTION_ESTRATEGICA)
+    cliente = con_sesion(principal, INFORMACION_PARA_LA_GESTION)
 
     respuesta = cliente.post(f"/establecimientos/{cesfam}/poblacion", json=poblacion(cantidad=99_999_999_999_999))
 
@@ -38,7 +38,7 @@ def test_un_numero_enorme_en_la_poblacion_se_explica(principal, usuarios, cesfam
 
 
 def test_un_año_imposible_no_es_un_conflicto_de_edicion(principal, usuarios, cesfam):  # noqa: F811
-    cliente = con_sesion(principal, GESTION_ESTRATEGICA)
+    cliente = con_sesion(principal, INFORMACION_PARA_LA_GESTION)
 
     respuesta = cliente.post(f"/establecimientos/{cesfam}/poblacion", json=poblacion(anio=1800))
 

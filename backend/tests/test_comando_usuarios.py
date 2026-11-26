@@ -21,6 +21,7 @@ from krishna.servicio.acceso import (
 )
 # tests/ no es un paquete, asi que el import va sin prefijo: pytest pone esa carpeta
 # en el camino.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_libros import MotorPrestado
 
 CLAVE = "una clave de prueba"
@@ -195,18 +196,33 @@ def test_enlace_manda_uno_nuevo_y_el_anterior_deja_de_servir(conexion, motor):
     assert entra(conexion, "directora", CLAVE, secreto, ahora + timedelta(minutes=1))
 
 
-def test_clave_pone_una_contraseña_a_mano(conexion, motor):
+def test_clave_pone_una_contraseña_a_mano_a_quien_ya_tiene_la_app(conexion, motor):
     ejecutar(motor, CREAR_DIRECTORA)
+    dejar_la_app(conexion, "directora")
 
     ejecutar(motor, ["clave", "directora"], escribe("la clave nueva de hoy", "la clave nueva de hoy"))
 
-    # Puesta a mano no pasa por el enlace, asi que entra sin la app hasta que use uno.
-    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy").token is not None
-    assert "sin app de autenticación" in linea_de(motor, "directora")
+    # La app sigue igual: entra con la contraseña nueva y el codigo de siempre.
+    assert iniciar_sesion(conexion, "directora", "la clave nueva de hoy", codigo=codigo_de_la_app()).token
+    assert "sin app de autenticación" not in linea_de(motor, "directora")
+
+
+def test_a_quien_no_tiene_la_app_no_se_le_pide_la_contraseña(motor):
+    """Sin la app no entraria igual: lo que le sirve es un enlace. Se dice antes de pedir la
+    contraseña, para no escribirla dos veces para nada."""
+    ejecutar(motor, CREAR_DIRECTORA)
+    pedidas = []
+
+    with pytest.raises(UsuarioRechazado, match="todavía no configura su app"):
+        ejecutar(motor, ["clave", "directora"], lambda pregunta: pedidas.append(pregunta) or CLAVE)
+
+    assert pedidas == []
+    assert "todavía no pone su contraseña" in linea_de(motor, "directora")
 
 
 def test_si_las_dos_claves_no_coinciden_no_se_cambia(conexion, motor):
     ejecutar(motor, CREAR_DIRECTORA)
+    dejar_la_app(conexion, "directora")
 
     with pytest.raises(ClaveNoCoincide):
         ejecutar(motor, ["clave", "directora"], escribe(CLAVE, "otra clave cualquiera"))
@@ -214,8 +230,9 @@ def test_si_las_dos_claves_no_coinciden_no_se_cambia(conexion, motor):
     assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is not None
 
 
-def test_una_clave_corta_no_se_acepta(motor):
+def test_una_clave_corta_no_se_acepta(conexion, motor):
     ejecutar(motor, CREAR_DIRECTORA)
+    dejar_la_app(conexion, "directora")
 
     with pytest.raises(UsuarioRechazado, match="al menos 10"):
         ejecutar(motor, ["clave", "directora"], escribe("corta", "corta"))
@@ -223,9 +240,10 @@ def test_una_clave_corta_no_se_acepta(motor):
 
 def test_eliminar_a_quien_nunca_registro_nada(conexion, motor):
     ejecutar(motor, CREAR_DIRECTORA)
+    dejar_la_app(conexion, "directora")
     ejecutar(motor, ["clave", "directora"], escribe(CLAVE, CLAVE))
     # Entrar al sistema no cuenta como registrar algo, y su sesion se borra con ella.
-    iniciar_sesion(conexion, "directora", CLAVE)
+    assert iniciar_sesion(conexion, "directora", CLAVE, codigo=codigo_de_la_app()).token
 
     lineas = ejecutar(motor, ["eliminar", "directora"], preguntar=responde("directora"))
 
@@ -261,9 +279,11 @@ def test_a_quien_registro_algo_no_se_lo_elimina_ni_se_le_pregunta(conexion, moto
 
 def test_cambiar_el_rol_cierra_las_sesiones_y_quita_la_unidad(conexion, motor):
     ejecutar(motor, ["crear", "referente1", "--rol", "referente", "--nombre", "R", "--correo", "r@ejemplo.cl"])
+    dejar_la_app(conexion, "referente1")
     ejecutar(motor, ["clave", "referente1"], escribe(CLAVE, CLAVE))
     conexion.execute(text("UPDATE nucleo.usuario SET unidad = 'Curso de Vida' WHERE usuario = 'referente1'"))
-    abierta = iniciar_sesion(conexion, "referente1", CLAVE).token
+    abierta = iniciar_sesion(conexion, "referente1", CLAVE, codigo=codigo_de_la_app()).token
+    assert abierta
 
     lineas = ejecutar(motor, ["rol", "referente1", "direccion"])
 
@@ -283,12 +303,13 @@ def test_quien_pasa_a_referente_queda_sin_unidad(motor):
 
 def test_renombrar_mantiene_el_correo_y_la_clave(conexion, motor):
     ejecutar(motor, CREAR_DIRECTORA)
+    dejar_la_app(conexion, "directora")
     ejecutar(motor, ["clave", "directora"], escribe(CLAVE, CLAVE))
 
     lineas = ejecutar(motor, ["renombrar", "directora", "Directora2"])
 
     assert lineas == ["directora ahora entra como directora2. Su correo, su contraseña y su app siguen iguales."]
-    assert iniciar_sesion(conexion, "directora2", CLAVE).token is not None
+    assert iniciar_sesion(conexion, "directora2", CLAVE, codigo=codigo_de_la_app()).token is not None
     assert iniciar_sesion(conexion, "directora", CLAVE).rechazo is not None
     assert "directora@ejemplo.cl" in linea_de(motor, "directora2")
 

@@ -110,6 +110,60 @@ Navidad, Fiestas Patrias y Halloween pasan del azul al acento del tema; en Media
 azules, y su texto queda apenas más claro. La pantalla que se cae dice «la barra de arriba». Las
 demás pantallas quedan igual.
 
+## v0.1.58 — 13 de noviembre de 2026
+
+**Cada cosa que se registra tiene un solo responsable.** La población la pone solo la U. de
+Información para la Gestión, y las plantillas y los compromisos, con sus observaciones, los anota
+solo Gestión Estratégica. El referente consulta los indicadores y los compromisos de su unidad, y
+no anota nada. El administrador sigue pudiendo todo.
+
+- **Gestión Estratégica deja de poner la población** (`dominio/acceso.py`): pierde
+  `poner_poblacion`. La sigue viendo, con su historial.
+- **El referente deja de anotar plantillas, compromisos, observaciones y seguimientos**: pierde
+  `anotar_plantillas` y `anotar_compromisos`. Sigue viendo y exportando lo de su unidad.
+- **Lo ya anotado queda como estaba**, a nombre de quien lo anotó. Si un referente dejó un
+  compromiso pendiente, el seguimiento lo anota Gestión Estratégica.
+- **Las rutas no cambian**: cada una pide el mismo permiso que antes. Al anotar se sigue
+  revisando el alcance por unidad, por si algún día anota un rol que ve solo su unidad; dos
+  pruebas le prestan el permiso al referente y muestran que sigue limitado a la suya.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+- **Pruebas.** En la de punta a punta, Gestión Estratégica anota el compromiso de IAAPS-12 y el
+  referente lo ve ya cumplido, después de que el servicio le rechazara anotarlo. Hay siete
+  pruebas nuevas y dos menos, las que daban por hecho que el referente anotaba.
+
+Lo que cambia en pantalla: para el referente, «Plantillas» y la ficha del indicador quedan sin los
+botones para anotar, el tablero de «Compromisos» queda sin arrastre ni botones de seguimiento,
+como lo ve Dirección, y el Inicio y la portada de «Indicadores» dejan de avisarle de plantillas
+por anotar. Para Gestión Estratégica, «Población» queda sin los botones para ponerla. Una
+pestaña que ya estaba abierta muestra los botones hasta recargar; si alguien los usa, el servicio
+responde «Tu rol no permite hacer esto». Las demás pantallas quedan igual.
+
+## v0.1.57 — 12 de noviembre de 2026
+
+**Nadie entra sin la app de autenticación.** RF20 pide el código de la app siempre, y hasta
+ahora quien se creó antes de los dos pasos, o tenía una contraseña puesta a mano, entraba solo
+con la contraseña.
+
+- **Con la contraseña bien y sin la app, la entrada no abre la sesión** (`servicio/acceso.py`).
+  Dice «Antes de entrar tienes que configurar tu app de autenticación: pide un enlace con
+  «¿Olvidaste tu contraseña?» o al administrador.», y ese enlace se la configura, porque no
+  tiene una que le pida el código. No cuenta como intento fallido y queda en la bitácora. Con la
+  contraseña mala la respuesta es la de siempre: no se sabe qué cuentas tienen app.
+- **`usuarios clave` le pone contraseña a mano solo a quien ya tiene la app**, y lo revisa antes
+  de pedirla. A los demás les sirve un enlace.
+- **Antes de desplegar, conviene mandarle un enlace a cada cuenta sin app**: `listar-usuarios`
+  las marca «sin app de autenticación» y `mandar-enlace` se lo manda. Si no, cada una pide el
+  suyo al entrar.
+- Las pruebas que entran sin tratar de los dos pasos dejan la app configurada en la base, como
+  quien ya escaneó el código QR, y entran con su código (`tests/app_de_prueba.py`). Tres pruebas
+  nuevas: sin la app no se entra, y a quien no la tiene no se le pone la contraseña a mano ni se
+  le pide.
+- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
+  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+
+En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
+
 ## v0.1.56 — 12 de noviembre de 2026
 
 **Una limpieza de podman ya no se lleva los respaldos, y la guía de parra ya no corre Python fuera

@@ -86,7 +86,7 @@ Comandos de KRISHNA. Funcionan desde cualquier carpeta del servidor.
       Le asigna su unidad a un referente. Sin unidad no ve ningún indicador.
 
   cambiar-clave USUARIO
-      Le pone una contraseña a mano, que pide dos veces.
+      Le pone una contraseña a mano, que pide dos veces. Solo si ya tiene la app.
 
   cambiar-rol USUARIO ROL
       Le cambia el rol y cierra sus sesiones.

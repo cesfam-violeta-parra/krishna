@@ -58,6 +58,10 @@ Cada rol entra con su usuario y hace lo suyo por la API, en orden:
 | Dirección | Compara 2026 con 2025 y exporta la síntesis | Cada año con su receta; el compromiso cumplido aparece al lado; la planilla se abre |
 | Administrador | Revisa la bitácora | Nada alterado, y cada acción a nombre de quien la hizo |
 
+> **Desde la v0.1.58 el referente no anota.** El compromiso sobre IAAPS-12 lo anota Gestión
+> Estratégica; el referente intenta anotarlo, el servicio se lo rechaza, y después lo ve ya
+> cumplido. La prueba cambió con eso; la tabla queda como se revisó el 29 de octubre.
+
 Una segunda prueba mide los tiempos de RNF01 en el mismo computador que corre las pruebas:
 un libro de prueba y veinte pedidos del cuadro síntesis. Es una alarma, no la medición
 oficial: si un cambio vuelve lento el sistema, falla en el CI antes de llegar a parra.

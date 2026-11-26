@@ -2,8 +2,9 @@
 #
 # Los roles son los usuarios del sistema que describe el diseño de la interfaz:
 # Dirección y su comité, los referentes de programa, la Unidad de Información para la
-# Gestión que tabula los REM, la Unidad de Gestión Estratégica que administra el catálogo
-# y las metas, y el administrador. Cada usuario tiene uno.
+# Gestión que tabula los REM y registra la poblacion, la Unidad de Gestión Estratégica que
+# administra el catálogo y las metas y anota las plantillas y los compromisos, y el
+# administrador. Cada usuario tiene uno.
 #
 # Un permiso nombra algo que se hace en el sistema, no una pantalla: la pantalla puede
 # cambiar de nombre y la regla sigue siendo la misma. El servicio revisa el permiso en
@@ -45,6 +46,10 @@ VER_INDICE = "ver_indice"
 VER_SINTESIS = "ver_sintesis"
 # La bitacora de auditoria la consulta quien administra el sistema (RF15).
 VER_AUDITORIA = "ver_auditoria"
+# Cada cosa que se registra tiene un solo responsable: los libros y la poblacion, la U. de
+# Información para la Gestión; las metas, las plantillas y los compromisos, Gestión
+# Estratégica. El referente consulta lo de su unidad y no registra nada. El administrador
+# puede todo.
 MANEJAR_LIBROS = "manejar_libros"
 PONER_METAS = "poner_metas"
 PONER_POBLACION = "poner_poblacion"
@@ -54,18 +59,18 @@ ANOTAR_PLANTILLAS = "anotar_plantillas"
 CERRAR_CORTES = "cerrar_cortes"
 # Los compromisos de gestion los ve la unidad del indicador y Dirección, no todo el que ve
 # indicadores: la U. de Información para la Gestión tabula los libros, pero lo que una
-# unidad se comprometio a hacer no es asunto suyo. Los anota el referente de la unidad,
-# y Gestión Estratégica, que les hace seguimiento con el comite.
+# unidad se comprometio a hacer no es asunto suyo. Los anota Gestión Estratégica, que les
+# hace seguimiento con el comite; el referente de la unidad los ve.
 VER_COMPROMISOS = "ver_compromisos"
 ANOTAR_COMPROMISOS = "anotar_compromisos"
 
 PERMISOS_DEL_ROL = {
     DIRECCION: frozenset({VER_INDICADORES, VER_INDICE, VER_SINTESIS, VER_COMPROMISOS}),
-    REFERENTE: frozenset({VER_INDICADORES, ANOTAR_PLANTILLAS, VER_COMPROMISOS, ANOTAR_COMPROMISOS}),
+    REFERENTE: frozenset({VER_INDICADORES, VER_COMPROMISOS}),
     INFORMACION_PARA_LA_GESTION: frozenset({VER_INDICADORES, MANEJAR_LIBROS, PONER_POBLACION}),
     GESTION_ESTRATEGICA: frozenset({
-        VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, PONER_POBLACION, ANOTAR_PLANTILLAS,
-        CERRAR_CORTES, VER_COMPROMISOS, ANOTAR_COMPROMISOS,
+        VER_INDICADORES, VER_INDICE, VER_SINTESIS, PONER_METAS, ANOTAR_PLANTILLAS, CERRAR_CORTES,
+        VER_COMPROMISOS, ANOTAR_COMPROMISOS,
     }),
     ADMINISTRADOR: frozenset({
         VER_INDICADORES, VER_INDICE, VER_SINTESIS, MANEJAR_LIBROS, PONER_METAS, PONER_POBLACION,

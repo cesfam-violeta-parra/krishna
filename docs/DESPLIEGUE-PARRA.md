@@ -256,11 +256,15 @@ qué ve y qué puede hacer:
 
 | Rol | Al entrar llega a | Además de ver los indicadores, puede |
 |---|---|---|
-| `direccion` | Cuadro síntesis | ver el índice, el cuadro síntesis y los compromisos |
-| `referente` | Indicadores | anotar plantillas y compromisos. Ve solo los indicadores de su unidad |
+| `direccion` | Inicio | ver el índice, el cuadro síntesis y los compromisos |
+| `referente` | Inicio | ver los compromisos. Ve solo los indicadores y los compromisos de su unidad, y no anota nada |
 | `informacion_para_la_gestion` | Libros REM | subir, archivar, eliminar y recalcular libros; poner la población |
-| `gestion_estrategica` | Indicadores | ver el índice y el cuadro síntesis; poner metas y población; anotar plantillas y compromisos; cerrar cortes |
-| `administrador` | Indicadores | todo lo anterior, y ver la bitácora de auditoría |
+| `gestion_estrategica` | Inicio | ver el índice y el cuadro síntesis; poner metas; anotar plantillas, compromisos y observaciones; cerrar cortes |
+| `administrador` | Inicio | todo lo anterior, y ver la bitácora de auditoría |
+
+Cada cosa que se registra tiene un solo responsable: la población la pone la U. de
+Información para la Gestión, y las plantillas y los compromisos los anota Gestión
+Estratégica. El administrador puede todo.
 
 Mientras no exista la pantalla de usuarios, se crean con un comando, **en parra**:
 
@@ -317,7 +321,8 @@ contraseña. `correo` le registra o le cambia el correo; los usuarios creados an
 hubiera correo no tienen, y lo necesitan para cambiar su contraseña solos. `enlace` le
 manda un enlace nuevo, de tres días, si el anterior se le venció o si olvidó la
 contraseña y no puede pedirlo él mismo. `clave` le pone una contraseña a mano, cuando no
-hay otra salida, y la pide dos veces sin mostrarla. Poner la contraseña, a mano o con un
+hay otra salida, y la pide dos veces sin mostrarla; solo a quien ya tiene la app, porque sin
+ella nadie entra: a los demás les sirve un `enlace`. Poner la contraseña, a mano o con un
 enlace, desbloquea al usuario: tras cinco intentos fallidos seguidos queda bloqueado
 quince minutos. La entrada no le dice que está bloqueado: le responde lo mismo que a una
 contraseña equivocada, para no contarle a nadie qué cuentas existen. Cada bloqueo queda en
@@ -377,12 +382,14 @@ fallido, igual que una contraseña.
   cambiarle la contraseña. Al quinto código equivocado, el enlace deja de servir.
 - Un enlace que manda el administrador con `enlace` vuelve a configurar la app. Es la
   salida de quien **perdió el teléfono**.
-- Quien se creó antes de los dos pasos, o tiene una contraseña puesta a mano con `clave`,
-  entra solo con la contraseña hasta que use un enlace. `listar` lo dice: «sin app de
-  autenticación». Para que todos entren en dos pasos, mándale un `enlace` a cada uno.
+- **Sin la app no se entra**, desde la v0.1.57. Quien se creó antes de los dos pasos, o
+  tiene una contraseña puesta a mano, ve al entrar que tiene que configurar su app: el
+  enlace que se pida con «¿Olvidaste tu contraseña?» se la configura. `listar` marca esas
+  cuentas «sin app de autenticación». A las que no tienen correo, el administrador les da
+  un `enlace`, que se muestra en la terminal para pasarlo a mano.
 
-La herramienta que mide los tiempos (`herramientas/medir_tiempos.py`) pide el código
-cuando el usuario ya tiene la app.
+La herramienta que mide los tiempos (`herramientas/medir_tiempos.py`) pide también el código
+de la app.
 
 ### El correo
 
@@ -465,8 +472,8 @@ KRISHNA lee los libros de 2025 y de 2026: cada año tiene su formato declarado e
 formato declarado se rechaza al subirlo, con ese motivo.
 
 Los indicadores de un año dividen por la población del año anterior. Para los de 2025
-hace falta la de 2024: la total, que se escribe en la base, y la de sexo y edad, que se
-pone en la pantalla «Población».
+hace falta la de 2024, la total y la de sexo y edad, que la U. de Información para la
+Gestión pone en la pantalla «Población».
 
 ---
 

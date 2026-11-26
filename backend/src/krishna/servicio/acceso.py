@@ -23,9 +23,10 @@
 # en dos pasos: la contraseña, y el codigo de seis digitos que muestra la app
 # (dominio/dos_pasos.py). Un enlace que pidio ella misma le pide ese codigo; uno que mando
 # el administrador vuelve a configurar la app, porque es la salida de quien perdio el
-# telefono. Quien se creo antes de los dos pasos entra solo con la contraseña hasta que
-# use un enlace. En el enlace va primero el codigo (confirmar_codigo) y despues, en otra
-# pantalla, la contraseña (poner_clave_con_enlace).
+# telefono. Sin la app no se entra: a quien todavia no la configuro, porque su cuenta es
+# de antes de los dos pasos o su contraseña se puso a mano, se le dice que pida un enlace,
+# y ese enlace se la configura. En el enlace va primero el codigo (confirmar_codigo) y
+# despues, en otra pantalla, la contraseña (poner_clave_con_enlace).
 
 import hashlib
 import os
@@ -90,6 +91,13 @@ ENLACE_QUE_NO_SIRVE = (
 # leer: cambio la clave que los cifra, o alguien lo toco en la base. No se entra solo con
 # la contraseña. La salida es un enlace del administrador, que configura la app de nuevo.
 APP_ILEGIBLE = "Tu app de autenticación tiene que configurarse de nuevo. Pídele un enlace al administrador."
+# Para quien escribio bien la contraseña y todavia no configura su app: tampoco entra solo con
+# ella. El enlace que pida ella misma le configura la app, porque no hay una que le pida el
+# codigo; si su cuenta no tiene correo, el enlace se lo da el administrador.
+APP_SIN_CONFIGURAR = (
+    "Antes de entrar tienes que configurar tu app de autenticación: "
+    "pide un enlace con «¿Olvidaste tu contraseña?» o al administrador."
+)
 CODIGO_RECHAZADO = "El código no coincide."
 CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente."
 DEMASIADOS_CODIGOS = "Se equivocó el código demasiadas veces y el enlace dejó de servir. Pide otro."
@@ -216,14 +224,31 @@ def _usuario_existente(conexion, usuario):
     return fila
 
 
+def exigir_la_app(conexion, usuario):
+    """La fila del usuario, si ya configuro su app de autenticacion; si no, UsuarioRechazado.
+
+    Una contraseña puesta a mano no le sirve a quien no tiene la app, porque sin ella no
+    entra: lo que le sirve es un enlace, que le deja poner su contraseña y configurar la app.
+    """
+    fila = _usuario_existente(conexion, usuario)
+    if fila["secreto_dos_pasos"] is None:
+        raise UsuarioRechazado(
+            f"{fila['usuario']} todavía no configura su app de autenticación, y sin ella no entra. "
+            "Mándale un enlace: con él pone su contraseña y configura la app."
+        )
+    return fila
+
+
 def cambiar_clave(conexion, usuario, clave, ahora=None, *, quien):
     """Cambia la contraseña y cierra las sesiones y los enlaces abiertos.
 
     Se cambia una contraseña, muchas veces, porque alguien mas la supo. Si esa persona
     ya tenia una sesion abierta, cambiarla no serviria de nada si la sesion siguiera.
+
+    Solo a quien ya configuro su app (exigir_la_app).
     """
     ahora = ahora or _ahora()
-    fila = _usuario_existente(conexion, usuario)
+    fila = exigir_la_app(conexion, usuario)
     problemas = problemas_de_la_clave(clave, fila["usuario"])
     if problemas:
         raise UsuarioRechazado(" ".join(problemas))
@@ -362,8 +387,9 @@ def cambiar_nombre(conexion, usuario, nombre, *, quien):
 
 
 def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
-    """Abre una sesion si el usuario y la contraseña coinciden, y el codigo de la app si
-    la persona ya la configuro. Sin codigo, responde que falta (falta_codigo).
+    """Abre una sesion si coinciden el usuario, la contraseña y el codigo de la app. Con la
+    contraseña bien y sin codigo, responde que falta (falta_codigo). Quien todavia no
+    configura la app no entra: se le dice que pida un enlace.
 
     No lanza excepcion al rechazar: devuelve el motivo. Asi quien llama puede confirmar la
     transaccion igual, y el intento fallido queda anotado aunque no se haya entrado. Un
@@ -397,19 +423,23 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     if not _clave_coincide(fila["clave"], clave):
         return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA, avisar_bloqueo=False)
 
-    if fila["secreto_dos_pasos"] is not None:
-        secreto = _descifrado(fila["secreto_dos_pasos"], cifrado.donde_del_usuario(fila["id"]))
-        if secreto is None:
-            _rechazada(conexion, fila["usuario"], "el secreto de la app no se puede leer")
-            return Entrada(rechazo=APP_ILEGIBLE)
-        if not codigo:
-            return Entrada(falta_codigo=True)
-        paso = paso_del_codigo(secreto, codigo, ahora)
-        if paso is None:
-            return _fallo(conexion, fila, intentos, ahora, "código de la app incorrecto", CODIGO_RECHAZADO)
-        if _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"]):
-            return _fallo(conexion, fila, intentos, ahora, "código de la app ya usado", CODIGO_YA_USADO)
-        almacen.anotar_paso_usado(conexion, fila["id"], paso)
+    # Con la contraseña bien, decirle por que no entra no le cuenta nada que no sepa, y no es
+    # un intento fallido: el que falla es el que no sabe la contraseña.
+    if fila["secreto_dos_pasos"] is None:
+        _rechazada(conexion, fila["usuario"], "todavía no configura su app")
+        return Entrada(rechazo=APP_SIN_CONFIGURAR)
+    secreto = _descifrado(fila["secreto_dos_pasos"], cifrado.donde_del_usuario(fila["id"]))
+    if secreto is None:
+        _rechazada(conexion, fila["usuario"], "el secreto de la app no se puede leer")
+        return Entrada(rechazo=APP_ILEGIBLE)
+    if not codigo:
+        return Entrada(falta_codigo=True)
+    paso = paso_del_codigo(secreto, codigo, ahora)
+    if paso is None:
+        return _fallo(conexion, fila, intentos, ahora, "código de la app incorrecto", CODIGO_RECHAZADO)
+    if _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"]):
+        return _fallo(conexion, fila, intentos, ahora, "código de la app ya usado", CODIGO_YA_USADO)
+    almacen.anotar_paso_usado(conexion, fila["id"], paso)
 
     if intentos.fallidos or intentos.bloqueado_hasta:
         almacen.anotar_intentos(conexion, fila["id"], Intentos(0, None))

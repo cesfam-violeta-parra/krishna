@@ -1,6 +1,6 @@
 // Las plantillas de estructura y proceso: IAAPS-1, 2.1 y 2.2, que no salen del REM sino
 // de un documento —la autoevaluacion MAIS, la visita de supervision del Servicio de
-// Salud—. El referente anota aqui lo que dice el documento, una vez por corte.
+// Salud—. Gestión Estratégica anota aqui lo que dice el documento, una vez por corte.
 //
 // Cada corte vale por si mismo: la visita de julio no se suma a la de mayo. Anotar de
 // nuevo un corte no borra lo anterior, que queda en el historial; y si otro anoto

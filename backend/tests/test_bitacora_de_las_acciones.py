@@ -25,6 +25,7 @@ from krishna.servicio.catalogo import cargar_catalogo
 from krishna.servicio.exportaciones import exportar_indicador, exportar_sintesis
 from krishna.servicio.metas import poner_meta
 # tests/ no es un paquete: pytest pone esa carpeta en el camino.
+from app_de_prueba import codigo_de_la_app, dejar_la_app
 from test_libros import CATALOGO, MotorPrestado, abrir, motor  # noqa: F401
 
 FINES_DE_OCTUBRE = date(2026, 10, 25)
@@ -102,7 +103,8 @@ def test_poner_una_meta(conexion, motor):  # noqa: F811
 
 def test_entrar_salir_bien_y_mal(conexion):
     crear_usuario(conexion, "directora", "Directora de prueba", "direccion", CLAVE, quien="admin")
-    iniciar_sesion(conexion, "directora", CLAVE)
+    dejar_la_app(conexion, "directora")
+    iniciar_sesion(conexion, "directora", CLAVE, codigo=codigo_de_la_app())
     iniciar_sesion(conexion, "directora", "otra clave cualquiera")
 
     creado, entro, fallo = ultimos(conexion, 3)

@@ -4,8 +4,9 @@
 # Las otras pruebas revisan cada pieza por separado. Esta revisa que las piezas se
 # conecten: que el libro que sube Información para la Gestión llegue a la pantalla de
 # Dirección con sus casillas de origen, que la meta que pone Gestión Estratégica sea la
-# que juzga al indicador, que el compromiso del referente aparezca al comparar años, y
-# que todo quede en la bitacora a nombre de quien lo hizo.
+# que juzga al indicador, que el compromiso que anota Gestión Estratégica lo vea el
+# referente de esa unidad y aparezca al comparar años, y que todo quede en la bitacora a
+# nombre de quien lo hizo.
 #
 # Los libros son sinteticos (los arma conftest.py). Esto prueba que el flujo funciona, no
 # que las cifras del CESFAM sean correctas: eso lo prueba el contraste contra el calculo
@@ -165,35 +166,36 @@ def test_un_anio_de_trabajo_de_punta_a_punta(servicio, libro_de_prueba, libro_p_
     assert indice["cortes"][1]["cierre"]["cerrado_por"] == "gestion-estrategica"
     assert direccion.get(f"/establecimientos/{cesfam}/sintesis").json()["cierre"] is not None
 
-    # --- El referente trabaja solo con lo de su unidad. ---
+    # --- El referente consulta solo lo de su unidad, y no anota. ---
     assert {i["unidad"] for i in referente.get("/indicadores").json()} == {"Curso de Vida"}
     compromiso = {
         "codigo": "IAAPS-12", "anio": 2026, "corte": 2, "tipo": "compromiso",
         "descripcion": "Rescatar a las gestantes que no ingresaron antes de las 14 semanas",
         "responsable": "Matrona del sector", "plazo": "2026-09-30",
     }
-    respuesta = referente.post(f"/establecimientos/{cesfam}/compromisos", json=compromiso)
-    assert respuesta.status_code == 201, respuesta.text
-    del_referente = respuesta.json()["id"]
-    ajeno = referente.post(f"/establecimientos/{cesfam}/compromisos", json={**compromiso, "codigo": "IAAPS-3"})
-    assert ajeno.status_code == 403
+    rechazado = referente.post(f"/establecimientos/{cesfam}/compromisos", json=compromiso)
+    assert (rechazado.status_code, rechazado.json()["detail"]) == (403, "Tu rol no permite hacer esto.")
     assert referente.get(f"/establecimientos/{cesfam}/indice", params={"anio": 2026}).status_code == 403
 
-    # Gestión Estratégica anota una observacion sobre un indicador de otra unidad, y le
-    # hace el seguimiento al compromiso del referente.
+    # --- Gestión Estratégica anota el compromiso, una observacion sobre un indicador de otra
+    # unidad, y le hace el seguimiento al compromiso. ---
+    respuesta = gestion.post(f"/establecimientos/{cesfam}/compromisos", json=compromiso)
+    assert respuesta.status_code == 201, respuesta.text
+    del_ingreso_precoz = respuesta.json()["id"]
     respuesta = gestion.post(f"/establecimientos/{cesfam}/compromisos", json={
         "codigo": "IAAPS-3", "anio": 2026, "corte": 2, "tipo": "observacion",
         "descripcion": "Faltan cinco meses del corte: la cifra todavía no dice nada",
     })
     assert respuesta.status_code == 201, respuesta.text
-    respuesta = gestion.post(f"/compromisos/{del_referente}/seguimiento",
+    respuesta = gestion.post(f"/compromisos/{del_ingreso_precoz}/seguimiento",
                              json={"estado": "cumplido", "nota": "Ingresaron las cuatro gestantes rescatadas"})
     assert respuesta.status_code == 201, respuesta.text
 
     los_ve_direccion = direccion.get(f"/establecimientos/{cesfam}/compromisos").json()
     assert sorted(c["codigo"] for c in los_ve_direccion) == ["IAAPS-12", "IAAPS-3"]
-    [el_suyo] = referente.get(f"/establecimientos/{cesfam}/compromisos").json()
-    assert (el_suyo["id"], el_suyo["estado"]) == (del_referente, "cumplido")
+    # El referente ve solo el de su unidad, ya cumplido.
+    [el_de_su_unidad] = referente.get(f"/establecimientos/{cesfam}/compromisos").json()
+    assert (el_de_su_unidad["id"], el_de_su_unidad["estado"]) == (del_ingreso_precoz, "cumplido")
 
     # --- Dirección compara con el año anterior. ---
     comparacion = direccion.get(f"/establecimientos/{cesfam}/indice/2026/comparacion", params={"con": 2025}).json()
@@ -229,7 +231,7 @@ def test_un_anio_de_trabajo_de_punta_a_punta(servicio, libro_de_prueba, libro_p_
     assert quienes(acciones.LIBRO_PROCESADO) == [acciones.SISTEMA] * 4
     assert quienes(acciones.META_PUESTA) == ["gestion-estrategica"]
     assert quienes(acciones.CORTE_CERRADO) == ["gestion-estrategica"]
-    assert quienes(acciones.COMPROMISO_ANOTADO) == ["gestion-estrategica", "referente"]
+    assert quienes(acciones.COMPROMISO_ANOTADO) == ["gestion-estrategica", "gestion-estrategica"]
     assert quienes(acciones.COMPROMISO_SEGUIDO) == ["gestion-estrategica"]
     assert quienes(acciones.EXPORTACION) == ["direccion", "referente"]
 
