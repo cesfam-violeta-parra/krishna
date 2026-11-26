@@ -1,71 +1,550 @@
 \capitulo{Análisis}
 \label{cap:analisis}
 
-\section{Procesos de Negocios futuros}
+Este capítulo modela cómo funciona el ciclo del dato con KRISHNA: el proceso de negocio futuro, los casos de uso que lo sostienen y el modelo de los datos que maneja.
 
-Descripciones de los procesos de negocio (UML/BPMN) como punto de partida del modelamiento del software. Debería existir una nueva "vista" del proceso de negocio que solucione de mejor forma el problema, por ejemplo el e-commerce hace que el proceso de negocio sea totalmente distinto al que existía en la empresa.
+\section{Procesos de negocio futuros}
+\label{sec:procesos-futuros}
 
-\section{Diagrama de Flujo de Datos}
-\label{sec:dfd}
+La figura~\ref{fig:bpmn-propuesto} muestra el ciclo del dato con KRISHNA, en la misma notación y con los mismos carriles que el proceso actual (figura~\ref{fig:bpmn-actual}), más uno nuevo para el sistema. Las tareas con un engranaje las hace KRISHNA por sí solo; las que tienen una persona las hace alguien del CESFAM, trabajando en KRISHNA.
 
-Considera la representación de la funcionalidad del software, en 3 niveles de descomposición contexto, superior y detalle. Este ítem es EXCLUYENTE al ítem~\ref{sec:casos-uso}.
+El proceso parte igual que hoy: la atención genera el dato, y la Unidad de Información para la Gestión lo tabula en los REM y los carga cada mes en el sistema del DEIS. La diferencia empieza cuando sube esos mismos libros a KRISHNA. KRISHNA valida cada libro y, si encuentra observaciones que bloquean, lo deja en cuarentena para que la unidad lo corrija y lo vuelva a subir; si no, calcula los indicadores, guarda las casillas de origen de cada cifra y proyecta su cierre. La Unidad de Gestión Estratégica ya no arma los tableros: revisa el estado y las brechas y, al terminar cada corte, lo cierra y lleva la síntesis al comité. Si el comité decide que hacen falta cambios, acuerda compromisos con responsable y plazo, que la unidad registra y sigue en KRISHNA, y el ciclo vuelve a medir.
 
+% Página horizontal, como el proceso actual: el diagrama es más ancho que alto.
+\begin{landscape}
+\begin{figure}[H]
+\centering
+\input{figuras/bpmn-estilos}
+\resizebox{!}{14.6cm}{\input{figuras/bpmn-propuesto}}
+\caption{Proceso futuro del ciclo del dato en el CESFAM Violeta Parra, con KRISHNA, en notación BPMN. Fuente: elaboración propia.}
+\label{fig:bpmn-propuesto}
+\end{figure}
+\end{landscape}
+
+El diagrama simplifica una cosa. Una observación que bloquea solo impide calcular los indicadores que usan esa sección del libro: los demás se calculan igual.
+
+El registro de los datos que no vienen en el REM es un proceso aparte (figura~\ref{fig:bpmn-documentos}). Parte cuando llega al CESFAM un documento: si es el certificado de FONASA, la Unidad de Información para la Gestión registra la población inscrita; si fija metas o plantillas, la Unidad de Gestión Estratégica las registra. Los dos procesos no se comunican entre sí ni se esperan: cada uno ocurre cuando llega lo que lo inicia. El registro solo deja en KRISHNA la población, las metas y las plantillas que el ciclo del dato usa al calcular y revisar los indicadores.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bpmn-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bpmn-documentos}}
+\caption{Proceso futuro de registro de los datos que no vienen en el REM, en notación BPMN. Fuente: elaboración propia.}
+\label{fig:bpmn-documentos}
+\end{figure}
+
+La tabla~\ref{tab:cambios-proceso} resume qué cambia en el ciclo y qué no. KRISHNA reemplaza trabajo manual, no unidades: cada una sigue haciendo lo suyo.
+
+\begin{table}[tbp]
+\centering
+\caption{Lo que cambia y lo que no en el ciclo del dato con KRISHNA.}
+\label{tab:cambios-proceso}
+{\fuentecuadro
+\begin{tabularx}{\linewidth}{@{}L{4.2cm}X@{}}
+\gruesa
+\textbf{Aspecto} & \textbf{Con KRISHNA} \\ \hline
+\grupo{2}{Lo que cambia}
+Cálculo de los indicadores & Deja de hacerse a mano en los tableros: KRISHNA lo hace al subir cada libro. \\ \hline
+Revisión del libro & Cada libro se valida antes de usarse, y uno con observaciones que bloquean vuelve a la unidad que lo tabuló. \\ \hline
+Origen de las cifras & Cada cifra guarda las casillas de las que sale. \\ \hline
+Acuerdos del comité & Quedan como compromisos con responsable, plazo y seguimiento. \\ \hline
+\grupo{2}{Lo que no cambia}
+El dato & Lo genera la atención y se registra en la ficha clínica. \\ \hline
+El REM & Lo tabula la Unidad de Información para la Gestión y lo carga en el sistema del DEIS. \\ \hline
+La decisión & La toma la Dirección con su comité. \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+% Se usan casos de uso y no diagrama de flujo de datos: la plantilla pide uno de los dos.
 \section{Diagrama de casos de uso}
 \label{sec:casos-uso}
 
-Cada uno de los requerimientos funcionales deben ser representados a través de 1 o más CU. Recuerde que esta técnica no admite DESCOMPOSICIÓN. Este ítem es EXCLUYENTE al ítem~\ref{sec:dfd}.
+Esta sección modela las funciones de KRISHNA como casos de uso: presenta sus actores, los tres diagramas que reúnen los diecisiete casos y su relación con los requerimientos. A continuación desarrolla cinco especificaciones principales; las doce complementarias se incluyen en el anexo~\ref{cap:anexo-casos-uso}. Cada requerimiento funcional (sección~\ref{sec:requerimientos-funcionales}) queda cubierto por al menos un caso de uso.
 
 \subsection{Actores}
+\label{sec:actores}
 
-Por cada actor se debe describir:
-\begin{itemize}
-  \item Su rol o funciones dentro de la empresa
-  \item Nivel de conocimientos técnicos requeridos
-  \item Nivel privilegio en el sistema y las funcionalidades del software a las cuales tiene acceso
+KRISHNA controla el acceso por rol. Cada persona tiene un solo rol, y los permisos se asignan al rol y no a la persona. El referente de programa tiene además una unidad, que limita lo que ve a los indicadores de esa unidad. La pantalla solo muestra lo que el rol permite, y el servicio lo vuelve a revisar en cada pedido. La tabla~\ref{tab:actores} describe cada actor: su función en el CESFAM, los conocimientos técnicos que necesita y lo que puede hacer en KRISHNA. La matriz completa de permisos se presenta en el capítulo de diseño.
+
+{\fuentecuadro
+\begin{xltabular}{\linewidth}{@{}L{2.4cm}L{3.5cm}L{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Actores de KRISHNA.}\label{tab:actores}\\
+\gruesa
+\textbf{Actor} & \textbf{Función en el CESFAM} & \textbf{Conocimientos técnicos} & \textbf{Qué puede hacer en KRISHNA} \\ \hline
+\endfirsthead
+\caption[]{Actores de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Actor} & \textbf{Función en el CESFAM} & \textbf{Conocimientos técnicos} & \textbf{Qué puede hacer en KRISHNA} \\ \hline
+\endhead
+\textbf{Dirección} & Dirige el establecimiento y, con los cuatro subdirectores, forma el comité que decide. & Usar un navegador web y leer indicadores. & Ver todos los indicadores con su origen, el cuadro síntesis, el índice IAAPS y los compromisos, y exportar el cuadro síntesis y el detalle de cada indicador. No modifica datos. Al entrar, llega a Inicio. \\ \hline
+\textbf{Referente de programa} & Profesional responsable de un programa de salud y de sus indicadores. & Usar un navegador web y conocer la orientación técnica de sus indicadores. & Ver solo los indicadores de su unidad, con su origen, sus plantillas y sus compromisos, y exportar su detalle. No modifica datos. No ve el cuadro síntesis ni el índice IAAPS. \\ \hline
+\textbf{Unidad de Información para la Gestión} & Tabula los REM y los carga en el sistema del DEIS. & Manejar los libros REM en Excel y conocer su estructura. & Subir, archivar, devolver a la lista, reintentar, recalcular y eliminar libros; registrar la población; ver todos los indicadores y exportar su detalle. No ve los compromisos. Al entrar, llega a la lista de libros. \\ \hline
+\textbf{Unidad de Gestión Estratégica} & Asesora a la Dirección: analiza los indicadores y arma el cuadro síntesis. & Conocer las orientaciones técnicas, las metas y los cortes. & Ver los indicadores, el cuadro síntesis, el índice IAAPS y los compromisos; registrar metas y plantillas; cerrar cortes; anotar compromisos y su seguimiento; exportar el cuadro síntesis y el detalle de cada indicador. No maneja los libros. \\ \hline
+\textbf{Administrador} & Rol técnico, no una unidad del CESFAM. & Administrar un servidor Linux por terminal. & Todo lo anterior y la bitácora de auditoría. Con comandos en el servidor, administra los usuarios y carga el catálogo de definiciones. \\ \hline
+\textbf{Servicio de correo} (actor secundario) & Sistema externo; en \texttt{parra}, Gmail. & No aplica. & Recibe de KRISHNA los enlaces para crear o recuperar la contraseña y los entrega a cada persona. \\ \gruesa
+\end{xltabular}}
+
+La app de autenticación del segundo paso no es un actor: calcula su código en el teléfono, sin comunicarse con KRISHNA.
+
+Los cinco roles son usuarios de KRISHNA, y la figura~\ref{fig:cu-actores} lo muestra como una jerarquía: el usuario es el actor general y cada rol lo hereda. Así, un caso de uso unido al usuario lo puede ejecutar cualquiera de los cinco roles. El referente de programa no tiene casos de uso propios: usa los del usuario, limitados a los indicadores de su unidad.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/uml-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/cu-actores}}
+\caption{Jerarquía de los actores de KRISHNA. Fuente: elaboración propia.}
+\label{fig:cu-actores}
+\end{figure}
+
+\subsection{Casos de uso y descripción}
+\label{sec:casos-uso-descripcion}
+
+Los diecisiete casos de uso de KRISHNA se agrupan en tres paquetes: carga y cálculo (figura~\ref{fig:cu-carga}), consulta y seguimiento (figura~\ref{fig:cu-seguimiento}) y acceso y administración (figura~\ref{fig:cu-acceso}). Cada diagrama, en notación UML \citep{omg2017uml}, muestra dentro del borde de KRISHNA los casos de su paquete y, afuera, los actores que los usan. Un caso unido al usuario lo ejecuta cualquiera de los cinco roles. El administrador aparece unido solo a sus casos propios, pero puede ejecutar también todos los demás. Como la técnica no admite descomposición, validar el libro y calcular los indicadores son parte del flujo de CU01 y no casos aparte.
+
+En la carga, la Unidad de Información para la Gestión sube cada mes los libros REM y revisa el informe de validación de cada uno; si un libro queda en cuarentena, lo corrige y lo vuelve a subir. También puede reintentar un libro rechazado, archivarlo, devolverlo a la lista o eliminarlo, y recalcular una carga cuando cambia una definición o llega el dato que faltaba. El administrador carga el catálogo de definiciones.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/uml-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/cu-carga}}
+\caption{Casos de uso del paquete Carga y cálculo. Fuente: elaboración propia.}
+\label{fig:cu-carga}
+\end{figure}
+
+En la consulta y el seguimiento, la Dirección entra al cuadro síntesis, consulta el índice IAAPS y la comparación con el año anterior, y abre la ficha de un indicador cuando quiere saber de dónde sale una cifra. La Unidad de Gestión Estratégica registra las metas y las plantillas cuando llegan sus documentos, sigue el estado de los indicadores y sus brechas, cierra cada corte cuando termina y lleva al comité la síntesis exportada; después registra los compromisos que se acuerdan y su seguimiento. La Unidad de Información para la Gestión registra la población inscrita cuando llega su certificación, y cada referente de programa sigue los indicadores de su unidad y sus compromisos.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/uml-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/cu-seguimiento}}
+\caption{Casos de uso del paquete Consulta y seguimiento. Fuente: elaboración propia.}
+\label{fig:cu-seguimiento}
+\end{figure}
+
+En el acceso, todos entran con su contraseña y el código de su app, y si la olvidan la recuperan con un enlace al correo. El administrador da de alta a las personas y revisa la bitácora de auditoría.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/uml-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/cu-acceso}}
+\caption{Casos de uso del paquete Acceso y administración. Fuente: elaboración propia.}
+\label{fig:cu-acceso}
+\end{figure}
+
+La tabla~\ref{tab:cu-rf} cruza cada caso de uso con su actor principal y con los requerimientos funcionales que cubre. La bitácora de auditoría (RF15) se cumple además en todos los casos que cambian algo, abren una sesión o exportan: cada uno deja su registro.
+
+{\fuentecuadro
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}XL{4.4cm}L{3.0cm}@{}}
+\caption{Casos de uso, actor principal y requerimientos funcionales.}\label{tab:cu-rf}\\
+\gruesa
+\textbf{Caso de uso} & \textbf{Actor principal} & \textbf{RF} \\ \hline
+\endfirsthead
+\caption[]{Casos de uso, actor principal y requerimientos funcionales (continuación).}\\
+\gruesa
+\textbf{Caso de uso} & \textbf{Actor principal} & \textbf{RF} \\ \hline
+\endhead
+\grupo{3}{Carga y cálculo}
+CU01 Subir un libro REM & U. de Información para la Gestión & RF01, RF02, RF03, RF06 \\ \hline
+CU02 Administrar los libros cargados & U. de Información para la Gestión & RF03 \\ \hline
+CU03 Reprocesar una carga & U. de Información para la Gestión & RF06 \\ \hline
+CU04 Cargar el catálogo de definiciones & Administrador & RF05 \\ \hline
+\grupo{3}{Consulta y seguimiento}
+CU05 Registrar la población & U. de Información para la Gestión & RF17 \\ \hline
+CU06 Registrar una meta & U. de Gestión Estratégica & RF17 \\ \hline
+CU07 Anotar una plantilla & U. de Gestión Estratégica & RF04 \\ \hline
+CU08 Consultar un indicador & Usuario & RF07, RF08, RF10, RF11 \\ \hline
+CU09 Consultar el cuadro síntesis & Dirección & RF09, RF10 \\ \hline
+CU10 Consultar el índice IAAPS & Dirección & RF16, RF18 \\ \hline
+CU11 Cerrar un corte & U. de Gestión Estratégica & RF19 \\ \hline
+CU12 Registrar un compromiso de gestión & U. de Gestión Estratégica & RF12 \\ \hline
+CU13 Exportar una planilla & Usuario & RF13 \\ \hline
+\grupo{3}{Acceso y administración}
+CU14 Autenticarse con dos factores & Usuario & RF20 \\ \hline
+CU15 Habilitar la cuenta & Usuario & RF20 \\ \hline
+CU16 Administrar usuarios & Administrador & RF14 \\ \hline
+CU17 Consultar la bitácora de auditoría & Administrador & RF15 \\ \gruesa
+\end{xltabular}}
+
+\subsection{Especificación de los casos de uso}
+\label{sec:casos-uso-especificacion}
+
+KRISHNA contempla diecisiete casos de uso, identificados y vinculados a sus actores y requerimientos en la tabla~\ref{tab:cu-rf}. Los tres diagramas de la sección anterior conservan la representación de los diecisiete.
+
+En este apartado se presentan las \textbf{cinco especificaciones centrales} para comprender el ciclo operativo de los indicadores IAAPS: la carga de un libro REM (CU01), la consulta trazable de un indicador (CU08), la consulta del índice IAAPS (CU10), el cierre de un corte (CU11) y el acceso seguro (CU14). La selección prioriza los casos que materializan el recorrido del dato y las decisiones que sustentan los objetivos del software; no elimina ni cambia el alcance de los demás casos.
+
+Las \textbf{doce especificaciones complementarias}, que corresponden al registro de los demás datos, al mantenimiento de las cargas, al seguimiento de compromisos, a la exportación y a la administración, se conservan íntegramente en el anexo~\ref{cap:anexo-casos-uso}. Las referencias cruzadas entre casos mantienen sus identificadores CU originales.
+
+Cada caso de uso se presenta en una ficha tabular uniforme con descripción, actores, precondiciones, flujos básico y alternativos, y postcondiciones. Las columnas Actor y Sistema permiten seguir los pasos de izquierda a derecha, y las alternativas conservan la numeración del paso original seguida de una letra. Las fichas pueden continuar en la página siguiente sin dividir artificialmente sus flujos.
+
+% Las tablas de flujo no llevan leyenda independiente: son parte de la ficha.
+% Las filas «Flujo básico» y «Flujos alternativos» terminan en \\* \filetedeficha
+% (formato.sty) y no en \hline, que en longtable deja cortar la página justo ahí: así
+% nunca quedan solas al pie, sin su primer paso.
+
+\subsubsection{CU01 Subir un libro REM}
+\label{cu:subir-libro}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU01 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{La Unidad de Información para la Gestión sube uno o más libros REM de las series A y P. KRISHNA guarda cada libro tal como llegó, lo valida y calcula sus indicadores, con el linaje de cada cifra.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que maneja libros.
+  \item El catálogo tiene registrado el formato de la serie del libro para su año (CU04).
 \end{itemize}
-
-\subsection{Casos de Uso y descripción}
-
-Aquí se presenta el diagrama de los casos de uso para mostrar la interacción entre los actores y los casos de uso. Además del diagrama se debe describir en forma textual (palabras) la forma como los actores harán uso del sistema. Esta descripción es general y no debe indicar el detalle de la ejecución de cada caso de uso.
-
-\subsection{Especificación de los Casos de Uso}
-
-Para cada caso de uso (ovalo) del diagrama deben describir el ítem (\ref{sec:caso-uso-ficha})
-
-\subsubsection{Caso de Uso: <nombre caso de uso>}
-\label{sec:caso-uso-ficha}
-
-\begin{itemize}
-  \item Descripción: Descripción general del Caso de Uso
-  \item Pre-Condiciones: Se listan las condiciones que deben cumplirse para que ocurra el caso de Uso 1
-  \item Flujo de Eventos Básicos: Descripción de la secuencia de acciones del caso de uso para clarificar en lenguaje natural lo que el sistema hace cuando el caso de uso es comenzado por un actor y cómo el sistema interactúa con los actores
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Abre la pantalla de libros y elige uno o más archivos. &  \\ \hline
+ &  & 2. Revisa que cada archivo sea un libro Excel (.xlsx o .xlsm) de no más de 25 MB. \\ \hline
+ &  & 3. Lee en la hoja NOMBRE el establecimiento, el mes, el año y la versión del formato, y reconoce la serie por el nombre de las hojas. \\ \hline
+ &  & 4. Guarda el libro original sin modificarlo, con su huella digital, la fecha y el responsable de la carga, y lo registra como recibido. \\ \hline
+ &  & 5. Valida el libro: lee las casillas de cada sección que declara el catálogo y registra una observación por cada casilla que no cumple las reglas. \\ \hline
+ &  & 6. Calcula los indicadores según la definición vigente del año y guarda cada medición con su linaje. \\ \hline
+ &  & 7. Marca el libro como validado y deja cada paso en la bitácora de auditoría. \\ \hline
+ & 8. Abre el libro en la lista. &  \\ \hline
+ &  & 9. Muestra su estado, el informe de validación por sección y las mediciones calculadas. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 2a. Sube un archivo que no es un libro Excel o que pesa más de 25 MB. &  \\ \hline
+ &  & 2a.1. Rechaza el archivo, despliega un mensaje con el motivo y no guarda nada. \\ \hline
+ & 3a. Sube un libro cuyo mes, establecimiento o serie no se reconocen, cuya serie no tiene formato registrado para ese año, o de la serie P de un mes que no es junio ni diciembre. &  \\ \hline
+ &  & 3a.1. Rechaza el libro, despliega un mensaje con el motivo y no guarda nada. \\ \hline
+ & 4a. Sube un archivo que ya se había cargado. &  \\ \hline
+ &  & 4a.1. Rechaza el archivo e indica cuál es la carga anterior. \\ \hline
+ &  & 5a. Detecta que al libro le falta una sección del formato. \\ \hline
+ &  & 5a.1. Registra el libro como rechazado, con el motivo. El actor puede reintentarlo (CU03). \\ \hline
+ &  & 5b. Detecta observaciones que bloquean. \\ \hline
+ &  & 5b.1. Deja el libro en cuarentena y calcula solo los indicadores cuyas secciones no tienen observaciones que bloquean. El actor corrige el libro y lo vuelve a subir. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El libro original queda guardado sin modificar, con su huella, su fecha y su responsable.
+  \item Sus casillas, sus observaciones y sus mediciones con linaje quedan en la base, y el libro queda validado, en cuarentena o rechazado.
+  \item Cada paso queda en la bitácora de auditoría.
 \end{itemize}
-\renewcommand{\arraystretch}{1.05}
-\begin{tabularx}{\linewidth}{|X|X|}
-\hline
-Al actor & El sistema \\ \hline
-1 & 2 \\ \hline
-3 & 4 \\ \hline
-\end{tabularx}
-\renewcommand{\arraystretch}{1.25}
-\begin{itemize}
-  \item Flujo de Eventos Alternativo: Se describe cada uno de los flujos alternativos que el caso de uso puede tener.
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+
+\subsubsection{CU08 Consultar un indicador}
+\label{cu:consultar-indicador}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU08 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor abre la ficha de un indicador y baja, si quiere, hasta el detalle de un mes: su cifra con el numerador y el denominador, las casillas del REM de las que sale y el libro del que vienen. Es el recorrido que hace verificable cada cifra.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Usuario: cualquier persona con cuenta; el referente de programa, solo con los indicadores de su unidad.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14).
+  \item El indicador tiene al menos una medición.
 \end{itemize}
-\renewcommand{\arraystretch}{1.05}
-\begin{tabularx}{\linewidth}{|X|X|}
-\hline
-Al actor & El sistema \\ \hline
-2(a) & 5 \\ \hline
- & \\ \hline
-\end{tabularx}
-\renewcommand{\arraystretch}{1.25}
-\begin{itemize}
-  \item Post-Condiciones: Lista de posibles condiciones o estados de la base de datos que pueden o deben cumplirse al terminar el Caso de Uso.
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. En Indicadores, elige una familia y un indicador. &  \\ \hline
+ &  & 2. Muestra la ficha del indicador: la cifra acumulada del último corte con su estado, el último mes, la proyección al cierre del año, marcada como estimación (RN6), los compromisos y los gráficos de su evolución. \\ \hline
+ & 3. Elige un mes. &  \\ \hline
+ &  & 4. Muestra la cifra del mes con su numerador y su denominador, y el historial de sus versiones. \\ \hline
+ &  & 5. Muestra las casillas de origen de la cifra (hoja, sección, celda y valor) y el libro del que salieron, con su validación. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Llega desde el cuadro síntesis (CU09). &  \\ \hline
+ &  & 1a.1. Abre directamente la ficha del indicador y continúa en el paso 3. \\ \hline
+ & 1b. Escribe el código o parte del enunciado del indicador en el buscador. &  \\ \hline
+ &  & 1b.1. Muestra los indicadores que coinciden, sin distinguir mayúsculas ni tildes. \\ \hline
+ & 1c. Siendo referente, abre un indicador de otra unidad. &  \\ \hline
+ &  & 1c.1. No lo muestra y despliega un mensaje que indica que el indicador no es de su unidad. \\ \hline
+ &  & 4a. Detecta que la cifra no es calculable. \\ \hline
+ &  & 4a.1. Muestra la causa en lugar del valor. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item No cambia ningún dato: es una consulta.
 \end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+
+\subsubsection{CU10 Consultar el índice IAAPS}
+\label{cu:consultar-indice}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU10 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Permite consultar la nota IAAPS de cada corte de un año, con el aporte de cada indicador, y compararla con la de otro año, corte por corte. Cada año se calcula con la definición vigente en él.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Dirección. La Unidad de Gestión Estratégica y el administrador también pueden ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor se autenticó (CU14) con un rol que permite ver el índice IAAPS.} \\ \hline
+\textbf{Punto de extensión} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{En el paso 4, si un corte terminó y no está cerrado, el actor con permiso puede cerrarlo: el caso se extiende a CU11.} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Selecciona la opción Índice IAAPS. &  \\ \hline
+ &  & 2. Despliega el índice con un selector de año. \\ \hline
+ & 3. Selecciona el año. &  \\ \hline
+ &  & 4. Muestra la nota de cada corte, con el aporte de cada indicador (su cumplimiento, con tope de cien, multiplicado por su peso), y si el corte está cerrado, quién lo cerró y qué cambió después. \\ \hline
+ & 5. Selecciona otro año para comparar. &  \\ \hline
+ &  & 6. Muestra los dos años lado a lado, corte por corte: la cifra de cada indicador en cada año, si su definición era la misma y los compromisos registrados entre uno y otro. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ &  & 3a. Detecta que el catálogo no tiene indicadores para el año seleccionado. \\ \hline
+ &  & 3a.1. Despliega un mensaje que lo indica y vuelve al paso 3. \\ \hline
+ &  & 4a. Detecta que a un indicador le falta información para calcularse: el libro de un mes, la meta o la anotación de su plantilla. \\ \hline
+ &  & 4a.1. Presenta el indicador sin cifra, con la causa, y continúa en el paso 5. \\ \hline
+ &  & 4b. Detecta que a un indicador evaluado en el corte le falta la cifra o la meta. \\ \hline
+ &  & 4b.1. Presenta la nota del corte como un rango: entre la que resultaría si ese indicador obtuviera cero y la que resultaría si obtuviera cien. Continúa en el paso 5. \\ \hline
+ & 5a. Selecciona el mismo año. &  \\ \hline
+ &  & 5a.1. Despliega un mensaje que indica que debe elegir un año distinto y vuelve al paso 5. \\ \hline
+ &  & 6a. Detecta que al año de comparación le faltan cifras o metas. \\ \hline
+ &  & 6a.1. Indica que no se puede calcular la nota de ese año, en lugar de mostrar un rango. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{No cambia ningún dato: es una consulta.} \\ \hline
+\end{longtable}
+}
+
+La comparación es de dos años, que el actor elige entre los años con datos. Las razones técnicas de esta decisión se explican en el diseño (sección~\ref{sec:comparacion-anios}).
+
+
+\subsubsection{CU11 Cerrar un corte}
+\label{cu:cerrar-corte}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU11 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Cuando un corte termina y la Unidad de Gestión Estratégica revisó que está todo lo que tiene que estar, lo cierra: deja fija la ficha de cada indicador, con la cifra, la meta y la población con que se juzgó. Es lo que se informa de ese corte.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que cierra cortes.
+  \item El corte terminó: se puede cerrar desde el primer día del mes que sigue a su último mes.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. En el índice IAAPS, pide cerrar un corte terminado. &  \\ \hline
+ &  & 2. Revisa que el corte haya terminado. \\ \hline
+ &  & 3. Deja fija la ficha de cada indicador del corte, con su cifra, su meta y su población, y registra quién lo cerró y cuándo. \\ \hline
+ &  & 4. Anota el cierre en la bitácora. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Intenta cerrar un corte que no ha terminado. &  \\ \hline
+ &  & 1a.1. No ofrece la opción de cerrarlo. \\ \hline
+ &  & 1b. Detecta que, después del cierre, cambió un dato del corte, como un libro atrasado o una meta corregida. \\ \hline
+ &  & 1b.1. Mantiene el cierre e indica qué cambió desde entonces. \\ \hline
+ & 1c. Solicita cerrar de nuevo el corte y escribe el motivo. &  \\ \hline
+ &  & 1c.1. Si algo cambió, crea un cierre nuevo con el motivo y conserva el anterior. Si no cambió nada o falta el motivo, no lo cierra y despliega un mensaje con la causa. \\ \hline
+ &  & 3a. Detecta que otro usuario cerró el corte mientras tanto. \\ \hline
+ &  & 3a.1. No crea otro cierre, despliega un aviso y muestra el cierre vigente. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El cierre queda fijo y no se puede modificar.
+  \item Los cierres anteriores del corte quedan en su historial.
+  \item El cierre queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+Desde el cierre, el sistema presenta el corte como cerrado: muestra las cifras, las metas y las poblaciones fijadas en ese momento, aunque los datos cambien después.
+
+
+\subsubsection{CU14 Autenticarse con dos factores}
+\label{cu:entrar}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU14 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Permite que el usuario se autentique en KRISHNA con dos factores: su contraseña y un código temporal generado por la aplicación de autenticación de su teléfono. Sin ambos factores no se abre la sesión.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Usuario: cualquier persona con cuenta, en cualquiera de los cinco roles.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item La persona tiene una cuenta activa y ya puso su contraseña (CU15).
+  \item Configuró su app de autenticación al poner la contraseña.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Escribe su usuario y su contraseña. &  \\ \hline
+ &  & 2. Verifica la contraseña y solicita el código de la aplicación de autenticación. \\ \hline
+ & 3. Escribe el código de seis dígitos que muestra la app. &  \\ \hline
+ &  & 4. Verifica el código. Cada código sirve una sola vez. \\ \hline
+ &  & 5. Abre la sesión, con una duración limitada, y registra la entrada en la bitácora. \\ \hline
+ &  & 6. Lleva a la persona donde trabaja: a la Unidad de Información para la Gestión, a la lista de libros, y a los demás, a Inicio. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Escribe un usuario inexistente o desactivado, o una contraseña incorrecta. &  \\ \hline
+ &  & 1a.1. Despliega el mismo mensaje de error en todos los casos, sin indicar cuál dato es incorrecto, registra el intento fallido y vuelve al paso 1. \\ \hline
+ &  & 2a. Detecta que el usuario no ha configurado su aplicación de autenticación. \\ \hline
+ &  & 2a.1. No abre la sesión y despliega un mensaje que le indica habilitar su cuenta con un enlace (CU15). \\ \hline
+ & 3a. Escribe un código incorrecto o ya usado. &  \\ \hline
+ &  & 3a.1. Despliega un mensaje de error, registra el intento fallido y vuelve al paso 3. \\ \hline
+ &  & 4a. Detecta cinco intentos fallidos seguidos. \\ \hline
+ &  & 4a.1. Bloquea temporalmente la cuenta y despliega un mensaje que lo indica. \\ \hline
+ & 6a. Cierra la sesión. &  \\ \hline
+ &  & 6a.1. Cierra la sesión de inmediato y lo registra en la bitácora. La sesión también se cierra si el administrador desactiva al usuario o le cambia el rol (CU16). \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item La sesión queda abierta y la entrada, registrada en la bitácora.
+  \item La entrada, o el intento rechazado, queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
 
 \section{Modelamiento de datos}
 \label{sec:modelamiento-datos}
 
-En este ítem se incluye una introducción al modelo y el diagrama. Esta introducción es una explicación, en términos de la empresa, de las entidades o clases y relaciones más representativas del software.
+KRISHNA guarda los libros REM con sus casillas, las definiciones de los indicadores con sus mediciones y sus metas, la población y las plantillas del establecimiento, los cierres de corte y los compromisos, y los usuarios con la bitácora de auditoría. Esta sección modela esos datos con el modelo entidad-relación, en la notación de Chen \citep{chen1976}. El modelo es estático: describe las entidades, sus atributos y sus relaciones, y no el orden en que los datos se registran.
 
-Para el modelamiento se puede utilizar modelos E-R o de clases. Recuerde respetar una codificación para nombrar distintos elementos del modelo.
+Para que el modelo se pueda leer, se divide en seis áreas (figura~\ref{fig:mer-areas}). El criterio es funcional: cada área reúne las entidades que usan los mismos casos de uso y que, por eso, se relacionan más entre sí. Así, Carga del REM reúne las entidades que usan CU01 a CU03; Indicadores y linaje, las de CU04, CU06 y CU08; Datos del establecimiento, las de CU05 y CU07; Seguimiento, las de CU11 y CU12, y Acceso y auditoría, las de CU14 a CU17. El núcleo reúne el establecimiento y el período, a los que pertenecen las entidades de las demás áreas. La figura muestra las áreas y las relaciones entre entidades de áreas distintas, y las figuras siguientes detallan cada área.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\input{figuras/mer-areas}
+\caption{Áreas del modelo de datos de KRISHNA. Fuente: elaboración propia.}
+\label{fig:mer-areas}
+\notaleyenda{Cada línea une dos áreas que tienen relaciones entre sus entidades, y su etiqueta nombra esas relaciones.}
+\end{figure}
+
+Las figuras de cada área siguen una misma codificación:
+\begin{itemize}
+  \item Las entidades se nombran en mayúsculas y en singular; las relaciones, con un verbo, y los atributos, en minúsculas. En el texto, las entidades también van en mayúsculas, para distinguirlas de las palabras de uso común.
+  \item El atributo que identifica a una entidad va subrayado. Una entidad débil, que no existe sin su dueña, va con doble borde, igual que la relación que la identifica, y el atributo que la distingue dentro de su dueña lleva un subrayado discontinuo.
+  \item Las entidades que no tienen un identificador propio del negocio, como una medición o un compromiso, se identifican con un número que asigna la base de datos y que no se dibuja.
+  \item Una entidad de otra área va con borde discontinuo y sin atributos, que están en la figura de su área.
+  \item Cada figura muestra los atributos que identifican y distinguen a cada entidad, no todos. La lista completa está en el diccionario de datos, junto al diseño físico de la base.
+  \item Los libros, las mediciones, las metas, la población, las plantillas, los cierres y los compromisos son de un establecimiento. Para no repetir esa relación en cada figura, se dibuja solo en la del área Carga del REM.
+\end{itemize}
+
+\subsection{Carga del REM}
+\label{sec:mer-carga}
+
+Un LIBRO es lo que sube la Unidad de Información para la Gestión (figura~\ref{fig:mer-carga}). Lo entrega un ESTABLECIMIENTO, corresponde a un PERÍODO, que es un año y un mes, y es de una SERIE REM, que tiene un formato por año normativo y se divide en SECCIONES. Cada libro contiene sus CASILLAS, cada una ubicada en una sección, y la validación anota una OBSERVACIÓN por cada casilla que no cumple las reglas. El libro se identifica por su huella digital, un código calculado a partir del contenido del archivo, que impide cargar dos veces el mismo archivo. De un libro eliminado queda un LIBRO ELIMINADO: el registro de que existió.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/mer-carga}}
+\caption{Modelo entidad-relación del área Carga del REM. Fuente: elaboración propia.}
+\label{fig:mer-carga}
+\end{figure}
+
+\subsection{Indicadores y linaje}
+\label{sec:mer-indicadores}
+
+Una DEFINICIÓN es la receta de un indicador para un año normativo, en una versión (figura~\ref{fig:mer-indicadores}). Se compone de COMPONENTES, y cada uno lee una sección del REM. Con ella se calculan MEDICIONES: la cifra de un indicador en un período, con su numerador y su denominador, o la causa por la que no se pudo calcular. Una medición sale de un libro y proviene de casillas concretas. Esa relación de muchos a muchos entre la medición y la casilla es el \emph{linaje}, y guarda, de cada casilla, si va al numerador o al denominador (su rol) y si suma o resta (su signo). Es lo que permite seguir cualquier cifra hasta su origen.
+
+Una META fija lo que se le exige a un indicador. Se relaciona con el indicador por su código y su año, no con una versión de su receta: la meta sigue valiendo aunque la receta cambie de versión.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/mer-indicadores}}
+\caption{Modelo entidad-relación del área Indicadores y linaje. Fuente: elaboración propia.}
+\label{fig:mer-indicadores}
+\end{figure}
+
+\subsection{Datos del establecimiento}
+\label{sec:mer-datos}
+
+La POBLACIÓN INSCRITA es el total de personas inscritas en un año (figura~\ref{fig:mer-datos}). La POBLACIÓN POR TRAMOS se divide en TRAMOS de sexo y edad, que no existen sin ella. Un REGISTRO DE PLANTILLA es la anotación de un indicador de estructura o proceso en un corte, con una RESPUESTA por cada punto de la plantilla, y origina la medición de ese corte.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/mer-datos}}
+\caption{Modelo entidad-relación del área Datos del establecimiento. Fuente: elaboración propia.}
+\label{fig:mer-datos}
+\end{figure}
+
+\subsection{Seguimiento}
+\label{sec:mer-seguimiento}
+
+Un CIERRE DE CORTE fija un INDICADOR CERRADO por cada indicador del corte, con la cifra, la meta y la población con que se juzgó (figura~\ref{fig:mer-seguimiento}). Un COMPROMISO se anota sobre un indicador, en un corte, y acumula SEGUIMIENTOS hasta que se cumple o no. Ninguno de los dos se modifica: lo nuevo entra como otro cierre o como otro seguimiento.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/mer-seguimiento}}
+\caption{Modelo entidad-relación del área Seguimiento. Fuente: elaboración propia.}
+\label{fig:mer-seguimiento}
+\end{figure}
+
+\subsection{Acceso y auditoría}
+\label{sec:mer-acceso}
+
+Un USUARIO tiene un rol y, si es referente de programa, una unidad (figura~\ref{fig:mer-acceso}). Cada vez que se autentica abre una SESIÓN, que vence después de un tiempo. Para habilitar su cuenta recibe un ENLACE DE CLAVE en su correo, que también vence y sirve una sola vez. Cada acción que cambia datos, abre una sesión o exporta queda en un REGISTRO DE AUDITORÍA, con quién la hizo, qué acción fue, sobre qué objeto y cuándo. Cada registro guarda además la huella digital del registro anterior, de modo que alterar uno se nota en todos los que le siguen.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/mer-estilos}
+\resizebox{0.88\linewidth}{!}{\input{figuras/mer-acceso}}
+\caption{Modelo entidad-relación del área Acceso y auditoría. Fuente: elaboración propia.}
+\label{fig:mer-acceso}
+\end{figure}
+
+\subsection{Decisiones del modelo}
+\label{sec:mer-decisiones}
+
+Cuatro decisiones explican la forma del modelo:
+
+\begin{itemize}[nosep,leftmargin=1.25em]
+  \item \textbf{El historial por reemplazo.} La medición, la meta, las dos poblaciones, el registro de plantilla y el cierre de corte no se modifican. Una versión nueva reemplaza a la anterior, que se conserva: es la relación «reemplaza a», en que cada versión reemplaza a lo más a una y es reemplazada por a lo más una. Así rige siempre la última, y la historia completa queda a la vista (RN3).
+  \item \textbf{El linaje como relación de muchos a muchos.} Una medición sale de muchas casillas, y una casilla puede usarse en muchas mediciones. Guardar esa relación, con su rol y su signo, es lo que convierte la trazabilidad en algo que se consulta y no en una promesa (RF07).
+  \item \textbf{El rol como atributo.} No hay entidades de rol ni de permiso: el rol es un atributo del usuario, y lo que puede hacer cada rol se define en el diseño (sección~\ref{sec:rbac}).
+  \item \textbf{Referencias por código o por nombre.} La meta, el compromiso y el indicador cerrado se refieren al indicador por su código y su año, porque valen para el indicador aunque su receta cambie de versión. La bitácora guarda el nombre del usuario y no una referencia a él, para que el registro sobreviva aunque la persona cambie de nombre o se elimine, y para anotar también lo que hace el propio sistema.
+\end{itemize}

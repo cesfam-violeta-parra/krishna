@@ -1,0 +1,101 @@
+% Sección «Trazabilidad del diseño», la última del capítulo de Diseño. Resume, de forma
+% general, qué parte del diseño responde a cada requerimiento funcional, a cada regla de
+% negocio y a cada atributo de calidad, y en qué sección se explica. No nombra módulos ni
+% tablas de la base: ese detalle está en el árbol de descomposición funcional y en los anexos.
+\section{Trazabilidad del diseño}
+\label{sec:trazabilidad}
+
+Esta sección resume qué parte del diseño responde a cada requerimiento del capítulo~\ref{cap:requerimientos} y en qué sección se explica. La tabla~\ref{tab:traza-rf} lo hace para los requerimientos funcionales, con sus casos de uso (tabla~\ref{tab:cu-rf}). Las reglas de negocio y los atributos de calidad no tienen casos de uso propios, porque rigen todas las funciones; las tablas~\ref{tab:traza-rn} y~\ref{tab:traza-rnf} indican la decisión de diseño que atiende a cada uno.
+
+\subsection{Requerimientos funcionales}
+\label{sec:traza-rf}
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{1.5cm}>{\raggedright\arraybackslash}XL{2.1cm}@{}}
+\caption{Parte del diseño que cumple cada requerimiento funcional.}\label{tab:traza-rf}\\
+\gruesa
+\textbf{Requerimiento} & \textbf{Casos de uso} & \textbf{Parte del diseño} & \textbf{Sección} \\ \hline
+\endfirsthead
+\caption[]{Parte del diseño que cumple cada requerimiento funcional (continuación).}\\
+\gruesa
+\textbf{Requerimiento} & \textbf{Casos de uso} & \textbf{Parte del diseño} & \textbf{Sección} \\ \hline
+\endhead
+\grupo{4}{OS1. Carga de libros}
+RF01 Cargar libros REM & CU01 & Recepción de la carga y su procesamiento en segundo plano, en el esquema \texttt{cruda} & \ref{sec:bd-capas} y \ref{sec:flujo-carga} \\ \hline
+RF02 Validar los libros & CU01 & Validación de las casillas con las reglas de su serie, con observaciones y cuarentena & \ref{sec:flujo-carga} y \ref{sec:estados} \\ \hline
+RF03 Conservar el libro original & CU01, CU02 & Libro guardado como archivo en un volumen aparte, con su huella única, y marca de archivo & \ref{sec:bd-fisica}, \ref{sec:estados} y \ref{sec:despliegue} \\ \hline
+\grupo{4}{OS2. Cálculo trazable}
+RF05 Mantener el catálogo de definiciones & CU04 & Definiciones versionadas, cargadas con un comando y guardadas como documentos & \ref{sec:bd-relacional} y \ref{sec:bd-migraciones} \\ \hline
+RF06 Calcular los indicadores & CU01, CU03 & Motor de cálculo en el dominio, fuera de la base, y recálculo desde las casillas guardadas & \ref{sec:bd-capas} y \ref{sec:bd-procedimientos} \\ \hline
+RF07 Mostrar el origen de cada cifra & CU08 & Linaje entre la medición, sus casillas y su libro, y detalle de un mes & \ref{sec:bd-capas} y \ref{sec:capturas} \\ \hline
+\grupo{4}{OS3. Datos del establecimiento}
+RF04 Anotar las plantillas de estructura y proceso & CU07 & Registro de plantilla con historial por reemplazo & \ref{sec:bd-historial} \\ \hline
+RF17 Registrar la población y las metas & CU05, CU06 & Poblaciones y metas con historial por reemplazo & \ref{sec:bd-historial} \\ \hline
+\grupo{4}{OS4. Seguimiento antes del corte}
+RF08 Proyectar el cierre del año & CU08 & Proyección calculada en cada consulta, con su marca de estimación & \ref{sec:bd-procedimientos} y \ref{sec:reglas-visuales} \\ \hline
+RF09 Mostrar el cuadro síntesis & CU09 & Estado de cada indicador en el corte, calculado con los datos vigentes & \ref{sec:arbol} y \ref{sec:capturas} \\ \hline
+RF10 Navegar hasta el detalle & CU08, CU09 & Recorrido de lo general a lo particular, con migas & \ref{sec:mapa-navegacion} \\ \hline
+RF11 Buscar y filtrar indicadores & CU08 & Buscador de la barra superior & \ref{sec:reglas-visuales} \\ \hline
+RF16 Comparar dos años & CU10 & Índice de dos años, corte por corte & \ref{sec:arbol} \\ \hline
+RF18 Calcular el índice IAAPS & CU10 & Índice calculado en cada consulta y fijado al cerrar el corte & \ref{sec:bd-procedimientos} y \ref{sec:arbol} \\ \hline
+\grupo{4}{OS5. Seguimiento de acciones}
+RF12 Anotar compromisos y observaciones & CU12 & Compromisos con un seguimiento que solo agrega filas & \ref{sec:bd-historial} \\ \hline
+RF13 Exportar planillas & CU13 & Exportación registrada en la bitácora en la misma transacción & \ref{sec:bitacora-cadena} \\ \hline
+RF19 Cerrar un corte & CU11 & Cierre que fija la ficha de cada indicador y no se modifica & \ref{sec:bd-historial} \\ \hline
+\grupo{4}{OS6. Acceso y auditoría}
+RF14 Administrar usuarios & CU16 & Roles con permisos fijos y comando de terminal para las cuentas & \ref{sec:rbac} y \ref{sec:arbol} \\ \hline
+RF15 Llevar la bitácora de auditoría & CU17 & Bitácora que solo recibe registros nuevos, con cadena de huellas & \ref{sec:bitacora-cadena} \\ \hline
+RF20 Entrar con contraseña y segundo paso & CU14, CU15 & Autenticación con dos factores y enlace por correo & \ref{sec:autenticacion} \\ \gruesa
+\end{xltabular}}
+
+\subsection{Reglas de negocio}
+\label{sec:traza-rn}
+
+El capítulo de requerimientos establece cada regla de negocio como una condición de los requerimientos (tabla~\ref{tab:reglas}). La base sostiene RN1 y RN5 con columnas obligatorias, llaves foráneas y restricciones \texttt{CHECK}; RN2, RN3 y RN4 combinan restricciones de unicidad de la base con reglas del servicio, y las demás las aplican el servicio y la interfaz.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.1cm}>{\raggedright\arraybackslash}XL{2.6cm}@{}}
+\caption{Decisión de diseño que resuelve cada regla de negocio.}\label{tab:traza-rn}\\
+\gruesa
+\textbf{Regla} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endfirsthead
+\caption[]{Decisión de diseño que resuelve cada regla de negocio (continuación).}\\
+\gruesa
+\textbf{Regla} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endhead
+RN1 & La medición tiene una columna obligatoria para cada dato que la identifica, con llaves foráneas, de modo que la base no acepta una medición incompleta. & \ref{sec:bd-fisica} \\ \hline
+RN2 & Una definición se identifica por su código, su año normativo y su versión; un cambio en la forma de calcular entra como versión nueva, y cada medición apunta a la versión con que se calculó. & \ref{sec:bd-relacional} \\ \hline
+RN3 & Historial por reemplazo: la versión nueva apunta a la que reemplaza, con su motivo, y la anterior se conserva. & \ref{sec:bd-historial} \\ \hline
+RN4 & El libro original se guarda como archivo, sin modificarse, con su huella única; un libro corregido es una carga nueva, y de un libro eliminado queda su registro. & \ref{sec:bd-fisica} y \ref{sec:estados} \\ \hline
+RN5 & El motor deja sin valor y con su causa la medición sin denominador, una restricción de la base lo exige, y la interfaz la muestra en gris y nunca como cero. & \ref{sec:bd-relacional}, \ref{sec:bd-procedimientos} y \ref{sec:reglas-visuales} \\ \hline
+RN6 & La proyección se calcula en cada consulta y no se guarda como medición; la interfaz la marca como estimación. & \ref{sec:bd-procedimientos} y \ref{sec:reglas-visuales} \\ \hline
+RN7 & Cada rol tiene permisos fijos, el servicio revisa el permiso en cada pedido y aplica el alcance por unidad. & \ref{sec:rbac} y \ref{sec:menu-rol} \\ \hline
+RN8 & La serie declara si sus cifras se suman entre meses; con la serie P, el cálculo toma el dato más reciente. & \ref{sec:bd-procedimientos} \\ \hline
+RN9 & Cada exportación se registra en la bitácora en la misma transacción que genera la planilla: si el registro falla, la planilla no se entrega. & \ref{sec:bitacora-cadena} \\ \gruesa
+\end{xltabular}}
+
+\subsection{Atributos de calidad}
+\label{sec:traza-rnf}
+
+Algunos atributos de calidad (tabla~\ref{tab:atributos}) dependen sobre todo de una decisión de diseño, como la modularidad de RNF08. Otros dependen también de dónde y cómo opera KRISHNA, como los tiempos de RNF01 o la disponibilidad de RNF03, y se comprueban midiendo, en el capítulo~\ref{cap:pruebas}.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{2.7cm}>{\raggedright\arraybackslash}XL{2.6cm}@{}}
+\caption{Decisión de diseño que atiende cada atributo de calidad.}\label{tab:traza-rnf}\\
+\gruesa
+\textbf{Id} & \textbf{Atributo} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endfirsthead
+\caption[]{Decisión de diseño que atiende cada atributo de calidad (continuación).}\\
+\gruesa
+\textbf{Id} & \textbf{Atributo} & \textbf{Decisión de diseño} & \textbf{Sección} \\ \hline
+\endhead
+RNF01 & Eficiencia de desempeño & La recepción y el procesamiento de una carga van separados, de modo que la persona no espera el cálculo. & \ref{sec:flujo-carga} \\ \hline
+RNF02 & Seguridad: confidencialidad e integridad & Control de acceso por roles con alcance por unidad, y un rol de base de datos con permisos mínimos. & \ref{sec:rbac} y \ref{sec:seguridad-base} \\ \hline
+RNF03 & Fiabilidad: disponibilidad & Cada contenedor se vuelve a levantar si se detiene por una falla, y el servicio retoma la cola al arrancar. & \ref{sec:flujo-carga} y \ref{sec:despliegue} \\ \hline
+RNF04 & Operabilidad y capacidad para ser modificado & Cada unidad registra sus datos desde las pantallas de su rol, y un indicador nuevo se agrega editando el catálogo, sin cambiar el código ni la base. & \ref{sec:bd-relacional} y \ref{sec:menu-rol} \\ \hline
+RNF05 & Capacidad para ser modificado & El formato de cada serie se declara en el catálogo por año normativo, y cada definición elige sus casillas por su significado. & \ref{sec:bd-capas} y \ref{sec:bd-procedimientos} \\ \hline
+RNF06 & Asistencia al usuario & Cada estado lleva color, nombre y glifo; el contraste se mide contra el peor fondo, y el foco del teclado se ve siempre. & \ref{sec:reglas-visuales} \\ \hline
+RNF07 & Adaptabilidad e instalabilidad & Aplicación web, que se usa desde el navegador sin instalar nada y se adapta al ancho de la pantalla. & \ref{sec:interfaz} \\ \hline
+RNF08 & Modularidad & Aislamiento del dominio y aplicación parcial de puertos y adaptadores: otra fuente de datos es otro adaptador. & \ref{sec:hexagonal} \\ \hline
+RNF09 & Seguridad y capacidad de recuperación & Entrada por HTTPS, bitácora con cadena de huellas, linaje de cada cifra y respaldo restaurado antes de cada despliegue. & \ref{sec:despliegue} y \ref{sec:bitacora-cadena} \\ \gruesa
+\end{xltabular}}

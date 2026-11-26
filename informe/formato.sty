@@ -27,6 +27,7 @@
 \RequirePackage{titletoc}
 \RequirePackage{fancyhdr}
 \RequirePackage{float}
+\RequirePackage{placeins}
 \RequirePackage{caption}
 \RequirePackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
@@ -34,6 +35,19 @@
 \usetikzlibrary{shapes.geometric,backgrounds}
 % Páginas horizontales para diagramas anchos; el PDF las muestra giradas.
 \RequirePackage{pdflscape}
+% Se giran al revés de lo que trae pdflscape: el contenido va girado a la derecha (-90) y el
+% PDF muestra la página girada a la izquierda (/Rotate 270). Así, al leerla, el encabezado
+% queda a la izquierda y el número de página a la derecha. \raisebox{\depth} devuelve sobre
+% la línea base la caja que el giro a la derecha deja colgando debajo.
+\def\LS@rot{%
+  \setbox\@outputbox\vbox{\hbox{\raisebox{\depth}{\rotatebox{-90}{\box\@outputbox}}}}}
+\let\KR@PLSRotate\PLS@Rotate
+\def\PLS@Rotate#1{\ifnum#1=90 \KR@PLSRotate{270}\else\KR@PLSRotate{#1}\fi}
+% En el capítulo de Diseño, las páginas horizontales no cortan la página en curso: el texto
+% sigue llenándola y la horizontal sale en la siguiente. Las de despliegue van con
+% \afterpage; las de arquitectura e interfaz son figuras [p] giradas con \rotatebox, del
+% mismo modo que las demás, y conservan el orden de numeración de las figuras.
+\RequirePackage{afterpage}
 \RequirePackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \RequirePackage[round,authoryear]{natbib}
@@ -171,23 +185,40 @@
 % primera fila. Uso: \grupo{número de columnas}{título}.
 \newcommand{\grupo}[2]{\multicolumn{#1}{@{}l}{\textbf{#2}}\\*%
   \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}}
-\newcommand{\fuentetabla}{\singlespacing\footnotesize}
-\newcommand{\fuentecuadro}{\singlespacing\small}
+% Filete fino bajo las filas «Flujo básico» y «Flujos alternativos» de las fichas de casos
+% de uso, que van después de \\*. Se dibuja como el \hline de longtable, una fila que cruza
+% las tres columnas de la ficha, pero sin el punto en que ese \hline deja cortar la página:
+% así esas filas no quedan solas al pie, separadas de su primer paso.
+\newcommand{\filetedeficha}{\multispan3\unskip{\color{grisfilete}%
+  \leaders\hrule height \arrayrulewidth\hfill}\cr\noalign{\nobreak}}
+% Interlineado simple con \setstretch{1} y no con \singlespacing: este agrega una línea en
+% blanco (\vskip\baselineskip) donde se usa, y dejaría un hueco antes de cada tabla y entre
+% la leyenda y la tabla.
+\newcommand{\fuentetabla}{\setstretch{1}\footnotesize}
+\newcommand{\fuentecuadro}{\setstretch{1}\small}
+% Nota bajo una tabla o una figura: la leyenda lleva solo el título y la fuente, y lo que
+% explica cómo leer la tabla o la figura va aquí, en letra chica.
+\newcommand{\notaleyenda}[1]{\par\vspace{3pt}{\fuentetabla\raggedright\noindent\textit{Nota:} #1\par}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.3}
-\AtBeginEnvironment{table}{\singlespacing}
-\AtBeginEnvironment{longtable}{\singlespacing}
+\AtBeginEnvironment{table}{\setstretch{1}}
+\AtBeginEnvironment{longtable}{\setstretch{1}}
 % Una tabla larga (xltabular) no espera a tener una página libre: empieza donde va y
 % sigue en la siguiente, repitiendo su encabezado. Su leyenda usa el ancho del texto y
 % deja arriba y abajo el mismo aire que una tabla fija.
 % No se antepone \needspace a una tabla larga: si la página se corta en el punto que
 % sugiere, el encabezado de continuación de la tabla queda arriba del título.
-\setlength{\LTcapwidth}{\linewidth}
+% Con \textwidth y no con \linewidth: aquí, antes de \begin{document}, \linewidth vale
+% todavía el ancho por omisión de la clase (12,65 cm), y con él la leyenda quedaría más
+% angosta que la tabla.
+\setlength{\LTcapwidth}{\textwidth}
 \setlength{\LTpre}{\intextsep}
 \setlength{\LTpost}{\intextsep}
-\AtBeginEnvironment{figure}{\singlespacing}
+% Como en las tablas, \setstretch{1}: con \singlespacing, cada figura dejaría una línea en
+% blanco en el texto, en el lugar donde se escribe.
+\AtBeginEnvironment{figure}{\setstretch{1}}
 % Una página que solo tiene tablas o figuras las pone arriba, no centradas.
 \makeatletter
 \setlength{\@fptop}{0pt}
@@ -206,6 +237,69 @@
 \setlength{\bibsep}{6pt}
 \renewcommand{\bibfont}{\small}
 
+% --- Fichas de casos de uso ------------------------------------------------
+% Etiqueta en negrita de una parte de una ficha, como «Precondiciones.». Se comporta
+% como un título: no queda sola al pie de una página, sino pegada a lo que la sigue.
+% Ante una lista bastan \nobreak y \@afterheading, que quitan el corte entre la etiqueta
+% y la primera viñeta.
+%
+% Ante una tabla de flujo (xltabular) no bastan: si el encabezado y la primera fila de la
+% tabla no caben en lo que queda de la página, longtable salta de página justo antes de
+% la tabla, y la etiqueta queda sola al pie. Por eso la etiqueta revisa primero si cabe
+% junto con ese encabezado y esa primera fila y, si no, pasa a la página siguiente.
+% Cuánto miden lo anota cada tabla en el .aux, desde \LT@start de longtable, que hace esa
+% misma cuenta para decidir dónde empieza la tabla; la etiqueta lo lee en la pasada
+% siguiente, y Tectonic repite la compilación mientras el .aux cambie. Sin esa medida,
+% en la primera pasada, la etiqueta supone que lo que la sigue ocupa cuatro líneas.
+%
+% El salto se decide en el acto, con \vfil\break, y no con \needspace: el corte que
+% sugiere \needspace se puede usar cuando la tabla ya empezó, y entonces el encabezado
+% de continuación de la tabla queda arriba de la etiqueta.
+%
+% Va entre \makeatletter y \makeatother porque más arriba este archivo ya devolvió la @
+% a su categoría normal.
+\makeatletter
+\newcount\KR@etiquetas   % etiquetas puestas hasta aquí; numeran las medidas del .aux
+\newif\ifKR@sinmedida    % lo que sigue a la última etiqueta todavía no anota su medida
+\newcommand{\etiquetaficha}[1]{\par
+  \global\advance\KR@etiquetas\@ne
+  % Un corte posible antes de la etiqueta. Si lo anterior ya se pasó del pie de la
+  % página, TeX la cierra aquí y la cuenta que sigue se hace sobre la página nueva; sin
+  % esto, el salto de la etiqueta dejaría sola en una página la última línea de lo anterior.
+  \if@nobreak\else\penalty\z@\fi
+  \begingroup
+    % Lo que tiene que caber: la etiqueta, el aire antes de la tabla y lo que midió la
+    % pasada anterior.
+    \dimen@ 2\baselineskip \advance\dimen@\LTpre
+    \@ifundefined{KR@alto@\the\KR@etiquetas}%
+      {\advance\dimen@ 4\baselineskip}%
+      {\advance\dimen@\csname KR@alto@\the\KR@etiquetas\endcsname\relax}%
+    \dimen@ii\pagegoal \advance\dimen@ii-\pagetotal
+    \ifdim\pagegoal<\maxdimen \ifdim\dimen@ii<\dimen@ \vfil\break\fi\fi
+  \endgroup
+  \global\KR@sinmedidatrue
+  \noindent\textbf{#1}\par\nobreak\@afterheading}
+% Anota en el .aux la medida de lo que sigue a la última etiqueta.
+\def\KR@anotamedida#1{%
+  \ifKR@sinmedida
+    \global\KR@sinmedidafalse
+    \immediate\write\@auxout{\noexpand\expandafter\noexpand\gdef
+      \noexpand\csname KR@alto@\the\KR@etiquetas\noexpand\endcsname{#1}}%
+  \fi}
+% Una lista no necesita más que la etiqueta.
+\AtBeginEnvironment{itemize}{\KR@anotamedida{0pt}}
+% Una tabla: en \LT@start, \dimen@ suma lo que ya ocupa la página, el encabezado y la
+% primera fila, justo antes de compararlo con el alto de la página.
+\def\KR@anotatabla{%
+  \begingroup\advance\dimen@-\pagetotal \KR@anotamedida{\the\dimen@}\endgroup}
+\patchcmd{\LT@start}{\advance\dimen@ -\pagegoal}{\KR@anotatabla\advance\dimen@ -\pagegoal}
+  {}{\PackageWarning{formato}{No se pudo medir la tabla que sigue a una etiqueta}}
+% xltabular guarda una copia de \LT@start y la repone en cada tabla sin leyenda, como las
+% de las fichas; la copia se mide igual.
+\patchcmd{\XLT@LT@start}{\advance\dimen@ -\pagegoal}{\KR@anotatabla\advance\dimen@ -\pagegoal}
+  {}{\PackageWarning{formato}{No se pudo medir la tabla xltabular que sigue a una etiqueta}}
+\makeatother
+
 % --- Diagramas -------------------------------------------------------------
 % Texto de caja sin cortar palabras con guion, para nombres largos en diagramas.
 \newcommand{\singuiones}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
@@ -220,10 +314,15 @@
 
 % --- Recuadros de conceptos -------------------------------------------------
 % Para definir términos que el lector necesita antes de seguir leyendo.
+% El título se escribe dentro de before upper: attach title to upper también define
+% before upper, y la última de las dos claves borra a la otra. El interlineado simple va
+% con \setstretch{1}, porque \singlespacing deja una línea en blanco arriba del texto.
+% Dentro del recuadro no rige el \parskip del texto; los párrafos se separan con 4 pt.
 \newtcolorbox{concepto}[1]{enhanced, breakable, colback=azulubb!4, colframe=azulubb,
   boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
   fonttitle=\bfseries\color{azulubb}, coltitle=azulubb, colbacktitle=azulubb!4,
-  title={#1}, attach title to upper={\par\smallskip}, before upper={\singlespacing\small}}
+  title={#1}, detach title,
+  before upper={\setstretch{1}\tcbtitle\par\smallskip\small\setlength{\parskip}{4pt plus 1pt}}}
 
 % Marca para la profesora guía de un capítulo que todavía se está escribiendo.
 % Se pone al final del título y se quita cuando el capítulo está terminado.

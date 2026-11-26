@@ -1,0 +1,73 @@
+% Modelo entidad-relación del área Indicadores y linaje, en notación de Chen.
+% Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. Las entidades de
+% otras áreas (período, sección, casilla y libro) van con borde discontinuo y sin sus
+% atributos, que están en la figura del área Carga del REM.
+% La medición tiene cuatro relaciones y su historial: el libro va encima, porque su
+% rombo es angosto, el período arriba a la derecha y el historial abajo a la derecha,
+% cada uno con su propia salida.
+\begin{tikzpicture}[x=0.86cm, y=0.86cm]
+
+% Entidades
+\node[entidad] (meta)  at (2.5,8.4)    {META};
+\node[entidad] (def)   at (2.5,4.2)    {DEFINICIÓN};
+\node[entidad] (comp)  at (2.5,-0.68)  {COMPONENTE};
+\node[ajena]   (secc)  at (2.5,-4.55)  {SECCIÓN};
+\node[entidad] (med)   at (13.2,4.2)   {MEDICIÓN};
+\node[ajena]   (libro) at (13.2,9.22)  {LIBRO};
+\node[ajena]   (per)   at (17.41,9.22) {PERÍODO};
+\node[ajena]   (casi)  at (13.2,-4.55) {CASILLA};
+
+% Relaciones
+\node[relacion] (r1) at (2.5,6.3)     {tiene};
+\node[relacion] (r2) at (2.5,1.76)    {se compone\\de};
+\node[relacion] (r3) at (2.5,-2.62)   {lee};
+\node[relacion] (r4) at (7.85,4.2)    {se calcula\\en};
+\node[relacion] (r5) at (17.41,5.65)  {corresponde\\a};
+\node[relacion] (r6) at (13.2,-0.18)  {proviene\\de};
+\node[relacion] (r7) at (13.2,6.32)   {origina};
+
+\une{def}{r1}{1}{right}    \une{meta}{r1}{N}{left}
+\une{def}{r2}{1}{left}     \une{comp}{r2}{N}{right}
+\une{secc}{r3}{1}{right}   \une{comp}{r3}{N}{left}
+\une{def}{r4}{1}{left}     \une{med}{r4}{N}{right}
+\une{libro}{r7}{0..1}{right} \une{med}{r7}{N}{left}
+\une{med}{r6}{N}{left}     \une{casi}{r6}{M}{right}
+\une{per}{r5}{1}{left}
+% la medición sale por arriba, a la derecha del libro, y entra al rombo por la izquierda
+\draw[linea] ([xshift=-\salidarec]med.north east) |- node[card, pos=0.2, auto=right] {N}
+  (r5.west);
+
+\reemplazaarriba{meta}{rm}{7.0,10.1}
+\reemplazaabajo{med}{rr}{17.4,2.3}
+
+% Atributos
+\node[atributo] (a1) at (0.0,9.85)  {clase};
+\node[atributo] (a2) at (-1.2,8.4)  {valor};
+\node[atributo] (a3) at (0.0,6.95)  {fuente};
+\foreach \a in {a1,a2,a3} {\draw[linea] (\a) -- (meta);}
+
+\node[atributo] (a4) at (-0.4,5.85)  {\clave{código}};
+\node[atributo] (a5) at (-1.48,4.75) {\clave{año normativo}};
+\node[atributo] (a6) at (-1.1,3.65)  {\clave{versión}};
+\node[atributo] (a6b) at (-0.4,2.55) {familia};
+\foreach \a in {a4,a5,a6,a6b} {\draw[linea] (\a) -- (def);}
+
+\node[atributo] (a7) at (-0.8,-0.05) {rol};
+\node[atributo] (a8) at (-0.9,-1.35) {operador};
+\foreach \a in {a7,a8} {\draw[linea] (\a) -- (comp);}
+
+\node[atributo] (a9)  at (10.0,7.4)  {numerador};
+\node[atributo] (a10) at (9.5,6.1)   {denominador};
+\node[atributo] (a11) at (10.0,2.6)  {valor};
+\node[atributo] (a12) at (11.4,1.6)  {causa si no\\se calcula};
+\foreach \a in {a9,a10,a11,a12} {\draw[linea] (\a) -- (med);}
+
+% Atributos de la relación muchos a muchos: el linaje.
+\node[atributo] (a13) at (16.3,0.45)  {rol};
+\node[atributo] (a14) at (16.3,-0.8)  {signo};
+\foreach \a in {a13,a14} {\draw[linea] (\a) -- (r6);}
+
+% Mismo ancho en los cinco diagramas del modelo, para que se vean a la misma escala.
+\path (-3.2,0) (20.6,0);
+
+\end{tikzpicture}%

@@ -1,0 +1,66 @@
+% Modelo entidad-relación del área Datos del establecimiento, en notación de Chen.
+% Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. Las entidades de
+% otras áreas (definición y medición) van con borde discontinuo y sin sus atributos.
+% A la izquierda, la población; a la derecha, las plantillas. El registro de plantilla
+% tiene tres relaciones y su historial: la medición va arriba a la derecha y el
+% historial abajo a la derecha, cada uno con su propia salida.
+\begin{tikzpicture}[x=0.86cm, y=0.86cm]
+
+% Entidades
+\node[entidad]      (pob)    at (1.4,8.0)    {POBLACIÓN\\INSCRITA};
+\node[entidad]      (pobt)   at (1.4,4.0)    {POBLACIÓN\\POR TRAMOS};
+\node[entidaddebil] (tramo)  at (1.4,-0.94)  {TRAMO};
+\node[ajena]        (def)    at (12.6,8.75)  {DEFINICIÓN};
+\node[entidad]      (reg)    at (12.6,4.0)   {REGISTRO DE\\PLANTILLA};
+\node[entidaddebil] (resp)   at (12.6,-0.94) {RESPUESTA};
+\node[ajena]        (med)    at (16.8,8.75)  {MEDICIÓN};
+
+% Relaciones
+\node[relaciondebil] (r1) at (1.4,1.53)   {se divide\\en};
+\node[relacion]      (r2) at (12.6,6.38)  {se anota\\en};
+\node[relaciondebil] (r3) at (12.6,1.16)  {tiene};
+\node[relacion]      (r4) at (16.8,5.75)  {origina};
+
+\une{pobt}{r1}{1}{right}  \une{tramo}{r1}{N}{left}
+\une{def}{r2}{1}{right}   \une{reg}{r2}{N}{left}
+\une{reg}{r3}{1}{right}   \une{resp}{r3}{N}{left}
+\une{med}{r4}{1}{left}
+% el registro sale por arriba, a la derecha de la definición, y entra al rombo por la
+% izquierda
+\draw[linea] ([xshift=-\salidarec]reg.north east) |- node[card, pos=0.2, auto=right]
+  {0..1} (r4.west);
+
+\reemplazaabajo[left]{pob}{rp}{5.9,6.3}
+\reemplazaabajo[left]{pobt}{rt}{5.9,2.3}
+\reemplazaabajo{reg}{rr}{16.74,2.1}
+
+% Atributos
+\node[atributo] (a1) at (-0.6,9.4) {año};
+\node[atributo] (a2) at (-1.9,8.0) {cantidad};
+\node[atributo] (a3) at (-0.6,6.6) {fuente};
+\foreach \a in {a1,a2,a3} {\draw[linea] (\a) -- (pob);}
+
+\node[atributo] (a4) at (-0.6,5.4) {año};
+\node[atributo] (a5) at (-1.9,4.0) {fuente};
+\foreach \a in {a4,a5} {\draw[linea] (\a) -- (pobt);}
+
+\node[atributo] (a6) at (-0.7,0.35)  {\clavedebil{sexo}};
+\node[atributo] (a7) at (-0.9,-2.4)  {\clavedebil{edad desde}};
+\node[atributo] (a8) at (3.7,-2.4)   {edad hasta};
+\node[atributo] (a9) at (4.7,-0.94)  {cantidad};
+\foreach \a in {a6,a7,a8,a9} {\draw[linea] (\a) -- (tramo);}
+
+\node[atributo] (a10) at (9.9,5.6)  {año};
+\node[atributo] (a11) at (8.9,4.45) {corte};
+\node[atributo] (a12) at (8.8,3.25) {fuente};
+\node[atributo] (a13) at (10.2,1.9) {fecha del\\documento};
+\foreach \a in {a10,a11,a12,a13} {\draw[linea] (\a) -- (reg);}
+
+\node[atributo] (a14) at (9.4,-0.94)  {\clavedebil{punto}};
+\node[atributo] (a15) at (15.9,-0.94) {respuesta};
+\foreach \a in {a14,a15} {\draw[linea] (\a) -- (resp);}
+
+% Mismo ancho en los cinco diagramas del modelo, para que se vean a la misma escala.
+\path (-3.2,0) (20.6,0);
+
+\end{tikzpicture}%

@@ -1,0 +1,62 @@
+% Figura 5.7: vista lógica de componentes KRISHNA
+% Requiere: \usetikzlibrary{arrows.meta, calc}
+\begin{tikzpicture}[
+  caja/.style={draw,rectangle,rounded corners=1pt,
+    minimum width=2.85cm,minimum height=1.2cm,text width=2.5cm,
+    align=center,inner sep=5pt,font=\small},
+  propio/.style={caja,draw=azulubb,line width=.8pt,fill=azulubb!6},
+  externo/.style={caja,draw=black!65,line width=.7pt,fill=black!4},
+  continuo/.style={draw=black!80,line width=.8pt,-{Stealth[length=5pt]}},
+  depende/.style={draw=black!80,line width=.8pt,dashed,-{Stealth[open,length=5pt]}},
+  texto/.style={font=\scriptsize,fill=white,inner sep=1.5pt,align=center}
+]
+% Componentes principales
+\node[externo] (usuario) at (0,2.7)  {\textbf{Usuario}\\personal CESFAM};
+\node[externo] (operador) at (0,-0.6){\textbf{Operador técnico}\\autorizado};
+\node[propio]  (web)     at (4,2.7)  {\textbf{UI web}\\React};
+\node[propio]  (api)     at (8,2.7)  {\textbf{API REST}\\FastAPI};
+\node[propio]  (app)     at (12,2.7) {\textbf{Aplicación}\\\texttt{servicio}};
+% CLI, ingesta y persistencia
+\node[propio]  (cli)  at (4,-0.6)    {\textbf{CLI}\\\texttt{comandos}};
+\node[propio]  (ing)  at (16.6,4.7)  {\textbf{Ingesta}\\\texttt{ingesta}};
+\node[propio]  (pers) at (16.6,0.7)  {\textbf{Persistencia}\\\texttt{almacen}};
+% Recursos externos
+\node[externo] (rem) at (20.7,4.7) {\textbf{Libros REM}\\archivos Excel};
+\node[externo] (bd)  at (20.7,0.7) {\textbf{PostgreSQL}\\base de datos};
+
+% Símbolos UML de componentes
+\foreach \n in {web,api,app,cli,ing,pers}{
+  \draw[black!55,fill=white,line width=.45pt]
+    ($(\n.north east)+(-.36cm,-.13cm)$) rectangle ++(.21cm,-.25cm);
+  \draw[black!55,fill=white,line width=.4pt]
+    ($(\n.north east)+(-.42cm,-.17cm)$) rectangle ++(.11cm,-.06cm);
+  \draw[black!55,fill=white,line width=.4pt]
+    ($(\n.north east)+(-.42cm,-.29cm)$) rectangle ++(.11cm,-.06cm);
+}
+
+% Comunicación entre usuario, interfaz y API
+\draw[continuo] (usuario.east) -- node[texto,above=3pt]{navega} (web.west);
+\draw[continuo] (web.east)     -- node[texto,above=3pt]{HTTP}   (api.west);
+% Los comandos los corre el operador técnico, no el personal del CESFAM.
+\draw[continuo] (operador.east) -- node[texto,above=2pt]{ejecuta} (cli.west);
+
+% Dependencias entre componentes
+\draw[depende] (api.east) -- node[texto,above=3pt]{invoca} (app.west);
+\draw[depende] (cli.east) -| node[texto,above=2pt,pos=.25]{invoca módulos Python}
+  (app.south);
+
+% Aplicación hacia ingesta
+\draw[depende] ($(app.east)+(0,.22cm)$)
+  -- (14.3,2.92)
+  -- node[texto,left=1pt]{importa datos} (14.3,4.7)
+  -- (ing.west);
+% Aplicación hacia persistencia
+\draw[depende] ($(app.east)+(0,-.22cm)$)
+  -- (14.3,2.48)
+  -- node[texto,right=1pt]{guarda / consulta} (14.3,0.7)
+  -- (pers.west);
+
+% Acceso a recursos
+\draw[continuo] (ing.east)  -- node[texto,above=3pt]{lee} (rem.west);
+\draw[continuo] (pers.east) -- node[texto,above=3pt]{SQL} (bd.west);
+\end{tikzpicture}

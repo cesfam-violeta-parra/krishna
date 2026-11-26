@@ -1,0 +1,121 @@
+% Diagrama de secuencia UML de una carga: desde que la Unidad de Información para la
+% Gestión sube un libro REM hasta que sus indicadores quedan calculados.
+% Lo usa la sección «Flujo de una carga» del capítulo de Diseño. Cada paso sale del código
+% de la versión v0.1.55: servicio/principal.py (subir_libro, procesar_lo_pendiente),
+% servicio/cargas.py (guardar_libro, procesar_pendientes, procesar_carga), ingesta/,
+% almacen/repositorios.py y dominio/motor.py.
+%
+% La parte de arriba es el pedido, que responde apenas el libro queda guardado. La de abajo
+% corre después, en segundo plano. Mientras tanto la pantalla vuelve a pedir la lista de
+% libros, y por eso sus mensajes van a la izquierda, a la misma altura que el procesamiento.
+% Las rutas se nombran como en servicio/principal.py; la pantalla las pide con el prefijo
+% api/, que el servidor web quita antes de pasarlas al servicio.
+\begin{tikzpicture}
+
+% --- Participantes y líneas de vida ----------------------------------------------
+% x de cada línea de vida. La distancia entre dos la fija el mensaje más largo que va de
+% una a otra: ningún texto pasa más allá de la punta de su flecha. Los textos que no
+% cabrían en una línea van en dos.
+\def\xA{0.0}  \def\xP{3.0}  \def\xS{6.1}  \def\xV{8.6}  \def\xC{11.1}
+\def\xL{15.65} \def\xR{18.15} \def\xM{20.65} \def\xD{23.15} \def\xB{26.0}
+\def\yfin{-18.55}
+% Bordes de las barras de activación de M51 y de M39: un mensaje sale del borde de la barra o
+% llega a él, y no al centro de la línea de vida, mientras la barra está abierta.
+\def\xSi{6.03} \def\xSd{6.17} \def\xCi{11.03} \def\xCd{11.17}
+% Las filas van cada 0,42. Un texto en dos líneas sube hasta la fila de arriba, así que
+% donde arriba hay otra flecha, su fila baja 0,72. El primer mensaje de un fragmento va
+% 0,74 bajo el borde, para dejar lugar a la guarda, salvo que la guarda quede a un lado.
+
+% La persona, como en los diagramas de casos de uso.
+\begin{scope}[shift={(\xA,-0.32)}, draw=arqLinea, line width=0.7pt]
+  \draw[fill=white] (0,0.28) circle (0.12);
+  \draw (0,0.16) -- (0,-0.16);
+  \draw (-0.22,0.06) -- (0.22,0.06);
+  \draw (0,-0.16) -- (-0.17,-0.42);
+  \draw (0,-0.16) -- (0.17,-0.42);
+\end{scope}
+\node[sectexto, align=center, font=\scriptsize\bfseries, anchor=north] (actor) at (\xA,-0.76)
+  {U. de Información\\[-1pt]para la Gestión};
+
+\node[secparticipante, text width=2.2cm] (pP) at (\xP,0) {Pantalla de libros\\(React)};
+\node[secparticipante, text width=2.2cm] (pS) at (\xS,0) {\textbf{M51} servicio/\\principal.py};
+\node[secparticipante, text width=2.2cm, fill=white, draw=arqLinea] (pV) at (\xV,0) {Volumen\\krishna-libros};
+\node[secparticipante, text width=2.2cm] (pC) at (\xC,0) {\textbf{M39} servicio/\\cargas.py};
+\node[secparticipante, text width=2.2cm] (pL) at (\xL,0) {\textbf{M19} LibroREM\\(M18, openpyxl)};
+\node[secparticipante, text width=2.2cm] (pR) at (\xR,0) {\textbf{M20} validar.py\\(Pandera)};
+\node[secparticipante, text width=2.2cm] (pM) at (\xM,0) {\textbf{M11} dominio/\\motor.py};
+\node[secparticipante, text width=2.2cm] (pD) at (\xD,0) {\textbf{M31} almacen/\\repositorios.py};
+\node[secparticipante, text width=2.2cm, fill=white, draw=arqLinea] (pB) at (\xB,0) {PostgreSQL};
+
+\foreach \p/\x in {pP/\xP, pS/\xS, pV/\xV, pC/\xC, pL/\xL, pR/\xR, pM/\xM, pD/\xD, pB/\xB}
+  {\draw[secvida] (\p.south) -- (\x,\yfin);}
+\draw[secvida] (actor.south) -- (\xA,\yfin);
+
+% Activaciones: el pedido en M51 y en M39, y el procesamiento en segundo plano en M39.
+\draw[secactiva] (\xS-0.07,-2.27) rectangle (\xS+0.07,-8.40);
+\draw[secactiva] (\xC-0.07,-4.45) rectangle (\xC+0.07,-6.43);
+\draw[secactiva] (\xC-0.07,-9.30) rectangle (\xC+0.07,-18.35);
+
+% --- El pedido: guardar el libro y responder ------------------------------------------
+\secmsj{\xA}{\xP}{-1.85}{elige uno o más libros}
+\secmsj{\xP}{\xSi}{-2.27}{POST /libros (archivo)}
+\secpropio{\xSd}{-2.62}{revisa la extensión (.xlsx o .xlsm) y el tamaño (hasta 25 MB); si no sirven, 400 o 413}
+\secmsjd{\xSd}{\xV}{-3.61}{escribe el original}{tal cual}
+\secmsj{\xSd}{\xL}{-4.03}{LibroREM(ruta): revisa el ZIP (hasta 200 MB) y abre el libro en solo lectura}
+\secmsj{\xSd}{\xCi}{-4.45}{guardar\_libro(fuente, usuario)}
+\secmsjd{\xCd}{\xL}{-5.17}{identidad() y huella():}{hoja NOMBRE, serie y SHA-256}
+\secmsj{\xCd}{\xD}{-5.59}{establecimiento, serie del año, huella repetida y período}
+\secmsjd{\xD}{\xB}{-5.59}{INSERT cruda.carga}{(recibida)}
+\secmsj{\xCd}{\xB}{-6.01}{bitácora libro\_subido (M22); COMMIT}
+\secres{\xCi}{\xSd}{-6.43}{la carga, o el motivo del rechazo}
+
+\secfrag{1.45}{-6.61}{9.05}{-8.58}{alt}{[rechazado al guardar]}
+\secmsj{\xSd}{\xV}{-7.06}{borra el archivo}
+\secres{\xSi}{\xP}{-7.48}{409 y el motivo}
+\secseparadoren{1.45}{9.05}{-7.66}{[guardado]}{2.05}
+\secres{\xSi}{\xP}{-8.40}{201: recibida}
+
+% --- Después de responder, en segundo plano ---------------------------------------------
+\secasid{\xS}{\xCi}{-9.30}{procesar\_pendientes(),}{después de responder}
+\secmsj{\xCd}{\xD}{-9.72}{tomar\_candado(): pg\_try\_advisory\_lock(20261017)}
+\draw[secmensaje] (\xD,-9.72) -- (\xB,-9.72);
+
+\secfragen{9.75}{-9.90}{26.55}{-17.94}{loop}{[tomó el candado y quedan cargas recibidas sin archivar]}{11.35}
+\secmsj{\xCd}{\xD}{-10.64}{tomar\_la\_siguiente(): UPDATE … estado procesando … FOR UPDATE SKIP LOCKED}
+\draw[secmensaje] (\xD,-10.64) -- (\xB,-10.64);
+\secmsj{\xCd}{\xL}{-11.06}{abrir\_fuente(ruta): otro LibroREM}
+
+\secfragen{9.9}{-11.24}{26.4}{-13.00}{loop}{[cada sección de la serie]}{11.35}
+\secmsj{\xCd}{\xL}{-11.98}{casillas\_de(seccion)}
+\secmsj{\xCd}{\xR}{-12.40}{observaciones = validar\_casillas(casillas)}
+\secmsj{\xCd}{\xD}{-12.82}{INSERT curada.celda\_origen y cruda.observacion\_validacion}
+\draw[secmensaje] (\xD,-12.82) -- (\xB,-12.82);
+
+\secmsj{\xCd}{\xD}{-13.41}{estado validada, o en\_cuarentena si hubo observaciones bloqueantes}
+\draw[secmensaje] (\xD,-13.41) -- (\xB,-13.41);
+
+\secfragen{9.9}{-13.59}{26.4}{-15.35}{loop}{[cada receta de la serie sin secciones bloqueadas]}{11.35}
+\secmsj{\xCd}{\xD}{-14.33}{valores de las casillas y población, si divide por ella}
+\secmsj{\xCd}{\xM}{-14.75}{medición = calcular(definición, partes, denominador)}
+\secmsj{\xCd}{\xD}{-15.17}{INSERT indicadores.medicion (reemplaza\_a) e indicadores.linaje\_medicion}
+\draw[secmensaje] (\xD,-15.17) -- (\xB,-15.17);
+
+\secmsj{\xCd}{\xB}{-15.76}{indicadores que juntan A y P, con el candado 20261029 de la transacción}
+
+\secfragen{9.9}{-15.94}{26.4}{-17.78}{alt}{[sin fallas]}{11.35}
+\secmsj{\xCd}{\xB}{-16.68}{bitácora libro\_procesado (M22); COMMIT}
+\secseparadoren{9.9}{26.4}{-16.86}{[falta una sección, el archivo ya no está, o falla la lectura, el cálculo o la base]}{11.35}
+\secmsj{\xCd}{\xB}{-17.60}{ROLLBACK; en otra transacción, rechazada con su motivo y bitácora libro\_rechazado}
+
+\secmsj{\xCd}{\xD}{-18.35}{soltar\_candado(): pg\_advisory\_unlock(20261017)}
+\draw[secmensaje] (\xD,-18.35) -- (\xB,-18.35);
+
+% --- Mientras tanto, la pantalla --------------------------------------------------------------
+\secfrag{1.45}{-9.90}{7.2}{-11.24}{loop}{[cada 3 s, si alguno espera o se procesa]}
+\secmsj{\xP}{\xS}{-10.64}{GET /libros}
+\secres{\xS}{\xP}{-11.06}{estado de cada libro}
+\secmsj{\xA}{\xP}{-17.20}{abre el libro}
+\secmsj{\xP}{\xS}{-17.62}{GET /libros/\{id\}}
+\secresd{\xS}{\xP}{-18.35}{estado, informe}{y mediciones}
+
+\end{tikzpicture}

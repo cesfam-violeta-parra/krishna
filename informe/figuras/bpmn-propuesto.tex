@@ -1,0 +1,181 @@
+% Proceso futuro del ciclo del dato en el CESFAM Violeta Parra, con KRISHNA, en BPMN 2.0.
+% Lo usa la sección «Procesos de negocio futuros» del capítulo de Análisis, en una página
+% horizontal. Tiene los carriles del proceso actual (bpmn-actual.tex) más el de KRISHNA.
+% Parte cuando un paciente ingresa a la atención. El recorrido va hacia la derecha por los
+% carriles de arriba, baja por la derecha y vuelve hacia la izquierda por los de abajo,
+% hasta implementar los cambios y volver a medir. El registro de los datos que no vienen
+% en el REM es otro proceso, que no se comunica con este, y va en bpmn-documentos.tex.
+% Las coordenadas de columnas (\cA…\cG) y carriles (\yOper…\yAnal) se cambian arriba; el
+% resto de los elementos se ubica respecto de ellas. Las columnas \cA…\cE son las del
+% proceso actual, así que lo que ambos comparten queda en el mismo lugar.
+\begin{tikzpicture}
+
+% La figura se reduce a un 72 % para caber en la página. Por eso los textos chicos (los
+% rótulos de las flechas y de los eventos, los datos, la base y los subtítulos de los
+% carriles) van a 8,5 puntos y no en \scriptsize, como en el proceso actual: así quedan sobre
+% los 6 puntos en la página. Se cambian solo aquí, dentro de la figura; bpmn-estilos no cambia.
+\def\bpmnchica{\fontsize{8.5pt}{10pt}\selectfont}
+\tikzset{etiqflujo/.append style={font=\bpmnchica},
+  etiqevento/.append style={font=\bpmnchica},
+  dato/.append style={font=\bpmnchica},
+  almacen/.append style={font=\bpmnchica}}
+
+% Este diagrama es más ancho que el actual: el borde derecho de los carriles se corre
+% aquí, dentro de la figura, para no cambiar el del otro.
+\def\bpmnDer{26.2}
+% Fondo del carril de KRISHNA, para distinguir lo que hace el sistema. Las etiquetas
+% de ese carril llevan este mismo fondo, para no dejar un parche blanco.
+\colorlet{bpmnLaneSis}{azulubb!5}
+
+% --------------------------------------------------------------------------
+%  REJILLA: columnas (x) y carriles (y).  Mover un elemento = cambiar aqui.
+%  Entre dos tareas vecinas quedan 0,66 cm para la flecha. Las columnas a ambos
+%  lados de las compuertas (\cE) van 0,3 cm mas lejos, para que quepan la pregunta
+%  de cada compuerta en una linea y las etiquetas de sus ramas.
+% --------------------------------------------------------------------------
+\def\cA{1.6}   \def\cB{4.6}   \def\cC{8.4}   \def\cD{12.2}
+\def\cE{16.3}  \def\cF{20.4}  \def\cG{24.2}
+
+\def\yOper{0}       % Operators
+\def\ySupp{-3.4}    % Support Staff
+\def\yKri{-6.8}     % KRISHNA
+\def\yGest{-10.2}   % U. Gestion Estrategica
+\def\yChief{-13.6}  % Chief
+\def\yAnal{-17.0}   % Analysts
+
+% Vuelta del ciclo: x de su tramo vertical, a la izquierda de todo, y alto de sus
+% tramos horizontales (bajo la tarea de Analysts y sobre el borde inferior de Operators).
+\def\xVuelta{0.5}
+\def\yVueltaAbajo{\yAnal-1.25}
+\def\yVueltaArriba{\yOper-1.4}
+
+% --------------------------------------------------------------------------
+%  PRIMER POOL: CARRILES
+% --------------------------------------------------------------------------
+% Los cuatro carriles que vienen de Mintzberg llevan su nombre y su parte de la
+% organización; las unidades de cada uno están en la tabla de carriles del capítulo 1
+% (tab:carriles-mintzberg).
+\bpmnlane{\yOper}{Operators\\[2pt]\bpmnchica\mdseries (núcleo de\\operaciones)}
+\bpmnlane{\ySupp}{Support Staff\\[2pt]\bpmnchica\mdseries (staff de apoyo)}
+\bpmnlane[bpmnLaneSis]{\yKri}{KRISHNA\\[2pt]\bpmnchica\mdseries
+  el sistema\\del proyecto}
+\bpmnlane{\yGest}{U. Gestión\\Estratégica\\[2pt]\bpmnchica\mdseries
+  asesor de Dirección}
+\bpmnlane{\yChief}{Chief\\[2pt]\bpmnchica\mdseries (ápice\\estratégico)}
+\bpmnlane{\yAnal}{Analysts\\[2pt]\bpmnchica\mdseries (tecno-\\estructura)}
+\bpmnpool{\yOper}{\yAnal}{CESFAM}
+
+% ==========================================================================
+%  1. OPERATORS: la atencion genera el dato, igual que hoy
+% ==========================================================================
+\node[inicio] (inicio) at (\cA,\yOper) {};
+\node[etiqevento, above=1.5mm of inicio, text width=2.2cm] {Paciente ingresa a atención};
+\node[tarea] (t1) at (\cB,\yOper) {Atender al paciente y registrar en la ficha clínica};
+\node[dato] (d1) at (\cC,\yOper) {Fichas clínicas y registros};
+
+\draw[flujo] (inicio) -- (t1);
+\draw[asociacion] (t1) -- (d1);
+
+% ==========================================================================
+%  2. SUPPORT STAFF: tabula los REM, los envia al DEIS y los sube a KRISHNA
+% ==========================================================================
+\node[tarea] (t2) at (\cB,\ySupp) {Recibir los datos de fichas y registros};
+\node[tarea] (t3) at (\cC,\ySupp) {Tabular los datos en los REM};
+\node[tareausuario] (t4) at (\cD,\ySupp) {Subir los libros REM a KRISHNA};
+\node[tareausuario] (t5) at (\cE,\ySupp) {Corregir el libro y volver a subirlo};
+
+\draw[flujo] ([xshift=8mm]t1.south) -- ([xshift=8mm]t2.north);
+\draw[flujo] (t2) -- (t3);
+\draw[flujo] (t3) -- (t4);
+\draw[flujo] (t5) -- (t4);
+
+% Pool externo, cerrado: el Ministerio sigue recibiendo el REM por el sistema de cargas
+% del DEIS. KRISHNA no reemplaza ese envio. Va al lado del primer pool, que es el que
+% le manda el REM.
+\def\xMinIzq{26.8} \def\xMinDer{27.9}
+\draw[bpmnLinea, line width=1.1pt, fill=bpmnPool]
+  (\xMinIzq,{\yAnal-\bpmnAlturaLane/2}) rectangle (\xMinDer,{\yOper+\bpmnAlturaLane/2});
+\node[rotate=90, font=\bfseries, text=bpmnLinea, align=center]
+  at ({(\xMinIzq+\xMinDer)/2},{(\yOper+\yAnal)/2})
+  {Ministerio de Salud\\[1pt]{\mdseries\small sistema de cargas del DEIS}};
+% Flujo de mensaje: corre entre el borde de arriba del carril y las tareas. La etiqueta va
+% a la derecha, bajo la línea, en la parte del carril que no tiene tareas.
+\draw[mensaje] (t3.north) |- (\xMinIzq,{\ySupp+1.45});
+\node[etiqflujo, anchor=north, align=center] at (\cG,{\ySupp+1.33})
+  {carga mensual del REM};
+
+% ==========================================================================
+%  3. KRISHNA: valida, calcula y proyecta
+% ==========================================================================
+\node[almacen] (base) at (\cB,{\yKri+0.1}) {Base de KRISHNA};
+\node[tareaservicio] (k1) at (\cD,\yKri) {Validar el libro};
+\node[gateway] (gwk) at (\cE,\yKri) {$\times$};
+% La pregunta va en una línea: en dos, no cabe entre el rombo y el borde del carril.
+\node[etiqevento, below=2mm of gwk, text width=4.8cm] {¿Hay observaciones que bloquean?};
+\node[tareaservicio] (k2) at (\cF,\yKri) {Calcular los indicadores con su linaje};
+\node[tareaservicio] (k3) at (\cG,\yKri) {Proyectar al cierre y armar el cuadro síntesis};
+
+\draw[flujo] (t4) -- (k1);
+\draw[asociacion] (k1.west) -- (k1.west -| base.east)
+  node[etiqflujo, fill=bpmnLaneSis, midway, above] {guarda el libro};
+\draw[flujo] (k1) -- (gwk);
+\draw[flujo] (gwk) -- (k2) node[etiqflujo, fill=bpmnLaneSis, midway, above] {no};
+% La etiqueta va junto a la compuerta, en este carril, lejos de su borde.
+\draw[flujo] (gwk) -- (t5) node[etiqflujo, fill=bpmnLaneSis, pos=0.31, right=1mm] {sí};
+\draw[flujo] (k2) -- (k3);
+
+% ==========================================================================
+%  4. U. GESTION ESTRATEGICA: revisa, cierra el corte y registra los compromisos
+% ==========================================================================
+\node[tareausuario] (g2) at (\cG,\yGest) {Revisar el estado y las brechas};
+\node[tareausuario] (g3) at (\cF,\yGest) {Cerrar el corte};
+\node[tareausuario] (g4) at (\cD,\yGest) {Registrar los compromisos y su seguimiento};
+
+\draw[flujo] (k3) -- (g2);
+\draw[flujo] (g2) -- (g3);
+
+% ==========================================================================
+%  5. CHIEF: la Direccion revisa con su comite, en KRISHNA, la sintesis y el indice, y
+%     acuerda compromisos
+% ==========================================================================
+\node[tareausuario] (c1) at (\cF,\yChief) {Revisar en KRISHNA el cuadro síntesis y el índice IAAPS};
+\node[gateway] (gwc) at (\cE,\yChief) {$\times$};
+\node[etiqevento, above=2mm of gwc, text width=3.2cm] {¿Se requieren cambios?};
+\node[tarea] (c2) at (\cD,\yChief) {Acordar compromisos con responsable y plazo};
+
+% Rama "no": el ciclo del periodo cierra conforme. La flecha pasa bajo la revision del
+% comite, entre esa tarea y el borde del carril, para que el fin quede a la derecha, lejos
+% de la vuelta del ciclo. Su etiqueta va junto a la compuerta.
+\node[fin] (fin) at (\cG,\yChief) {};
+\node[etiqevento, above=1.5mm of fin, text width=2.4cm] {Ciclo del período cerrado conforme};
+
+\draw[flujo] (g3) -- (c1);
+\draw[flujo] (c1) -- (gwc);
+\draw[flujo] (gwc) -- (c2) node[etiqflujo, midway, above] {sí};
+\draw[flujo] (gwc.south) -- node[etiqflujo, right=1mm] {no} (\cE,{\yChief-1.4})
+  -| (fin.south);
+\draw[flujo] (c2) -- (g4);
+
+% ==========================================================================
+%  6. ANALYSTS: implementan los cambios, igual que hoy
+% ==========================================================================
+% La bajada pasa entre la tarea de los compromisos y la columna de tabular, y la tarea de
+% Analysts queda bajo ella.
+\def\xBajada{9.98}
+\node[tarea] (a1) at (\xBajada,\yAnal) {Implementar los cambios en la atención};
+
+% Los compromisos registrados bajan a Analysts por la izquierda de la tarea del comite.
+\draw[flujo] (g4.west) -- (\xBajada,\yGest) -- (a1.north);
+
+% ==========================================================================
+%  RETORNO DEL CICLO: tras implementar los cambios se vuelve a medir.
+%  La etiqueta va sobre el tramo de abajo, en la parte libre del carril.
+% ==========================================================================
+\draw[flujo, rounded corners=8pt]
+  (a1.south) -- (\xBajada,\yVueltaAbajo) -- (\xVuelta,\yVueltaAbajo)
+  -- (\xVuelta,\yVueltaArriba) -- ({\cB-0.8},\yVueltaArriba)
+  -- ([xshift=-8mm]t1.south);
+\node[etiqflujo, text width=5.4cm, anchor=south] at (\cB,{\yVueltaAbajo+0.05})
+  {la atención continúa con los cambios aplicados y se vuelve a medir};
+
+\end{tikzpicture}

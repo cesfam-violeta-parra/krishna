@@ -1,0 +1,171 @@
+% Mapa de navegación de KRISHNA: las pantallas y cómo se pasa de una a otra. Lo usa la
+% sección «Diseño de interfaz y navegación» del capítulo de Diseño, en una página horizontal.
+% Sale de App.tsx, navegacion/rutas.ts, navegacion/useNavegacion.ts, partes/BarraSuperior.tsx
+% y de cada pantalla de pantallas/. A la izquierda lo que se ve sin sesión: la entrada, la
+% verificación del código, la página del enlace del correo y el aviso de que KRISHNA no
+% responde. A la derecha lo de adentro: la barra, las secciones y el recorrido de un
+% indicador. Los atajos de Inicio y de la portada de Indicadores a Síntesis, Metas y
+% Plantillas no se dibujan, para no cruzar el mapa: los nombra el texto de la sección.
+\begin{tikzpicture}[
+  % flecha que se dibuja desde su punta hacia atrás, para que el rótulo inclinado quede
+  % derecho
+  intvaatras/.style={{Stealth[length=4.5pt]}-, line width=0.6pt, draw=intLinea},
+  % una sección de la barra: más angosta que las pantallas de la izquierda, con su nombre y
+  % su dirección en dos líneas, cortadas a mano (flush center: sin equilibrar las líneas). Los
+  % puntales (\strut) del comienzo y del final dejan la primera línea del mismo alto y la
+  % última del mismo hondo en todas, tengan o no tilde o letras con rabo, para que los textos
+  % de una fila queden a la misma altura.
+  intseccionmapa/.style={intpantalla, text width=1.62cm, align=flush center,
+    execute at begin node=\strut, execute at end node=\strut}]
+
+% Medidas: la zona sin sesión va de 0 a 7.0 y la de adentro, de 7.8 a 24.05; entre las dos
+% suben las tres líneas que unen la entrada con la barra. El mapa mide 24.05 por 15.2 y se
+% reduce a 14.2 cm de alto (un 93 %), así que la letra más chica queda sobre los 6 puntos.
+
+% ============================== Zonas =======================================
+\begin{scope}[on background layer]
+  \draw[intzona] (0,0) rectangle (7.0,15.2);
+  \draw[intzona] (7.8,0) rectangle (24.05,15.2);
+\end{scope}
+\node[intnombrezona, anchor=north west] at (0,15.2) {Sin sesión};
+\node[intnombrezona, anchor=north west] at (7.8,15.2) {Con sesión};
+
+% ============================== Sin sesión ==================================
+\node[intinicio] (s1) at (4.9,14.55) {};
+\node[introtulo, left=3pt of s1] {Se abre KRISHNA};
+\node[intpantalla] (cargando) at (4.9,13.35) {Cargando: se revisa la sesión};
+\node[intpantalla] (noresponde) at (1.2,13.35) {KRISHNA no responde};
+\node[intpantalla] (entrada) at (4.9,11.3) {Entrada: usuario y contraseña};
+\node[intpantalla] (olvido) at (1.2,11.3) {¿Olvidaste tu contraseña? (otra cara)};
+\node[intpantalla] (codigo) at (4.9,9.2) {Verificación del código};
+
+\draw[intva] (s1) -- (cargando);
+\draw[intva] ([yshift=4pt]noresponde.east) -- node[introtulo, above=1pt] {Volver a\\intentar} ([yshift=4pt]cargando.west);
+\draw[intva] ([yshift=-4pt]cargando.west) -- node[introtulo, below=1pt] {no\\contesta} ([yshift=-4pt]noresponde.east);
+\draw[intva] (cargando) -- node[introtulo, left=2pt] {sin sesión} (entrada);
+\draw[intva] ([yshift=4pt]entrada.west) -- node[introtulo, above=1pt] {¿Olvidaste tu\\contraseña?} ([yshift=4pt]olvido.east);
+\draw[intva] ([yshift=-4pt]olvido.east) -- node[introtulo, below=1pt] {Inicia\\sesión} ([yshift=-4pt]entrada.west);
+\draw[intva] ([xshift=-4pt]entrada.south) -- node[introtulo, left=2pt, align=right] {contraseña\\correcta} ([xshift=-4pt]codigo.north);
+\draw[intvuelve] ([xshift=4pt]codigo.north) -- node[introtulo, right=2pt] {Volver} ([xshift=4pt]entrada.south);
+
+% Al entrar se pasa a la barra; al salir, se vuelve a la entrada. Cada camino sube por su
+% propia línea entre las dos zonas, sin cruzarse: el de más abajo, por la de más a la
+% derecha, y llega más abajo a la barra.
+\coordinate (barraoeste) at (8.0,0);
+\draw[intva] (cargando.east) -- node[introtulo, above=1pt, align=center, pos=0.33] {hay\\sesión} (7.2,0 |- cargando.east)
+  -- (7.2,14.25) -- (barraoeste |- 0,14.25);
+\draw[intvuelve] (barraoeste |- 0,13.95) -- (7.4,13.95) -- (7.4,0 |- entrada.east)
+  -- node[introtulo, above=1pt, pos=0.62] {salir} (entrada.east);
+\draw[intva] (codigo.east) -- node[introtulo, above=1pt, align=center, pos=0.32] {código\\correcto} (7.6,0 |- codigo.east)
+  -- (7.6,13.65) -- (barraoeste |- 0,13.65);
+
+% La página del enlace del correo.
+\node[intinicio] (s2) at (4.9,7.6) {};
+\node[introtulo, left=3pt of s2, align=right] {Enlace del correo\\ \intruta{\#/clave/...}};
+\node[intpantalla] (revisando) at (4.9,6.15) {Revisando el enlace};
+\node[intpantalla] (sinabrir) at (1.2,6.15) {No se pudo abrir el enlace};
+\node[intpantalla] (qr) at (4.9,4.6) {Código de la app; QR si se configura};
+\node[intpantalla] (nosirve) at (1.2,3.75) {Este enlace ya no sirve};
+\node[intpantalla] (clave) at (4.9,2.95) {Crea o cambia tu contraseña};
+\node[intpantalla] (guardada) at (4.9,1.35) {Contraseña guardada};
+% El grupo se dibuja a mano, y no ajustado a las pantallas, para que los rótulos de arriba
+% queden adentro.
+\begin{scope}[on background layer]
+  \draw[intgrupo] (0.12,0.35) rectangle (6.75,7.1);
+\end{scope}
+
+\draw[intva] (s2) -- (revisando);
+\draw[intva] ([yshift=4pt]sinabrir.east) -- node[introtulo, above=1pt] {Volver a\\intentar} ([yshift=4pt]revisando.west);
+\draw[intva] ([yshift=-4pt]revisando.west) -- node[introtulo, below=1pt] {no\\contesta} ([yshift=-4pt]sinabrir.east);
+\draw[intva] (revisando) -- node[introtulo, right=2pt] {vigente} (qr);
+\draw[intva] (revisando.south west) -- node[introtulo, pos=0.5, below=2pt, sloped] {vencido o usado} (nosirve.north east);
+\draw[intva] (qr) -- node[introtulo, right=2pt, align=left] {código\\correcto} (clave);
+\draw[intva] (clave) -- (guardada);
+\draw[intva] (guardada.west) -- node[introtulo, above=1pt, align=center] {Ir a iniciar\\sesión} (2.3,0 |- guardada.west)
+  node[introtulo, left=1pt, align=right] {a la\\entrada};
+\draw[intva] (nosirve.south) -- node[introtulo, right=2pt, align=left] {Ir a iniciar\\sesión} ++(0,-1.0)
+  node[introtulo, below=1pt] {a la entrada};
+
+% ============================== Con sesión ==================================
+\node[intbarra, text width=15.45cm, anchor=north west] (barra) at (8.0,14.6)
+  {\textbf{Barra superior}: logotipo, secciones del rol, Más \intdespliega, Buscar (tecla /) y la persona,\\
+   con cambiar la contraseña y cerrar sesión. Al entrar se abre la vista de entrada\\
+   del rol: Inicio, o Libros REM para la Unidad de Información para la Gestión.};
+
+% Las secciones de la barra, con 0.35 entre una y otra; entre Índice y Compromisos queda más
+% espacio, para que baje por ahí la línea del buscador.
+\node[intseccionmapa] (indicadores) at (9.1,12.2) {Indicadores\\ \intruta{\#/indicadores}};
+\node[intseccionmapa] (sintesis) at (11.25,12.2) {Síntesis*\\ \intruta{\#/sintesis}};
+\node[intseccionmapa] (indice) at (13.4,12.2) {Índice*\\ \intruta{\#/indice}};
+\node[intseccionmapa, text width=1.85cm] (compromisos) at (16.115,12.2) {Compromisos*\\ \intruta{\#/compromisos}};
+\node[intseccionmapa] (inicio) at (18.38,12.2) {Inicio\\ \intruta{\#/inicio}};
+\node[intseccionmapa] (libros) at (20.53,12.2) {Libros REM*\\ \intruta{\#/carga}};
+
+\node[intseccionmapa] (metas) at (22.82,12.2) {Metas\\ \intruta{\#/metas}};
+\node[intseccionmapa] (poblacion) at (22.82,10.95) {Población\\ \intruta{\#/poblacion}};
+\node[intseccionmapa] (plantillas) at (22.82,9.7) {Plantillas\\ \intruta{\#/plantillas}};
+\node[intseccionmapa] (auditoria) at (22.82,8.45) {Auditoría*\\ \intruta{\#/auditoria}};
+\begin{scope}[on background layer]
+  \node[intgrupo, fit=(metas)(auditoria), inner sep=4pt] (grupomas) {};
+\end{scope}
+
+\foreach \seccion in {indicadores, sintesis, indice, compromisos, inicio, libros} {
+  \draw[intdesdebarra] (\seccion.north |- barra.south) -- (\seccion.north);
+}
+\draw[intdesdebarra] (grupomas.north |- barra.south) -- node[introtulo, right=1pt] {Más} (grupomas.north);
+
+% El recorrido de un indicador: cuatro pisos, con las migas de vuelta.
+\node[intseccionmapa] (familia) at (9.1,8.6) {Familia\\ \intruta{\#/familia/...}};
+\node[intpantallaancha, text width=3.17cm] (indicador) at (14.475,8.6) {Ficha del indicador\\ \intruta{\#/indicador/...}};
+\node[intpantallaancha] (mes) at (19.9,8.6) {Mes, con sus casillas\\ \intruta{\#/medicion/...}};
+
+\draw[intva] ([xshift=-4pt]indicadores.south) -- ([xshift=-4pt]familia.north);
+\draw[intvuelve] ([xshift=4pt]familia.north) -- ([xshift=4pt]indicadores.south);
+\draw[intva] ([yshift=4pt]familia.east) -- ([yshift=4pt]indicador.west);
+\draw[intvuelve] ([yshift=-4pt]indicador.west) -- ([yshift=-4pt]familia.east);
+\draw[intva] ([yshift=4pt]indicador.east) -- node[introtulo, above=1pt] {un mes de la tabla\\o de un gráfico} ([yshift=4pt]mes.west);
+\draw[intvuelve] ([yshift=-4pt]mes.west) -- node[introtulo, below=1pt] {migas} ([yshift=-4pt]indicador.east);
+\draw[intva] ([xshift=-12pt]mes.south) .. controls +(-0.2,-0.9) and +(0.2,-0.9) .. ([xshift=12pt]mes.south);
+\node[introtulo, align=center] at ([yshift=-1.05cm]mes.south) {mes anterior o siguiente, u otra versión};
+
+% Lo que abre la ficha de un indicador: cada flecha llega a su propio punto del borde de
+% arriba de la ficha, en el mismo orden en que salen, para que no se crucen; la del buscador
+% baja derecho por el espacio entre Índice y Compromisos. Y lo que abre un mes.
+\coordinate (fichaarriba) at (indicador.north west);
+\draw[intva] (indicadores.south east) -- node[introtulo, pos=0.45, below=1pt, sloped] {bajo lo esperado} ([xshift=0.25cm]fichaarriba);
+\draw[intva] (sintesis.south) -- ([xshift=0.8cm]fichaarriba);
+\draw[intva] (indice.south) -- ([xshift=1.35cm]fichaarriba);
+\draw[intdesdebarra, dashed] (14.7,0 |- barra.south) -- (14.7,0 |- indicador.north);
+\node[introtulo, anchor=west] at (14.78,11.15) {Buscar};
+\draw[intva] (compromisos.south) -- ([xshift=2.5cm]fichaarriba);
+\draw[intvaatras] ([xshift=3.1cm]fichaarriba) -- node[introtulo, pos=0.55, below=1pt, sloped] {un indicador} (inicio.south west);
+\draw[intva] (18.95,0 |- inicio.south) -- node[introtulo, left=1pt] {una barra} (18.95,0 |- mes.north);
+\draw[intva] (20.25,0 |- libros.south) -- node[introtulo, right=1pt] {un libro} (20.25,0 |- mes.north);
+
+% Avisos en lugar de una pantalla: cada uno con la flecha que llega desde la izquierda y la
+% salida, abajo; los rótulos de las salidas, a una misma altura. Los rótulos de las llegadas
+% terminan en un puntal (\strut), para que queden a la misma altura aunque uno tenga una
+% letra con rabo.
+\node[intaviso] (vedada) at (11.565,4.6) {Esta sección no es de tu rol};
+\node[intaviso] (ajeno) at (17.0,4.6) {El indicador no está entre los tuyos};
+\node[intaviso] (falla) at (22.43,4.6) {Esta pantalla no se pudo mostrar};
+
+\draw[intva] ([xshift=-2.1cm]vedada.west) -- node[introtulo, above=1pt, align=center, execute at end node=\strut] {dirección\\escrita a mano} (vedada.west);
+\draw[intva] ([xshift=-2.1cm]ajeno.west) -- node[introtulo, above=1pt, align=center, execute at end node=\strut] {enlace de\\otra unidad} (ajeno.west);
+\draw[intva] ([xshift=-2.1cm]falla.west) -- node[introtulo, above=1pt, align=center, execute at end node=\strut] {falla al\\dibujarla} (falla.west);
+\foreach \aviso/\salida in {vedada/{Ir a mi inicio:\\a la vista de entrada},
+    ajeno/{Ver los indicadores:\\a Indicadores}, falla/{Volver a Indicadores:\\a Indicadores}} {
+  \draw[intva] (\aviso.south) -- (\aviso.south |- 0,3.35)
+    node[introtulo, below=1pt, align=center] {\salida};
+}
+
+% Leyenda.
+\begin{scope}[shift={(8.15,0.65)}]
+  \draw[intdesdebarra] (0,0) -- (0.7,0) node[introtulo, right=3pt, anchor=west] {desde la barra};
+  \draw[intva] (2.9,0) -- (3.6,0) node[introtulo, right=3pt, anchor=west] {enlace o botón};
+  \draw[intvuelve] (5.8,0) -- (6.5,0) node[introtulo, right=3pt, anchor=west] {migas o volver};
+  \node[introtulo, anchor=west, align=left, text width=5.6cm] at (8.7,0) {* Según el permiso del rol. La ficha y
+    el mes ofrecen además «Volver a \ldots», que regresa a la sección de la que se vino.};
+\end{scope}
+
+\end{tikzpicture}

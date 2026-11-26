@@ -8,7 +8,7 @@ Este proyecto desarrolla KRISHNA, Plataforma de Gobernanza de Indicadores para l
 
 Los objetivos que siguen son los del proyecto y terminan con él. Se distinguen de los objetivos del software, que se cumplen con su uso y van más allá de la fecha de término. Retoman, en el mismo orden, los objetivos del anteproyecto que este proyecto cubre: cambia el verbo donde la etapa anterior proponía diseñar y esta construye.
 
-El proyecto se acota a la familia IAAPS (sección~\ref{sec:familias}). Las otras familias de indicadores que pesan sobre el CESFAM comparten el mismo núcleo de cálculo y quedan como trabajo futuro.
+El proyecto se acota a la familia IAAPS (sección~\ref{sec:familias}). Lo que queda fuera de su alcance se precisa en la sección~\ref{sec:fuera-alcance}.
 
 \subsection{Objetivo general}
 
@@ -35,7 +35,7 @@ Esta sección justifica la metodología con que se desarrolla KRISHNA, la forma 
 
 El proyecto utiliza una adaptación de Scrum ajustada a un equipo de dos personas y a una ventana de catorce semanas, desde el lunes 24 de agosto hasta el domingo 29 de noviembre de 2026. El trabajo se organiza en cuatro incrementos de tres o cuatro semanas (tabla~\ref{tab:incrementos}).
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering
 \caption{Incrementos del proyecto y criterio de aceptación de cada uno.}
 \label{tab:incrementos}
@@ -50,7 +50,7 @@ I4. Exactitud, autonomía y cierre & S12-S14 & 29 nov 2026 & Contraste contra el
 \end{tabularx}}
 \end{table}
 
-Cada incremento es una rebanada vertical: atraviesa la ingesta, el cálculo, los servicios y la interfaz sobre un alcance menor, y termina en software que se puede demostrar. Se descartó expresamente un plan organizado por capas de arquitectura (primero el levantamiento, luego la ingesta, luego el motor, luego la interfaz) porque posterga hasta el último mes la primera prueba de que el flujo completo funciona. El eje de rebanado son las familias de indicadores, y se comienza por IAAPS. El 29 de octubre de 2026, durante el incremento I3, el alcance se acotó a esa familia: COMGES, Metas Sanitarias y PRAPS quedan como trabajo futuro, y el incremento I3 se destinó a completar la operación de IAAPS.
+Cada incremento es una rebanada vertical: atraviesa la ingesta, el cálculo, los servicios y la interfaz sobre un alcance menor, y termina en software que se puede demostrar. Se descartó expresamente un plan organizado por capas de arquitectura (primero el levantamiento, luego la ingesta, luego el motor, luego la interfaz) porque posterga hasta el último mes la primera prueba de que el flujo completo funciona. El eje de rebanado son las familias de indicadores, y se comienza por IAAPS. El 29 de octubre de 2026, durante el incremento I3, el alcance se acotó a esa familia (sección~\ref{sec:fuera-alcance}), y el incremento I3 se destinó a completar la operación de IAAPS.
 
 Por la misma razón, los criterios de aceptación se redactan como demostraciones y no como entregables documentales. Un incremento se da por cerrado cuando lo que describe la tabla~\ref{tab:incrementos} funciona frente a un observador.
 
@@ -68,9 +68,9 @@ Hasta el contraste del incremento I4, todo el desarrollo opera sobre datos sint�
 
 \subsection{Organización del trabajo}
 
-El código vive en un repositorio Git alojado en GitHub, dentro de la organización \texttt{cesfam-violeta-parra}. El repositorio sigue un flujo de ramas con dos ramas permanentes y cuatro tipos de rama de trabajo (tabla~\ref{tab:ramas}).
+El código vive en un repositorio Git alojado en GitHub. El repositorio sigue un flujo de ramas con dos ramas permanentes y cuatro tipos de rama de trabajo (tabla~\ref{tab:ramas}).
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering
 \caption{Ramas del repositorio y su propósito.}
 \label{tab:ramas}
@@ -78,8 +78,8 @@ El código vive en un repositorio Git alojado en GitHub, dentro de la organizaci
 \begin{tabularx}{\linewidth}{@{}L{2.4cm}X@{}}
 \gruesa
 \textbf{Rama} & \textbf{Propósito} \\ \hline
-\texttt{main} & Versión de producción. Solo recibe lo que ya fue probado en \texttt{develop} \\ \hline
-\texttt{develop} & Rama de desarrollo y rama por defecto. Cada cambio que llega a ella se prueba y se despliega automáticamente \\ \hline
+\texttt{main} & Rama estable. Solo recibe lo que ya fue probado en \texttt{develop} \\ \hline
+\texttt{develop} & Rama de desarrollo y rama por defecto. Cada cambio que llega a ella se prueba y se despliega automáticamente en \texttt{parra} \\ \hline
 \texttt{feature/\ldots} & Funcionalidad nueva \\ \hline
 \texttt{fix/\ldots} & Corrección de un error \\ \hline
 \texttt{chore/\ldots} & Mantenimiento, como la configuración de contenedores \\ \hline
@@ -102,10 +102,10 @@ La tabla~\ref{tab:tecnicas} resume las técnicas y notaciones que se usan y el p
 \textbf{Técnica o notación} & \textbf{Para qué se usa} \\ \hline
 \endhead
 BPMN 2.0 & Modelar el proceso actual de generación de indicadores y el proceso futuro con el sistema \\ \hline
-Historias de usuario & Expresar los requerimientos desde el punto de vista de cada usuario, con su criterio de aceptación \\ \hline
+Casos de uso (UML) & Representar, a partir de los requerimientos funcionales, las funciones del sistema y los actores que las usan, cada una con su especificación \\ \hline
 Modelo entidad-relación & Modelar los datos del sistema antes de llevarlos a la base \\ \hline
-Arquitectura hexagonal (puertos y adaptadores) & Aislar el motor de cálculo de Excel y de PostgreSQL, de modo que una fuente de datos distinta se incorpore sin modificar el núcleo (RNF08) \\ \hline
-Almacenamiento por capas & Separar el libro tal como llegó, que no se modifica (capa cruda), lo que dice cada casilla del formulario (capa curada) y los indicadores calculados con su linaje (capa de indicadores) \\ \hline
+Arquitectura modular con puertos y adaptadores parciales & Aislar el motor de cálculo de Excel y de PostgreSQL, de modo que una fuente de datos distinta se incorpore sin modificar el núcleo (RNF08) \\ \hline
+Almacenamiento por capas & Separar en la base la carga de cada libro (capa cruda), lo que dice cada casilla del formulario (capa curada) y los indicadores calculados con su linaje (capa de indicadores). El libro original no entra a la base: se guarda tal como llegó en un volumen aparte, y la capa cruda anota su ruta y su huella \\ \hline
 Linaje de datos & Registrar, para cada medición, las celdas exactas del formulario de las que proviene \\ \hline
 Contratos de datos & Verificar que un libro cumple el esquema esperado antes de calcular con él \\ \hline
 Migraciones versionadas & Llevar el esquema de la base de datos de una versión a la siguiente de forma reproducible \\ \hline
@@ -115,9 +115,9 @@ Carta Gantt & Planificar los incrementos y sus actividades en el tiempo \\ \grue
 \subsection{Estándares}
 
 \begin{itemize}
-  \item \textbf{IEEE Std 830-1998:} estructura el capítulo~\ref{cap:requerimientos}, de especificación de requerimientos de software.
-  \item \textbf{IEEE Std 829-1998:} estructura la documentación de las pruebas.
-  \item \textbf{ISO/IEC 9126:} es el modelo de calidad con que se expresan los atributos del producto en el capítulo~\ref{cap:requerimientos}, como pide la plantilla de la Escuela \citep{iso2001calidad}. Su sucesora vigente es ISO/IEC 25010.
+  \item \textbf{IEEE Std 830-1998:} estructura el capítulo~\ref{cap:requerimientos}, de especificación de requerimientos de software. La reemplazó la ISO/IEC/IEEE 29148, cuya versión vigente es la de 2018; se conserva la estructura de la IEEE Std 830-1998 porque es la que pide la plantilla de la Escuela.
+  \item \textbf{IEEE Std 829-1998:} estructura la documentación de las pruebas. La reemplazó la IEEE Std 829-2008, y a esta, la serie ISO/IEC/IEEE 29119, que trata la documentación de las pruebas en su parte 3, vigente en su versión de 2021; se conserva la estructura de la IEEE Std 829-1998 porque es la que pide la plantilla de la Escuela.
+  \item \textbf{ISO/IEC 25010:2023:} es el modelo de calidad con que se expresan los atributos del producto en el capítulo~\ref{cap:requerimientos} \citep{iso2023calidad}. Reemplaza a la ISO/IEC 9126, que menciona la plantilla de la Escuela y está obsoleta: la sustituyó la ISO/IEC 25010 en 2011, y la versión de 2023 es la vigente.
   \item \textbf{Formularios REM del Ministerio de Salud:} son el formato oficial de los datos de entrada. El lector del sistema se construye sobre los formularios en blanco de cada serie y de cada año.
 \end{itemize}
 
@@ -146,6 +146,7 @@ Alembic & 1.20 & Versionar y aplicar las migraciones del esquema \\ \hline
 FastAPI y Uvicorn & 0.159 y 0.54 & Publicar la interfaz de programación que consume la pantalla \\ \hline
 python-multipart & 0.0.32 & Recibir los libros REM que se suben desde la pantalla \\ \hline
 argon2-cffi & 25.1 & Guardar las contraseñas procesadas con Argon2id, nunca en claro \\ \hline
+cryptography & 50.0 & Cifrar el secreto de la app de autenticación antes de guardarlo en la base \\ \hline
 segno & 1.6 & Dibujar el código QR que se escanea con la app de autenticación del segundo paso \\ \hline
 python-dotenv & 1.2 & Leer la configuración del servicio desde un archivo de entorno \\ \hline
 pytest y HTTPX & 9.1 y 0.28 & Ejecutar las pruebas del servicio, incluidas las que llaman a su interfaz de programación \\ \hline
@@ -158,18 +159,18 @@ Vite & 8.3 & Servir la interfaz durante el desarrollo y empaquetarla para produc
 Node.js y npm & 24 & Ejecutar las herramientas de la interfaz, instalar sus dependencias y revisar si tienen vulnerabilidades conocidas \\ \hline
 oxlint & 1.82 & Revisar el código de la interfaz en busca de errores \\ \hline
 \multicolumn{3}{@{}l}{\textbf{Operación y gestión}} \\ \hline
-Podman y Compose & - & Levantar la base, el servicio y la pantalla como contenedores, en desarrollo y en el servidor \\ \hline
+Podman y Compose & - & Levantar como contenedores la base, el servicio, la pantalla y los respaldos en el servidor, y solo la base en los computadores del equipo \\ \hline
 nginx & 1.29 & Servir la interfaz ya empaquetada en el servidor \\ \hline
 Rocky Linux & 9 & Sistema operativo del servidor \texttt{parra} de la Universidad \\ \hline
 Gmail (SMTP) & - & Enviar los correos con el enlace para crear o recuperar la contraseña \\ \hline
 Git, GitHub y GitHub CLI & - & Control de versiones y revisión de cambios mediante solicitudes de integración \\ \hline
-GitHub Actions & - & Integración continua (pruebas y revisiones) y despliegue continuo al servidor \texttt{parra} \\ \hline
+GitHub Actions & - & Integración continua (pruebas y revisiones), en máquinas de GitHub, y despliegue continuo, con un ejecutor instalado en el servidor \texttt{parra} \\ \hline
 ClickUp & - & Seguimiento de las tareas del equipo \\ \hline
 Visual Studio Code & - & Editor de código \\ \hline
 \LaTeX{} (Tectonic) & - & Redactar y compilar este informe, sus diagramas y la carta Gantt \\ \gruesa
 \end{xltabular}}
 
-Las versiones del servicio y de la interfaz quedan fijadas en archivos de bloqueo (\texttt{requisitos.lock} y \texttt{package-lock.json}), con los que instalan la integración continua y los contenedores; Python, PostgreSQL, Node.js y nginx se fijan en las imágenes de los contenedores. Así, los dos computadores del equipo y el servidor ejecutan exactamente lo mismo. Las herramientas con guion no dependen de una versión en particular.
+Las versiones de las bibliotecas del servicio y de la interfaz quedan fijadas en archivos de bloqueo (\texttt{requisitos.lock} y \texttt{package-lock.json}), con los que instalan la integración continua y las imágenes de los contenedores. Así, el servidor corre las mismas bibliotecas con que pasaron las pruebas. Python, PostgreSQL, Node.js y nginx se fijan con la etiqueta de cada imagen, como \texttt{python:3.14-slim}, que nombra la versión de la tabla pero no su actualización menor, y las imágenes del servicio y de la pantalla se construyen en \texttt{parra} en cada despliegue. En los computadores del equipo, el servicio y la interfaz corren fuera de los contenedores, con el Python y el Node.js que tenga cada uno. Las herramientas con guion no dependen de una versión en particular.
 
 \section{Definiciones, Siglas y Abreviaciones}
 \label{sec:siglas}
@@ -180,46 +181,30 @@ Esta sección reúne, para consulta rápida, las siglas y abreviaciones del info
 
 Las siglas del sector salud están en la tabla~\ref{tab:siglas-salud}, y las técnicas y del proyecto, en la tabla~\ref{tab:siglas-proyecto}.
 
+\begin{table}[tbp]
+\centering
+\caption{Siglas del sector salud.}\label{tab:siglas-salud}
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{2.4cm}X@{}}
-\caption{Siglas del sector salud.}\label{tab:siglas-salud}\\
+\begin{tabularx}{\linewidth}{@{}L{1.85cm}>{\raggedright\arraybackslash}XL{1.85cm}>{\raggedright\arraybackslash}X@{}}
 \gruesa
-\textbf{Sigla} & \textbf{Significado} \\ \hline
-\endfirsthead
-\caption[]{Siglas del sector salud (continuación).}\\
-\gruesa
-\textbf{Sigla} & \textbf{Significado} \\ \hline
-\endhead
-APS & Atención primaria de salud \\ \hline
-CDT & Centro de Diagnóstico Terapéutico \\ \hline
-CECOSF & Centro Comunitario de Salud Familiar \\ \hline
-CENABAST & Central de Abastecimiento del Sistema Nacional de Servicios de Salud \\ \hline
-CESFAM & Centro de Salud Familiar \\ \hline
-CGR & Consultorio General Rural \\ \hline
-CGU & Consultorio General Urbano \\ \hline
-COMGES & Compromisos de Gestión \\ \hline
-COSAM & Centro Comunitario de Salud Mental \\ \hline
-CRS & Centro de Referencia de Salud \\ \hline
-DEIS & Departamento de Estadísticas e Información de Salud del Ministerio de Salud \\ \hline
-DFL & Decreto con Fuerza de Ley \\ \hline
-ERA & Enfermedades Respiratorias del Adulto, nombre de una sala de atención \\ \hline
-FONASA & Fondo Nacional de Salud \\ \hline
-GES & Garantías Explícitas en Salud \\ \hline
-IAAPS & Índice de Actividad de la Atención Primaria de Salud \\ \hline
-IRA & Infecciones Respiratorias Agudas, nombre de una sala de atención infantil \\ \hline
-ISAPRE & Institución de Salud Previsional \\ \hline
-ISP & Instituto de Salud Pública \\ \hline
-PIV & Población inscrita validada \\ \hline
-PRAIS & Programa de Reparación y Atención Integral en Salud \\ \hline
-PRAPS & Programas de Reforzamiento de la Atención Primaria de Salud \\ \hline
-PSR & Posta de Salud Rural \\ \hline
-REM & Resumen Estadístico Mensual \\ \hline
-SAPU & Servicio de Atención Primaria de Urgencia \\ \hline
-SAR & Servicio de Atención Primaria de Urgencia de Alta Resolutividad \\ \hline
-SEREMI & Secretaría Regional Ministerial \\ \hline
-SIGGES & Sistema de Información para la Gestión de Garantías en Salud \\ \hline
-SUR & Servicio de Urgencia Rural \\ \gruesa
-\end{xltabular}}
+\textbf{Sigla} & \textbf{Significado} & \textbf{Sigla} & \textbf{Significado} \\ \hline
+APS & Atención primaria de salud & IAAPS & Índice de Actividad de la Atención Primaria de Salud \\ \hline
+CDT & Centro de Diagnóstico Terapéutico & IRA & Infecciones Respiratorias Agudas, nombre de una sala de atención infantil \\ \hline
+CECOSF & Centro Comunitario de Salud Familiar & ISAPRE & Institución de Salud Previsional \\ \hline
+CENABAST & Central de Abastecimiento del Sistema Nacional de Servicios de Salud & ISP & Instituto de Salud Pública \\ \hline
+CESFAM & Centro de Salud Familiar & PIV & Población inscrita validada \\ \hline
+CGR & Consultorio General Rural & PRAIS & Programa de Reparación y Atención Integral en Salud \\ \hline
+CGU & Consultorio General Urbano & PRAPS & Programas de Reforzamiento de la Atención Primaria de Salud \\ \hline
+COMGES & Compromisos de Gestión & PSR & Posta de Salud Rural \\ \hline
+COSAM & Centro Comunitario de Salud Mental & REM & Resumen Estadístico Mensual \\ \hline
+CRS & Centro de Referencia de Salud & SAPU & Servicio de Atención Primaria de Urgencia \\ \hline
+DEIS & Departamento de Estadísticas e Información de Salud del Ministerio de Salud & SAR & Servicio de Atención Primaria de Urgencia de Alta Resolutividad \\ \hline
+DFL & Decreto con Fuerza de Ley & SEREMI & Secretaría Regional Ministerial \\ \hline
+ERA & Enfermedades Respiratorias del Adulto, nombre de una sala de atención & SIGGES & Sistema de Información para la Gestión de Garantías en Salud \\ \hline
+FONASA & Fondo Nacional de Salud & SUR & Servicio de Urgencia Rural \\ \hline
+GES & Garantías Explícitas en Salud &  &  \\ \gruesa
+\end{tabularx}}
+\end{table}
 
 {\fuentecuadro
 \begin{xltabular}{\linewidth}{@{}L{2.4cm}X@{}}
@@ -261,7 +246,7 @@ YAML & \textit{YAML Ain't Markup Language}, formato de texto en que se escribe e
 \subsection{Conceptos}
 
 \begin{description}
-  \item[Autenticación en dos pasos.] Forma de entrar al sistema que pide, además de la contraseña, un código de seis dígitos que muestra una app de autenticación en el teléfono de la persona y que cambia cada treinta segundos (TOTP).
+  \item[Autenticación con dos factores.] Forma de entrar al sistema que pide, además de la contraseña, un código temporal de seis dígitos que genera una aplicación de autenticación en el teléfono de la persona.
   \item[Bitácora de auditoría.] Registro de cada acción hecha en el sistema, a nombre de quien la hizo y con su fecha y hora.
   \item[Casilla de dato.] Casilla de un formulario REM en la que se escribe una cantidad. Las hojas vienen protegidas: solo las casillas de dato se pueden escribir, y los totales y subtotales son fórmulas que se calculan solas (sección~\ref{sec:rem-estructura}).
   \item[Catálogo de definiciones.] Conjunto de archivos versionados, escritos en YAML, que declaran cada indicador como configuración: de qué casillas del REM salen su numerador y su denominador, cuáles son sus cortes y cuál es su meta, para cada año normativo.
@@ -270,6 +255,7 @@ YAML & \textit{YAML Ain't Markup Language}, formato de texto en que se escribe e
   \item[Cumplimiento.] Comparación del valor que obtiene un indicador en el corte con su meta (sección~\ref{sec:evaluacion}).
   \item[Datos sintéticos.] Libros REM con el formato oficial y cifras inventadas, que se usan para probar el sistema sin datos del establecimiento. Prueban que el flujo funciona, no que los resultados sean correctos: eso solo lo prueba el contraste contra el cálculo manual.
   \item[Familia de indicadores.] Conjunto de indicadores que define un mismo organismo, con las mismas reglas de cálculo y los mismos plazos; por ejemplo, IAAPS (sección~\ref{sec:evaluacion}).
+  \item[Huella digital.] Código que se calcula a partir de un contenido, como un archivo, y que cambia si el contenido cambia en cualquier parte. Permite reconocer un contenido exacto sin compararlo entero.
   \item[Incremento.] Tramo del proyecto, de tres o cuatro semanas, que termina en software que se puede demostrar (tabla~\ref{tab:incrementos}).
   \item[Indicador.] Medida que resume en un número un aspecto de la atención, casi siempre como el cociente entre un numerador y un denominador (sección~\ref{sec:evaluacion}).
   \item[Linaje.] Registro, para cada medición, de las casillas exactas del formulario de las que proviene. Es lo que permite rastrear una cifra hasta su origen.
@@ -278,7 +264,7 @@ YAML & \textit{YAML Ain't Markup Language}, formato de texto en que se escribe e
   \item[Población inscrita validada.] Población que FONASA certifica cada año como inscrita en cada establecimiento. Es el denominador de varios indicadores IAAPS.
   \item[Proyección de cumplimiento.] Estimación de dónde cerrará el año un indicador si sigue al ritmo que lleva. Se muestra siempre como estimación, nunca como una cifra medida.
   \item[Rebanada vertical.] Forma de dividir el trabajo en que cada incremento atraviesa todas las partes del sistema, desde la carga de los libros hasta la interfaz, sobre un alcance menor (sección~\ref{sec:metodologia}).
-  \item[Referente.] Profesional del CESFAM responsable de un programa de salud y de sus indicadores.
+  \item[Referente de programa.] Persona a cargo de una unidad del CESFAM, como Curso de Vida o Farmacia, que responde por los indicadores de esa unidad.
   \item[Serie del REM.] Cada uno de los grupos de formularios en que se divide el REM: A, P, BS y D (sección~\ref{sec:rem-estructura}).
   \item[Solicitud de integración.] Propuesta de cambio (\textit{pull request}) que se revisa y se prueba antes de unirse a la rama de desarrollo del repositorio.
 \end{description}

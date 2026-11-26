@@ -1,12 +1,12 @@
 \capitulo{Especificación de requerimientos de Software}
 \label{cap:requerimientos}
 
-Este capítulo especifica los requerimientos de KRISHNA siguiendo una adaptación del estándar IEEE Std 830-1998, como pide la plantilla de la Escuela (sección~\ref{sec:ambiente}).
+Este capítulo especifica los requerimientos de KRISHNA siguiendo una adaptación del estándar IEEE Std 830-1998.
 
 \section{Alcances}
 \label{sec:alcances}
 
-KRISHNA transforma los registros que el CESFAM Violeta Parra ya produce en los indicadores con que es evaluado, y deja a la vista de dónde sale cada cifra. Esta sección describe lo que hace, lo que lo distingue y lo que no hace. Su alcance es la familia IAAPS (sección~\ref{sec:objetivos}).
+KRISHNA transforma los registros que el CESFAM Violeta Parra ya produce en los indicadores con que es evaluado, y deja a la vista de dónde sale cada cifra. Esta sección describe lo que hace, lo que lo distingue, lo que no hace y lo que queda fuera del alcance de este proyecto. Su alcance es la familia IAAPS (sección~\ref{sec:objetivos}).
 
 \subsection{Lo que hace}
 
@@ -49,25 +49,31 @@ Las siguientes son decisiones de diseño, no omisiones:
 \subsection{Fuera del alcance de este proyecto}
 \label{sec:fuera-alcance}
 
-Quedan como trabajo futuro, sobre el mismo núcleo de cálculo:
+Este proyecto no abarca lo siguiente:
 
 \begin{itemize}
-  \item \textbf{Las otras familias de indicadores}: COMGES, Metas Sanitarias y PRAPS (sección~\ref{sec:familias}).
+  \item \textbf{Las otras familias de indicadores} (sección~\ref{sec:familias}), como COMGES, Metas Sanitarias y PRAPS, que se calcularían con el mismo núcleo que IAAPS.
   \item \textbf{Las series BS y D del REM}, que ningún indicador IAAPS necesita.
-  \item \textbf{La conexión con sistemas externos}: el registro de garantías GES, el Registro Nacional de Inmunizaciones, la base del registro COMGES y los egresos hospitalarios del DEIS. Mientras no estén conectados, los cuatro indicadores IAAPS que dependen de ellos se muestran como no calculables.
-  \item \textbf{La búsqueda y los filtros de indicadores} por familia, subdirección, tipo, estado y período (RF11).
-  \item \textbf{Las pantallas para administrar el catálogo y los usuarios}, que hoy se administran con comandos en el servidor (RF05 y RF14).
+  \item \textbf{La conexión con sistemas externos}: el sistema de cargas del DEIS, al que el establecimiento envía el REM, y las fuentes de los cuatro indicadores IAAPS que no salen del REM, que son el registro de garantías GES (SIGGES), el Registro Nacional de Inmunizaciones, la base del registro COMGES y los egresos hospitalarios del DEIS. Esos cuatro indicadores se muestran como no calculables, con su causa (RN5).
+  \item \textbf{Los filtros de indicadores} por familia, subdirección, tipo de indicador (estructura, proceso o resultado), estado y período.
+  \item \textbf{Las pantallas para administrar} el catálogo de definiciones y los usuarios.
+  \item \textbf{Los indicadores locales}, propios del establecimiento, definidos con las mismas fuentes del REM.
+  \item \textbf{La simulación de una definición} antes de publicarla, para verificar que da el valor esperado.
+  \item \textbf{Los umbrales configurables} que determinan el estado de un indicador.
+  \item \textbf{La unidad responsable en la ficha}: mostrar, en la ficha de cada indicador, la unidad que responde por él.
 \end{itemize}
 
 \section{Objetivo del software}
 \label{sec:objetivo-software}
 
-A diferencia de los objetivos del proyecto (sección~\ref{sec:objetivos}), que terminan con él, los objetivos del software se cumplen con su uso, después de la entrega. Como pide la plantilla, cada uno dice qué información maneja KRISHNA, qué proceso apoya y qué resultado logra.
+A diferencia de los objetivos del proyecto (sección~\ref{sec:objetivos}), que terminan con él, los objetivos del software se cumplen con su uso, después de la entrega. Cada uno dice qué información maneja KRISHNA, qué proceso apoya y qué resultado logra.
 
 \subsection{Objetivo general}
 
 KRISHNA gestionará los libros REM, la población inscrita validada, las metas y las anotaciones de estructura y proceso del CESFAM Violeta Parra, para apoyar el cálculo y el seguimiento de los indicadores IAAPS con que el establecimiento es evaluado. Así, la Dirección y los responsables de cada indicador conocerán su estado antes del cierre de cada corte, con cada cifra rastreable hasta su casilla de origen.
 
+% La frase y la lista que presenta van en la misma página.
+\needspace{3\baselineskip}
 En este objetivo:
 
 \begin{itemize}
@@ -79,6 +85,7 @@ En este objetivo:
 % El título, su frase de entrada y el primer objetivo van en la misma página.
 \needspace{6\baselineskip}
 \subsection{Objetivos específicos}
+\label{sec:objetivos-especificos-software}
 
 Los requerimientos funcionales que se especifican más adelante se agrupan según estos objetivos.
 
@@ -94,7 +101,7 @@ Los requerimientos funcionales que se especifican más adelante se agrupan segú
 \section{Descripción Global del Producto}
 \label{sec:descripcion-global}
 
-Esta sección describe cómo se relaciona KRISHNA con sus usuarios, con el hardware, con otros programas y con la red. Se trata de los requisitos que esas interfaces deben cumplir; el diseño de las pantallas se presenta en el capítulo de diseño.
+Esta sección describe cómo se relaciona KRISHNA con sus usuarios a través de su interfaz. Se trata de los requisitos que esa interfaz debe cumplir; el diseño de las pantallas se presenta en el capítulo~\ref{cap:diseno}.
 
 \subsection{Interfaz de usuario}
 \label{sec:interfaz-usuario}
@@ -105,62 +112,11 @@ Los requisitos de la interfaz de usuario provienen del documento de diseño de l
   \item \textbf{Acceso desde un navegador}: KRISHNA se usa desde un navegador web, en un computador, una tablet o un teléfono, sin instalar nada.
   \item \textbf{Cifras en español de Chile}: coma decimal, punto de miles, fechas como «31 ago 2026» y porcentajes con un decimal. Los indicadores IAAPS se muestran con dos decimales, como pide su orientación técnica.
   \item \textbf{Ninguna cifra aparece sola}: cada valor va con su denominador y su período, y su fuente se ve sin hacer clic.
-  \item \textbf{Un color, un significado}: el azul identifica y guía la navegación; el rojo se reserva para el estado «bajo lo esperado», y el gris, para «no calculable». El color nunca es la única señal de un estado: siempre lo acompaña una etiqueta.
+  \item \textbf{Un color, un significado}: cada color dice siempre lo mismo. El color de acento guía la navegación; el rojo se reserva para el estado «bajo lo esperado» y para el compromiso que no se cumplió; el gris, para «no calculable», y el magenta, para un aviso de que algo no resultó. El color nunca es la única señal de un estado: siempre lo acompaña una etiqueta.
   \item \textbf{Proyección distinta de medición}: una proyección nunca se presenta como si fuera una cifra medida.
-  \item \textbf{Accesibilidad}: los textos y las cifras tienen un contraste mínimo de 4,5:1, y los elementos gráficos, de 3:1, según las pautas WCAG 2.1 de nivel AA (RNF06).
+  \item \textbf{Accesibilidad}: los textos y las cifras tienen un contraste mínimo de 4,5:1 contra su fondo, o de 3:1 si son de letra grande, y los elementos gráficos, de 3:1, según las pautas WCAG 2.1 de nivel AA \citep{w3c2018wcag21}, como exige RNF06.
   \item \textbf{Lenguaje de proceso}: no hay rankings ni puntajes por persona. Cada pantalla dice en una línea qué hacer, y cada rol ve solo las opciones que le corresponden.
 \end{itemize}
-
-\subsection{Interfaz de hardware}
-\label{sec:interfaz-hardware}
-
-KRISHNA no maneja periféricos ni requiere hardware especial. Del lado de los usuarios basta un dispositivo con navegador. Para el segundo paso al entrar, cada persona necesita además un teléfono con una app de autenticación, en la que registra KRISHNA escaneando un código QR con la cámara o escribiendo a mano la clave que lo acompaña.
-
-Del lado del servidor, KRISHNA corre hoy en el servidor \texttt{parra} de la Universidad, con datos sintéticos. Para operar con datos reales del establecimiento debe correr en la infraestructura de la Unidad TIC del CESFAM, de modo que esos datos no salgan del establecimiento.
-
-% El título, su frase de entrada y la tabla van en la misma página.
-\needspace{22\baselineskip}
-\subsection{Interfaz de software}
-\label{sec:interfaz-software}
-
-La tabla~\ref{tab:interfaz-software} lista los programas con que KRISHNA se relaciona mientras funciona. Las herramientas con que se desarrolla están en la tabla~\ref{tab:herramientas}.
-
-\begin{table}[H]
-\centering
-\caption{Programas con que KRISHNA se relaciona al funcionar.}
-\label{tab:interfaz-software}
-{\fuentecuadro
-\begin{tabularx}{\linewidth}{@{}L{3.3cm}L{2.5cm}L{2.6cm}X@{}}
-\gruesa
-\textbf{Programa} & \textbf{Versión} & \textbf{Fuente} & \textbf{Para qué} \\ \hline
-Navegador web & Actual & Varios & Mostrar la interfaz de KRISHNA \\ \hline
-Libros REM en Excel (.xlsx y .xlsm) & Formatos 2025 y 2026 & Ministerio de Salud & Son los datos de entrada: KRISHNA lee los libros de las series A y P \\ \hline
-PostgreSQL & 16 & PostgreSQL Global Development Group & Guardar los datos del sistema \\ \hline
-Rocky Linux & 9.8 & Rocky Enterprise Software Foundation & Sistema operativo del servidor \\ \hline
-Podman & 5.8 & Red Hat & Ejecutar la base, el servicio y la pantalla como contenedores \\ \hline
-nginx & 1.29 & F5 & Entregar la pantalla y pasar sus consultas al servicio \\ \hline
-App de autenticación & Compatible con TOTP (RFC 6238) & Google, Microsoft u otros & Generar el código del segundo paso al entrar \\ \hline
-Correo electrónico (Gmail) & Protocolo SMTP & Google & Enviar los enlaces para crear o recuperar la contraseña \\ \hline
-Planillas exportadas & Excel (.xlsx) y CSV & KRISHNA & Llevar las cifras al acta, en Excel, o a otros sistemas, en CSV \\ \gruesa
-\end{tabularx}}
-\end{table}
-
-KRISHNA no tiene hoy conexión directa con los sistemas del Ministerio de Salud, como el sistema de cargas del DEIS, SIGGES o el Registro Nacional de Inmunizaciones. Esa conexión es trabajo futuro (sección~\ref{sec:fuera-alcance}).
-
-\subsection{Interfaces de comunicación}
-\label{sec:interfaz-comunicacion}
-
-La comunicación de KRISHNA usa protocolos estándar:
-
-\begin{itemize}
-  \item \textbf{Navegador y servidor}: los usuarios entran por HTTPS, en \url{https://parra.chillan.ubiobio.cl/cvp/}. El servidor de la Universidad cifra la conexión y la pasa a \texttt{parra}.
-  \item \textbf{Pantalla y servicio}: dentro de \texttt{parra}, la pantalla y el servicio se comunican por HTTP e intercambian los datos en formato JSON.
-  \item \textbf{Servicio y base de datos}: el servicio se conecta a PostgreSQL dentro del mismo servidor, y la base no acepta conexiones desde fuera de él.
-  \item \textbf{Correo}: los correos salen por SMTP, con la conexión cifrada.
-  \item \textbf{Segundo paso}: no usa la red. La app de autenticación y KRISHNA comparten una clave, y con ella y la hora calculan el mismo código de seis dígitos.
-\end{itemize}
-
-Queda una tarea pendiente antes de operar con datos reales: el servidor también acepta conexiones directas por el puerto 8006, sin cifrar, que deben cerrarse para que todo el tráfico pase por HTTPS.
 
 \section{Requerimientos Específicos}
 \label{sec:requerimientos-especificos}
@@ -168,7 +124,9 @@ Queda una tarea pendiente antes de operar con datos reales: el servidor también
 \subsection{Requerimientos Funcionales del sistema}
 \label{sec:requerimientos-funcionales}
 
-La tabla~\ref{tab:requerimientos-funcionales} especifica los requerimientos funcionales de KRISHNA, agrupados según el objetivo del software al que contribuyen (sección~\ref{sec:objetivo-software}). Cada descripción incluye las condiciones o restricciones del requerimiento. La numeración es la misma que usa el código de KRISHNA, de modo que cada requerimiento se puede seguir hasta el código que lo implementa; por eso los números no son correlativos dentro de cada grupo.
+Los requerimientos funcionales de KRISHNA describen las capacidades que debe ofrecer el sistema para cumplir los objetivos del software establecidos en la sección~\ref{sec:objetivos-especificos-software}. Se organizan según dichos objetivos para facilitar la trazabilidad entre las necesidades identificadas y las funcionalidades previstas.
+
+Se utiliza una especificación basada en requerimientos funcionales y casos de uso, evitando duplicar las mismas necesidades mediante historias de usuario. Los requerimientos establecen qué debe hacer el sistema, mientras que los casos de uso del capítulo~\ref{cap:analisis} describen la interacción de los actores con KRISHNA, sus flujos y las condiciones alternativas. La tabla~\ref{tab:requerimientos-funcionales} presenta los requerimientos funcionales agrupados por objetivo del software. La numeración es la misma que usa el código de KRISHNA, de modo que cada requerimiento se puede seguir hasta el código que lo implementa; por eso los números no son correlativos dentro de cada grupo.
 
 {\fuentecuadro
 \begin{xltabular}{\linewidth}{@{}L{1.1cm}L{3.1cm}X@{}}
@@ -182,32 +140,31 @@ La tabla~\ref{tab:requerimientos-funcionales} especifica los requerimientos func
 \endhead
 \grupo{3}{OS1. Carga de libros}
 RF01 & Cargar libros REM & Recibir desde la pantalla los libros REM de las series A y P, en formato Excel (.xlsx o .xlsm), que sube la Unidad de Información para la Gestión. KRISHNA lee en el propio libro el establecimiento, la serie, el año y el mes, y lo rechaza, diciendo por qué, si alguno de esos datos no se reconoce, si no tiene registrado el formato de esa serie para ese año, si es de la serie P y no es de junio ni de diciembre, los dos meses en que esa serie se informa, o si el mismo archivo ya se había cargado. \\ \hline
-RF02 & Validar los libros & Revisar cada casilla del libro contra las reglas de su serie y anotar una observación por cada una que no las cumpla, con su ubicación, el valor que trae y el problema encontrado. Una observación es bloqueante o advertencia: la bloqueante deja el libro en cuarentena e impide calcular los indicadores que usan esa sección del formulario; la advertencia solo se registra y se muestra. Hoy las tres reglas son bloqueantes: texto donde va una cifra, un número negativo y una cifra con decimales. Un libro al que le falta una sección del formato oficial se rechaza. \\ \hline
+RF02 & Validar los libros & Revisar cada casilla del libro contra las reglas de su serie y anotar una observación por cada una que no las cumpla, con su ubicación, el valor que trae y el problema encontrado. Una observación es bloqueante o advertencia: la bloqueante deja el libro en cuarentena e impide calcular los indicadores que usan esa sección del formulario; la advertencia solo se registra y se muestra. Las reglas son tres, todas bloqueantes: texto donde va una cifra, un número negativo y una cifra con decimales. Un libro al que le falta una sección del formato oficial se rechaza. \\ \hline
 RF03 & Conservar el libro original & Guardar cada libro tal como llegó, sin modificarlo nunca, junto con la fecha de carga, quién lo subió y su huella digital, que identifica el archivo exacto. Un libro se puede archivar: sale de la lista y sus cifras dejan de contar, sin que se borre nada, y se puede devolver a la lista. Solo un libro archivado se puede eliminar, y de lo eliminado queda registro: qué libro era, de qué mes y cuándo se eliminó. \\ \hline
 \grupo{3}{OS2. Cálculo trazable}
-RF05 & Mantener el catálogo de definiciones & Declarar cada serie del REM, cada indicador y las metas del establecimiento en un catálogo de archivos YAML separado por año normativo, y cargarlo a la base con un comando que antes puede revisar los archivos sin modificar nada. Si cambia la forma de calcular un indicador, el cambio entra como una versión nueva y las mediciones ya calculadas conservan la suya. Cada cambio del catálogo queda en la bitácora. Hoy el catálogo lo edita el equipo de desarrollo; que la Unidad de Gestión Estratégica lo administre desde una pantalla queda como trabajo futuro. \\ \hline
-RF06 & Calcular los indicadores & Calcular los indicadores IAAPS con las casillas de cada libro cargado, según la definición que rige para su año, y guardar con cada medición la versión de la definición usada y la fecha del cálculo. Un indicador al que le falta un dato queda como no calculable, con su motivo, y nunca como cero. Una medición publicada no se modifica: si se recalcula, por ejemplo porque cambió la definición o llegó el dato que faltaba, hay que indicar el motivo, y la nueva medición reemplaza a la anterior sin borrarla, de modo que las dos quedan en el historial. \\ \hline
+RF05 & Mantener el catálogo de definiciones & Declarar cada serie del REM, cada indicador y las metas del establecimiento en un catálogo de archivos YAML separado por año normativo, y cargarlo a la base con un comando que antes puede revisar los archivos sin modificar nada. Si cambia la forma de calcular un indicador, el cambio entra como una versión nueva y las mediciones ya calculadas conservan la suya. Cada cambio del catálogo queda en la bitácora. \\ \hline
+RF06 & Calcular los indicadores & Calcular los indicadores IAAPS con las casillas de cada libro cargado, según la definición que rige para su año, y guardar cada medición con su indicador, su establecimiento, su período, su corte, la versión de la definición usada y la fecha del cálculo. La población bajo control que informa la serie P es un dato de estado: no se suma entre meses. Un indicador al que le falta un dato queda como no calculable, con su motivo, y nunca como cero. Una medición publicada no se modifica: si se recalcula, por ejemplo porque cambió la definición o llegó el dato que faltaba, hay que indicar el motivo, y la nueva medición reemplaza a la anterior sin borrarla, de modo que las dos quedan en el historial. \\ \hline
 RF07 & Mostrar el origen de cada cifra & Mostrar, para cada medición, las casillas del libro REM de las que proviene, con su hoja, su sección, su celda y su valor, y el libro del que salieron, con sus observaciones de validación. \\ \hline
 \grupo{3}{OS3. Datos del establecimiento}
-RF04 & Anotar las plantillas de estructura y proceso & Completar en la pantalla, una vez por corte, las plantillas de los indicadores IAAPS 1, 2.1 y 2.2 (tabla~\ref{tab:fuentes-iaaps}), que no salen del REM sino de un documento, como el formulario de la visita de supervisión. Cada punto de la plantilla se responde con sí o no, y cada anotación lleva el documento que la respalda. Una anotación nueva reemplaza a la anterior sin borrarla. Las anotan el referente del indicador y la Unidad de Gestión Estratégica. \\ \hline
-RF17 & Registrar la población y las metas & Registrar en la pantalla la población inscrita validada del año, total y por sexo y tramo de edad, y la meta de cada indicador, cada una con el documento que la respalda. Un valor nuevo reemplaza al anterior sin borrarlo, y el historial muestra quién registró cada uno y cuándo. La población la registran la Unidad de Información para la Gestión y la de Gestión Estratégica; las metas, la Unidad de Gestión Estratégica. \\ \hline
+RF04 & Anotar las plantillas de estructura y proceso & Completar en la pantalla, una vez por corte, las plantillas de los indicadores IAAPS 1, 2.1 y 2.2 (tabla~\ref{tab:fuentes-iaaps}), que no salen del REM sino de un documento, como el formulario de la visita de supervisión. Cada punto de la plantilla se responde con sí o no, y cada anotación lleva el documento que la respalda. Una anotación nueva reemplaza a la anterior sin borrarla. Las anota la Unidad de Gestión Estratégica. \\ \hline
+RF17 & Registrar la población y las metas & Registrar en la pantalla la población inscrita validada del año, total y por sexo y tramo de edad, y la meta de cada indicador, cada una con el documento que la respalda. Un valor nuevo reemplaza al anterior sin borrarlo, y el historial muestra quién registró cada uno y cuándo. La población la registra la Unidad de Información para la Gestión, y las metas, la Unidad de Gestión Estratégica. \\ \hline
 \grupo{3}{OS4. Seguimiento antes del corte}
-RF08 & Proyectar el cierre del año & Estimar la cifra de cada indicador al cierre del año, suponiendo que sigue al ritmo que lleva, y decir con ella si ya cumplió su meta, si va en trayectoria de cumplirla o si está en riesgo. Lo que se acumula durante el año se lleva a los doce meses; una proporción se proyecta con su valor actual. Un indicador queda en riesgo apenas su proyección no alcanza la meta, porque la orientación técnica no fija un margen de tolerancia. La proyección se muestra siempre como estimación, distinta de la cifra medida. \\ \hline
-RF09 & Mostrar el cuadro síntesis & Mostrar a la Dirección y a la Unidad de Gestión Estratégica cuántos indicadores de cada familia están en cada estado en el último corte terminado (alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa), y las brechas mayores. El estado se mide como lo mide la orientación técnica: el acumulado del corte contra lo esperado a esa fecha. \\ \hline
+RF08 & Proyectar el cierre del año & Estimar la cifra de cada indicador al cierre del año, suponiendo que sigue al ritmo que lleva, y decir con ella si ya cumplió su meta, si va en trayectoria de cumplirla o si está en riesgo. Lo que se acumula durante el año se lleva a los doce meses; una proporción, o un dato de estado como la población bajo control, se proyecta con su valor actual. Un indicador queda en riesgo apenas su proyección no alcanza la meta, porque la orientación técnica no fija un margen de tolerancia. La proyección se muestra siempre como estimación, distinta de la cifra medida. \\ \hline
+RF09 & Mostrar el cuadro síntesis & Mostrar a la Dirección cuántos indicadores de cada familia están en cada estado en el último corte terminado (alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa), y las brechas mayores. El estado se mide como lo mide la orientación técnica: el acumulado del corte contra lo esperado a esa fecha. \\ \hline
 RF10 & Navegar hasta el detalle & Permitir recorrer los indicadores de lo general a lo particular: de una familia a sus indicadores, de un indicador a sus meses y de un mes a las casillas de origen (RF07). Desde el cuadro síntesis se llega directamente a cada indicador. \\ \hline
+RF11 & Buscar y filtrar indicadores & Buscar un indicador por su código o su enunciado desde la barra superior, sin importar mayúsculas ni tildes: mientras se escribe, la lista se acota a los indicadores que coinciden con lo escrito, y desde ella se llega a la ficha de cada uno. \\ \hline
 RF16 & Comparar dos años & Mostrar el índice IAAPS de un año al lado del de otro, corte por corte, con la cifra de cada indicador en los dos años, calculada cada una con la definición que regía en su año. La comparación advierte cuando la definición cambió de un año a otro, o cuando el indicador no existía o no se calculaba, y muestra los compromisos que tuvo cada indicador en ese intervalo. \\ \hline
 RF18 & Calcular el índice IAAPS & Calcular la nota IAAPS de cada corte con el procedimiento de la orientación técnica: cada indicador evaluado aporta su porcentaje de cumplimiento, con tope de cien, multiplicado por su peso. Lo esperado en cada corte es la meta completa o, en los indicadores de cumplimiento progresivo, la parte de la meta que corresponde a ese corte. Si a un indicador evaluado le falta la cifra o la meta, la nota no se completa con un supuesto: se entrega como un rango, entre lo que daría si ese indicador obtuviera cero y lo que daría si obtuviera cien. \\ \hline
 \grupo{3}{OS5. Seguimiento de acciones}
-RF12 & Anotar compromisos y observaciones & Anotar, frente a un indicador y en un corte, compromisos de gestión y observaciones. Un compromiso exige qué se hará, un responsable y un plazo, y su estado es pendiente, cumplido o no cumplido; una observación es un texto libre, por ejemplo una duda sobre la cifra. Lo anotado no se corrige: se le agrega un seguimiento, de modo que el historial muestra qué se prometió, cuándo y cómo terminó. Los anotan el referente del indicador y la Unidad de Gestión Estratégica. \\ \hline
+RF12 & Anotar compromisos y observaciones & Anotar, frente a un indicador y en un corte, compromisos de gestión y observaciones. Un compromiso exige qué se hará, un responsable y un plazo, y su estado es pendiente, cumplido o no cumplido; una observación es un texto libre, por ejemplo una duda sobre la cifra. Lo anotado no se corrige: se le agrega un seguimiento, de modo que el historial muestra qué se prometió, cuándo y cómo terminó. Los anota la Unidad de Gestión Estratégica. \\ \hline
 RF13 & Exportar planillas & Exportar el cuadro síntesis y el detalle de un indicador en Excel (.xlsx), para llevarlos al acta, o en CSV, para otros sistemas, con las mismas cifras que muestra la pantalla. Cada exportación queda en la bitácora: quién exportó qué y cuándo. \\ \hline
 RF19 & Cerrar un corte & Cerrar un corte una vez terminado, desde el primer día del mes siguiente, dejando fija la ficha de cada indicador: la cifra, la meta y la población con que se juzgó. Si después llega un libro atrasado o se corrige una meta, lo cerrado no cambia: las pantallas muestran el cierre y dicen qué cambió desde entonces. Para que lo nuevo cuente hay que cerrar de nuevo indicando el motivo, y el cierre anterior se conserva. Cierra el corte la Unidad de Gestión Estratégica. \\ \hline
 \grupo{3}{OS6. Acceso y auditoría}
-RF14 & Administrar usuarios & Crear usuarios con su rol (Dirección, referente de programa, Unidad de Información para la Gestión, Unidad de Gestión Estratégica o administrador) y, a los referentes, asignarles su unidad; después, cambiar su rol, su correo o su unidad, y desactivarlos. Cada rol accede solo a las funciones que le corresponden, y un referente ve solo los indicadores de su unidad. Hoy los usuarios se administran con un comando en el servidor; la pantalla de administración queda como trabajo futuro. \\ \hline
-RF15 & Llevar la bitácora de auditoría & Registrar cada acción hecha en KRISHNA, como las cargas, los cambios del catálogo, las metas, la población, las plantillas, los cierres, los compromisos, las exportaciones y las entradas al sistema, con quién la hizo, cuándo, sobre qué y con qué detalle. La base no permite cambiar ni borrar un registro, y cada uno guarda una huella encadenada con la del anterior, de modo que una alteración se puede detectar. El administrador consulta la bitácora por acción, usuario y fecha, y revisa que la cadena siga intacta. \\ \hline
+RF14 & Administrar usuarios & Crear usuarios con su rol (Dirección, referente de programa, Unidad de Información para la Gestión, Unidad de Gestión Estratégica o administrador) y, a los referentes, asignarles su unidad; después, cambiar su rol, su usuario, su nombre, su correo o su unidad, mandarles otro enlace, ponerles una contraseña a mano como último recurso, desactivarlos, eliminar a quien nunca registró nada y listarlos. Cada rol accede solo a las funciones que le corresponden, y un referente ve solo los indicadores de su unidad. \\ \hline
+RF15 & Llevar la bitácora de auditoría & Registrar cada acción hecha en KRISHNA, como las cargas, los cambios del catálogo, las metas, la población, las plantillas, los cierres, los compromisos, las exportaciones y las entradas al sistema, con quién la hizo, cuándo, sobre qué y con qué detalle. Ningún registro de la bitácora se puede cambiar ni borrar, y cada uno guarda una huella encadenada con la del anterior, para que una alteración se pueda detectar. El administrador consulta la bitácora por acción, usuario y fecha, y revisa que la cadena siga intacta. \\ \hline
 RF20 & Entrar con contraseña y segundo paso & Permitir que cada persona ponga su contraseña con un enlace que le llega al correo, y que la recupere de la misma forma si la olvida; la contraseña se guarda procesada, nunca en claro. Al entrar, pedir además el código de seis dígitos de una app de autenticación, que se configura escaneando un código QR. Después de cinco intentos fallidos seguidos, la cuenta se bloquea por quince minutos. \\ \gruesa
 \end{xltabular}}
-
-El número RF11 queda sin usar. Correspondía a filtrar y buscar indicadores por familia, subdirección, tipo de indicador (estructura, proceso o resultado), estado y período, que no está implementado y queda como trabajo futuro. Su número no se reasigna, para que la numeración siga coincidiendo con la del código.
 
 \subsection{Interfaces externas de entrada}
 \label{sec:interfaces-entrada}
@@ -231,7 +188,7 @@ DE\_04 & Población por sexo y edad & Año, tramos (sexo, edad desde, edad hasta
 DE\_05 & Meta de un indicador & Indicador, año, forma en que la fija el documento (un número, «no aplica» o «línea base»), valor y documento de respaldo. \\ \hline
 DE\_06 & Anotación de plantilla & Indicador, año, corte, respuesta sí o no a cada punto de la plantilla, documento de respaldo y su fecha. \\ \hline
 DE\_07 & Compromiso u observación & Indicador, año, corte, tipo (compromiso u observación), descripción y, en un compromiso, responsable y plazo. \\ \hline
-DE\_08 & Seguimiento de un compromiso & Estado (pendiente, cumplido o no cumplido) y una nota. \\ \hline
+DE\_08 & Seguimiento de un compromiso & Estado (pendiente, cumplido o no cumplido) y una nota opcional. \\ \hline
 DE\_09 & Cierre de un corte & Año, corte y, si se cierra de nuevo, el motivo. \\ \hline
 DE\_10 & Recálculo de una carga & Libro que se recalcula y motivo del recálculo. \\ \hline
 DE\_11 & Entrada al sistema & Usuario, contraseña y código de seis dígitos de la app de autenticación. \\ \hline
@@ -260,12 +217,12 @@ La tabla~\ref{tab:salidas} especifica cada salida de KRISHNA y el medio por el q
 IS\_01 & Cuadro síntesis & Corte que se mira; por familia, cuántos indicadores hay en cada estado; cada indicador con su estado, su cifra del corte y lo esperado; y las brechas mayores. & Pantalla, Excel y CSV \\ \hline
 IS\_02 & Ficha de un indicador & Definición (numerador, denominador, factor y meta), estado en su corte y cifra mes a mes con su numerador y su denominador. La pantalla muestra además el historial de versiones de cada cifra y los compromisos del indicador. & Pantalla, Excel y CSV \\ \hline
 IS\_03 & Origen de una cifra & Casillas de las que proviene (hoja, sección, celda y valor) y el libro del que salieron, con sus observaciones de validación. & Pantalla \\ \hline
-IS\_04 & Proyección al cierre del año & Por indicador: cifra de hoy, cifra estimada a diciembre, meta, brecha y estado (cumplido, en trayectoria o en riesgo), marcada siempre como estimación. & Pantalla \\ \hline
+IS\_04 & Proyección al cierre del año & Por indicador: cifra a la fecha, cifra estimada a diciembre, meta, brecha y estado (cumplido, en trayectoria o en riesgo), marcada siempre como estimación. & Pantalla \\ \hline
 IS\_05 & Índice IAAPS & Nota de cada corte, o un rango cuando falta un dato, con lo que aporta cada indicador. De un corte cerrado, lo que quedó al cerrarlo y lo que cambió después. & Pantalla \\ \hline
 IS\_06 & Comparación de dos años & Por indicador y corte, la cifra de cada año, si la definición era la misma y los compromisos que tuvo entre uno y otro. & Pantalla \\ \hline
-IS\_07 & Informe de un libro & Estado del libro (recibido, en proceso, validado, en cuarentena o rechazado), observaciones de la validación agrupadas por sección y mediciones calculadas. & Pantalla \\ \hline
+IS\_07 & Informe de un libro & Estado del libro (recibido, en proceso, validado, en cuarentena o rechazado), si está archivado, observaciones de la validación agrupadas por sección y mediciones calculadas. & Pantalla \\ \hline
 IS\_08 & Datos del establecimiento & Población, metas y anotaciones de plantilla vigentes, cada una con su documento, quién la registró, cuándo y su historial. & Pantalla \\ \hline
-IS\_09 & Compromisos y observaciones & Descripción, responsable, plazo, estado y seguimientos de cada uno; se pueden ver solo los pendientes o los vencidos. & Pantalla \\ \hline
+IS\_09 & Compromisos y observaciones & Descripción, responsable, plazo, estado y seguimientos de cada uno, en un tablero con una columna por estado y las observaciones debajo, o en una lista que se filtra por estado o por vencidos. & Pantalla \\ \hline
 IS\_10 & Bitácora de auditoría & Quién hizo qué acción, cuándo y sobre qué, y si la cadena de huellas sigue intacta. & Pantalla \\ \hline
 IS\_11 & Correo con enlace & Enlace para crear o recuperar la contraseña, con la fecha en que vence. & Correo electrónico \\ \hline
 IS\_12 & Código QR & Código para registrar KRISHNA en la app de autenticación, y la clave para escribirla a mano. & Pantalla \\ \hline
@@ -275,51 +232,55 @@ IS\_13 & Avisos de los comandos & Resultado de cargar el catálogo, con sus camb
 \subsection{Atributos del producto}
 \label{sec:atributos}
 
-La tabla~\ref{tab:atributos} especifica los atributos de calidad críticos de KRISHNA según el modelo de calidad de la norma ISO/IEC 9126 \citep{iso2001calidad}, cada uno con el criterio que permite comprobarlo. Como la de los requerimientos funcionales, la numeración es la que usa el código. La columna «Hoy» separa lo que ya está demostrado de lo que falta; las mediciones se hicieron con datos sintéticos.
+La tabla~\ref{tab:atributos} presenta los requerimientos no funcionales de KRISHNA, definidos a partir de las características y subcaracterísticas del modelo de calidad de producto ISO/IEC 25010:2023 \citep{iso2023calidad}.
+
+Se seleccionan los atributos relevantes para el funcionamiento del sistema, considerando el procesamiento de los registros REM, la seguridad de la información, la continuidad operacional, la interacción con los usuarios y la capacidad de adaptación a cambios normativos.
+
+Cada requerimiento establece una condición que debe satisfacer el software y que puede ser evaluada mediante pruebas o verificaciones específicas. Las decisiones de arquitectura utilizadas para abordar estos atributos se documentan en el capítulo de diseño (sección~\ref{sec:traza-rnf}), mientras que las evidencias y los resultados de su cumplimiento se presentan en el capítulo de pruebas.
 
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\caption{Atributos de calidad de KRISHNA y su estado.}\label{tab:atributos}\\
+\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\caption{Atributos de calidad de KRISHNA.}\label{tab:atributos}\\
 \gruesa
-\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Hoy} \\ \hline
+\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Cómo se comprueba} \\ \hline
 \endfirsthead
-\caption[]{Atributos de calidad de KRISHNA y su estado (continuación).}\\
+\caption[]{Atributos de calidad de KRISHNA (continuación).}\\
 \gruesa
-\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Hoy} \\ \hline
+\textbf{Id} & \textbf{Atributo} & \textbf{Qué se exige} & \textbf{Cómo se comprueba} \\ \hline
 \endhead
-RNF01 & Eficiencia: comportamiento en el tiempo & Un libro de la serie A completo se guarda, se valida y se calcula en menos de 3 minutos, y el cuadro síntesis responde en menos de 3 segundos en el percentil 95. & Cumple en el computador de desarrollo: 3,3 segundos por libro (11\,422 casillas) y 0,037 segundos la síntesis. Falta medirlo en el servidor \texttt{parra}. \\ \hline
-RNF02 & Funcionalidad: seguridad & Cada rol accede solo a las funciones que le corresponden, y un referente, solo a los indicadores de su unidad. Lo confirman pruebas que intentan lo prohibido. & Cumple: lo verifican la prueba de punta a punta, en que un referente intenta abrir lo de otra unidad, y la revisión de que cada ruta del servicio pide su permiso. \\ \hline
-RNF03 & Fiabilidad: madurez y recuperabilidad & KRISHNA está disponible durante el horario de funcionamiento del CESFAM, con una meta acordada con la Unidad TIC y medida durante la marcha blanca. & Pendiente: requiere la puesta en marcha en la infraestructura del CESFAM. \\ \hline
-RNF04 & Usabilidad: operabilidad & La Unidad de Gestión Estratégica opera el sistema y suma un indicador nuevo sin intervención de los desarrolladores ni cambios en el código. & En parte: las metas, la población y las plantillas se manejan desde la pantalla. Un indicador nuevo se suma sin cambiar el código, editando el catálogo, pero hoy eso lo hace el equipo de desarrollo (RF05). \\ \hline
-RNF05 & Mantenibilidad: cambiabilidad & Un formato anual nuevo de una serie del REM se incorpora declarándolo en el catálogo, sin modificar el motor de cálculo. & Cumple: así conviven hoy los formatos 2025 y 2026 de la serie A y el de 2026 de la serie P. \\ \hline
-RNF06 & Usabilidad: comprensibilidad & Las pantallas tienen etiquetas, contraste según las pautas WCAG 2.1 de nivel AA, texto alternativo y uso con teclado, y el color nunca es la única señal de un estado (sección~\ref{sec:interfaz-usuario}). & Aplicado en el diseño; falta una revisión formal de accesibilidad. \\ \hline
-RNF07 & Portabilidad: adaptabilidad e instalabilidad & KRISHNA funciona sin instalar nada en las versiones vigentes de Chrome, Firefox y Edge. & En parte: se revisó en un navegador de escritorio y en el ancho de un teléfono y de una tablet; falta probarlo en cada uno de los tres navegadores. \\ \hline
-RNF08 & Mantenibilidad: cambiabilidad & La fuente de los datos se puede sustituir sin modificar el núcleo: una fuente alternativa se conecta por el mismo puerto. & Cumple: una prueba automática conecta una fuente en memoria, en lugar del libro Excel, sin tocar el núcleo. \\ \hline
-RNF09 & Funcionalidad: seguridad; Fiabilidad: recuperabilidad & La conexión va cifrada, los respaldos se verifican, la bitácora es inalterable y cada cifra publicada se puede reconstruir hasta sus casillas de origen. & En parte: la bitácora y el linaje cumplen. Se entra por HTTPS, pero el puerto 8006 sigue abierto sin cifrar. Cada despliegue respalda la base y los libros REM originales y, antes de migrar, restaura ese respaldo en una base desechable; si algo no vuelve entero, se detiene sin cambiar la base. Ese simulacro se hizo a mano el 10 de noviembre de 2026 y corre en cada despliegue desde el 11: las dos veces la base volvió entera, con la bitácora íntegra, y los 24 libros volvieron idénticos a su huella, con los datos sintéticos de \texttt{parra}. Los respaldos siguen en el mismo servidor y solo se hacen al desplegar. \\ \gruesa
+RNF01 & Eficiencia de desempeño: comportamiento temporal & Un libro de la serie A completo se guarda, se valida y se calcula en menos de 3 minutos, y el cuadro síntesis responde en menos de 3 segundos en el percentil 95. & Se mide en el servidor en que opera KRISHNA, con un libro de la serie A completo y con consultas repetidas del cuadro síntesis. \\ \hline
+RNF02 & Seguridad: confidencialidad e integridad & Cada rol accede solo a las funciones que le corresponden, y un referente, solo a los indicadores de su unidad. & Pruebas que intentan lo prohibido: cada rol, contra cada función que no le corresponde, y un referente, contra los indicadores de otra unidad, en una lista, en una ficha y en una planilla. \\ \hline
+RNF03 & Fiabilidad: disponibilidad & KRISHNA está disponible durante el horario de funcionamiento del CESFAM. & Se mide durante la marcha blanca, contra una meta acordada con la Unidad TIC. \\ \hline
+RNF04 & Capacidad de interacción: operabilidad; Mantenibilidad: capacidad para ser modificado & El CESFAM opera KRISHNA sin intervención de los desarrolladores: cada unidad registra desde la pantalla los datos que le corresponden, y un indicador nuevo se suma declarándolo en el catálogo, sin cambios en el código. & En una demostración, personal del CESFAM hace el trabajo de cada rol y suma un indicador nuevo, sin ayuda de los desarrolladores. \\ \hline
+RNF05 & Mantenibilidad: capacidad para ser modificado & Un formato anual nuevo de una serie del REM se incorpora declarándolo en el catálogo, sin modificar el motor de cálculo. & Se incorpora el formato de otro año sin cambiar el motor de cálculo, y una prueba automática revisa que cada indicador encuentre sus casillas en el formato de su año. \\ \hline
+RNF06 & Capacidad de interacción: asistencia al usuario & Las pantallas tienen etiquetas, contraste según las pautas WCAG 2.1 de nivel AA, texto alternativo y uso con teclado, y el color nunca es la única señal de un estado (sección~\ref{sec:interfaz-usuario}). & Una revisión de accesibilidad de cada pantalla contra los criterios de nivel AA de esas pautas, con el contraste de cada texto medido contra lo que queda detrás de él. \\ \hline
+RNF07 & Flexibilidad: adaptabilidad e instalabilidad & KRISHNA funciona sin instalar nada en las versiones vigentes de Chrome, Firefox y Edge. & Se recorren las pantallas en cada uno de los tres navegadores, en el ancho de un computador, de una tablet y de un teléfono. \\ \hline
+RNF08 & Mantenibilidad: modularidad & La fuente de los datos se puede sustituir sin modificar el núcleo: una fuente alternativa se conecta por el mismo puerto. & Una prueba automática conecta una fuente distinta del libro Excel y calcula con ella, sin modificar el núcleo. \\ \hline
+RNF09 & Seguridad: confidencialidad, integridad y responsabilidad; Fiabilidad: capacidad de recuperación & La conexión va cifrada, los respaldos se verifican, la bitácora es inalterable y cada cifra publicada se puede reconstruir hasta sus casillas de origen. & Se revisa que no haya entrada sin cifrar; un simulacro restaura un respaldo y comprueba que la base, con su bitácora, y cada libro vuelvan enteros; la revisión de la cadena de huellas detecta un registro alterado, y cada cifra se sigue hasta sus casillas y su libro. \\ \gruesa
 \end{xltabular}}
 
 \subsection{Reglas de negocio}
 \label{sec:reglas-negocio}
 
-La tabla~\ref{tab:reglas} lista las reglas de negocio que KRISHNA cumple en todas sus funciones, con la misma numeración que usa el código, y qué asegura que cada una se cumpla.
+La tabla~\ref{tab:reglas} presenta las reglas de negocio que condicionan el funcionamiento de KRISHNA. Estas reglas establecen restricciones que deben respetarse durante el procesamiento, cálculo, consulta y seguimiento de los indicadores. Los mecanismos técnicos utilizados para garantizar su cumplimiento se describen en el capítulo de diseño (sección~\ref{sec:traza-rn}). La columna «Se especifica en» indica los requerimientos que incorporan cada regla como condición o restricción.
 
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{1.1cm}XL{5.4cm}@{}}
-\caption{Reglas de negocio de KRISHNA.}\label{tab:reglas}\\
+\begin{xltabular}{\linewidth}{@{}L{1.1cm}XL{3.2cm}@{}}
+\caption{Reglas de negocio de KRISHNA y los requerimientos que las establecen.}\label{tab:reglas}\\
 \gruesa
-\textbf{Id} & \textbf{Regla} & \textbf{Qué la asegura} \\ \hline
+\textbf{Id} & \textbf{Regla} & \textbf{Se especifica en} \\ \hline
 \endfirsthead
-\caption[]{Reglas de negocio de KRISHNA (continuación).}\\
+\caption[]{Reglas de negocio de KRISHNA y los requerimientos que las establecen (continuación).}\\
 \gruesa
-\textbf{Id} & \textbf{Regla} & \textbf{Qué la asegura} \\ \hline
+\textbf{Id} & \textbf{Regla} & \textbf{Se especifica en} \\ \hline
 \endhead
-RN1 & Toda medición queda asociada a su establecimiento, período, corte, indicador (con su familia), versión de la definición y fecha de cálculo. & La base de datos no acepta una medición sin esos datos. \\ \hline
-RN2 & Las definiciones de los indicadores se versionan por año normativo, y un cambio de definición no altera las mediciones ya publicadas. & Cada medición apunta a la versión de la definición con que se calculó. \\ \hline
-RN3 & Una medición publicada no se modifica: una corrección crea una medición nueva, con su motivo, y la anterior se conserva. & El historial por reemplazo: cada medición nueva apunta a la que reemplaza, que queda guardada. \\ \hline
-RN4 & KRISHNA no modifica los datos cargados: para corregir un dato de origen hay que cargar de nuevo el libro del período, y el anterior queda registrado. & El libro original se guarda tal como llegó. Un libro solo se elimina después de archivarlo, y de lo eliminado queda registro (RF03). \\ \hline
-RN5 & Un indicador al que le falta una fuente se muestra como no calculable, con su causa; nunca como cero ni con un valor inventado. & La base exige la causa cuando una medición no tiene valor. \\ \hline
-RN6 & Una proyección se muestra siempre como estimación, nunca con el mismo estatus que una cifra medida. & Es una regla de todas las pantallas (sección~\ref{sec:interfaz-usuario}). \\ \hline
-RN7 & El acceso a un indicador depende del rol y de la unidad de quien consulta. El cuadro síntesis y el índice IAAPS los ven solo la Dirección y su comité, la Unidad de Gestión Estratégica y el administrador. & Cada ruta del servicio revisa el permiso del rol y la unidad de quien consulta. \\ \hline
-RN8 & La población bajo control, que informa la serie P, es un dato de estado: no se suma entre meses y se trata distinto de lo que se acumula durante el año. & El catálogo marca la serie P como no sumable, y la proyección la deja como está. \\ \hline
-RN9 & Toda exportación queda registrada con quién la hizo, qué exportó y cuándo. & La bitácora de auditoría (RF13 y RF15). \\ \gruesa
+RN1 & Toda medición queda asociada a su establecimiento, período, corte, indicador (con su familia), versión de la definición y fecha de cálculo. & RF06 \\ \hline
+RN2 & Las definiciones de los indicadores se versionan por año normativo, y un cambio de definición no altera las mediciones ya publicadas. & RF05 y RF06 \\ \hline
+RN3 & Una medición publicada no se modifica: una corrección crea una medición nueva, con su motivo, y la anterior se conserva. & RF06 \\ \hline
+RN4 & KRISHNA no modifica los datos cargados: para corregir un dato de origen hay que cargar de nuevo el libro del período, y el anterior queda registrado. & RF01, RF03 y RF06 \\ \hline
+RN5 & Un indicador al que le falta una fuente se muestra como no calculable, con su causa; nunca como cero ni con un valor inventado. & RF06 y RF18 \\ \hline
+RN6 & Una proyección se muestra siempre como estimación, nunca con el mismo estatus que una cifra medida. & RF08 y la interfaz de usuario (sección~\ref{sec:interfaz-usuario}) \\ \hline
+RN7 & El acceso a un indicador depende del rol y de la unidad de quien consulta: un referente de programa ve solo los indicadores de su unidad. El cuadro síntesis y el índice IAAPS miran al establecimiento entero, así que no los ven el referente de programa ni la Unidad de Información para la Gestión. & RF09, RF14 y RNF02 \\ \hline
+RN8 & La población bajo control, que informa la serie P, es un dato de estado: no se suma entre meses y se trata distinto de lo que se acumula durante el año. & RF06 y RF08 \\ \hline
+RN9 & Toda exportación queda registrada con quién la hizo, qué exportó y cuándo. & RF13 y RF15 \\ \gruesa
 \end{xltabular}}

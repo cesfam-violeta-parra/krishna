@@ -1,0 +1,59 @@
+% La cadena de huellas de la bitácora de auditoría (nucleo.registro_auditoria). La usa la
+% sección Bitácora inalterable del capítulo de Diseño. Sigue a la migración d2f8b6a4c917:
+% la función nucleo.huella_de_auditoria, el disparador encadenar y los disparadores
+% no_se_cambia y no_se_vacia; y a almacen/auditoria.py (revisar_la_cadena).
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% \segregistro{<prefijo>}{<x>}{<título>}{<posición>}{<anterior>}{<huella>}: un registro, con
+% sus filas una debajo de otra. Deja los nodos <prefijo>t, p, c, a y h.
+\newcommand{\segregistro}[6]{%
+  \node[segtitulo, anchor=north] (#1t) at (#2,0) {#3};
+  \node[segcampo, below=0pt of #1t] (#1p) {\texttt{posicion}: #4};
+  \node[segcampo, below=0pt of #1p] (#1c) {\texttt{ocurrido\_en}, \texttt{usuario}, \texttt{accion},\\ \texttt{objeto} y \texttt{detalle}};
+  \node[segcampo, below=0pt of #1c] (#1a) {\texttt{huella\_anterior}: #5};
+  \node[segcampo, below=0pt of #1a] (#1h) {\texttt{huella}: #6};}
+
+\segregistro{r1}{2.55}{Registro anterior}{$n-1$}{$h_{n-2}$}{$h_{n-1}$}
+\segregistro{r2}{8.00}{Registro $n$}{$n$}{$h_{n-1}$}{$h_n$}
+\segregistro{r3}{13.45}{Registro siguiente}{$n+1$}{$h_n$}{$h_{n+1}$}
+
+% Cada huella pasa a ser la huella anterior del registro que sigue.
+\draw[segsigue] (r1h.east) -- (r2a.west);
+\draw[segsigue] (r2h.east) -- (r3a.west);
+
+% Cómo se calcula la huella. El recuadro va del borde izquierdo del primer registro al
+% derecho del último (4.512 cm de ancho cada uno, centrados en 2.55 y 13.45).
+\node[segpanel, text width=15.06cm, anchor=north, font=\footnotesize, align=center, below=0.6cm of r2h] (formula)
+  {$h_n$ es el SHA-256 de estas partes, unidas con el carácter 31, que no aparece en ningún texto:\\[1pt]
+   hex($h_{n-1}$), $n$, \texttt{ocurrido\_en} en microsegundos desde 1970, \texttt{usuario}, \texttt{accion}, \texttt{objeto} y \texttt{detalle}\\[2pt]
+   {\scriptsize En el primer registro, la huella anterior va vacía. La calcula \texttt{nucleo.huella\_de\_auditoria}, dentro de la base.}};
+\draw[depende] (formula.north) -- (r2h.south);
+
+% Lo que pasa al agregar, al intentar cambiar y al revisar: un recuadro bajo cada registro,
+% del mismo ancho que él. Los textos van sin borde, y los bordes se dibujan después, todos
+% hasta el fondo del más alto, para que los tres recuadros terminen a la misma altura.
+\node[segpanel, draw=none, fill=none, text width=4.159cm, anchor=north] (agregar) at ($(formula.south -| r1t.north)+(0,-0.4)$)
+  {\textbf{Al agregar un registro}\\[1pt]
+   El disparador \texttt{encadenar} (\texttt{BEFORE~INSERT}):\\
+   1.~toma el candado \texttt{pg\_advisory\_xact\_lock};\\
+   2.~lee la posición y la huella del último;\\
+   3.~le da al nuevo la posición que sigue y, como huella anterior, la del último;\\
+   4.~calcula su huella.};
+\node[segpanel, draw=none, fill=none, text width=4.159cm, anchor=north] (cambiar) at ($(formula.south -| r2t.north)+(0,-0.4)$)
+  {\textbf{Al cambiar, borrar o vaciar}\\[1pt]
+   Los disparadores \texttt{no\_se\_cambia} y \texttt{no\_se\_vacia} rechazan la orden: «La bitácora de
+   auditoría no se modifica ni se borra.». El rol del servicio no tiene esos permisos ni puede apagar
+   los disparadores.};
+\node[segpanel, draw=none, fill=none, text width=4.159cm, anchor=north] (revisar) at ($(formula.south -| r3t.north)+(0,-0.4)$)
+  {\textbf{Al revisar}\\[1pt]
+   \texttt{GET /auditoria/integridad} recalcula cada huella con la misma función y marca alterado el
+   primer registro cuya huella, huella anterior o posición no es la que debería.};
+\path let \p1 = (agregar.south), \p2 = (cambiar.south), \p3 = (revisar.south)
+  in coordinate (fondo) at (0, {min(\y1, \y2, \y3)});
+\begin{scope}[on background layer]
+  \foreach \recuadro in {agregar, cambiar, revisar} {
+    \draw[draw=grisfilete, line width=0.6pt, fill=white, rounded corners=2pt]
+      (\recuadro.north west) rectangle (\recuadro.east |- fondo);}
+\end{scope}
+
+\end{tikzpicture}

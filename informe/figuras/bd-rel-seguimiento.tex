@@ -1,0 +1,99 @@
+% Modelo relacional del área Seguimiento: los cierres de corte con la ficha de cada
+% indicador, y los compromisos con su seguimiento. Las tablas de otras áreas van con
+% borde discontinuo y sin columnas.
+% Lo usa la subsección «Modelo relacional» del diseño físico de la base de datos.
+% Columnas, tipos y restricciones contados en la base de prueba con las 45 migraciones.
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% Los cierres de corte
+\bdtabla{cierre}{2.8,0}{5.0cm}{indicadores}{cierre\_de\_corte}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{anio}{int}
+  \bdcol{}{corte}{smallint}
+  \bdcol{}{cerrado\_en}{timestamptz}
+  \bdcol{}{cerrado\_por}{text}
+  \bdcol{}{motivo}{text}
+  \bdcol{FK UQ}{reemplaza\_a}{bigint}
+  \bdcol{}{nota\_minima}{numeric}
+  \bdcol{}{nota\_maxima}{numeric}
+  \bdcol{}{tramo}{smallint}
+  \bdcol{}{rebaja}{numeric}
+  \bdnota{una primera por (establecimiento\_id, anio, corte)}
+  \bdnota{disparadores: no\_se\_cambia y no\_se\_vacia}}
+
+\bdtabla{icerr}{2.8,-7.9}{5.0cm}{indicadores}{indicador\_cerrado}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{cierre\_id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{}{enunciado}{text}
+  \bdcol{}{familia}{text}
+  \bdcol{}{valor}{numeric}
+  \bdcol{}{numerador}{numeric}
+  \bdcol{}{denominador}{numeric}
+  \bdcol{}{estado}{text}
+  \bdcol{}{esperado}{numeric}
+  \bdcol{}{meta\_id}{bigint}
+  \bdcol{}{meta\_valor}{numeric}
+  \bdcol{}{poblacion\_documento}{bigint}
+  \bdcol{}{version\_de\_la\_receta}{int}
+  \bdcol{}{ultima\_medicion}{bigint}
+  \bdnota{y 22 columnas más (anexo)}
+  \bdnota{UQ (cierre\_id, codigo)}
+  \bdnota{meta\_id, poblacion\_documento y ultima\_medicion: copias, sin llave}
+  \bdnota{disparadores: no\_se\_cambia y no\_se\_vacia}}
+
+% Los compromisos
+\bdtabla{comp}{14.2,0}{5.0cm}{indicadores}{compromiso}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{establecimiento\_id}{bigint}
+  \bdcol{}{codigo}{text}
+  \bdcol{}{anio}{int}
+  \bdcol{}{corte}{int}
+  \bdcol{}{tipo}{text}
+  \bdcol{}{descripcion}{text}
+  \bdcol{}{responsable}{text}
+  \bdcol{}{plazo}{date}
+  \bdcol{}{anotado\_por}{text}
+  \bdcol{}{anotado\_en}{timestamptz}
+  \bdnota{disparadores: no\_se\_cambia y no\_se\_vacia}}
+
+\bdtabla{seg}{14.2,-6.6}{5.0cm}{indicadores}{seguimiento\_de\_compromiso}{%
+  \bdcol{PK}{id}{bigint}
+  \bdcol{FK}{compromiso\_id}{bigint}
+  \bdcol{}{estado}{text}
+  \bdcol{}{nota}{text}
+  \bdcol{}{anotado\_por}{text}
+  \bdcol{}{anotado\_en}{timestamptz}
+  \bdnota{disparadores: no\_se\_cambia y no\_se\_vacia}}
+
+% Tablas de otras áreas: el establecimiento a la altura de las dos columnas que lo nombran,
+% y la definición bajo la línea que viene de la ficha.
+\bdajena{est}{$(cierre-d2)!0.5!(comp-i2)$}{nucleo.establecimiento}{figura~\ref{fig:bd-rel-carga}}
+\coordinate (centro) at ($(cierre.east)!0.5!(comp.west)$);
+\bdajena[anchor=north, text width=3.4cm]{def}{[yshift=-9mm]centro |- icerr-d3}{indicadores.\allowbreak definicion\_indicador}{figura~\ref{fig:bd-rel-indicadores}}
+
+% Llaves foráneas. La ficha apunta a su cierre: se une al lazo de reemplaza_a, que ya
+% llega al id del cierre.
+\draw[bdllave] (cierre-d2) -- (est.west);
+\draw[bdllave] (comp-i2) -- (est.east);
+\bdlazoizq{cierre}{8}
+\draw[bdrama] (icerr-i2) -- ++(-4mm,0) -- ($(cierre-i8)+(-4mm,0)$);
+\bdunion{$(cierre-i8)+(-4mm,0)$}
+\draw[bdllave] (seg-d2) -- ++(4mm,0) |- (comp-d1);
+
+% La ficha y el compromiso nombran al indicador por su código, sin llave: las líneas salen
+% de su columna codigo.
+\draw[bdvalor] (icerr-d3) -| (def.north);
+\node[bdrotulo, anchor=south] at ([yshift=1pt]$(icerr-d3)!0.5!(icerr-d3 -| def.north)$)
+  {por código, sin llave};
+\coordinate (bajada) at ($(est.east)!0.5!(comp.west)$);
+\draw[bdvalor] (comp-i3) -| (bajada |- def.east) -- (def.east);
+\coordinate (medio) at ($(est.south)!0.5!(def.north)$);
+\node[bdrotulo, anchor=east, text width=2.2cm, align=right] at ([xshift=-1.5mm]bajada |- medio)
+  {por código y año, sin llave};
+
+% El mismo ancho que las otras figuras del modelo relacional.
+\bdancho{18.6cm}
+
+\end{tikzpicture}
