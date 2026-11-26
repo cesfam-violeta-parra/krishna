@@ -1,225 +1,91 @@
 \section{Diseño de interfaz y navegación}
 \label{sec:interfaz}
 
-% Los glifos de la tabla de colores y los estilos de las figuras de esta sección. Cada figura
-% vuelve a cargar el archivo, como en el capítulo de Análisis; los comandos van con
-% \providecommand, así que cargarlo de nuevo no los redefine.
+% Los glifos y los estilos de las figuras de esta sección. Cada figura vuelve a cargar el
+% archivo; los comandos van con \providecommand, así que cargarlo de nuevo no los redefine.
+% La tabla de colores, la de lo que ofrece la barra a cada rol y las demás capturas están en el
+% anexo de detalle del diseño. El mapa de navegación (figuras/int-mapa.tex) ya no se usa.
 \input{figuras/int-estilos}
 
-La interfaz de KRISHNA es una aplicación web, hecha con React, que se usa desde el navegador sin instalar nada (sección~\ref{sec:interfaz-usuario}). Esta sección presenta el esquema común de sus pantallas, las reglas de su aspecto, la jerarquía del menú, el mapa de navegación y las pantallas principales. Cada pantalla pide sus datos al servicio, que revisa el permiso del rol en cada pedido (sección~\ref{sec:rbac}); la pantalla solo esconde lo que el rol no puede usar.
+La interfaz de KRISHNA es una aplicación web, hecha con React, que se usa desde el navegador sin instalar nada (RNF07). Cada pantalla pide sus datos al servicio, que revisa el permiso del rol en cada pedido (sección~\ref{sec:rbac}); la interfaz solo oculta lo que el rol no puede usar.
 
 \subsection{Esquema de pantalla}
 \label{sec:esquema-pantalla}
 
-Todas las pantallas con sesión siguen el mismo esquema (figura~\ref{fig:int-esquema}): arriba, una barra que acompaña a la vista al bajar; debajo, el contenido en tarjetas de vidrio, centrado y de hasta 1.400 píxeles de ancho, y detrás de todo, el video del tema. Las pantallas sin sesión (la entrada, la verificación del código y la página del enlace del correo) no llevan barra: son una tarjeta de vidrio al centro, con el botón de los temas en una esquina.
+Todas las pantallas con sesión siguen el mismo esquema (figura~\ref{fig:int-esquema}): arriba, una barra fija; debajo, el contenido en tarjetas, centrado y de hasta 1\,400 píxeles de ancho, y detrás, el video del tema. Las pantallas sin sesión, como la entrada, no llevan barra: son una sola tarjeta al centro.
 
-% Va arriba de la página siguiente ([t]) si no cabe donde se nombra: la sección puede
-% empezar a media página, y fija ([H]) dejaría el resto de esa página en blanco. Sin la
-% opción p, tampoco queda sola en una página de figuras.
-\begin{figure}[t]
+\begin{figure}[tbp]
 \centering
 \input{figuras/int-estilos}
 \resizebox{0.9\linewidth}{!}{\input{figuras/int-esquema}}
-\caption{Esquema de las pantallas con sesión de KRISHNA, con sus áreas numeradas. Fuente: elaboración propia.}
+\caption{Esquema de las pantallas con sesión de KRISHNA. Fuente: elaboración propia.}
 \label{fig:int-esquema}
+\notaleyenda{Los números corresponden a las áreas que se describen en el texto.}
 \end{figure}
 
 Las áreas de la figura son las siguientes:
 
-\begin{enumerate}[label=Área \arabic*., leftmargin=1.9cm, labelsep=0.25cm]
+\begin{enumerate}[label=Área \arabic*., leftmargin=1.9cm, labelsep=0.25cm, itemsep=1pt]
   \item \textbf{Logotipo.} Lleva a Inicio.
-  \item \textbf{Secciones del rol.} Las de todos los días, a la vista, y las de uso ocasional, en «Más» (sección~\ref{sec:menu-rol}).
-  \item \textbf{Buscador.} Busca un indicador por su código o su enunciado, sin importar mayúsculas ni tildes, y abre su ficha (RF11). También se abre con la tecla /.
-  \item \textbf{Menú de la persona.} Muestra su nombre, su rol y su unidad, y ofrece cambiar la contraseña (CU15) y cerrar sesión.
-  \item \textbf{Encabezado.} El título de la pantalla, con su «i», y en el recorrido de un indicador, las migas y «Volver a \ldots».
+  \item \textbf{Secciones del rol.} Las de uso diario, a la vista, y las de uso ocasional, en «Más» (sección~\ref{sec:menu-rol}).
+  \item \textbf{Buscador.} Busca un indicador por su código o su enunciado y abre su ficha (RF11).
+  \item \textbf{Menú de la persona.} Muestra su nombre, su rol y su unidad, y ofrece cambiar la contraseña (CU15) y cerrar la sesión.
+  \item \textbf{Encabezado.} El título de la pantalla y, en el recorrido de un indicador, las migas y «Volver a \ldots».
   \item \textbf{Botones de la vista.} Los que solo sirven en esa pantalla, como exportar o cerrar un corte.
-  \item \textbf{Contenido.} Tarjetas con las cifras, los estados y los gráficos; lo de uso ocasional va plegado.
-  \item \textbf{Ingreso de datos.} Formularios en su tarjeta, con cada campo rotulado y el documento de respaldo como un campo más. Terminan con Cancelar y la acción principal, que dice lo que hace («Guardar la meta»).
-  \item \textbf{Ayuda «i».} Un círculo junto a lo que aclara, con la explicación de cómo se lee.
-  \item \textbf{Fondo de video.} El video del tema, fijo detrás de todo.
+  \item \textbf{Contenido.} Tarjetas con las cifras, los estados y los gráficos.
+  \item \textbf{Ingreso de datos.} Formularios con cada campo rotulado, que terminan con Cancelar y una acción principal que nombra lo que hace, como «Guardar la meta».
+  \item \textbf{Ayuda.} Un círculo con una «i» junto a lo que aclara.
+  \item \textbf{Fondo de video.} El video del tema, detrás de todo.
 \end{enumerate}
 
-Los botones de opción general son los de la barra (buscar, cambiar la contraseña y cerrar sesión) y el par de Cancelar y la acción principal de cada formulario. No hay barra de herramientas ni pie de página. Con 1.180 píxeles de ancho o menos, el logotipo pasa a ser un ícono y el buscador queda solo con su lupa, y con 980 o menos, las secciones muestran solo su ícono. En las pantallas sin sesión, entrar y pedir un enlace por haber olvidado la contraseña son dos caras de la misma tarjeta.
+Los botones de opción general son los de la barra (buscar, cambiar la contraseña y cerrar la sesión) y el par Cancelar y acción principal de cada formulario. No hay barra de herramientas ni pie de página.
 
 \subsection{Reglas visuales}
 \label{sec:reglas-visuales}
 
-El diseño es oscuro: un fondo casi negro con el video del tema, tarjetas de vidrio oscuro, texto claro y acentos de luz. Sus reglas vienen del documento de diseño de la interfaz del proyecto y valen para todas las pantallas.
-
-\paragraph{Un color, un significado.} Cada color dice siempre lo mismo y nunca va solo: el estado lleva además su nombre y un glifo, para quien no distingue los colores (RNF06). El estado de un indicador es el de su corte, lo acumulado contra lo esperado a esa fecha (RF09); la cifra de un mes va sin color de estado. El verde solo dice que un indicador alcanza lo esperado, y el rojo, que no lo alcanza o que un compromiso no se cumplió; por eso un compromiso cumplido va en cian, y los estados de un libro REM, en azul o en gris. La tabla~\ref{tab:int-colores} muestra los colores del tema Medianoche, el que se ve por omisión.
-
-{\fuentetabla
-\begin{xltabular}{\linewidth}{@{}L{3.1cm}L{4.7cm}>{\raggedright\arraybackslash}X@{}}
-\caption{Colores con significado en la interfaz de KRISHNA, en el tema Medianoche.}\label{tab:int-colores}\\
-\gruesa
-\textbf{Estado} & \textbf{Color} & \textbf{Qué dice} \\ \hline
-\endfirsthead
-\caption[]{Colores con significado en la interfaz de KRISHNA (continuación).}\\
-\gruesa
-\textbf{Estado} & \textbf{Color} & \textbf{Qué dice} \\ \hline
-\endhead
-\grupo{3}{Estado de un indicador en su corte}
-\intlleno\ Alcanza & \intmuestra{86EFAC} Verde, \texttt{\#86efac} & Lo acumulado alcanza lo esperado a esa fecha. \\ \hline
-\intbaja\ Bajo lo esperado & \intmuestra{FCA5A5} Rojo, \texttt{\#fca5a5} & No lo alcanza; su «i» dice cuánto cumple. \\ \hline
-\intmedio\ A medio cargar & \intmuestra{B6C3CF} Gris, \texttt{\#b6c3cf} & Hay meses del corte sin libro. \\ \hline
-\intvacio\ Sin dato & \intmuestra{B6C3CF} Gris & Sin libros del corte o sin su plantilla anotada. \\ \hline
-\intraya\ Sin meta & \intmuestra{CFE6FF} Azul claro, \texttt{\#cfe6ff} & El indicador no tiene meta para el año. \\ \hline
-\intpunto\ No se evalúa & \intmuestra{B6C3CF} Gris & El indicador no se evalúa en ese corte. \\ \hline
-\intvacio\ No calculable & \intmuestra{B6C3CF} Gris & Le falta una fuente; nunca va como cero (RN5). \\ \hline
-\grupo{3}{Estado de un compromiso}
-\intvacio\ Pendiente & Azul claro; \intmuestra{6DBDFF} azul en el tablero & No se ha anotado si se cumplió. \\ \hline
-! Vencido & \intmuestra{FCD34D} Ámbar, \texttt{\#fcd34d} & Sigue pendiente pasado su plazo. Único uso del ámbar. \\ \hline
-\intvisto\ Cumplido & Azul claro; \intmuestra{22D3EE} cian en el tablero & Se cumplió. El verde queda para el indicador. \\ \hline
-\intcruz\ No se cumplió & \intmuestra{FCA5A5} Rojo, \texttt{\#fca5a5} & No se cumplió. \\ \hline
-\grupo{3}{Colores que no son un estado}
-Acento & \intmuestra{6DBDFF} Azul, \texttt{\#6dbdff} & Enlaces, foco del teclado y la «i». Cambia con el tema. \\ \hline
-\intsube\ Sube y \intbaja\ baja & \intmuestra{5CB4FF} Azul y \intmuestra{B794F6} violeta & Hacia dónde se movió una cifra; no es bueno ni malo. \\ \hline
-Proyección & \intmuestra{B3C4D6} Gris medio, con «\textasciitilde» delante & Estimación del cierre, más chica y sin estado (RN6). \\ \gruesa
-\end{xltabular}}
-
-\paragraph{Temas.} KRISHNA tiene cinco temas: Medianoche, Jinx, Navidad, Fiestas Patrias y Halloween. Cada uno trae su fondo, un video corto en bucle y sin sonido, y cambia el vidrio y el color de acento, pero no qué se muestra ni dónde; los estados conservan su tono en todos. El tema se elige en las pantallas sin sesión y queda guardado en el navegador. Las tarjetas no desenfocan el video, porque ese desenfoque habría que recalcularlo en cada cuadro al bajar por la pantalla. Quien pidió en su sistema menos movimiento ve solo el primer cuadro del video, y quien pidió menos transparencia, un fondo liso y tarjetas opacas.
-
-\paragraph{Tipografía y texto.} La interfaz usa la fuente Inter o, si el computador no la tiene, la del sistema, a 14 píxeles. Las cifras van con dígitos de igual ancho, para que se alineen en columna, y en el formato de Chile (sección~\ref{sec:interfaz-usuario}). Cada pantalla dice en una línea qué hacer, como «Arrastra aquí uno o varios libros» en Libros REM, y lo que explica cómo se lee algo va en una «i». Lo que pide más de un paso se separa en pantallas, como la contraseña y el código de la app al entrar.
-
-\paragraph{Contraste y accesibilidad.} El contraste que pide RNF06 (sección~\ref{sec:interfaz-usuario}) se mide contra el peor fondo posible: con un video detrás, el punto más claro del video que asoma detrás del vidrio. La ventana de una «i» se abre mientras el cursor está sobre el círculo o el círculo tiene el foco del teclado, y en un teléfono, con un toque; Escape la cierra, y un lector de pantalla lee la aclaración en el mismo botón. La página declara el español como su idioma, el foco del teclado se ve siempre, la barra y las migas marcan dónde se está, y el código de seis dígitos es un solo campo, que se puede pegar.
+Cada color tiene un solo significado y nunca va solo: el estado de un indicador lleva además su nombre y un glifo, para quien no distingue los colores (RNF06). El verde indica que un indicador alcanza lo esperado en su corte, y el rojo, que no lo alcanza. Un indicador no calculable va en gris y nunca como cero (RN5), y la proyección va en gris, más pequeña y con «\textasciitilde» delante, para distinguirla de una cifra medida (RN6). El contraste del texto se mide contra el fondo más claro posible, y el foco del teclado se ve siempre. Los colores de cada estado están en el anexo~\ref{cap:anexo-detalle-diseno} (tabla~\ref{tab:int-colores}).
 
 \subsection{Jerarquía de menú por rol}
 \label{sec:menu-rol}
 
-El menú es la barra superior (figura~\ref{fig:int-menu}): el logotipo, las secciones del rol, el buscador y el menú de la persona. Las secciones van en dos niveles: las seis de todos los días, a la vista, y las cuatro de uso ocasional, en «Más». El recorrido de un indicador (la familia, la ficha y el mes) no está en la barra, sino en las pantallas, con migas para subir de piso; un panel lateral con el árbol de los indicadores repetiría lo mismo, y por eso no lo hay.
+El menú es la barra superior (figura~\ref{fig:int-menu}). Sus secciones van en dos niveles: las seis de uso diario, a la vista, y las cuatro de uso ocasional, en «Más». El recorrido de un indicador (la familia, la ficha y el mes) no está en la barra, sino en las pantallas, con migas para volver. Cada rol ve en la barra solo las secciones que sus permisos admiten (anexo~\ref{cap:anexo-detalle-diseno}, tabla~\ref{tab:int-menu-rol}), y un referente ve en todas solo los indicadores de su unidad (RN7).
 
-\begin{figure}[H]
+\begin{figure}[tbp]
 \centering
 \input{figuras/int-estilos}
 \input{figuras/int-menu}
-\caption{Jerarquía del menú de KRISHNA, completa, como la ve el administrador. Fuente: elaboración propia.}
+\caption{Jerarquía del menú de KRISHNA. Fuente: elaboración propia.}
 \label{fig:int-menu}
+\notaleyenda{El menú completo, como lo ve el administrador.}
 \end{figure}
 
-Cada rol ve en la barra solo las secciones que incluye su permiso, y cada pantalla ofrece o esconde sus botones según el permiso (tabla~\ref{tab:int-menu-rol}); un referente ve en todas solo los indicadores de su unidad (RN7). Al entrar, la Unidad de Información para la Gestión llega a Libros REM, donde trabaja, y los demás roles, a Inicio, que junta lo de cada uno, salvo que la dirección del navegador nombre otra pantalla que el rol pueda ver.
-
-{\fuentetabla
-\begin{xltabular}{\linewidth}{@{}L{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\caption{Lo que ofrece la barra a cada rol, y lo que el rol puede hacer en cada sección.}\label{tab:int-menu-rol}\\
-\gruesa
-\textbf{Opción} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
-\endfirsthead
-\caption[]{Lo que ofrece la barra a cada rol (continuación).}\\
-\gruesa
-\textbf{Opción} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
-\endhead
-\grupo{6}{Secciones a la vista}
-Inicio & Ve & Ve & Ve & Ve & Ve \\ \hline
-Síntesis & Ve y exporta & No & No & Ve y exporta & Ve y exporta \\ \hline
-Indicadores & Todos & Los de su unidad & Todos & Todos & Todos \\ \hline
-Índice & Ve & No & No & Ve y cierra cortes & Ve y cierra cortes \\ \hline
-Libros REM & No & No & Sube, reintenta, archiva y elimina & No & Sube, reintenta, archiva y elimina \\ \hline
-Compromisos & Ve & Ve y anota los de su unidad & No & Ve y anota & Ve y anota \\ \hline
-\grupo{6}{En «Más»}
-Metas & Ve & Las de su unidad & Ve & Ve y registra & Ve y registra \\ \hline
-Población & Ve & Ve & Ve y registra & Ve y registra & Ve y registra \\ \hline
-Plantillas & Ve & Ve y anota las de su unidad & Ve & Ve y anota & Ve y anota \\ \hline
-Auditoría & No & No & No & No & Ve \\ \hline
-\grupo{6}{En la ficha y en el mes}
-Acciones & Exporta y ve los compromisos & Exporta y anota compromisos & Exporta y recalcula un mes & Exporta y anota compromisos & Exporta, anota compromisos y recalcula \\ \gruesa
-\end{xltabular}}
-
-El buscador y el menú de la persona están en la barra de los cinco roles. El catálogo de definiciones (CU04) y los usuarios (CU16) no tienen sección en la barra.
-
-\subsection{Mapa de navegación}
+\subsection{Navegación}
 \label{sec:mapa-navegacion}
 
-La figura~\ref{fig:int-mapa} muestra cómo se pasa de una pantalla a otra. Cada pantalla con sesión tiene su dirección, que empieza con \texttt{\#/} y va en el mapa bajo su nombre. KRISHNA la escribe en el historial del navegador, así que el botón de atrás vuelve a la pantalla anterior y el enlace de cualquier pantalla se puede compartir. Con sesión hay tres caminos:
-
-% Página horizontal: el mapa es más ancho que alto, así que va girado en una página de
-% figuras, como los árboles de la arquitectura, y el \special le pide al PDF que muestre esa
-% página girada. A diferencia del entorno landscape, no corta la página en curso: el texto
-% sigue llenándola y el mapa sale en la página siguiente. Va aquí, apenas se nombra, para
-% que salga antes de las capturas de la subsección siguiente.
-\begin{figure}[p]
-\raisebox{\depth}{\rotatebox{-90}{\begin{minipage}{\textheight}
-\special{pdf: put @thispage <</Rotate 270>>}%
-\centering
-\input{figuras/int-estilos}
-\resizebox{!}{14.2cm}{\input{figuras/int-mapa}}
-\caption{Mapa de navegación de KRISHNA: las pantallas sin sesión, a la izquierda, y las de adentro, a la derecha, con su dirección. Fuente: elaboración propia.}
-\label{fig:int-mapa}
-\end{minipage}}}
-\end{figure}
-
-\begin{itemize}
-  \item \textbf{La barra} lleva a cualquier sección del rol, y su buscador, a la ficha de cualquier indicador que el rol vea.
-  \item \textbf{Los enlaces de cada pantalla} van de lo general a lo particular (RF10): de Indicadores a una familia, a la ficha y a un mes, con sus casillas de origen. A la ficha se llega también desde Inicio, el cuadro síntesis, el índice y los compromisos, y a un mes, desde Inicio y desde un libro REM.
-  \item \textbf{Para volver} están las migas, el botón de atrás y, si se llegó desde otra sección, «Volver a \ldots» en el encabezado.
-\end{itemize}
-
-Inicio y la portada de Indicadores llevan además a Plantillas y a Metas cuando hay plantillas por anotar o indicadores sin meta, y la tarjeta «Datos cargados» de Inicio lleva al cuadro síntesis o, si el rol no lo ve, a Indicadores. El mapa no dibuja esos atajos, para no cruzarse. Tres avisos ocupan el lugar de una pantalla, cada uno con un camino de vuelta: una sección que no es del rol, un indicador de otra unidad y una pantalla que no se pudo dibujar.
-
-Sin sesión, el recorrido es el de CU14 y CU15 (sección~\ref{sec:autenticacion}). Si hay una sesión abierta, KRISHNA entra a la vista de entrada del rol; si no, muestra la entrada, que pide el usuario, la contraseña y el código de la app, y si el servicio no contesta, avisa que KRISHNA no responde. El enlace del correo abre su propia página, que pide el código de la app, con el código QR si hay que configurarla, y la contraseña nueva.
+Cada pantalla con sesión tiene su dirección, de modo que el botón de atrás del navegador vuelve a la pantalla anterior y el enlace de cualquier pantalla se puede compartir. Con sesión hay tres caminos: la barra, que lleva a cualquier sección del rol; los enlaces de cada pantalla, que van de lo general a lo particular, de Indicadores a una familia, a la ficha y a un mes con sus casillas de origen (RF10), y las migas, para volver.
 
 \subsection{Pantallas principales}
 \label{sec:capturas}
 
-Las figuras~\ref{fig:int-cap-entrada} a~\ref{fig:int-cap-bitacora} muestran las pantallas principales en el tema Medianoche, con datos sintéticos. La entrada (CU14) lleva bajo el título una cita breve del Bhagavad Gita, de donde viene el nombre del sistema, elegida al azar. Inicio junta el corte que se mira, cuatro indicadores con su última cifra, el mes a mes del que se elija y lo que pide atención; como el cuadro síntesis, no resume el establecimiento en una nota.
+Las figuras~\ref{fig:int-cap-indicador} a~\ref{fig:int-cap-sintesis} muestran tres pantallas principales, con datos sintéticos. La ficha de un indicador (CU08) presenta la cifra acumulada del corte, su estado y la proyección al cierre del año, marcada como estimación (RF08). El detalle de un mes muestra de dónde sale una cifra: la fórmula, las casillas del REM y el libro del que salieron (RF07). El cuadro síntesis (CU09) muestra cuántos indicadores de cada familia hay en cada estado en el último corte terminado. Las demás pantallas están en el anexo~\ref{cap:anexo-detalle-diseno} (sección~\ref{sec:det-pantallas}).
 
-\begin{figure}[H]
-\centering
-\IfFileExists{capturas/int-entrada.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-entrada.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-entrada}}}
-\caption{Entrada a KRISHNA. Fuente: elaboración propia.}
-\label{fig:int-cap-entrada}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\IfFileExists{capturas/int-inicio.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-inicio.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-inicio}}}
-\caption{Inicio, como lo ve la Dirección. Fuente: elaboración propia.}
-\label{fig:int-cap-inicio}
-\end{figure}
-
-La ficha de un indicador (CU08) empieza por su corte: la cifra acumulada, su estado y la proyección al cierre del año, marcada como estimación (RF08). El detalle de un mes recorre de dónde sale una cifra: la cifra publicada, su fórmula, las casillas del REM de las que sale y el libro del que salieron (RF07).
-
-\begin{figure}[H]
+\begin{figure}[tbp]
 \centering
 \IfFileExists{capturas/int-indicador.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-indicador.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-indicador}}}
 \caption{Ficha de un indicador IAAPS. Fuente: elaboración propia.}
 \label{fig:int-cap-indicador}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[tbp]
 \centering
 \IfFileExists{capturas/int-casillas.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-casillas.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-casillas}}}
 \caption{Detalle de un mes, con las casillas de origen de su cifra. Fuente: elaboración propia.}
 \label{fig:int-cap-casillas}
 \end{figure}
 
-Libros REM (CU01 a CU03), como lo ve la Unidad de Información para la Gestión, recibe los libros arrastrados o elegidos y los muestra por serie, año y mes, cada uno con su estado. El cuadro síntesis (CU09) muestra cuántos indicadores de cada familia hay en cada estado en el último corte terminado, con las brechas mayores al costado.
-
-\begin{figure}[H]
-\centering
-\IfFileExists{capturas/int-libros.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-libros.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-libros}}}
-\caption{Libros REM, con libros sintéticos. Fuente: elaboración propia.}
-\label{fig:int-cap-libros}
-\end{figure}
-
-\begin{figure}[H]
+\begin{figure}[tbp]
 \centering
 \IfFileExists{capturas/int-sintesis.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-sintesis.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-sintesis}}}
-\caption{Parte superior del cuadro síntesis del último corte terminado. Fuente: elaboración propia.}
+\caption{Cuadro síntesis del último corte terminado. Fuente: elaboración propia.}
 \label{fig:int-cap-sintesis}
-\end{figure}
-
-El tablero de compromisos (CU12) tiene una columna por estado, y arrastrar una tarjeta a otra columna anota su seguimiento; cada tarjeta tiene también botones que hacen lo mismo, para quien usa el teclado. La bitácora de auditoría (CU17) dice arriba si su cadena de huellas sigue intacta y lista los registros, de lo más nuevo a lo más viejo, con filtros por acción, persona y fechas.
-
-\begin{figure}[H]
-\centering
-\IfFileExists{capturas/int-compromisos.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-compromisos.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-compromisos}}}
-\caption{Tablero de compromisos, con una columna por estado. Fuente: elaboración propia.}
-\label{fig:int-cap-compromisos}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\IfFileExists{capturas/int-bitacora.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-bitacora.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-bitacora}}}
-\caption{Bitácora de auditoría, como la ve el administrador. Fuente: elaboración propia.}
-\label{fig:int-cap-bitacora}
 \end{figure}

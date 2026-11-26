@@ -19,7 +19,7 @@
 \def\xA{0.0}  \def\xP{3.0}  \def\xS{6.1}  \def\xV{8.6}  \def\xC{11.1}
 \def\xL{15.65} \def\xR{18.15} \def\xM{20.65} \def\xD{23.15} \def\xB{26.0}
 \def\yfin{-18.55}
-% Bordes de las barras de activación de M49 y de M37: un mensaje sale del borde de la barra o
+% Bordes de las barras de activación de M51 y de M39: un mensaje sale del borde de la barra o
 % llega a él, y no al centro de la línea de vida, mientras la barra está abierta.
 \def\xSi{6.03} \def\xSd{6.17} \def\xCi{11.03} \def\xCd{11.17}
 % Las filas van cada 0,42. Un texto en dos líneas sube hasta la fila de arriba, así que
@@ -38,20 +38,20 @@
   {U. de Información\\[-1pt]para la Gestión};
 
 \node[secparticipante, text width=2.2cm] (pP) at (\xP,0) {Pantalla de libros\\(React)};
-\node[secparticipante, text width=2.2cm] (pS) at (\xS,0) {\textbf{M49} servicio/\\principal.py};
+\node[secparticipante, text width=2.2cm] (pS) at (\xS,0) {\textbf{M51} servicio/\\principal.py};
 \node[secparticipante, text width=2.2cm, fill=white, draw=arqLinea] (pV) at (\xV,0) {Volumen\\krishna-libros};
-\node[secparticipante, text width=2.2cm] (pC) at (\xC,0) {\textbf{M37} servicio/\\cargas.py};
+\node[secparticipante, text width=2.2cm] (pC) at (\xC,0) {\textbf{M39} servicio/\\cargas.py};
 \node[secparticipante, text width=2.2cm] (pL) at (\xL,0) {\textbf{M19} LibroREM\\(M18, openpyxl)};
 \node[secparticipante, text width=2.2cm] (pR) at (\xR,0) {\textbf{M20} validar.py\\(Pandera)};
 \node[secparticipante, text width=2.2cm] (pM) at (\xM,0) {\textbf{M11} dominio/\\motor.py};
-\node[secparticipante, text width=2.2cm] (pD) at (\xD,0) {\textbf{M30} almacen/\\repositorios.py};
+\node[secparticipante, text width=2.2cm] (pD) at (\xD,0) {\textbf{M31} almacen/\\repositorios.py};
 \node[secparticipante, text width=2.2cm, fill=white, draw=arqLinea] (pB) at (\xB,0) {PostgreSQL};
 
 \foreach \p/\x in {pP/\xP, pS/\xS, pV/\xV, pC/\xC, pL/\xL, pR/\xR, pM/\xM, pD/\xD, pB/\xB}
   {\draw[secvida] (\p.south) -- (\x,\yfin);}
 \draw[secvida] (actor.south) -- (\xA,\yfin);
 
-% Activaciones: el pedido en M49 y en M37, y el procesamiento en segundo plano en M37.
+% Activaciones: el pedido en M51 y en M39, y el procesamiento en segundo plano en M39.
 \draw[secactiva] (\xS-0.07,-2.27) rectangle (\xS+0.07,-8.40);
 \draw[secactiva] (\xC-0.07,-4.45) rectangle (\xC+0.07,-6.43);
 \draw[secactiva] (\xC-0.07,-9.30) rectangle (\xC+0.07,-18.35);

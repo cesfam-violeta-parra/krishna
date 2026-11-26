@@ -1,5 +1,5 @@
 % Arquitectura hexagonal de KRISHNA con las dependencias reales entre los paquetes del
-% backend, contadas en los import de backend/src/krishna de la versión v0.1.55.
+% backend, contadas en los import de backend/src/krishna de la versión v0.1.59.
 % Lo usa la sección «Arquitectura hexagonal» del capítulo de Diseño.
 %
 % Una flecha va del paquete que importa al importado, y su número es la cantidad de pares
@@ -27,7 +27,7 @@
 
 % --- Adaptadores -------------------------------------------------------------------------
 \node[hexcaja, text width=2.8cm] (almacen) at (-5.1,1.95)
-  {\textbf{almacen} · 10 módulos\\todo el SQL sobre PostgreSQL, escrito a mano};
+  {\textbf{almacen} · 12 módulos\\todo el SQL sobre PostgreSQL, escrito a mano};
 \node[hexcaja, text width=3.3cm] (ingesta) at (0.5,1.95)
   {\textbf{ingesta} · 4 módulos\\LibroREM (openpyxl), validar (Pandera) y el catálogo (PyYAML)};
 \node[hexcaja, text width=2.8cm] (salida) at (6.1,1.95)
@@ -64,10 +64,10 @@
 \draw[hexdepende] (0.5,-2.892) -- node[hexcuenta, pos=0.5] {4} (0.5,0 |- comun.north);
 
 % --- Dependencias que no pasan por un puerto ---------------------------------------------
-\draw[hexsinpuerto] ([xshift=-2.9cm]servicio.south) -- node[hexcuenta, pos=0.5] {51} (almacen.north east);
+\draw[hexsinpuerto] ([xshift=-2.9cm]servicio.south) -- node[hexcuenta, pos=0.5] {52} (almacen.north east);
 \draw[hexsinpuerto] (servicio.south -| ingesta.north) -- node[hexcuenta, pos=0.5] {5} (ingesta.north);
 \draw[hexsinpuerto] ([xshift=2.75cm]servicio.south) -- node[hexcuenta, pos=0.5] {3} (salida.north west);
-\draw[hexsinpuerto] (comandos.south) -- node[hexcuenta, pos=0.5] {1} (almacen.north);
+\draw[hexsinpuerto] (comandos.south) -- node[hexcuenta, pos=0.5] {6} (almacen.north);
 
 % --- Leyenda -------------------------------------------------------------------------------
 \begin{scope}[shift={(4.05,5.95)}]

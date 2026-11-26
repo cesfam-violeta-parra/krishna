@@ -61,22 +61,21 @@ at (3.6,-3.7) {Puertos del dominio};
 \node[adaptador] (excel) at (-3.6,-4.75)
 {\texttt{fuente\_excel.py}\\\scriptsize lectura de libros Excel};
 \node[puerto] (fuente) at (3.6,-4.75)
-{\texttt{FuenteDeCasillas}\\\scriptsize puerto verificado};
-% Correo documentado, sin asegurar el nombre del puerto
+{\texttt{FuenteDeCasillas}\\\scriptsize puerto de entrada};
+% Adaptador del correo y su puerto, Correo, que también declara dominio/puertos.py
 \node[adaptador] (correo) at (-3.6,-6.30)
-{\texttt{correo.py}\\\scriptsize envío documentado};
+{\texttt{correo.py}\\\scriptsize envío de enlaces};
 \node[puerto] (correoPuerto) at (3.6,-6.30)
-{Puerto de correo\\\scriptsize nombre no verificado};
+{\texttt{Correo}\\\scriptsize puerto de salida};
 % Realización del puerto de casillas
 \draw[realiza] (excel.east)
 -- node[etiq,above]{realiza} (fuente.west);
-% Relación de correo indicada solo por el diseño
-\draw[documentada] (correo.east)
--- node[etiq,above]{relación documentada}
-(correoPuerto.west);
+% Realización del puerto del correo
+\draw[realiza] (correo.east)
+-- node[etiq,above]{realiza} (correoPuerto.west);
 % Leyenda
 \node[nota] at (-7.12,-7.42)
 {Azul: código propio. Panel (a): dependencias de uso; panel (b): relación entre adaptador y puerto.};
 \node[nota] at (-7.12,-7.80)
-{Triángulo: realización contrastada; línea punteada sin punta: diseño de correo no verificado.};
+{Triángulo: el adaptador realiza el puerto.};
 \end{tikzpicture}

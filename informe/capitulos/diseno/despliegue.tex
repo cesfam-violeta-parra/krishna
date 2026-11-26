@@ -1,75 +1,28 @@
-% Secciones «Despliegue» e «Integración y despliegue continuos» del capítulo de Diseño. Van al
-% final de la arquitectura funcional. Explican cómo se diseñó la operación de KRISHNA; el
+% Sección «Despliegue» del capítulo de Diseño. Va al final de la arquitectura funcional. El
 % detalle de la configuración está en compose.yaml, en .github/workflows/ y en
-% docs/DESPLIEGUE-PARRA.md. Sus figuras están en figuras/desp-*.tex y cargan antes
-% figuras/desp-estilos.
-%
-% Las dos figuras horizontales van con \afterpage y toman su número cuando se arma la página
-% siguiente.
+% docs/DESPLIEGUE-PARRA.md. El diagrama del camino de un cambio (desp-ci-cd) está en el anexo
+% de detalle del diseño.
 
 \subsection{Despliegue}
 \label{sec:despliegue}
 
+KRISHNA se despliega en contenedores. El escenario de este proyecto usa el servidor \texttt{parra} de la Universidad (figura~\ref{fig:desp-despliegue}); para operar con los datos reales del CESFAM, la misma arquitectura se reproduce en una infraestructura autorizada por el establecimiento, con los mismos controles de acceso, respaldos y restricciones de comunicación.
 
-El diseño de despliegue de KRISHNA contempla una
-arquitectura basada en contenedores. El escenario
-universitario descrito en esta sección utiliza el
-servidor \texttt{parra}, donde se alojan los componentes
-necesarios para ejecutar la aplicación.
-
-Para una futura operación institucional con datos
-reales del CESFAM, se contempla reproducir esta
-arquitectura en una infraestructura autorizada por
-el establecimiento, manteniendo los controles de
-acceso, los respaldos y las restricciones de
-comunicación correspondientes.
-
-% Página horizontal, como los procesos del capítulo de Análisis: el diagrama es más
-% ancho que alto.
+% Página horizontal: el diagrama es más ancho que alto.
 \begin{landscape}
 \begin{figure}[H]
 \centering
 \input{figuras/desp-estilos}
 \resizebox{\linewidth}{!}{\input{figuras/desp-despliegue}}
-\caption{Diagrama de despliegue de KRISHNA en el servidor \texttt{parra}, en notación UML. Fuente: elaboración propia, a partir de \texttt{compose.yaml}, las recetas de los contenedores, \texttt{.github/workflows/cd.yml} y \texttt{docs/DESPLIEGUE-PARRA.md}.}
+\caption{Diagrama de despliegue de KRISHNA en el servidor \texttt{parra}. Fuente: elaboración propia.}
 \label{fig:desp-despliegue}
 \end{figure}
 \end{landscape}
 
+\paragraph{Los contenedores.} En \texttt{parra}, KRISHNA corre en una cuenta sin permisos de administrador, con Podman sin root. \texttt{podman-compose} levanta tres contenedores: la \textbf{pantalla}, donde nginx entrega la aplicación de React y le pasa al servicio lo que llega a \texttt{/api/}; el \textbf{servicio}, la aplicación FastAPI, y la \textbf{base de datos}. Si uno de ellos se detiene por una falla, Podman lo vuelve a levantar (RNF03). La imagen del servicio corre además en contenedores de paso, que existen solo mientras dura su tarea: aplicar las migraciones, cargar el catálogo, respaldar y ejecutar los comandos de terminal.
 
-\paragraph{Cómo se entra.}
-El acceso público a KRISHNA se realiza mediante HTTPS,
-a través de \url{https://parra.chillan.ubiobio.cl/cvp/}.
-Este protocolo protege la comunicación entre el
-navegador y el servidor web institucional. Sin embargo,
-el tramo desde dicho servidor hasta el puerto 8006
-de \texttt{parra} utiliza HTTP, por lo que no corresponde
-afirmar que todo el recorrido está cifrado.
+\paragraph{Las redes.} Se declaran dos redes: una con salida a internet y otra interna, en la que los contenedores solo se ven entre sí. La base está solo en la interna y no publica ninguna puerta; el servicio está en las dos, y por la externa envía los correos por SMTP cifrado. La única puerta publicada es la de la pantalla, a la que solo debe llegar el servidor web de la Universidad, de modo que toda entrada pase por HTTPS (RNF09). El tramo entre ese servidor y \texttt{parra} usa HTTP, así que no todo el recorrido está cifrado.
 
-\paragraph{Los contenedores.} En \texttt{parra}, KRISHNA corre en una cuenta sin permisos de administrador, sobre Rocky Linux 9.8, Podman 5.8 sin root, nginx 1.29 y PostgreSQL 16. \texttt{podman-compose} lee \texttt{compose.yaml} y levanta tres contenedores: la \textbf{pantalla}, donde nginx entrega la aplicación de React y le pasa al servicio lo que llega a \texttt{/api/}; el \textbf{servicio}, la aplicación FastAPI en Python 3.14, y la \textbf{base de datos}. Si uno de ellos se detiene por una falla, Podman lo vuelve a levantar, como pide \texttt{compose.yaml} para los tres. El servicio recibe los libros REM en Excel (\texttt{.xlsx} o \texttt{.xlsm}), los lee con el formato que el catálogo declara para su año, calcula los indicadores, responde los datos y arma las planillas que se exportan, en Excel o en CSV. Las imágenes del servicio y de la pantalla se construyen en el mismo servidor, en cada despliegue, con las recetas del repositorio. La imagen del servicio corre además en contenedores de paso, que existen solo mientras dura su tarea: aplicar las migraciones, cargar el catálogo, respaldar y correr los comandos de la terminal (sección~\ref{sec:arbol}).
+\paragraph{Los datos y las claves.} Lo que debe sobrevivir a un contenedor se guarda en tres volúmenes: los archivos de PostgreSQL, los libros REM tal como llegaron (RN4) y los respaldos. Ninguna clave está en el repositorio ni en las imágenes: se guardan en un archivo de configuración del servidor, fuera del control de versiones, y cada contenedor recibe solo las que usa.
 
-\paragraph{Las redes.} \texttt{compose.yaml} declara dos redes: una con salida a internet y otra interna, en la que los contenedores solo se ven entre sí. La base está solo en la interna y no publica ninguna puerta: la alcanza el servicio, pero no la pantalla, y ella no alcanza internet. El servicio está en las dos. Por la interna llega a la base, con un rol de permisos justos (sección~\ref{sec:seguridad-base}), y por la otra recibe los pedidos de la pantalla, por HTTP y en JSON, y manda los correos con los enlaces para la contraseña, por SMTP cifrado, al servidor de correo, que en \texttt{parra} es el de Gmail. La única puerta que se publica es la 8006 de la pantalla. A ella solo debe llegar el servidor de la Universidad, para que toda entrada pase por HTTPS (RNF09); como \texttt{compose.yaml} la publica en todas las direcciones de \texttt{parra}, esa restricción se aplica en el propio servidor (capítulo de implantación).
-
-\paragraph{Los datos y las claves.} Lo que tiene que sobrevivir a un contenedor vive en tres volúmenes: \texttt{krishna-datos}, con los archivos de PostgreSQL; \texttt{krishna-libros}, con cada libro REM tal como llegó, que no se modifica nunca (RN4), y \texttt{krishna-respaldos}, con los respaldos de la base y de los libros, que montan solo los contenedores que respaldan. Ninguna clave está en el repositorio ni en las imágenes: viven en un archivo \texttt{.env} del servidor, fuera de git, y \texttt{compose.yaml} le pasa cada una al contenedor que la usa. La del rol del servicio y la que cifra el secreto del segundo paso las crea el despliegue la primera vez que no las encuentra.
-
-\subsection{Integración y despliegue continuos}
-\label{sec:ci-cd}
-
-Un cambio llega a \texttt{parra} por un camino automatizado, con dos flujos de GitHub Actions que están en el repositorio: \texttt{ci.yml}, la integración continua, y \texttt{cd.yml}, el despliegue continuo. La figura~\ref{fig:desp-ci-cd} muestra ese camino en un diagrama de actividades UML \citep{omg2017uml}: los rectángulos redondeados son los pasos; los rombos, las decisiones, con sus condiciones entre corchetes, y los círculos con una letra unen las columnas.
-
-% Página horizontal: el camino tiene veintiún pasos y no cabe a lo alto.
-\afterpage{\begin{landscape}
-\begin{figure}[H]
-\centering
-\input{figuras/desp-estilos}
-\resizebox{\linewidth}{!}{\input{figuras/desp-ci-cd}}
-\caption{Camino de un cambio desde \texttt{develop} hasta \texttt{parra}, en un diagrama de actividades UML. Fuente: elaboración propia, a partir de \texttt{.github/workflows/ci.yml}, \texttt{.github/workflows/cd.yml} y \texttt{backend/herramientas/instalar-runner.sh}.}
-\label{fig:desp-ci-cd}
-\end{figure}
-\end{landscape}}
-
-\paragraph{La integración continua.} \texttt{ci.yml} corre con cada envío a \texttt{develop} y con cada solicitud de integración hacia esa rama, en una máquina de GitHub. Revisa el código, corre las pruebas contra una base PostgreSQL desechable, armada con las mismas migraciones que se aplican en \texttt{parra}, revisa que las dependencias del servicio no tengan vulnerabilidades conocidas y que las de la pantalla no tengan una de gravedad alta o crítica, y arma la pantalla. Solo si todos sus pasos terminan bien hay despliegue. Una solicitud de integración corre solo este flujo, así que el código llega revisado a \texttt{develop}.
-
-\paragraph{El despliegue continuo.} \texttt{cd.yml} corre cuando termina bien la integración continua de un envío a \texttt{develop}; una solicitud de integración nunca despliega. Corre en el propio \texttt{parra}, en un ejecutor de GitHub Actions (\textit{runner}) que le pide el trabajo a GitHub, así que el servidor no abre ninguna puerta para recibir un despliegue. Antes de cada trabajo, un guardia cierra todo lo que no sea el \texttt{cd.yml} de \texttt{develop}, como el flujo de una solicitud de integración que viene de la copia del repositorio de otra persona (\textit{fork}).
-
-El despliegue tiene dos tramos. Antes de cambiar la base, trae exactamente la versión del código que pasó la integración continua, construye las imágenes, respalda la base y los libros, y restaura ese respaldo en una base desechable, en un simulacro que revisa la cadena de la bitácora y compara cada libro con su huella (RNF09). Recién entonces aplica las migraciones con el dueño de la base, carga el catálogo con el rol del servicio, levanta los contenedores nuevos y comprueba que el servicio responda y llegue a la base. Así, la base no se toca sin un respaldo que ya se restauró, y las migraciones son lo único que entra con el dueño de la base (sección~\ref{sec:seguridad-base}).
+\paragraph{Integración y despliegue continuos.} Un cambio llega a \texttt{parra} por dos flujos automatizados de GitHub Actions (anexo~\ref{cap:anexo-detalle-diseno}, sección~\ref{sec:ci-cd}). La integración continua revisa el código, ejecuta las pruebas contra una base desechable y revisa que las dependencias no tengan vulnerabilidades conocidas. Solo si todo aprueba, el despliegue continuo respalda la base y los libros, restaura ese respaldo en una base desechable para comprobarlo y recién entonces aplica las migraciones y levanta los contenedores nuevos. Así, la base no se modifica sin un respaldo que ya se restauró (RNF09).

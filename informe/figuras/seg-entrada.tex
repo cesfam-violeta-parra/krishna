@@ -29,6 +29,9 @@
 \segmensaje[segrespuesta]{15.15}{10.4}{-3.1}{4.35cm}{su fila: huella, intentos\\y secreto cifrado}
 \segpropio{10.4}{-3.6}{4.2cm}{compara la contraseña con su\\huella Argon2id; sin cuenta,\\con una de relleno}
 
+% No se dibuja el caso de la contraseña que coincide sin la app configurada: responde 401
+% con el aviso de configurarla con un enlace, sin sumar un fallo, y no abre la sesión. Lo
+% dicen la leyenda y el párrafo «La entrada» de capitulos/diseno/seguridad.tex.
 \segfragmento{3.3}{-4.45}{16.0}{-7.4}{alt}
 \node[segguarda] at (4.0,-4.47) {[coincide, y el usuario\\tiene su app]};
 \segmensaje[segrespuesta]{10.4}{6.8}{-5.3}{3.3cm}{\texttt{falta\_codigo},\\sin abrir la sesión}

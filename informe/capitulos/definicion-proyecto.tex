@@ -35,7 +35,7 @@ Esta sección justifica la metodología con que se desarrolla KRISHNA, la forma 
 
 El proyecto utiliza una adaptación de Scrum ajustada a un equipo de dos personas y a una ventana de catorce semanas, desde el lunes 24 de agosto hasta el domingo 29 de noviembre de 2026. El trabajo se organiza en cuatro incrementos de tres o cuatro semanas (tabla~\ref{tab:incrementos}).
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering
 \caption{Incrementos del proyecto y criterio de aceptación de cada uno.}
 \label{tab:incrementos}
@@ -70,7 +70,7 @@ Hasta el contraste del incremento I4, todo el desarrollo opera sobre datos sint�
 
 El código vive en un repositorio Git alojado en GitHub. El repositorio sigue un flujo de ramas con dos ramas permanentes y cuatro tipos de rama de trabajo (tabla~\ref{tab:ramas}).
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering
 \caption{Ramas del repositorio y su propósito.}
 \label{tab:ramas}
@@ -181,46 +181,30 @@ Esta sección reúne, para consulta rápida, las siglas y abreviaciones del info
 
 Las siglas del sector salud están en la tabla~\ref{tab:siglas-salud}, y las técnicas y del proyecto, en la tabla~\ref{tab:siglas-proyecto}.
 
+\begin{table}[tbp]
+\centering
+\caption{Siglas del sector salud.}\label{tab:siglas-salud}
 {\fuentecuadro
-\begin{xltabular}{\linewidth}{@{}L{2.4cm}X@{}}
-\caption{Siglas del sector salud.}\label{tab:siglas-salud}\\
+\begin{tabularx}{\linewidth}{@{}L{1.85cm}>{\raggedright\arraybackslash}XL{1.85cm}>{\raggedright\arraybackslash}X@{}}
 \gruesa
-\textbf{Sigla} & \textbf{Significado} \\ \hline
-\endfirsthead
-\caption[]{Siglas del sector salud (continuación).}\\
-\gruesa
-\textbf{Sigla} & \textbf{Significado} \\ \hline
-\endhead
-APS & Atención primaria de salud \\ \hline
-CDT & Centro de Diagnóstico Terapéutico \\ \hline
-CECOSF & Centro Comunitario de Salud Familiar \\ \hline
-CENABAST & Central de Abastecimiento del Sistema Nacional de Servicios de Salud \\ \hline
-CESFAM & Centro de Salud Familiar \\ \hline
-CGR & Consultorio General Rural \\ \hline
-CGU & Consultorio General Urbano \\ \hline
-COMGES & Compromisos de Gestión \\ \hline
-COSAM & Centro Comunitario de Salud Mental \\ \hline
-CRS & Centro de Referencia de Salud \\ \hline
-DEIS & Departamento de Estadísticas e Información de Salud del Ministerio de Salud \\ \hline
-DFL & Decreto con Fuerza de Ley \\ \hline
-ERA & Enfermedades Respiratorias del Adulto, nombre de una sala de atención \\ \hline
-FONASA & Fondo Nacional de Salud \\ \hline
-GES & Garantías Explícitas en Salud \\ \hline
-IAAPS & Índice de Actividad de la Atención Primaria de Salud \\ \hline
-IRA & Infecciones Respiratorias Agudas, nombre de una sala de atención infantil \\ \hline
-ISAPRE & Institución de Salud Previsional \\ \hline
-ISP & Instituto de Salud Pública \\ \hline
-PIV & Población inscrita validada \\ \hline
-PRAIS & Programa de Reparación y Atención Integral en Salud \\ \hline
-PRAPS & Programas de Reforzamiento de la Atención Primaria de Salud \\ \hline
-PSR & Posta de Salud Rural \\ \hline
-REM & Resumen Estadístico Mensual \\ \hline
-SAPU & Servicio de Atención Primaria de Urgencia \\ \hline
-SAR & Servicio de Atención Primaria de Urgencia de Alta Resolutividad \\ \hline
-SEREMI & Secretaría Regional Ministerial \\ \hline
-SIGGES & Sistema de Información para la Gestión de Garantías en Salud \\ \hline
-SUR & Servicio de Urgencia Rural \\ \gruesa
-\end{xltabular}}
+\textbf{Sigla} & \textbf{Significado} & \textbf{Sigla} & \textbf{Significado} \\ \hline
+APS & Atención primaria de salud & IAAPS & Índice de Actividad de la Atención Primaria de Salud \\ \hline
+CDT & Centro de Diagnóstico Terapéutico & IRA & Infecciones Respiratorias Agudas, nombre de una sala de atención infantil \\ \hline
+CECOSF & Centro Comunitario de Salud Familiar & ISAPRE & Institución de Salud Previsional \\ \hline
+CENABAST & Central de Abastecimiento del Sistema Nacional de Servicios de Salud & ISP & Instituto de Salud Pública \\ \hline
+CESFAM & Centro de Salud Familiar & PIV & Población inscrita validada \\ \hline
+CGR & Consultorio General Rural & PRAIS & Programa de Reparación y Atención Integral en Salud \\ \hline
+CGU & Consultorio General Urbano & PRAPS & Programas de Reforzamiento de la Atención Primaria de Salud \\ \hline
+COMGES & Compromisos de Gestión & PSR & Posta de Salud Rural \\ \hline
+COSAM & Centro Comunitario de Salud Mental & REM & Resumen Estadístico Mensual \\ \hline
+CRS & Centro de Referencia de Salud & SAPU & Servicio de Atención Primaria de Urgencia \\ \hline
+DEIS & Departamento de Estadísticas e Información de Salud del Ministerio de Salud & SAR & Servicio de Atención Primaria de Urgencia de Alta Resolutividad \\ \hline
+DFL & Decreto con Fuerza de Ley & SEREMI & Secretaría Regional Ministerial \\ \hline
+ERA & Enfermedades Respiratorias del Adulto, nombre de una sala de atención & SIGGES & Sistema de Información para la Gestión de Garantías en Salud \\ \hline
+FONASA & Fondo Nacional de Salud & SUR & Servicio de Urgencia Rural \\ \hline
+GES & Garantías Explícitas en Salud &  &  \\ \gruesa
+\end{tabularx}}
+\end{table}
 
 {\fuentecuadro
 \begin{xltabular}{\linewidth}{@{}L{2.4cm}X@{}}
@@ -262,7 +246,7 @@ YAML & \textit{YAML Ain't Markup Language}, formato de texto en que se escribe e
 \subsection{Conceptos}
 
 \begin{description}
-  \item[Autenticación en dos pasos.] Forma de entrar al sistema que pide, además de la contraseña, un código de seis dígitos que muestra una app de autenticación en el teléfono de la persona y que cambia cada treinta segundos (TOTP).
+  \item[Autenticación con dos factores.] Forma de entrar al sistema que pide, además de la contraseña, un código temporal de seis dígitos que genera una aplicación de autenticación en el teléfono de la persona.
   \item[Bitácora de auditoría.] Registro de cada acción hecha en el sistema, a nombre de quien la hizo y con su fecha y hora.
   \item[Casilla de dato.] Casilla de un formulario REM en la que se escribe una cantidad. Las hojas vienen protegidas: solo las casillas de dato se pueden escribir, y los totales y subtotales son fórmulas que se calculan solas (sección~\ref{sec:rem-estructura}).
   \item[Catálogo de definiciones.] Conjunto de archivos versionados, escritos en YAML, que declaran cada indicador como configuración: de qué casillas del REM salen su numerador y su denominador, cuáles son sus cortes y cuál es su meta, para cada año normativo.
@@ -271,6 +255,7 @@ YAML & \textit{YAML Ain't Markup Language}, formato de texto en que se escribe e
   \item[Cumplimiento.] Comparación del valor que obtiene un indicador en el corte con su meta (sección~\ref{sec:evaluacion}).
   \item[Datos sintéticos.] Libros REM con el formato oficial y cifras inventadas, que se usan para probar el sistema sin datos del establecimiento. Prueban que el flujo funciona, no que los resultados sean correctos: eso solo lo prueba el contraste contra el cálculo manual.
   \item[Familia de indicadores.] Conjunto de indicadores que define un mismo organismo, con las mismas reglas de cálculo y los mismos plazos; por ejemplo, IAAPS (sección~\ref{sec:evaluacion}).
+  \item[Huella digital.] Código que se calcula a partir de un contenido, como un archivo, y que cambia si el contenido cambia en cualquier parte. Permite reconocer un contenido exacto sin compararlo entero.
   \item[Incremento.] Tramo del proyecto, de tres o cuatro semanas, que termina en software que se puede demostrar (tabla~\ref{tab:incrementos}).
   \item[Indicador.] Medida que resume en un número un aspecto de la atención, casi siempre como el cociente entre un numerador y un denominador (sección~\ref{sec:evaluacion}).
   \item[Linaje.] Registro, para cada medición, de las casillas exactas del formulario de las que proviene. Es lo que permite rastrear una cifra hasta su origen.

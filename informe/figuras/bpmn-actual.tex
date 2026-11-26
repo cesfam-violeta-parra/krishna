@@ -32,15 +32,15 @@
 %  Agregar un area = una linea \def + una linea \bpmnlane
 %  (y actualizar el carril inferior en \bpmnpool).
 % --------------------------------------------------------------------------
-\bpmnlane{\yOper}{Operators\\[2pt]\scriptsize\mdseries
+\bpmnlane{\yOper}{Operators\\{\mdseries (núcleo de\\operaciones)}\\[2pt]\scriptsize\mdseries
   SD Gestión Clínica y\\SD Apoyo Diagnóstico\\y Terapéutico}
-\bpmnlane{\ySupp}{Support Staff\\[2pt]\scriptsize\mdseries
+\bpmnlane{\ySupp}{Support Staff\\{\mdseries (staff de apoyo)}\\[2pt]\scriptsize\mdseries
   SD Administrativa\\(U. Información para\\la Gestión)}
 \bpmnlane{\yGest}{U. Gestión\\Estratégica\\[2pt]\scriptsize\mdseries
   asesor de Dirección}
-\bpmnlane{\yChief}{Chief\\[2pt]\scriptsize\mdseries
+\bpmnlane{\yChief}{Chief\\{\mdseries (ápice\\estratégico)}\\[2pt]\scriptsize\mdseries
   Dirección y las cuatro\\subdirecciones}
-\bpmnlane{\yAnal}{Analysts\\[2pt]\scriptsize\mdseries
+\bpmnlane{\yAnal}{Analysts\\{\mdseries (tecnoestructura)}\\[2pt]\scriptsize\mdseries
   SD Modelo de Atención}
 \bpmnpool{\yOper}{\yAnal}{CESFAM}
 

@@ -5,20 +5,22 @@
 % a la altura del centro de sus dos casos; el servicio de correo, actor secundario, a la
 % derecha, a la altura del centro de los suyos, y sus dos líneas llegan al medio de su
 % lado izquierdo, como llegan a un mismo punto las de cada actor de la izquierda. Que
-% cada rol es un usuario lo muestra la jerarquía de actores (cu-actores.tex), así que
-% aquí no se repite.
+% cada rol es un usuario lo dice el texto que presenta los diagramas, así que aquí no se
+% repite.
 \begin{tikzpicture}
 
 \umlsistema{3.0}{-3.6}{11.0}{4.0}{KRISHNA}
 
-\node[caso] (cu14) at (7.0, 2.6)   {\textbf{CU14} Entrar en dos pasos};
-\node[caso] (cu15) at (7.0, 0.875) {\textbf{CU15} Poner o recuperar\\la contraseña con un enlace};
+\node[caso] (cu14) at (7.0, 2.6)   {\textbf{CU14} Autenticarse con\\dos factores};
+\node[caso] (cu15) at (7.0, 0.875) {\textbf{CU15} Habilitar la cuenta};
 \node[caso] (cu16) at (7.0,-0.875) {\textbf{CU16} Administrar usuarios};
 \node[caso] (cu17) at (7.0,-2.6)   {\textbf{CU17} Consultar la bitácora\\de auditoría};
 
 \umlactor{usuario}{-0.9}{1.7375}{Usuario}
 \umlactor{admin}{-0.9}{-1.7375}{Administrador}
-\node[actorsistema] (correo) at (14.4,0.0) {«sistema»\\Servicio de correo};
+% El servicio de correo se dibuja como los demás actores, con una figura de persona, a la
+% misma distancia del sistema que los actores de la izquierda.
+\umlactor{correo}{14.9}{0.0}{Servicio\\de correo}
 
 \foreach \c in {cu14, cu15} {\draw[asociacion] (usuario.east) -- (\c.west);}
 \foreach \c in {cu16, cu17} {\draw[asociacion] (admin.east) -- (\c.west);}

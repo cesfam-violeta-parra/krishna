@@ -13,7 +13,9 @@
 % Salieron del capítulo de Diseño en la revisión del 11 de noviembre de 2026. Las secciones
 % de despliegue y de seguridad de ese capítulo dicen cómo se diseñó KRISHNA; lo que falta
 % para operar con datos reales se trata aquí. Cada punto lleva su fuente, y todo describe la
-% versión 0.1.55. Antes de usar un punto, confirmar en su fuente que siga igual.
+% versión 0.1.55, salvo lo de quien no configuró su app, que sigue la sección Autenticación
+% del Diseño, y el final del despliegue, que sigue la versión 0.1.59. Antes de usar un punto,
+% confirmar en su fuente que siga igual.
 % Abreviaturas: DESPLIEGUE = docs/DESPLIEGUE-PARRA.md; AUTENTICACION =
 % docs/SEGURIDAD-DE-LA-AUTENTICACION.md; INYECCION = docs/SEGURIDAD-CONTRA-INYECCION-SQL.md.
 %
@@ -50,7 +52,8 @@
 %   contando los intentos por cuenta y por dirección, lo que necesita el punto anterior.
 %   Fuente: AUTENTICACION, §7 y §12.
 % - Mandarle un enlace (usuarios enlace) a cada usuario que existía antes de los dos pasos:
-%   quien no configuró su app entra solo con la contraseña. Fuente: AUTENTICACION, §12.
+%   quien no configuró su app no entra hasta usar un enlace (sección Autenticación del
+%   Diseño). Fuente: AUTENTICACION, §12.
 % - Una cuenta de correo propia de KRISHNA. Los enlaces salen por un Gmail personal, con una
 %   contraseña de aplicación que da acceso a todo ese correo; cuando se deje de usar, hay que
 %   revocarla en la cuenta de Google. Fuentes: AUTENTICACION, §5 y §12; DESPLIEGUE, sección 8.
@@ -81,8 +84,10 @@
 %   siguen en pie los contenedores de la versión anterior. Una migración que falla no deja la
 %   estructura a medias, porque Alembic aplica las pendientes en una sola transacción. Si falla
 %   la clave del rol o la carga del catálogo, la base ya quedó migrada y la sigue usando el
-%   servicio de la versión anterior. Si falla la comprobación final, quedan arriba los
-%   contenedores nuevos, y si falla la limpieza de imágenes, el despliegue solo avisa y sigue.
+%   servicio de la versión anterior. Si falla la comprobación de /api/sesion, el despliegue
+%   termina con error, deja arriba los contenedores nuevos y no borra las imágenes viejas: la
+%   imagen anterior queda en parra, sin nombre. La limpieza de imágenes va después de esa
+%   comprobación, y si falla, el despliegue solo avisa.
 %   La reparación es manual: volver al respaldo del paso 5 (DESPLIEGUE, sección 7, «Volver a
 %   un respaldo») o subir a develop un cambio que corrija el problema y pase de nuevo por todo
 %   el camino. Las migraciones nunca se bajan en parra. Fuentes: .github/workflows/cd.yml;
@@ -119,12 +124,13 @@
 %   fallido. Fuente: DESPLIEGUE, secciones 1, 3 y 6.
 % - Desde el 10 de noviembre de 2026, por pedido de los administradores de parra, en el
 %   servidor no corre nada fuera de un contenedor, salvo el runner. Desde la v0.1.55, el
-%   respaldo es el módulo M56 (comandos/respaldos.py), dentro de la imagen del servicio, y
+%   respaldo es el módulo M58 (comandos/respaldos.py), dentro de la imagen del servicio, y
 %   backend/tests/test_respaldos.py revisa que ni cd.yml ni los atajos corran Python fuera de
 %   un contenedor. Fuentes: CHANGELOG.md, v0.1.55; DESPLIEGUE, sección 3.
 % - La cuota de la cuenta es de 8 GB blandos y 10 GB duros. El 27 de octubre de 2026 se llenó
 %   con imágenes viejas y KRISHNA se cayó; desde entonces el despliegue borra las imágenes sin
-%   uso (podman image prune -f) y anota el espacio (quota -s). Fuente: DESPLIEGUE, sección 6.
+%   uso (podman image prune -f) y anota el espacio (quota -s), al final y solo si KRISHNA
+%   respondió. Fuente: DESPLIEGUE, sección 6.
 % - Volver a un respaldo en un servidor nuevo: crear antes el rol krishna_servicio, porque los
 %   roles no viajan en el respaldo, y tener la misma KRISHNA_CLAVE_DOS_PASOS. El simulacro
 %   prueba que el respaldo vuelve en este servidor, no en otro, ni que reprocesar un libro dé

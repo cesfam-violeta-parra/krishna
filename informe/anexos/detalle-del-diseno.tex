@@ -1,0 +1,470 @@
+\capitulo{Detalle del diseño}
+\label{cap:anexo-detalle-diseno}
+
+% Anexo con el detalle del capítulo de Diseño que no va en el cuerpo: los diagramas
+% relacionales por área, los diagramas de estados del corte y del
+% compromiso, la integración y el despliegue continuos, la entrada y el enlace por correo, los colores y el
+% menú por rol de la interfaz, las demás capturas y la especificación completa de los módulos.
+% Las secciones siguen el orden del capítulo.
+
+% El índice general muestra de este anexo solo sus secciones. Al final se devuelve la
+% profundidad de siempre.
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+
+Este anexo completa el capítulo de Diseño (capítulo~\ref{cap:diseno}) con el detalle que no es necesario para seguir el cuerpo del informe. Sus secciones siguen el orden del capítulo.
+
+% Las figuras de este anexo miden entre media página y una página entera. Con estos valores, una
+% figura que no cabe donde se nombra va arriba de una página que sigue con texto.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.9}
+
+\section{Modelo relacional}
+\label{sec:det-relacional}
+
+Las figuras~\ref{fig:bd-rel-carga} a~\ref{fig:bd-rel-acceso} muestran el modelo relacional \citep{codd1970}, con una figura por cada área del modelo de datos (figura~\ref{fig:mer-areas}). Siguen una misma codificación:
+
+\begin{itemize}
+  \item Cada tabla es un recuadro con su esquema y su nombre, y debajo sus columnas, cada una con su tipo en PostgreSQL. PK marca la llave primaria; FK, una llave foránea, y UQ, una columna única. Al pie van la unicidad de varias columnas y la regla de una sola primera versión del historial.
+  \item Una flecha es una llave foránea: sale de su columna y llega al \texttt{id} de la tabla a la que apunta, o al borde de la tabla si es de otra área. Un punto marca dónde se juntan dos flechas que llegan a la misma tabla. Un lazo sobre una tabla es la columna \texttt{reemplaza\_a} del historial (sección~\ref{sec:bd-historial}).
+  \item Una línea punteada es una relación por valores, sin llave.
+  \item Una tabla de otra área va con borde discontinuo y sin columnas.
+  \item De una tabla con muchas columnas se muestran las llaves y las principales, y el pie dice cuántas faltan. La lista completa está en el diccionario de datos (anexo~\ref{cap:anexo-diccionario}).
+\end{itemize}
+
+En el área Carga del REM (figura~\ref{fig:bd-rel-carga}), \texttt{cruda.carga} es el libro: apunta a su establecimiento, a su período y al formato de su serie, y de ella dependen sus casillas y sus observaciones. La serie guarda en qué meses se informa y si sus cifras se suman entre meses: la serie P, que cuenta a las personas en control a junio y a diciembre, no se suma (RN8). La observación guarda el valor tal como venía, como texto, porque un texto no cabe en la columna numérica de la casilla. \texttt{cruda.carga\_eliminada} guarda el número de la carga que existió, sin llave, porque esa carga ya no está.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bd-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bd-rel-carga}}
+\caption{Modelo relacional del área Carga del REM. Fuente: elaboración propia.}
+\label{fig:bd-rel-carga}
+\notaleyenda{Incluye el establecimiento y el período, que están en el esquema \texttt{nucleo}.}
+\end{figure}
+
+En el área Indicadores y linaje (figura~\ref{fig:bd-rel-indicadores}), una definición se identifica por su código, su año normativo y su versión: un cambio en la forma de calcular un indicador entra como una versión nueva, y las mediciones ya calculadas siguen apuntando a la suya (RN2). La medición apunta a esa versión, a su establecimiento, a su período y, si sale de un libro o de una plantilla, a la carga o al registro de plantilla del que salió. Copia además el código y el año de su definición, atados a ella por una llave foránea de tres columnas, y con ellos la base revisa que haya una sola medición vigente por indicador, establecimiento y mes. El linaje guarda el rol y el signo de cada casilla.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bd-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bd-rel-indicadores}}
+\caption{Modelo relacional del área Indicadores y linaje. Fuente: elaboración propia.}
+\label{fig:bd-rel-indicadores}
+\end{figure}
+
+En el área Datos del establecimiento (figura~\ref{fig:bd-rel-datos}), cada población es un documento que reemplaza al anterior. La población por sexo y edad guarda sus tramos en una tabla propia, cuya llave es la de su documento más el sexo y la edad desde la que parte el tramo, como la entidad débil del modelo. Las respuestas de una plantilla siguen la misma forma, y el registro de plantilla apunta a la versión de la definición que es la plantilla.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bd-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bd-rel-datos}}
+\caption{Modelo relacional del área Datos del establecimiento. Fuente: elaboración propia.}
+\label{fig:bd-rel-datos}
+\end{figure}
+
+En el área Seguimiento (figura~\ref{fig:bd-rel-seguimiento}), el cierre de corte guarda la nota del índice IAAPS en ese corte, como un rango. Su ficha por indicador copia los valores con que se juzgó: la cifra, la meta y la población con sus documentos, la versión de la definición y lo esperado. Los copia sin llave, porque un cierre es un documento y debe seguir diciendo lo mismo aunque después se elimine un libro.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bd-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bd-rel-seguimiento}}
+\caption{Modelo relacional del área Seguimiento. Fuente: elaboración propia.}
+\label{fig:bd-rel-seguimiento}
+\end{figure}
+
+En el área Acceso y auditoría (figura~\ref{fig:bd-rel-acceso}), la sesión y el enlace de clave apuntan a su usuario y guardan solo la huella de su identificador, nunca el valor que da acceso. La bitácora no tiene llaves foráneas, y su cadena de huellas se explica en la sección~\ref{sec:bitacora-cadena}.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/bd-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/bd-rel-acceso}}
+\caption{Modelo relacional del área Acceso y auditoría. Fuente: elaboración propia.}
+\label{fig:bd-rel-acceso}
+\end{figure}
+
+\section{Recepción de una carga REM}
+\label{sec:det-recepcion}
+
+La ruta que recibe un libro valida el archivo, guarda su original y registra la carga con estado \texttt{recibida}. Después programa el procesamiento y responde con el identificador de la carga y el código HTTP 201 (figura~\ref{fig:arq-recepcion-carga}). Un archivo que no es un libro REM se rechaza sin registrar una carga. La persona consulta después el estado de la carga, sin esperar a que se procesen las casillas.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{0.72\linewidth}{!}{\input{figuras/arq-actividad-recepcion}}
+\caption{Diagrama de actividades de la recepción de una carga REM. Fuente: elaboración propia.}
+\label{fig:arq-recepcion-carga}
+\notaleyenda{El procesamiento diferido no forma parte de la espera de la respuesta.}
+\end{figure}
+
+\section{Estados de un corte y de un compromiso}
+\label{sec:det-estados}
+
+\paragraph{Un corte.} El estado de un corte IAAPS de un establecimiento y un año depende de la fecha y de sus cierres (figura~\ref{fig:arq-estados-corte}). Los cortes terminan en mayo, julio, septiembre y diciembre. Un corte está en curso hasta que pasa su último mes, y desde el primer día del mes siguiente se puede cerrar. Cerrar fija la ficha de cada indicador, con la cifra, la meta y la población con que se juzgó, y un corte cerrado no se reabre. Si después cambia una cifra, un estado o una meta, las pantallas muestran lo cerrado y lo que cambió; para que lo nuevo cuente, el corte se cierra de nuevo, con un motivo, y el cierre nuevo reemplaza al anterior, que queda en el historial.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/arq-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/arq-estados-corte}}
+\caption{Estados de un corte IAAPS. Fuente: elaboración propia.}
+\label{fig:arq-estados-corte}
+\end{figure}
+
+\paragraph{Un compromiso.} Un compromiso empieza pendiente (figura~\ref{fig:arq-estados-compromiso}), y solo se registra si tiene descripción, responsable y un plazo futuro. Su estado es el de su último seguimiento, o pendiente si no tiene ninguno. Cada seguimiento agrega una fila con uno de los tres estados, de modo que lo anotado no se corrige y el historial muestra qué se comprometió, cuándo y cómo terminó (RF12). Vencido no es un estado: es un compromiso pendiente cuyo plazo ya pasó, y se calcula al consultarlo.
+
+\begin{figure}[tbp]
+\centering
+\input{figuras/arq-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/arq-estados-compromiso}}
+\caption{Estados de un compromiso de gestión. Fuente: elaboración propia.}
+\label{fig:arq-estados-compromiso}
+\end{figure}
+
+\section{Integración y despliegue continuos}
+\label{sec:ci-cd}
+
+Un cambio llega a \texttt{parra} por dos flujos de GitHub Actions: \texttt{ci.yml}, la integración continua, y \texttt{cd.yml}, el despliegue continuo (figura~\ref{fig:desp-ci-cd}).
+
+\paragraph{La integración continua.} \texttt{ci.yml} corre con cada envío a la rama \texttt{develop} y con cada solicitud de integración hacia esa rama, en una máquina de GitHub. Revisa el código, ejecuta las pruebas contra una base PostgreSQL desechable, armada con las mismas migraciones que se aplican en \texttt{parra}, revisa que las dependencias del servicio no tengan vulnerabilidades conocidas y que las de la interfaz no tengan una de gravedad alta o crítica, y construye la interfaz. Solo si todos sus pasos aprueban hay despliegue.
+
+\paragraph{El despliegue continuo.} \texttt{cd.yml} corre cuando aprueba la integración continua de un envío a \texttt{develop}; una solicitud de integración nunca despliega. Corre en el propio \texttt{parra}, en un ejecutor de GitHub Actions que solicita el trabajo a GitHub, de modo que el servidor no abre ninguna puerta para recibir un despliegue. Antes de cambiar la base, obtiene la versión exacta del código que aprobó la integración continua, construye las imágenes, respalda la base y los libros y restaura ese respaldo en una base desechable, en un simulacro que revisa la cadena de la bitácora y compara cada libro con su huella (RNF09). Recién entonces aplica las migraciones, carga el catálogo, levanta los contenedores nuevos y comprueba que el servicio responda. Si el servicio no responde, el despliegue termina con error y conserva las imágenes anteriores.
+
+\begin{landscape}
+\begin{figure}[H]
+\centering
+\input{figuras/desp-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/desp-ci-cd}}
+\caption{Camino de un cambio desde \texttt{develop} hasta \texttt{parra}. Fuente: elaboración propia.}
+\label{fig:desp-ci-cd}
+\notaleyenda{Diagrama de actividades UML: los rectángulos redondeados son los pasos; los rombos, las decisiones, con sus condiciones entre corchetes, y los círculos con una letra unen las columnas.}
+\end{figure}
+\end{landscape}
+
+\section{Autenticación con dos factores}
+\label{sec:det-entrada}
+
+La figura~\ref{fig:seg-entrada} muestra la entrada a KRISHNA con la contraseña y el código de la aplicación de autenticación (CU14), descrita en la sección~\ref{sec:autenticacion}. Los pedidos de la interfaz pasan por nginx, que no se dibuja.
+
+\begin{figure}[p]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-entrada}
+\caption{Diagrama de secuencia de la autenticación con dos factores (CU14). Fuente: elaboración propia.}
+\label{fig:seg-entrada}
+\notaleyenda{Quien no tiene configurada su aplicación de autenticación no entra hasta usar un enlace.}
+\end{figure}
+
+\section{Contraseña con un enlace al correo}
+\label{sec:det-enlace}
+
+El enlace lo genera el administrador al crear una cuenta (CU16), o lo pide la persona en la entrada si olvidó su contraseña (CU15); en ese caso, el servicio responde lo mismo exista o no la cuenta y envía el correo después de responder, para que tampoco el tiempo de respuesta revele la cuenta. Quien tiene una sesión abierta también cambia su contraseña con un enlace, porque una sesión abierta puede ser un computador que otra persona dejó sin cerrar. Usar el enlace pide primero el código de la aplicación y después la contraseña nueva. Si la persona no tiene configurada su aplicación, o si el enlace lo envió el administrador, el enlace la configura con un código QR, que es la salida de quien perdió el teléfono; en otro caso pide el código de la aplicación, para que quien accedió al correo sin tener el teléfono no pueda cambiar la contraseña (figura~\ref{fig:seg-enlace}).
+
+\begin{figure}[p]
+\centering
+\input{figuras/uml-estilos}
+\input{figuras/seg-estilos}
+\input{figuras/seg-enlace}
+\caption{Diagrama de secuencia de la contraseña con un enlace al correo. Fuente: elaboración propia.}
+\label{fig:seg-enlace}
+\notaleyenda{Al crear la cuenta (CU16) y al recuperarla (CU15).}
+\end{figure}
+
+\section{Colores y menú por rol de la interfaz}
+\label{sec:det-interfaz}
+
+\input{figuras/int-estilos}
+
+La tabla~\ref{tab:int-colores} muestra los colores con significado del tema Medianoche, el que se ve por omisión. KRISHNA tiene cinco temas, que cambian el fondo y el color de acento, pero no qué se muestra ni dónde.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.1cm}L{4.7cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Colores con significado en la interfaz de KRISHNA.}\label{tab:int-colores}\\
+\gruesa
+\textbf{Estado} & \textbf{Color} & \textbf{Qué indica} \\ \hline
+\endfirsthead
+\caption[]{Colores con significado en la interfaz de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Estado} & \textbf{Color} & \textbf{Qué indica} \\ \hline
+\endhead
+\grupo{3}{Estado de un indicador en su corte}
+\intlleno\ Alcanza & \intmuestra{86EFAC} Verde, \texttt{\#86efac} & Lo acumulado alcanza lo esperado a esa fecha. \\ \hline
+\intbaja\ Bajo lo esperado & \intmuestra{FCA5A5} Rojo, \texttt{\#fca5a5} & No lo alcanza; su ayuda indica cuánto cumple. \\ \hline
+\intmedio\ A medio cargar & \intmuestra{B6C3CF} Gris, \texttt{\#b6c3cf} & Hay meses del corte sin libro. \\ \hline
+\intvacio\ Sin dato & \intmuestra{B6C3CF} Gris & Sin libros del corte o sin su plantilla anotada. \\ \hline
+\intraya\ Sin meta & \intmuestra{CFE6FF} Azul claro, \texttt{\#cfe6ff} & El indicador no tiene meta para el año. \\ \hline
+\intpunto\ No se evalúa & \intmuestra{B6C3CF} Gris & El indicador no se evalúa en ese corte. \\ \hline
+\intvacio\ No calculable & \intmuestra{B6C3CF} Gris & Le falta una fuente; nunca se muestra como cero (RN5). \\ \hline
+\grupo{3}{Estado de un compromiso}
+\intvacio\ Pendiente & Azul claro; \intmuestra{6DBDFF} azul en el tablero & No se ha registrado si se cumplió. \\ \hline
+! Vencido & \intmuestra{FCD34D} Ámbar, \texttt{\#fcd34d} & Sigue pendiente pasado su plazo. \\ \hline
+\intvisto\ Cumplido & Azul claro; \intmuestra{22D3EE} cian en el tablero & Se cumplió. El verde queda reservado al indicador. \\ \hline
+\intcruz\ No se cumplió & \intmuestra{FCA5A5} Rojo, \texttt{\#fca5a5} & No se cumplió. \\ \hline
+\grupo{3}{Colores que no son un estado}
+Acento & \intmuestra{6DBDFF} Azul, \texttt{\#6dbdff} & Enlaces, foco del teclado y ayudas. Cambia con el tema. \\ \hline
+\intsube\ Sube y \intbaja\ baja & \intmuestra{5CB4FF} Azul y \intmuestra{B794F6} violeta & Dirección en que se movió una cifra, sin juicio de valor. \\ \hline
+Error & \intmuestra{FF8AFF} Magenta, \texttt{\#ff8aff} & Una operación no resultó. Es el mismo en todos los temas. \\ \hline
+Proyección & \intmuestra{B3C4D6} Gris medio, con «\textasciitilde» delante & Estimación del cierre, más pequeña y sin estado (RN6). \\ \gruesa
+\end{xltabular}}
+
+La tabla~\ref{tab:int-menu-rol} muestra qué secciones ofrece la barra a cada rol y qué puede hacer el rol en cada una. Al entrar, la Unidad de Información para la Gestión llega a Libros REM, donde trabaja, y los demás roles, a Inicio. El catálogo de definiciones (CU04) y los usuarios (CU16) no tienen sección en la barra.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\caption{Secciones de la barra por rol.}\label{tab:int-menu-rol}\\
+\gruesa
+\textbf{Opción} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
+\endfirsthead
+\caption[]{Secciones de la barra por rol (continuación).}\\
+\gruesa
+\textbf{Opción} & \textbf{Dirección} & \textbf{Referente de programa} & \textbf{U. de Información para la Gestión} & \textbf{U. de Gestión Estratégica} & \textbf{Administrador} \\ \hline
+\endhead
+\grupo{6}{Secciones a la vista}
+Inicio & Ve & Ve & Ve & Ve & Ve \\ \hline
+Síntesis & Ve y exporta & No & No & Ve y exporta & Ve y exporta \\ \hline
+Indicadores & Todos & Los de su unidad & Todos & Todos & Todos \\ \hline
+Índice & Ve & No & No & Ve y cierra cortes & Ve y cierra cortes \\ \hline
+Libros REM & No & No & Sube, reintenta, archiva y elimina & No & Sube, reintenta, archiva y elimina \\ \hline
+Compromisos & Ve & Los de su unidad & No & Ve y anota & Ve y anota \\ \hline
+\grupo{6}{En «Más»}
+Metas & Ve & Las de su unidad & Ve & Ve y registra & Ve y registra \\ \hline
+Población & Ve & Ve & Ve y registra & Ve & Ve y registra \\ \hline
+Plantillas & Ve & Las de su unidad & Ve & Ve y anota & Ve y anota \\ \hline
+Auditoría & No & No & No & No & Ve \\ \hline
+\grupo{6}{En la ficha y en el mes}
+Acciones & Exporta y ve los compromisos & Exporta y ve los compromisos & Exporta y recalcula un mes & Exporta y anota compromisos & Exporta, anota compromisos y recalcula \\ \gruesa
+\end{xltabular}}
+
+\section{Otras pantallas}
+\label{sec:det-pantallas}
+
+Las figuras~\ref{fig:int-cap-entrada} a~\ref{fig:int-cap-bitacora} muestran las demás pantallas principales, con datos sintéticos. La entrada (CU14) muestra bajo el título una cita breve del Bhagavad Gita, de donde proviene el nombre del sistema. Inicio reúne el corte que se consulta, cuatro indicadores con su última cifra y lo que requiere atención. Libros REM (CU01 a CU03) recibe los libros y los muestra por serie, año y mes, cada uno con su estado. El tablero de compromisos (CU12) tiene una columna por estado, y la bitácora de auditoría (CU17) indica si su cadena de huellas está intacta y lista los registros con filtros por acción, persona y fechas.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{capturas/int-entrada.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-entrada.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-entrada}}}
+\caption{Entrada a KRISHNA. Fuente: elaboración propia.}
+\label{fig:int-cap-entrada}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{capturas/int-inicio.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-inicio.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-inicio}}}
+\caption{Inicio, como lo ve la Dirección. Fuente: elaboración propia.}
+\label{fig:int-cap-inicio}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{capturas/int-libros.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-libros.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-libros}}}
+\caption{Libros REM. Fuente: elaboración propia.}
+\label{fig:int-cap-libros}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{capturas/int-compromisos.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-compromisos.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-compromisos}}}
+\caption{Tablero de compromisos. Fuente: elaboración propia.}
+\label{fig:int-cap-compromisos}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{capturas/int-bitacora.jpg}{\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{capturas/int-bitacora.jpg}}{\fbox{\parbox{.9\linewidth}{\centering Captura: int-bitacora}}}
+\caption{Bitácora de auditoría. Fuente: elaboración propia.}
+\label{fig:int-cap-bitacora}
+\end{figure}
+
+\section{Especificación de módulos}
+\label{sec:det-modulos}
+
+La tabla~\ref{tab:mod-propios} sigue la ficha de la plantilla: de cada módulo da su número, su nombre, su objetivo y sus parámetros de entrada y de salida, con el tipo de dato entre paréntesis cuando es simple. Un módulo de Python reúne varias funciones, así que la tabla resume sus parámetros principales.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{0.7cm}L{2.75cm}>{\raggedright\arraybackslash}XL{3.25cm}L{3.25cm}@{}}
+\caption{Módulos propios de KRISHNA, por paquete, con su objetivo y sus parámetros principales.}\label{tab:mod-propios}\\
+\gruesa
+\textbf{N.\textsuperscript{o}} & \textbf{Módulo} & \textbf{Objetivo} & \textbf{Entradas} & \textbf{Salidas} \\ \hline
+\endfirsthead
+\caption[]{Módulos propios de KRISHNA (continuación).}\\
+\gruesa
+\textbf{N.\textsuperscript{o}} & \textbf{Módulo} & \textbf{Objetivo} & \textbf{Entradas} & \textbf{Salidas} \\ \hline
+\endhead
+\grupo{5}{\texttt{comun}: lo que comparten los demás paquetes}
+M01 & \texttt{errores.py} & La raíz de los errores del negocio. & Un mensaje o una causa (\texttt{str}) & El error, como excepción \\ \hline
+M02 & \texttt{tiempo.py} & La fecha y la hora de Chile, y los nombres de los meses. & Un momento (\texttt{datetime}) & La fecha del día en Chile (\texttt{date}); el momento escrito (\texttt{str}) \\ \hline
+M03 & \texttt{tipos.py} & El período, la referencia a una celda y la celda resuelta. & El año y el mes (\texttt{int}); la hoja, la sección, la fila y la columna & Los tres tipos de datos \\ \hline
+\grupo{5}{\texttt{dominio}: las reglas del negocio}
+M04 & \texttt{acceso.py} & Los roles, sus permisos y las reglas del usuario y la contraseña. & El rol, el permiso y las unidades (\texttt{str}); la contraseña & Si puede (\texttt{bool}); dónde entra (\texttt{str}); los problemas de la contraseña (\texttt{list}) \\ \hline
+M05 & \texttt{auditoria.py} & Las acciones de la bitácora y la frase de cada registro. & La acción, el objeto y el detalle & La frase (\texttt{str}) \\ \hline
+M06 & \texttt{catalogo.py} & La forma del catálogo, las versiones de una receta y el estado ante la meta. & La serie, el indicador y la meta declarados; un valor (\texttt{Decimal}) & Lo que cambió entre dos recetas (\texttt{dict}); el estado (\texttt{str}) \\ \hline
+M07 & \texttt{cierre.py} & Cuándo se puede cerrar un corte y qué cambió desde el cierre. & La fecha, el año y el corte; lo cerrado y lo vigente & Desde cuándo se puede (\texttt{date}) o por qué no (\texttt{str}); los cambios (\texttt{list}) \\ \hline
+M08 & \texttt{compromisos.py} & Las reglas de un compromiso, una observación y su seguimiento. & El compromiso pedido y la fecha (\texttt{date}) & Los problemas (\texttt{list}); si está vencido (\texttt{bool}) \\ \hline
+M09 & \texttt{dos\_pasos.py} & El código de seis dígitos del segundo paso (TOTP, RFC 6238). & El secreto y el código (\texttt{str}); el momento (\texttt{datetime}) & Un secreto nuevo (\texttt{str}); si el código vale; el texto del QR (\texttt{str}) \\ \hline
+M10 & \texttt{indice.py} & La nota IAAPS de un corte, con lo que aporta cada indicador. & El corte (\texttt{int}); el peso, la meta y la cifra de cada indicador (\texttt{Decimal}) & La nota, con su mínimo, su máximo y cada aporte \\ \hline
+M11 & \texttt{motor.py} & El cálculo de una medición y la cifra acumulada de un corte. & La definición, las casillas del numerador y el denominador (\texttt{Decimal}) & La medición, con su valor o la causa de que no sea calculable; el acumulado \\ \hline
+M12 & \texttt{plantilla.py} & Las plantillas de estructura y proceso, y su conteo. & La plantilla y sus respuestas (\texttt{dict[str, bool]}) & Los puntos sin respuesta (\texttt{list}); los sí y el total (\texttt{int}) \\ \hline
+M13 & \texttt{poblacion.py} & Los tramos de sexo y edad, y la población de un tramo pedido. & Los tramos, con su cantidad (\texttt{int}); el tramo pedido & Los problemas (\texttt{list}); la población del tramo (\texttt{int}) \\ \hline
+M14 & \texttt{proyeccion.py} & La estimación al cierre del año y su estado. & La clase, la cifra, los meses (\texttt{int}), la meta y el sentido & La cifra al cierre, la brecha y el estado \\ \hline
+M15 & \texttt{puertos.py} & Los dos puertos del sistema: la fuente de casillas y el correo. & Una sección del libro; un mensaje & La identidad, la huella y las casillas del libro; el envío \\ \hline
+M16 & \texttt{sintesis.py} & El corte que se mira, los estados del cuadro y las brechas mayores. & La fecha (\texttt{date}), el año y el corte (\texttt{int}); los indicadores & El corte a mirar (\texttt{int}); el próximo corte; las cinco brechas mayores \\ \hline
+\grupo{5}{\texttt{ingesta}: el adaptador que lee los libros y el catálogo}
+M17 & \texttt{catalogo\_yaml.py} & Lee y revisa los archivos YAML del catálogo. & La carpeta del catálogo (\texttt{Path}) & Las series, los indicadores y las metas declarados, o sus problemas \\ \hline
+M18 & \texttt{excel.py} & Lee un libro REM con openpyxl. & La ruta del libro (\texttt{Path}); una hoja & La identidad (\texttt{dict}); las secciones y las casillas (\texttt{list}) \\ \hline
+M19 & \texttt{fuente\_excel.py} & Cumple el puerto de la fuente de casillas con un libro Excel. & La ruta del libro (\texttt{Path}); una sección & La identidad (\texttt{dict}), la huella (\texttt{str}) y las casillas (\texttt{list}) \\ \hline
+M20 & \texttt{validar.py} & Valida las casillas con las reglas de su serie, declaradas con Pandera. & Las casillas (\texttt{list}) & Las observaciones (\texttt{list}) \\ \hline
+\grupo{5}{\texttt{almacen}: el SQL que guarda y lee en la base de datos}
+M21 & \texttt{acceso.py} & Guarda y lee los usuarios, las sesiones y los enlaces para la contraseña. & El usuario o la huella del token (\texttt{str}); el momento & El usuario o la sesión (fila); el id (\texttt{int}) \\ \hline
+M22 & \texttt{auditoria.py} & Anota en la bitácora, la lee y revisa su cadena de huellas. & Quién, la acción, el objeto y el detalle; los filtros & Los registros (filas); la revisión de la cadena (\texttt{dict}) \\ \hline
+M23 & \texttt{catalogo.py} & Guarda y lee las series, las secciones, las recetas y las metas. & El código y el año normativo; lo declarado & La receta vigente y su versión; las metas (filas); el id (\texttt{int}) \\ \hline
+M24 & \texttt{cierres.py} & Guarda y lee los cierres de corte, con la ficha de cada indicador. & El año y el corte (\texttt{int}); la nota y las fichas & El cierre vigente y su historial (filas); el id (\texttt{int}) \\ \hline
+M25 & \texttt{compromisos.py} & Guarda y lee los compromisos y sus seguimientos. & El indicador, el corte y lo anotado & Los compromisos y sus seguimientos (filas); el id (\texttt{int}) \\ \hline
+M26 & \texttt{conexion.py} & Crea el motor con que el servicio y los comandos entran a la base. & Ninguna & El motor de la base \\ \hline
+M27 & \texttt{consultas.py} & Responde las lecturas de las pantallas. & La medición, el indicador o el corte & Las mediciones, su ficha, sus versiones, sus casillas y su libro (filas) \\ \hline
+M28 & \texttt{errores.py} & Reconoce un choque de unicidad por su código SQLSTATE. & El error de la base & Si es de unicidad (\texttt{bool}) \\ \hline
+M29 & \texttt{plantilla.py} & Guarda y lee las anotaciones de plantilla y sus respuestas. & El indicador, el corte y las respuestas & La anotación vigente y su historial (filas); el id (\texttt{int}) \\ \hline
+M30 & \texttt{poblacion.py} & Guarda y lee la población por tramos y la población total. & El año, los tramos o la cantidad, y el documento & La población vigente y su historial (filas); el id (\texttt{int}) \\ \hline
+M31 & \texttt{repositorios.py} & Guarda la carga de un libro, lleva la cola y guarda el cálculo. & La carga (\texttt{int}), las casillas y las mediciones & La carga; la siguiente de la cola; las secciones bloqueadas; los ids \\ \hline
+M32 & \texttt{respaldos.py} & El SQL de los respaldos, que M58 le pasa a \texttt{psql} o busca en el respaldo. & Ninguna & Las órdenes y la consulta del simulacro (\texttt{str}) \\ \hline
+\grupo{5}{\texttt{salida}: los adaptadores del código QR, el correo y las planillas}
+M33 & \texttt{codigo\_qr.py} & Dibuja el código QR del segundo paso, como imagen SVG. & El texto del código (\texttt{str}) & La imagen (\texttt{str}) \\ \hline
+M34 & \texttt{correo.py} & Cumple el puerto del correo: manda por SMTP o deja el mensaje en una carpeta. & El servidor, el puerto y el remitente; el mensaje & El correo enviado o guardado \\ \hline
+M35 & \texttt{planilla.py} & Escribe las planillas que se exportan, en Excel y en CSV. & Las hojas, con sus columnas y sus filas & El archivo (\texttt{bytes}) \\ \hline
+\grupo{5}{\texttt{servicio}: los casos de uso y las rutas HTTP}
+M36 & \texttt{acceso.py} & Entrar y salir, administrar los usuarios y poner la contraseña con un enlace. & El usuario, la contraseña, el código y el token (\texttt{str}) & La sesión o el rechazo; el enlace; el usuario \\ \hline
+M37 & \texttt{alcance.py} & Aplica el alcance por unidad a lo que responde cada ruta. & El usuario; las filas o la unidad del indicador & Si lo puede ver (\texttt{bool}); las filas de su unidad (\texttt{list}) \\ \hline
+M38 & \texttt{auditoria.py} & Entrega la bitácora como la consulta el administrador. & La acción, el usuario y las fechas & Hasta cien registros con su frase; la integridad (\texttt{dict}) \\ \hline
+M39 & \texttt{cargas.py} & El paso a paso de una carga: guardar, validar, calcular y archivar. & El motor, la fuente de casillas y quién; la carga (\texttt{int}) y el motivo & La carga (\texttt{dict}); sus casillas, su informe y sus mediciones \\ \hline
+M40 & \texttt{catalogo.py} & Carga el catálogo y arma cada medición con su estado. & El motor, la carpeta del catálogo y quién; una medición & Los cambios y los avisos; la medición con su estado (\texttt{dict}) \\ \hline
+M41 & \texttt{cierres.py} & Cierra un corte y lo muestra como quedó al cerrarlo. & El año y el corte (\texttt{int}), la fecha, quién y el motivo & El id del cierre (\texttt{int}); el corte como se ve (\texttt{dict}) \\ \hline
+M42 & \texttt{cifrado.py} & Cifra y descifra el secreto de la app con AES-256-GCM. & El secreto y dónde se guarda (\texttt{str}) & El secreto cifrado o descifrado (\texttt{str}) \\ \hline
+M43 & \texttt{comparacion.py} & Pone el índice de un año al lado del de otro, corte por corte. & Los dos años (\texttt{int}) y la fecha & La comparación (\texttt{dict}) \\ \hline
+M44 & \texttt{compromisos.py} & Anota compromisos y observaciones, y su seguimiento. & El indicador, el corte, lo pedido y quién & El id (\texttt{int}); los compromisos con su seguimiento (\texttt{list}) \\ \hline
+M45 & \texttt{en\_el\_corte.py} & Calcula cada indicador de un corte con los datos vigentes. & El año y el corte (\texttt{int}) & La nota y los indicadores del corte \\ \hline
+M46 & \texttt{exportaciones.py} & Exporta el cuadro síntesis o un indicador, y lo anota en la bitácora. & El indicador, la fecha, el formato y quién & El archivo, con su nombre y su tipo \\ \hline
+M47 & \texttt{indice.py} & Arma el índice IAAPS de un año, corte por corte. & El establecimiento y el año (\texttt{int}) & Los cuatro cortes del año (\texttt{dict}) \\ \hline
+M48 & \texttt{metas.py} & Registra una meta desde la pantalla. & El indicador, el valor (\texttt{Decimal}), el documento y quién & El id de la meta (\texttt{int}) \\ \hline
+M49 & \texttt{plantillas.py} & Anota una plantilla y calcula la medición de su corte. & El indicador, el corte, las respuestas y el documento & Los ids del registro y de la medición \\ \hline
+M50 & \texttt{poblacion.py} & Registra la población por tramos o la total. & El año, los tramos o la cantidad, y el documento & El id (\texttt{int}) \\ \hline
+M51 & \texttt{principal.py} & La aplicación FastAPI: la sesión, el permiso y las rutas (tabla~\ref{tab:mod-rutas}). & Los pedidos HTTP, con su cookie y su cuerpo JSON & Las respuestas JSON o los archivos, con su código HTTP \\ \hline
+M52 & \texttt{proyeccion.py} & Proyecta cada indicador del año que corre. & El establecimiento y la fecha (\texttt{date}) & La proyección de cada indicador (\texttt{dict}) \\ \hline
+M53 & \texttt{sintesis.py} & Arma el estado en el último corte terminado y el cuadro síntesis. & El establecimiento, la fecha y el año & El estado de cada indicador; el cuadro (\texttt{dict}) \\ \hline
+\grupo{5}{\texttt{comandos}: la entrada por la terminal, donde escriben su resultado}
+M54 & \texttt{cargar.py} & Carga y procesa un libro REM. & La ruta del libro & La carga, su informe y sus mediciones \\ \hline
+M55 & \texttt{catalogo.py} & Revisa o carga el catálogo de definiciones (CU04). & La carpeta del catálogo; si solo se revisa & Los cambios y los avisos \\ \hline
+M56 & \texttt{firma.py} & Da quién firma en la bitácora lo que se corre en la terminal. & Ninguna & La firma (\texttt{str}) \\ \hline
+M57 & \texttt{recalcular.py} & Recalcula una carga, con su motivo. & El número de la carga y el motivo & Una línea por medición \\ \hline
+M58 & \texttt{respaldos.py} & Respalda la base y los libros, y revisa el simulacro de restauración. & La orden y sus argumentos & El respaldo o su revisión; el código de salida (0 o 1) \\ \hline
+M59 & \texttt{usuarios.py} & Administra los usuarios (CU16). & La orden, el usuario y sus datos & Lo que se hizo \\ \gruesa
+\end{xltabular}}
+
+\subsection{Servicios REST}
+\label{sec:servicios-rest}
+
+El servicio atiende a la pantalla con las 50 rutas HTTP de \texttt{servicio/principal.py} (M51), que reciben y entregan JSON. La tabla~\ref{tab:mod-rutas} las lista todas, agrupadas como los casos de uso, con el caso al que sirve cada una. Un camino que empieza con \texttt{…/} cuelga de \texttt{/establecimientos/\{establecimiento\_id\}}, y lo que va entre llaves es un dato del camino. Las rutas piden una sesión y el permiso del rol (sección~\ref{sec:rbac}), salvo las de entrar y salir, las del enlace para poner la contraseña y la que responde que el servicio funciona. El catálogo (CU04) y los usuarios (CU16) no tienen rutas.
+
+% Si al pie de la página no caben varias filas, la tabla empieza en la siguiente.
+\Needspace{8\baselineskip}
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.2cm}L{6.7cm}>{\raggedright\arraybackslash}XL{1.75cm}@{}}
+\caption{Servicios REST de KRISHNA: las rutas HTTP de \texttt{servicio/principal.py}.}\label{tab:mod-rutas}\\
+\gruesa
+\textbf{Método} & \textbf{Ruta} & \textbf{Para qué} & \textbf{Caso de uso} \\ \hline
+\endfirsthead
+\caption[]{Servicios REST de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Método} & \textbf{Ruta} & \textbf{Para qué} & \textbf{Caso de uso} \\ \hline
+\endhead
+\grupo{4}{Carga y cálculo}
+\texttt{POST} & \texttt{/libros} & Subir un libro REM & CU01 \\ \hline
+\texttt{GET} & \texttt{/libros} & Listar los libros, con su estado & CU01 \\ \hline
+\texttt{GET} & \texttt{/libros/\{carga\_id\}} & Ver un libro y sus mediciones & CU01 \\ \hline
+\texttt{POST} & \texttt{/libros/\{carga\_id\}/archivar} & Archivar un libro & CU02 \\ \hline
+\texttt{POST} & \texttt{/libros/archivar-todos} & Archivar todos los libros & CU02 \\ \hline
+\texttt{POST} & \texttt{/libros/\{carga\_id\}/sacar-del-archivo} & Devolver un libro a la lista & CU02 \\ \hline
+\texttt{DELETE} & \texttt{/libros/\{carga\_id\}} & Eliminar un libro archivado & CU02 \\ \hline
+\texttt{DELETE} & \texttt{/libros/archivados} & Eliminar todos los archivados & CU02 \\ \hline
+\texttt{POST} & \texttt{/libros/\{carga\_id\}/reintentar} & Volver a procesar un libro rechazado & CU03 \\ \hline
+\texttt{POST} & \texttt{/cargas/\{carga\_id\}/recalcular} & Recalcular una carga, con su motivo & CU03 \\ \hline
+\grupo{4}{Consulta y seguimiento}
+\texttt{GET} & \texttt{…/poblacion} & Ver la población y su historial & CU05 \\ \hline
+\texttt{POST} & \texttt{…/poblacion} & Registrar la población por tramos & CU05 \\ \hline
+\texttt{POST} & \texttt{…/poblacion-total} & Registrar la población total & CU05 \\ \hline
+\texttt{GET} & \texttt{…/metas} & Ver las metas vigentes & CU06 \\ \hline
+\texttt{GET} & \texttt{…/metas/\{codigo\}} & Ver las metas que tuvo un indicador & CU06 \\ \hline
+\texttt{POST} & \texttt{…/metas/\{codigo\}} & Registrar la meta de un indicador & CU06 \\ \hline
+\texttt{GET} & \texttt{…/plantillas} & Ver las plantillas del año & CU07 \\ \hline
+\texttt{GET} & \texttt{…/plantillas/\{codigo\}/\{corte\}} & Ver las anotaciones de un corte & CU07 \\ \hline
+\texttt{POST} & \texttt{…/plantillas/\{codigo\}} & Anotar una plantilla & CU07 \\ \hline
+\texttt{GET} & \texttt{/indicadores} & Ver el catálogo y las últimas cifras & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones} & Ver las mediciones vigentes & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones/\{medicion\_id\}} & Ver la ficha de una medición & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones/\{medicion\_id\}/historial} & Ver las versiones de una medición & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones/\{medicion\_id\}/linaje} & Ver las casillas de origen & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones/\{medicion\_id\}/carga} & Ver el libro de origen & CU08 \\ \hline
+\texttt{GET} & \texttt{/mediciones/\{medicion\_id\}/plantilla} & Ver la anotación de origen & CU08 \\ \hline
+\texttt{GET} & \texttt{…/estado-del-corte} & Ver el estado de cada indicador & CU08 \\ \hline
+\texttt{GET} & \texttt{…/proyeccion} & Ver la proyección al cierre del año & CU08 \\ \hline
+\texttt{GET} & \texttt{…/sintesis} & Ver el cuadro síntesis & CU09 \\ \hline
+\texttt{GET} & \texttt{…/indice} & Ver el índice IAAPS del año & CU10 \\ \hline
+\texttt{GET} & \texttt{…/indice/\{anio\}/comparacion} & Comparar el índice de dos años & CU10 \\ \hline
+\texttt{GET} & \texttt{…/indice/\{anio\}/cortes/\{corte\}/cierres} & Ver los cierres de un corte & CU10 \\ \hline
+\texttt{POST} & \texttt{…/indice/\{anio\}/cortes/\{corte\}/cierre} & Cerrar un corte & CU11 \\ \hline
+\texttt{GET} & \texttt{…/compromisos} & Ver los compromisos y su seguimiento & CU08, CU12 \\ \hline
+\texttt{POST} & \texttt{…/compromisos} & Anotar un compromiso u observación & CU12 \\ \hline
+\texttt{POST} & \texttt{/compromisos/\{compromiso\_id\}/seguimiento} & Anotar un seguimiento & CU12 \\ \hline
+\texttt{GET} & \texttt{…/sintesis/exportar} & Exportar el cuadro síntesis & CU13 \\ \hline
+\texttt{GET} & \texttt{/indicadores/\{codigo\}/exportar} & Exportar el detalle de un indicador & CU13 \\ \hline
+\texttt{GET} & \texttt{/establecimientos} & Listar los establecimientos & CU05 a CU13 \\ \hline
+\grupo{4}{Acceso y administración}
+\texttt{POST} & \texttt{/sesion} & Entrar con la contraseña y el código & CU14 \\ \hline
+\texttt{GET} & \texttt{/sesion} & Ver quién entró y sus permisos & CU14 \\ \hline
+\texttt{DELETE} & \texttt{/sesion} & Salir & CU14 \\ \hline
+\texttt{POST} & \texttt{/clave/olvido} & Pedir un enlace por olvido & CU15 \\ \hline
+\texttt{POST} & \texttt{/clave/enlace} & Revisar un enlace y, si toca, dar el QR & CU15 \\ \hline
+\texttt{POST} & \texttt{/clave/codigo} & Confirmar el código de la app & CU15 \\ \hline
+\texttt{POST} & \texttt{/clave/nueva} & Poner la contraseña nueva & CU15 \\ \hline
+\texttt{POST} & \texttt{/clave/cambio} & Pedir un enlace para cambiarla & CU15 \\ \hline
+\texttt{GET} & \texttt{/auditoria} & Consultar la bitácora, con filtros & CU17 \\ \hline
+\texttt{GET} & \texttt{/auditoria/integridad} & Revisar la cadena de huellas & CU17 \\ \hline
+\grupo{4}{Del servicio}
+\texttt{GET} & \texttt{/} & Responder que el servicio funciona & Ninguno \\ \gruesa
+\end{xltabular}}
+
+\subsection{Bibliotecas externas}
+\label{sec:bibliotecas}
+
+La tabla~\ref{tab:mod-bibliotecas} describe las bibliotecas externas que importa el código: su objetivo en KRISHNA y, cuando reflejan una decisión del diseño, los parámetros con que se usan. La versión de cada una es la que fijan \texttt{backend/requisitos.lock}, con el que se arma la imagen del servicio y corren las pruebas, y \texttt{frontend/package-lock.json}.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{2.7cm}>{\raggedright\arraybackslash}XL{5.6cm}@{}}
+\caption{Bibliotecas externas que importa el código de KRISHNA.}\label{tab:mod-bibliotecas}\\
+\gruesa
+\textbf{Nombre y versión} & \textbf{Objetivo en KRISHNA} & \textbf{Parámetros que reflejan una decisión} \\ \hline
+\endfirsthead
+\caption[]{Bibliotecas externas que importa el código de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Nombre y versión} & \textbf{Objetivo en KRISHNA} & \textbf{Parámetros que reflejan una decisión} \\ \hline
+\endhead
+\grupo{3}{El servicio y los comandos}
+FastAPI 0.159.1 & El servicio HTTP: las rutas, la sesión y el permiso de cada pedido, y el libro que se sube (M51). & Cada ruta declara el permiso que exige (sección~\ref{sec:rbac}). \\ \hline
+Pydantic 2.14.1 & Valida el cuerpo de cada pedido antes de que llegue a \texttt{servicio} (M51). & Un largo máximo para cada texto libre. \\ \hline
+SQLAlchemy 2.1.6 & La conexión con PostgreSQL, con el SQL escrito a mano y sin ORM (\texttt{almacen} y \texttt{servicio}). & \texttt{text(sql)}, con los datos como parámetros (sección~\ref{sec:seguridad-base}). \\ \hline
+openpyxl 3.1.5 & Lee los libros REM (M18) y escribe las planillas de Excel (M35). & \texttt{read\_only=True}, para leer libros grandes sin cargarlos enteros, y \texttt{data\_only=True}, para leer el valor de cada fórmula. \\ \hline
+PyYAML 6.0.3 & Lee los archivos del catálogo (M17). & \texttt{safe\_load}, que no ejecuta nada de lo que trae el archivo. \\ \hline
+pandera 0.34.1 & Declara las reglas que revisan el catálogo y las casillas de un libro (M17 y M20). & \texttt{lazy=True}, para juntar todas las observaciones de un libro en vez de parar en la primera. \\ \hline
+pandas 3.0.6 & La tabla sobre la que corren las reglas de pandera (M17 y M20). & Ninguno. \\ \hline
+argon2-cffi 25.1.0 & Procesa la contraseña con Argon2id, para guardar solo su huella (M36). & Los de la biblioteca, que son la segunda opción que recomienda el RFC~9106 (sección~\ref{sec:autenticacion}). \\ \hline
+cryptography 50.0.2 & Cifra el secreto de la app de autenticación con AES-256-GCM (M42). & El lugar donde se guarda el secreto, como dato asociado, que lo ata a su fila (sección~\ref{sec:autenticacion}). \\ \hline
+segno 1.6.6 & Dibuja el código QR que configura la app (M33). & Ninguno. \\ \hline
+python-dotenv 1.2.4 & Carga la configuración del archivo \texttt{.env} (M51 y los comandos). & Ninguno. \\ \hline
+\grupo{3}{Las migraciones}
+Alembic 1.20.1 & Aplica en orden las migraciones del esquema de la base. & El SQL de cada migración, escrito a mano (sección~\ref{sec:bd-migraciones}). \\ \hline
+\grupo{3}{La interfaz}
+React y React DOM 19.3.0 & Arman las pantallas como componentes y las ponen en la página del navegador. & Ninguno. \\ \hline
+Vite 8.3.5, con @vitejs/plugin-react 6.1.1 & Arma la interfaz para publicarla y la sirve mientras se programa. & \texttt{base: './'}, para que la pantalla pida sus archivos con direcciones relativas (sección~\ref{sec:despliegue}). \\ \gruesa
+\end{xltabular}}
+
+Sin que el código las importe, el servicio usa además uvicorn 0.54.0, que lo corre; psycopg 3.3.6, con que SQLAlchemy llega a PostgreSQL, y python-multipart 0.0.32, con que FastAPI recibe un libro.
+
+% Vuelve la profundidad de siempre del índice general.
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}

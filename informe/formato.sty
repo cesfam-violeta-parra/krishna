@@ -185,11 +185,20 @@
 % primera fila. Uso: \grupo{número de columnas}{título}.
 \newcommand{\grupo}[2]{\multicolumn{#1}{@{}l}{\textbf{#2}}\\*%
   \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}}
+% Filete fino bajo las filas «Flujo básico» y «Flujos alternativos» de las fichas de casos
+% de uso, que van después de \\*. Se dibuja como el \hline de longtable, una fila que cruza
+% las tres columnas de la ficha, pero sin el punto en que ese \hline deja cortar la página:
+% así esas filas no quedan solas al pie, separadas de su primer paso.
+\newcommand{\filetedeficha}{\multispan3\unskip{\color{grisfilete}%
+  \leaders\hrule height \arrayrulewidth\hfill}\cr\noalign{\nobreak}}
 % Interlineado simple con \setstretch{1} y no con \singlespacing: este agrega una línea en
 % blanco (\vskip\baselineskip) donde se usa, y dejaría un hueco antes de cada tabla y entre
 % la leyenda y la tabla.
 \newcommand{\fuentetabla}{\setstretch{1}\footnotesize}
 \newcommand{\fuentecuadro}{\setstretch{1}\small}
+% Nota bajo una tabla o una figura: la leyenda lleva solo el título y la fuente, y lo que
+% explica cómo leer la tabla o la figura va aquí, en letra chica.
+\newcommand{\notaleyenda}[1]{\par\vspace{3pt}{\fuentetabla\raggedright\noindent\textit{Nota:} #1\par}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{4pt}
@@ -305,10 +314,15 @@
 
 % --- Recuadros de conceptos -------------------------------------------------
 % Para definir términos que el lector necesita antes de seguir leyendo.
+% El título se escribe dentro de before upper: attach title to upper también define
+% before upper, y la última de las dos claves borra a la otra. El interlineado simple va
+% con \setstretch{1}, porque \singlespacing deja una línea en blanco arriba del texto.
+% Dentro del recuadro no rige el \parskip del texto; los párrafos se separan con 4 pt.
 \newtcolorbox{concepto}[1]{enhanced, breakable, colback=azulubb!4, colframe=azulubb,
   boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
   fonttitle=\bfseries\color{azulubb}, coltitle=azulubb, colbacktitle=azulubb!4,
-  title={#1}, attach title to upper={\par\smallskip}, before upper={\singlespacing\small}}
+  title={#1}, detach title,
+  before upper={\setstretch{1}\tcbtitle\par\smallskip\small\setlength{\parskip}{4pt plus 1pt}}}
 
 % Marca para la profesora guía de un capítulo que todavía se está escribiendo.
 % Se pone al final del título y se quita cuando el capítulo está terminado.

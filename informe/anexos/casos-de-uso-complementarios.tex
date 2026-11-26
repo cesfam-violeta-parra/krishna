@@ -1,17 +1,19 @@
-% Siete casos de uso que se trasladaron desde el cuerpo principal sin alterar
-% sus descripciones, precondiciones, flujos ni postcondiciones.
+% Doce casos de uso que se trasladaron desde el cuerpo principal.
 % Sus identificadores CU y las etiquetas de referencia se conservan.
+% Las filas «Flujo básico» y «Flujos alternativos» terminan en \\* \filetedeficha
+% (formato.sty) y no en \hline, que en longtable deja cortar la página justo ahí: así
+% nunca quedan solas al pie, sin su primer paso.
 \capitulo{Especificaciones complementarias de casos de uso}
 \label{cap:anexo-casos-uso}
 
-Este anexo reúne las siete fichas que complementan las diez especificaciones seleccionadas para el capítulo de Análisis (sección~\ref{sec:casos-uso-especificacion}). Sus casos de uso se mantienen en la tabla de trazabilidad~\ref{tab:cu-rf} y en los diagramas de la sección~\ref{sec:casos-uso}. Se trasladan aquí para que el cuerpo principal concentre los flujos más representativos del cálculo y la gestión de indicadores, sin perder el detalle de las operaciones de apoyo.
+Este anexo reúne las doce fichas que complementan las cinco especificaciones seleccionadas para el capítulo de Análisis (sección~\ref{sec:casos-uso-especificacion}). Sus casos de uso se mantienen en la tabla de trazabilidad~\ref{tab:cu-rf} y en los diagramas de la sección~\ref{sec:casos-uso}. Se trasladan aquí para que el cuerpo principal concentre los flujos más representativos del cálculo y la gestión de indicadores, sin perder el detalle de las operaciones de apoyo.
 
 \section{Fichas complementarias}
 \label{sec:anexo-casos-fichas}
 
-Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-uso-especificacion}. Preservan sus identificadores originales CU, precondiciones, postcondiciones y secuencia de pasos, con los actores y el sistema en columnas separadas. Su categoría corresponde a carga y mantenimiento, exportación o administración y seguridad, según la tabla~\ref{tab:cu-rf}.
+Las doce fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-uso-especificacion}. Preservan sus identificadores originales CU, precondiciones, postcondiciones y secuencia de pasos, con los actores y el sistema en columnas separadas. Su paquete de casos de uso es el de la tabla~\ref{tab:cu-rf}.
 
-\subsection{CU02 Archivar, devolver o eliminar un libro}
+\subsection{CU02 Administrar los libros cargados}
 \label{cu:archivar-libro}
 
 {\fuentecuadro
@@ -27,7 +29,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \hline\endfoot
 \gruesa\endlastfoot
 \textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{La Unidad de Información para la Gestión saca de la lista un libro que no debe contar, lo devuelve si lo archivó por error, o lo elimina definitivamente. Eliminar exige archivar antes: son dos pasos a propósito, para que nadie borre un mes de un solo clic.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -36,19 +38,24 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. Elige un libro de la lista y pide archivarlo. &  \\ \hline
  &  & 2. Lo saca de la lista sin borrar nada: el libro deja de procesarse y sus cifras dejan de contar en las pantallas. Lo anota en la bitácora. \\ \hline
  & 3. Abre los libros archivados y pide eliminar uno definitivamente. &  \\ \hline
  &  & 4. Pide confirmación y explica qué se borra. \\ \hline
  & 5. Confirma. &  \\ \hline
  &  & 6. Borra sus casillas, sus mediciones y su archivo; deja registro de qué libro era, de qué mes y cuándo se eliminó, y lo anota en la bitácora. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- & 1a. Pide archivar todos los libros de la lista. & Pide confirmación y archiva todos, salvo los que se están procesando. \\ \hline
- & 1b. Pide archivar un libro que se está procesando. & No lo archiva: se puede archivar cuando termine. \\ \hline
- & 3a. Pide devolver a la lista un libro archivado. & Lo devuelve y, si no se había procesado, lo pone en la cola. \\ \hline
- & 3b. Pide eliminar todos los libros archivados. & Pide confirmación y los elimina todos, dejando el registro de cada uno. \\ \hline
- & 5a. Cancela. & No borra nada. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Solicita archivar todos los libros de la lista. &  \\ \hline
+ &  & 1a.1. Solicita confirmación y archiva todos, salvo los que se están validando. \\ \hline
+ & 1b. Solicita archivar un libro que se está validando. &  \\ \hline
+ &  & 1b.1. No lo archiva e indica que podrá hacerlo cuando termine la validación. \\ \hline
+ & 3a. Pide devolver a la lista un libro archivado. &  \\ \hline
+ &  & 3a.1. Lo devuelve a la lista y, si no se había validado, lo valida como en CU01 desde el paso 5. \\ \hline
+ & 3b. Solicita eliminar todos los libros archivados. &  \\ \hline
+ &  & 3b.1. Solicita confirmación y los elimina, registrando cada eliminación. \\ \hline
+ & 5a. Cancela la eliminación. &  \\ \hline
+ &  & 5a.1. No elimina nada. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -61,8 +68,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{longtable}
 }
 
-
-\subsection{CU03 Reintentar o recalcular una carga}
+\subsection{CU03 Reprocesar una carga}
 \label{cu:recalcular-carga}
 
 {\fuentecuadro
@@ -78,7 +84,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \hline\endfoot
 \gruesa\endlastfoot
 \textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{La Unidad de Información para la Gestión vuelve a procesar un libro rechazado sin subirlo de nuevo, o recalcula los indicadores de una carga cuando cambió una definición o llegó el dato que faltaba, sin volver a leer el libro.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -87,17 +93,21 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. Abre la ficha de un mes y pide recalcular su carga, escribiendo el motivo. &  \\ \hline
  &  & 2. Vuelve a calcular las mediciones de la carga con la definición vigente, sin leer de nuevo el libro. \\ \hline
  &  & 3. Cada medición nueva reemplaza a la vigente, con el motivo anotado, y la anterior queda en el historial. \\ \hline
  &  & 4. Recalcula también las mediciones que combinan esta carga con otro libro, como las que dividen por la población bajo control de la serie P. \\ \hline
  &  & 5. Muestra qué pasó con cada indicador y deja el recálculo en la bitácora. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- & 1a. En la lista de libros, pide reintentar un libro rechazado. & Lo devuelve a la cola y lo procesa de nuevo, como en CU01 desde el paso 5. \\ \hline
- & 1b. Pide recalcular sin escribir el motivo. & No recalcula: el motivo es obligatorio. \\ \hline
- & 1c. Pide recalcular una carga archivada. & No la recalcula: primero hay que devolverla a la lista (CU02). \\ \hline
- &  & 2a. Si una sección de la carga tiene observaciones que bloquean, no recalcula sus indicadores, y la medición vigente sigue publicada. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. En la lista de libros, pide reintentar un libro rechazado. &  \\ \hline
+ &  & 1a.1. Lo valida y calcula de nuevo, como en CU01 desde el paso 5. \\ \hline
+ & 1b. Solicita recalcular sin escribir el motivo. &  \\ \hline
+ &  & 1b.1. No recalcula y despliega un mensaje que indica que el motivo es obligatorio. \\ \hline
+ & 1c. Solicita recalcular una carga archivada. &  \\ \hline
+ &  & 1c.1. No la recalcula e indica que primero debe devolverse a la lista (CU02). \\ \hline
+ &  & 2a. Detecta que una sección de la carga tiene observaciones que bloquean. \\ \hline
+ &  & 2a.1. No recalcula los indicadores de esa sección, y la medición vigente se mantiene. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -108,7 +118,6 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{minipage}} \\ \hline
 \end{longtable}
 }
-
 
 \subsection{CU04 Cargar el catálogo de definiciones}
 \label{cu:cargar-catalogo}
@@ -126,7 +135,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \hline\endfoot
 \gruesa\endlastfoot
 \textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El administrador incorpora o corrige definiciones (las series del REM con sus secciones, los indicadores y las metas del establecimiento) en los archivos YAML del catálogo, y las carga con un comando en el servidor. El despliegue continuo corre el mismo comando en cada actualización.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -135,17 +144,18 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. Escribe o corrige los archivos del catálogo y corre el comando en modo de revisión. &  \\ \hline
  &  & 2. Lee los archivos y revisa su forma, sin tocar la base. \\ \hline
  & 3. Corre el comando para cargarlos. &  \\ \hline
  &  & 4. Guarda en la base las series con sus secciones, los indicadores y las metas. Si cambió la forma de calcular un indicador, su definición entra como versión nueva y la anterior se conserva; si solo cambió su texto, se corrige en la versión vigente. \\ \hline
  &  & 5. Avisa lo que requiere atención: mediciones calculadas con una versión anterior, que hay que recalcular (CU03); secciones que cambiaron de posición cuando ya tenían casillas leídas, cuyos libros hay que volver a cargar; y metas del archivo distintas de las puestas en la pantalla, que se mantienen. \\ \hline
  &  & 6. Deja el cambio en la bitácora de auditoría. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- &  & 2a. Si un archivo está mal escrito, no guarda nada y dice qué línea está mal. \\ \hline
- & 3a. Carga un catálogo que no cambió. & No cambia nada. \\ \hline
- & 3b. El despliegue continuo corre el comando después de aplicar las migraciones. & Hace lo mismo desde el paso 4, y la bitácora lo anota a nombre del despliegue. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ &  & 2a. Detecta un error de formato en un archivo del catálogo. \\ \hline
+ &  & 2a.1. No guarda nada e indica la línea con el error. \\ \hline
+ & 3a. Carga un catálogo sin cambios. &  \\ \hline
+ &  & 3a.1. No modifica nada. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -158,6 +168,267 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{longtable}
 }
 
+\subsection{CU05 Registrar la población}
+\label{cu:registrar-poblacion}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU05 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor registra la población inscrita validada del año, que certifica FONASA: el total, por sexo y tramo de edad, o ambos, con el documento que la respalda. De ella dependen los indicadores que dividen por la población, que no viene en el REM.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Información para la Gestión. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que registra la población.
+  \item El actor tiene el documento que certifica la población del año.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Abre la pantalla de población y elige el año. &  \\ \hline
+ &  & 2. Muestra la población que rige ese año, por tramos y en total, con su documento y su historial. El total va al lado de los tramos, para ver si suman lo mismo. \\ \hline
+ & 3. Escribe los tramos (sexo, edad desde, edad hasta y cantidad) o el total, y el documento del que salen. &  \\ \hline
+ &  & 4. Revisa que haya documento, que el año sea válido y que los tramos estén bien armados: cada sexo, hombres o mujeres; edades posibles; cantidades no negativas, y tramos de un mismo sexo que no se pisen. \\ \hline
+ &  & 5. Guarda la población nueva, que reemplaza a la anterior sin borrarla, con quién la registró y cuándo, y la anota en la bitácora. \\ \hline
+ &  & 6. Avisa que las mediciones ya calculadas conservan el denominador con que se calcularon y que, para que usen la población nueva, hay que recalcular sus libros (CU03). \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 3a. Deja sin escribir un tramo que no viene en el documento. &  \\ \hline
+ &  & 3a.1. Guarda la población sin ese tramo. Los indicadores que lo necesitan quedan como no calculables, con su causa. \\ \hline
+ & 4a. Escribe un dato con formato inválido o deja el documento en blanco. &  \\ \hline
+ &  & 4a.1. No guarda nada y despliega un mensaje que indica el error. \\ \hline
+ & 4b. Escribe una población igual a la vigente. &  \\ \hline
+ &  & 4b.1. No guarda nada, porque no hay un dato nuevo. \\ \hline
+ &  & 5a. Detecta que otro usuario guardó una población para el mismo año mientras el actor la editaba. \\ \hline
+ &  & 5a.1. No guarda la del actor, despliega un aviso y muestra la vigente. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item La población nueva rige para el año, con su documento, y la anterior queda en el historial.
+  \item El cambio queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+\subsection{CU06 Registrar una meta}
+\label{cu:registrar-meta}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU06 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{La Unidad de Gestión Estratégica registra la meta que fija un documento, como el oficio del Servicio de Salud, para un indicador del año, el mismo día en que llega el documento y sin esperar a que se edite el catálogo.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que registra metas.
+  \item El catálogo tiene el indicador para ese año (CU04).
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Abre la pantalla de metas. &  \\ \hline
+ &  & 2. Muestra cada indicador del año con la meta que rige y el documento que la fija. \\ \hline
+ & 3. Elige un indicador y escribe la meta: un número, «no aplica» o «línea base», con el documento que la fija. &  \\ \hline
+ &  & 4. Revisa que haya documento; que un número lleve valor y «no aplica» o «línea base» no lo lleven, y que el valor no sea negativo ni pase de 100 si es un porcentaje. \\ \hline
+ &  & 5. Guarda la meta nueva, que reemplaza a la anterior sin borrarla, y la anota en la bitácora. \\ \hline
+ &  & 6. Desde ese momento, el estado de los cortes abiertos, el cuadro síntesis y el índice IAAPS se juzgan contra la meta nueva. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 3a. Abre el historial de un indicador. &  \\ \hline
+ &  & 3a.1. Muestra todas las metas que tuvo, de la vigente a la primera, con su documento. \\ \hline
+ & 4a. Escribe una meta con formato inválido o sin documento. &  \\ \hline
+ &  & 4a.1. No guarda nada y despliega un mensaje que indica el error. \\ \hline
+ & 4b. Escribe una meta igual a la vigente. &  \\ \hline
+ &  & 4b.1. No guarda nada, porque no hay un dato nuevo. \\ \hline
+ &  & 5a. Detecta que otro usuario cambió esa meta mientras el actor la editaba. \\ \hline
+ &  & 5a.1. No guarda la del actor, despliega un aviso y muestra la vigente. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item La meta nueva rige, con su documento, y la anterior queda en el historial.
+  \item Una meta puesta en la pantalla prevalece sobre la del catálogo (CU04).
+  \item Los cortes ya cerrados conservan la meta con que se juzgaron (CU11).
+  \item El cambio queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+\subsection{CU07 Anotar una plantilla}
+\label{cu:anotar-plantilla}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU07 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor anota, una vez por corte, lo que dice el documento de un indicador que no sale del REM: los indicadores IAAPS 1, 2.1 y 2.2 (tabla~\ref{tab:fuentes-iaaps}). Cada punto de la plantilla se responde con sí o no, y KRISHNA calcula con eso la cifra del corte.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Gestión Estratégica. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que anota plantillas.
+  \item El indicador se anota por plantilla y se evalúa en ese corte.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Abre la pantalla de plantillas y elige el indicador y el corte. &  \\ \hline
+ &  & 2. Muestra los puntos de la plantilla y, si ya se anotó, lo que rige con su documento. \\ \hline
+ & 3. Responde sí o no en cada punto y escribe el documento del que sale y su fecha. &  \\ \hline
+ &  & 4. Revisa que haya documento y fecha, que la fecha no sea posterior a hoy y que estén respondidos todos los puntos que cuentan. \\ \hline
+ &  & 5. Guarda la anotación, que reemplaza a la anterior del mismo corte sin borrarla. \\ \hline
+ &  & 6. Calcula la cifra del corte: los puntos que cuentan respondidos con sí, sobre todos los que cuentan. La deja en el último mes del corte y la anota en la bitácora. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 4a. Deja un punto sin responder, o el documento o la fecha en blanco. &  \\ \hline
+ &  & 4a.1. No guarda nada y despliega un mensaje que indica qué falta: un punto sin respuesta no equivale a un no. \\ \hline
+ & 4b. Anota un corte en que el indicador no se evalúa. &  \\ \hline
+ &  & 4b.1. No guarda nada y despliega un mensaje que lo indica. \\ \hline
+ & 4c. Anota lo mismo que la anotación vigente. &  \\ \hline
+ &  & 4c.1. No guarda nada, porque no hay un dato nuevo. \\ \hline
+ &  & 5a. Detecta que otro usuario anotó ese corte mientras el actor lo editaba. \\ \hline
+ &  & 5a.1. No guarda la del actor, despliega un aviso y muestra la vigente. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item La anotación rige para el corte, con su documento y su fecha, y la anterior queda en el historial.
+  \item La cifra del corte queda calculada, con la anotación como origen.
+  \item El cambio queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+\subsection{CU09 Consultar el cuadro síntesis}
+\label{cu:consultar-sintesis}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU09 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor ve en una sola pantalla cómo está cada familia de indicadores en el último corte terminado: cuántos indicadores hay en cada estado y cuáles son las brechas que más pesan. El cuadro no resume el establecimiento en una sola cifra; la nota del índice IAAPS tiene su propia pantalla (CU10).} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Dirección. La Unidad de Gestión Estratégica y el administrador también pueden ejecutarlo.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que ve el cuadro síntesis.
+  \item El catálogo tiene indicadores del año (CU04).
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Entra a KRISHNA y abre el cuadro síntesis. &  \\ \hline
+ &  & 2. Muestra qué corte se mira, cuánto falta para el próximo y si el corte está cerrado, terminado sin cerrar o todavía en curso. \\ \hline
+ &  & 3. Muestra, por familia, cuántos indicadores hay en cada estado: alcanza, bajo lo esperado, a medio cargar, sin dato, sin meta o no se evalúa. \\ \hline
+ &  & 4. Muestra al costado las brechas que más pesan, con cuánto cumplen de lo esperado y cuántos puntos les faltan. \\ \hline
+ & 5. Pide ver los indicadores de un estado. &  \\ \hline
+ &  & 6. Los lista, y cada uno lleva a su ficha (CU08). \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Elige un establecimiento, cuando KRISHNA registra más de uno. &  \\ \hline
+ &  & 1a.1. Muestra el cuadro de ese establecimiento. \\ \hline
+ &  & 2a. Detecta que todavía no termina ningún corte del año. \\ \hline
+ &  & 2a.1. Muestra el corte en curso. \\ \hline
+ &  & 2b. Detecta que el corte está cerrado y que algún dato cambió después. \\ \hline
+ &  & 2b.1. Indica cuántos datos cambiaron y que el detalle está en el índice IAAPS (CU10). \\ \hline
+ &  & 3a. Detecta familias que quedan como trabajo futuro (COMGES, Metas Sanitarias y PRAPS). \\ \hline
+ &  & 3a.1. Las presenta marcadas como trabajo futuro, sin indicadores. \\ \hline
+ & 5a. Solicita exportar el cuadro. &  \\ \hline
+ &  & 5a.1. Lo exporta (CU13). \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item No cambia ningún dato: es una consulta.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
+
+\subsection{CU12 Registrar un compromiso de gestión}
+\label{cu:anotar-compromiso}
+
+{\fuentecuadro
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}@{}}
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{CU12 (continuación)}} \\
+\rowcolor{azulubb!12}\textbf{Campo} & \multicolumn{2}{l}{\textbf{Especificación del caso de uso}} \\ \gruesa
+\endhead
+\hline\endfoot
+\gruesa\endlastfoot
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Frente a un indicador y un corte, el actor anota un compromiso de gestión (qué se hará, quién se hace cargo y para cuándo) o una observación sobre la cifra. Después anota el seguimiento del compromiso hasta que se cumple o no.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Unidad de Gestión Estratégica. El administrador también puede ejecutarlo. Los compromisos los ven, además, la Dirección y la unidad del indicador.} \\ \hline
+\textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item El actor entró a KRISHNA (CU14) con un rol que anota compromisos.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. En la ficha de un indicador, anota un compromiso sobre el último corte terminado: qué se hará, quién se hace cargo y para cuándo. &  \\ \hline
+ &  & 2. Revisa que tenga descripción, responsable y un plazo que no haya pasado. \\ \hline
+ &  & 3. Lo guarda como pendiente, en el indicador y el corte, y lo anota en la bitácora. \\ \hline
+ & 4. Cuando hay novedades, anota el seguimiento del compromiso: cumplido, no cumplido o de nuevo pendiente, con una nota. &  \\ \hline
+ &  & 5. Agrega el seguimiento sin cambiar el compromiso, de modo que el historial muestra qué se prometió, cuándo y cómo terminó, y lo anota en la bitácora. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Anota una observación: solo un texto, sin responsable ni plazo. &  \\ \hline
+ &  & 1a.1. La guarda. Una observación no tiene seguimiento. \\ \hline
+ & 1b. Abre la pantalla de compromisos. &  \\ \hline
+ &  & 1b.1. Muestra los compromisos del establecimiento, pendientes, vencidos o todos, ordenados por plazo. \\ \hline
+ & 2a. Deja un campo en blanco o pone un plazo vencido. &  \\ \hline
+ &  & 2a.1. No guarda nada y despliega un mensaje que indica qué falta. \\ \hline
+ & 4a. Anota el mismo estado que el compromiso ya tiene. &  \\ \hline
+ &  & 4a.1. No lo guarda, porque no registra nada nuevo. \\ \hline
+\textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
+\vspace{1pt}
+\begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
+\item Lo anotado no se corrige: los cambios se registran como seguimientos.
+  \item Cada anotación queda en la bitácora de auditoría.
+\end{itemize}
+\vspace{1pt}
+\end{minipage}} \\ \hline
+\end{longtable}
+}
 
 \subsection{CU13 Exportar una planilla}
 \label{cu:exportar}
@@ -175,7 +446,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \hline\endfoot
 \gruesa\endlastfoot
 \textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El actor descarga el cuadro síntesis o el detalle de un indicador como planilla: en Excel, para llevarla al acta, o en CSV, para otros sistemas. La planilla tiene las mismas cifras que la pantalla.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Dirección y Unidad de Gestión Estratégica, el cuadro síntesis y cualquier indicador; Unidad de Información para la Gestión, cualquier indicador, y referente de programa, los indicadores de su unidad. El administrador también puede ejecutarlo.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Usuario: Dirección y Unidad de Gestión Estratégica, el cuadro síntesis y cualquier indicador; Unidad de Información para la Gestión, cualquier indicador, y referente de programa, los indicadores de su unidad. El administrador también puede ejecutarlo.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -183,16 +454,19 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. En el cuadro síntesis o en la ficha de un indicador, pide exportar y elige Excel o CSV. &  \\ \hline
  &  & 2. Arma la planilla con lo mismo que muestra la pantalla. De la síntesis: cuántos indicadores hay en cada estado por familia, cada indicador con su estado y las brechas mayores. De un indicador: su definición, su estado en el corte y su cifra mes a mes. \\ \hline
  &  & 3. En la misma operación, anota en la bitácora quién exportó qué y cuándo. \\ \hline
  &  & 4. Entrega el archivo. \\ \hline
  & 5. Lo descarga. &  \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- & 1a. Elige CSV. & Separa con comas y usa punto decimal, como lo leen otros sistemas. \\ \hline
- & 1b. Es un referente y pide un indicador de otra unidad. & No lo exporta. \\ \hline
- &  & 2a. Si lo pedido no existe, porque el catálogo no tiene el año o el indicador, no exporta y dice por qué. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Elige el formato CSV. &  \\ \hline
+ &  & 1a.1. Genera el archivo separado por comas y con punto decimal, para que lo lean otros sistemas. \\ \hline
+ & 1b. Siendo referente, solicita un indicador de otra unidad. &  \\ \hline
+ &  & 1b.1. No lo exporta e indica que el indicador no es de su unidad. \\ \hline
+ &  & 2a. Detecta que lo solicitado no existe: el catálogo no tiene el año o el indicador. \\ \hline
+ &  & 2a.1. No exporta y despliega un mensaje con la causa. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -204,8 +478,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{longtable}
 }
 
-
-\subsection{CU15 Poner o recuperar la contraseña con un enlace}
+\subsection{CU15 Habilitar la cuenta}
 \label{cu:poner-clave}
 
 {\fuentecuadro
@@ -220,46 +493,55 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \endhead
 \hline\endfoot
 \gruesa\endlastfoot
-\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{La persona pone su propia contraseña con un enlace que le llega al correo, de modo que nadie más la conoce, tampoco el administrador. Con el mismo enlace configura la app de autenticación del segundo paso. Sirve para la primera vez, para recuperar una contraseña olvidada y para cambiarla.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Usuario y servicio de correo, que entrega el enlace.} \\ \hline
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Permite que el usuario habilite su cuenta: define su contraseña mediante un enlace enviado a su correo y configura la aplicación de autenticación del segundo factor. Se usa al crear la cuenta, para recuperar una contraseña olvidada y para cambiarla. Solo el usuario conoce su contraseña; el administrador no.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Usuario.} \\ \hline
+\textbf{Actor secundario} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Servicio de correo, que entrega el enlace.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
-\item La persona tiene una cuenta activa con un correo registrado.
-  \item Le llegó un enlace: el primero lo manda el administrador al crear la cuenta (CU16).
+\item El usuario tiene una cuenta activa con un correo registrado.
+  \item El usuario recibió en su correo un enlace para habilitar su cuenta: al crear la cuenta lo envía el administrador (CU16).
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- & 1. Abre el enlace que le llegó al correo. &  \\ \hline
- &  & 2. Revisa que el enlace sirva: que no se haya usado, que no haya vencido y que no se haya pedido otro después. \\ \hline
- &  & 3. Como la app no está configurada, muestra un código QR y la clave para escribirla a mano si no se puede escanear. \\ \hline
- & 4. Registra KRISHNA en su app y escribe el código que muestra. &  \\ \hline
- &  & 5. Revisa el código y, solo si coincide, pasa a la contraseña, con diez minutos para ponerla. Así se sabe que la app quedó bien antes de depender de ella para entrar. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1. Abre el enlace recibido en su correo. &  \\ \hline
+ &  & 2. Verifica que el enlace sea válido: que no se haya usado, que no haya vencido y que no se haya solicitado otro después. \\ \hline
+ &  & 3. Despliega un código QR para configurar la aplicación de autenticación, junto con la clave para escribirla a mano. \\ \hline
+ & 4. Registra KRISHNA en su aplicación y escribe el código que esta genera. &  \\ \hline
+ &  & 5. Verifica el código y, si es correcto, solicita la contraseña nueva. \\ \hline
  & 6. Escribe su contraseña dos veces. &  \\ \hline
- &  & 7. Revisa que tenga al menos diez caracteres y no contenga el usuario, y la guarda procesada con Argon2id, nunca en claro. \\ \hline
- &  & 8. Deja el enlace sin efecto, cierra las sesiones abiertas de la persona, desbloquea la cuenta y anota el cambio en la bitácora. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- & 1a. Olvidó la contraseña: en la entrada pide un enlace con su usuario o su correo. & Responde lo mismo exista o no la cuenta, y manda el correo después de responder. El enlace vence en una hora, y entre un pedido y el siguiente hay que esperar dos minutos. \\ \hline
- & 1b. Estando adentro, pide cambiar su contraseña. & Le manda un enlace al correo: tener la sesión abierta no basta, porque puede ser un computador que otro dejó abierto. \\ \hline
- &  & 2a. Si el enlace ya no sirve, lo dice, y hay que pedir otro. \\ \hline
- &  & 3a. Si la persona ya tiene la app y el enlace lo pidió ella misma, pide el código de su app en lugar del QR. Al quinto código equivocado, el enlace deja de servir. \\ \hline
- & 4a. Perdió el teléfono. & Pide un enlace al administrador (CU16): ese enlace vuelve a configurar la app. \\ \hline
- &  & 5a. Si pasan más de diez minutos sin poner la contraseña, hay que escribir otro código. \\ \hline
- & 6a. Escribe una contraseña corta, que contiene el usuario o que no coincide en las dos veces. & No la guarda y dice por qué. \\ \hline
+ &  & 7. Verifica que cumpla las reglas de la contraseña: al menos diez caracteres y sin el nombre de usuario. La guarda de forma protegida, de modo que nadie pueda leerla. \\ \hline
+ &  & 8. Invalida el enlace, cierra las sesiones abiertas del usuario, desbloquea la cuenta y registra el cambio en la bitácora. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ & 1a. Olvidó su contraseña: en la pantalla de entrada solicita un enlace con su usuario o su correo. &  \\ \hline
+ &  & 1a.1. Despliega el mismo mensaje exista o no la cuenta y, si existe, envía el enlace a su correo. Continúa en el paso 1. \\ \hline
+ & 1b. Con la sesión abierta, solicita cambiar su contraseña. &  \\ \hline
+ &  & 1b.1. Envía un enlace a su correo y continúa en el paso 1. \\ \hline
+ &  & 2a. Detecta que el enlace no es válido. \\ \hline
+ &  & 2a.1. Despliega un mensaje que indica solicitar un enlace nuevo. Finaliza el caso. \\ \hline
+ &  & 3a. Detecta que el usuario ya configuró su aplicación y que el enlace lo solicitó él mismo. \\ \hline
+ &  & 3a.1. Solicita el código de su aplicación en lugar del código QR y continúa en el paso 4. \\ \hline
+ & 4a. Perdió su teléfono y no puede generar el código. &  \\ \hline
+ &  & 4a.1. Le indica solicitar un enlace al administrador (CU16), que vuelve a configurar la aplicación. Finaliza el caso. \\ \hline
+ &  & 5a. Detecta que el código es incorrecto. \\ \hline
+ &  & 5a.1. Despliega un mensaje de error y vuelve al paso 4. Tras cinco códigos incorrectos, invalida el enlace. \\ \hline
+ &  & 6a. Detecta que pasó el tiempo límite para escribir la contraseña. \\ \hline
+ &  & 6a.1. Solicita un código nuevo y vuelve al paso 4. \\ \hline
+ &  & 7a. Detecta que la contraseña no cumple las reglas o que las dos no coinciden. \\ \hline
+ &  & 7a.1. No la guarda, despliega un mensaje con el motivo y vuelve al paso 6. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
-\item La contraseña queda guardada como huella y la app queda configurada.
-  \item El enlace ya no sirve, y las sesiones anteriores de la persona quedan cerradas.
-  \item Si el enlace llegó al correo registrado, el correo queda verificado.
+\item La contraseña queda guardada de forma protegida y la aplicación de autenticación, configurada.
+  \item El enlace queda invalidado, y las sesiones anteriores del usuario, cerradas.
+  \item El correo queda verificado.
   \item Cada paso queda en la bitácora de auditoría.
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
 \end{longtable}
 }
-
 
 \subsection{CU16 Administrar usuarios}
 \label{cu:administrar-usuarios}
@@ -276,8 +558,9 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \endhead
 \hline\endfoot
 \gruesa\endlastfoot
-\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El administrador crea las cuentas, les asigna su rol y, a los referentes, su unidad, y después las mantiene. Hoy lo hace con un comando en el servidor; la pantalla de usuarios queda como trabajo futuro (sección~\ref{sec:fuera-alcance}).} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador y servicio de correo, que entrega los enlaces.} \\ \hline
+\textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El administrador crea las cuentas, les asigna su rol y, a los referentes, su unidad, y después las mantiene. Lo hace con un comando en el servidor; la pantalla de usuarios queda como trabajo futuro (sección~\ref{sec:fuera-alcance}).} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador.} \\ \hline
+\textbf{Actor secundario} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Servicio de correo, que entrega los enlaces.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -285,21 +568,30 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. Corre el comando para crear un usuario, con su rol, su nombre y su correo. &  \\ \hline
  &  & 2. Revisa que el usuario tenga entre 3 y 40 caracteres sin tildes ni espacios, que el correo tenga forma de correo y que el rol sea uno de los cinco. \\ \hline
- &  & 3. Crea la cuenta sin contraseña y manda a su correo un enlace para ponerla (CU15), que vence en tres días. \\ \hline
+ &  & 3. Crea la cuenta sin contraseña y envía a su correo un enlace para habilitarla (CU15). \\ \hline
  & 4. Si es un referente, le asigna su unidad. &  \\ \hline
  &  & 5. Guarda la unidad. Mientras no la tenga, el referente no ve ningún indicador. \\ \hline
  &  & 6. Anota cada acción en la bitácora. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- &  & 3a. Si KRISHNA no tiene cómo mandar correos, o el correo no sale, muestra el enlace en la terminal, para pasarlo por otro medio. \\ \hline
- & 4a. Cambia el rol, el usuario, el nombre o el correo de alguien. & Lo cambia. Cambiar el rol cierra sus sesiones, y cambiar el correo deja sin efecto sus enlaces. \\ \hline
- & 4b. Le manda otro enlace a alguien: se le venció, olvidó la contraseña o perdió el teléfono. & Lo manda; ese enlace vuelve a configurar la app. \\ \hline
- & 4c. Desactiva a alguien. & Corta sus sesiones al instante, y la persona no puede volver a entrar. \\ \hline
- & 4d. Pide eliminar a alguien. & Pide escribir el usuario de nuevo. Solo elimina a quien nunca registró nada; a quien sí, se lo desactiva, porque su nombre tiene que seguir en lo que hizo. \\ \hline
- & 4e. Como último recurso, le pone una contraseña a mano. & La pide dos veces, sin mostrarla y fuera de la línea del comando, para que no quede en el historial de la terminal. \\ \hline
- & 4f. Pide la lista de usuarios. & Muestra cada uno con su rol y su unidad, y marca a quien todavía no configura su app. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ &  & 3a. Detecta que no puede enviar el correo. \\ \hline
+ &  & 3a.1. Muestra el enlace al administrador, para que lo entregue por otro medio. \\ \hline
+ & 4a. Modifica el rol, el usuario, el nombre o el correo de una cuenta. &  \\ \hline
+ &  & 4a.1. Guarda el cambio. Un cambio de rol cierra las sesiones de la cuenta, y un cambio de correo invalida sus enlaces. \\ \hline
+ & 4b. Envía un enlace nuevo a una cuenta, porque el anterior venció, el usuario olvidó su contraseña o perdió su teléfono. &  \\ \hline
+ &  & 4b.1. Envía el enlace, que además vuelve a configurar la aplicación de autenticación. \\ \hline
+ & 4c. Desactiva una cuenta. &  \\ \hline
+ &  & 4c.1. Cierra de inmediato sus sesiones, y el usuario no puede volver a entrar. \\ \hline
+ & 4d. Solicita eliminar una cuenta. &  \\ \hline
+ &  & 4d.1. Solicita escribir el usuario de nuevo. Solo elimina cuentas sin acciones registradas; si la cuenta las tiene, no la elimina e indica desactivarla (4c), para conservar a nombre de quién quedó cada acción. \\ \hline
+ & 4e. Como último recurso, asigna directamente una contraseña. &  \\ \hline
+ &  & 4e.1. La solicita dos veces, sin mostrarla, y la guarda. \\ \hline
+ &  & 4e.1a. Detecta que el usuario no ha configurado su aplicación de autenticación. \\ \hline
+ &  & 4e.1a.1. No solicita la contraseña e indica enviarle un enlace (4b). \\ \hline
+ & 4f. Solicita la lista de usuarios. &  \\ \hline
+ &  & 4f.1. Muestra cada cuenta con su rol y su unidad, y marca las que no han configurado la aplicación de autenticación. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -310,7 +602,6 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{minipage}} \\ \hline
 \end{longtable}
 }
-
 
 \subsection{CU17 Consultar la bitácora de auditoría}
 \label{cu:consultar-bitacora}
@@ -328,7 +619,7 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \hline\endfoot
 \gruesa\endlastfoot
 \textbf{Descripción} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{El administrador revisa quién hizo qué en KRISHNA, cuándo y sobre qué dato, y comprueba que la bitácora siga tal como se escribió.} \\ \hline
-\textbf{Actores} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador.} \\ \hline
+\textbf{Actor principal} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{Administrador.} \\ \hline
 \textbf{Precondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -336,17 +627,19 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{itemize}
 \vspace{1pt}
 \end{minipage}} \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujo básico} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
  & 1. Abre la pantalla de auditoría. &  \\ \hline
- &  & 2. Revisa la cadena de huellas de la bitácora y dice si sigue intacta. \\ \hline
+ &  & 2. Verifica la integridad de la bitácora e indica si algún registro fue alterado. \\ \hline
  &  & 3. Muestra los registros de lo más nuevo a lo más viejo, de a cien: quién, qué acción, sobre qué y cuándo, cada uno con una frase que lo resume. \\ \hline
  & 4. Filtra por acción, por persona o por fechas. &  \\ \hline
  &  & 5. Muestra los registros que cumplen. \\ \hline
  & 6. Abre un registro. &  \\ \hline
  &  & 7. Muestra su detalle completo. \\ \hline
-\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\ \hline
- &  & 2a. Si alguien alteró un registro antiguo, la cadena se rompe desde ahí, y dice cuál es el primero alterado. \\ \hline
- & 3a. Pide ver más registros. & Muestra los cien siguientes. \\ \hline
+\rowcolor{azulubb!8}\textbf{Flujos alternativos} & \textbf{Actor} & \textbf{Sistema} \\* \filetedeficha
+ &  & 2a. Detecta que un registro fue alterado. \\ \hline
+ &  & 2a.1. Indica cuál es el primer registro alterado. \\ \hline
+ & 3a. Solicita ver más registros. &  \\ \hline
+ &  & 3a.1. Muestra los cien siguientes. \\ \hline
 \textbf{Postcondiciones} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr .76\linewidth+2\tabcolsep\relax}}{\begin{minipage}[t]{\linewidth}
 \vspace{1pt}
 \begin{itemize}[leftmargin=1.3em,topsep=2pt,partopsep=0pt,itemsep=2pt,parsep=0pt]
@@ -356,5 +649,4 @@ Las siete fichas siguen el mismo formato tabular de la sección~\ref{sec:casos-u
 \end{minipage}} \\ \hline
 \end{longtable}
 }
-
 

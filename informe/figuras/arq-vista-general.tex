@@ -37,8 +37,8 @@
 % Comunicación entre usuario, interfaz y API
 \draw[continuo] (usuario.east) -- node[texto,above=3pt]{navega} (web.west);
 \draw[continuo] (web.east)     -- node[texto,above=3pt]{HTTP}   (api.west);
-\draw[continuo] (usuario.south) -- (0,-0.6)
-  -- node[texto,above=2pt]{ejecuta} (cli.west);
+% Los comandos los corre el operador técnico, no el personal del CESFAM.
+\draw[continuo] (operador.east) -- node[texto,above=2pt]{ejecuta} (cli.west);
 
 % Dependencias entre componentes
 \draw[depende] (api.east) -- node[texto,above=3pt]{invoca} (app.west);

@@ -1,4 +1,6 @@
-% Mapa general del modelo de datos: las áreas, sus entidades y cómo se relacionan.
+% Mapa general del modelo de datos: las áreas, sus entidades y las relaciones entre
+% entidades de áreas distintas. El modelo es estático: las etiquetas nombran relaciones del
+% modelo, no pasos de un proceso.
 % Lo usa la sección «Modelamiento de datos» del capítulo de Análisis. Cada área se
 % detalla en su propia figura, en notación de Chen. El núcleo va arriba, como una banda,
 % porque casi todo lo demás es de un establecimiento: dibujar esa relación desde cada
@@ -44,20 +46,20 @@
 \node[area, minimum height=0pt, anchor=south, text width=15.3cm] (nucleo)
   at ($(nucleo-izq)!0.5!(nucleo-der)$)
   {\textbf{Núcleo:} ESTABLECIMIENTO · PERÍODO\\[2pt]
-   {\footnotesize Lo que KRISHNA recibe, calcula y registra es de un establecimiento; los libros y las mediciones, además, son de un período (figura~\ref{fig:mer-carga}).}};
+   {\footnotesize Las entidades de las demás áreas pertenecen a un ESTABLECIMIENTO; LIBRO y MEDICIÓN corresponden además a un PERÍODO (figura~\ref{fig:mer-carga}).}};
 
 % Relaciones entre áreas
 \draw[enlacearea] (carga) -- node[etiquetaenlace, above=2pt, text width=3.4cm]
-  {cada medición sale de casillas de un libro} (indicadores);
+  {MEDICIÓN proviene de CASILLA; COMPONENTE lee SECCIÓN} (indicadores);
 \draw[enlacearea] (datos.east) -- ++(0.6,0) coordinate (codo)
   |- ([yshift=-0.9cm]indicadores.west);
 \node[etiquetaenlace, anchor=west, text width=3.0cm, align=left]
   at ($(codo |- datos.north)!0.5!(codo |- carga.south) + (0.15,0)$)
-  {una plantilla origina la medición de su corte, y la población es su denominador};
+  {REGISTRO DE PLANTILLA se anota en DEFINICIÓN y origina MEDICIÓN};
 \draw[enlacearea] (indicadores) -- node[etiquetaenlace, right=2pt, text width=2.7cm, align=left]
-  {un cierre fija las cifras de un corte, y un compromiso se anota sobre un indicador}
+  {COMPROMISO se anota sobre DEFINICIÓN}
   (seguimiento);
 \node[etiquetaenlace, text width=5.6cm, fill=none, below=2mm of acceso]
-  {\itshape La bitácora registra lo que se hace en todas las áreas.};
+  {\itshape REGISTRO DE AUDITORÍA puede referirse a una entidad de cualquier área.};
 
 \end{tikzpicture}%
