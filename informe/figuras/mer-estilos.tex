@@ -19,29 +19,34 @@
   % evita cortes de palabra dentro de las figuras
   singuiones/.style={execute at begin node={%
     \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
-  % entidad: rectángulo con el nombre en mayúsculas
+  % entidad: rectángulo con el nombre en mayúsculas; el margen lateral evita que un
+  % nombre largo toque el borde
   entidad/.style={singuiones, rectangle, draw=merBorde, line width=0.9pt, fill=merEntidad,
-    minimum width=3.0cm, minimum height=1.0cm, align=center, font=\bfseries,
-    text=merLinea},
+    minimum width=3.0cm, minimum height=1.1cm, inner xsep=7pt, inner ysep=4pt,
+    align=center, font=\bfseries, text=merLinea},
   % entidad débil: depende de otra para existir y se identifica a través de ella
   entidaddebil/.style={entidad, double, double distance=1.4pt},
   % entidad de otra área: se dibuja para mostrar la relación y se detalla en su figura
   ajena/.style={entidad, dashed, draw=merLinea, fill=merAjena, font=\bfseries\itshape},
-  % relación: rombo con un verbo
+  % relación: rombo con un verbo; el margen interior separa el texto de los lados
   relacion/.style={singuiones, diamond, aspect=2.2, draw=merLinea, line width=0.7pt,
-    fill=white, inner sep=0.5pt, align=center, font=\footnotesize, text=merLinea},
-  % relación que identifica a una entidad débil
-  relaciondebil/.style={relacion, double, double distance=1.1pt},
+    fill=white, inner xsep=2.5pt, inner ysep=2pt, align=center, font=\footnotesize,
+    text=merLinea},
+  % relación que identifica a una entidad débil: el doble trazo come margen, así que
+  % lleva más
+  relaciondebil/.style={relacion, double, double distance=1.1pt, inner xsep=4.5pt,
+    inner ysep=3.5pt},
   % atributo: elipse; el que identifica va subrayado
   atributo/.style={singuiones, ellipse, draw=merLinea, line width=0.5pt, fill=white,
-    inner sep=1pt, minimum height=0.62cm, font=\footnotesize, text=merLinea, align=center},
+    inner sep=1.5pt, minimum height=0.62cm, font=\footnotesize, text=merLinea, align=center},
   % ---- conectores --------------------------------------------------------
   linea/.style={draw=merLinea, line width=0.6pt},
   % cardinalidad: número junto al extremo de una línea, del lado de la entidad
-  card/.style={font=\footnotesize\bfseries, text=merBorde, inner sep=1.2pt},
+  card/.style={font=\footnotesize\bfseries, text=merBorde, inner sep=1.5pt},
   % ---- mapa general --------------------------------------------------------
+  % área: el ancho deja «POBLACIÓN POR TRAMOS · TRAMO» en una sola línea
   area/.style={singuiones, draw=merBorde, line width=0.8pt, rounded corners=4pt,
-    fill=merArea, align=center, text width=5.0cm, inner sep=6pt, font=\small,
+    fill=merArea, align=center, text width=5.4cm, inner sep=6pt, font=\small,
     text=merLinea},
   enlacearea/.style={draw=merLinea, line width=0.7pt},
   etiquetaenlace/.style={singuiones, font=\scriptsize, text=merLinea, fill=white,
@@ -50,36 +55,57 @@
 
 % \clave{<texto>}: atributo que identifica a la entidad, subrayado.
 % \clavedebil{<texto>}: identifica a una entidad débil dentro de su dueña, con subrayado
-% discontinuo.
+% discontinuo. El nodo interior anula la forma, el margen y el alto mínimo que heredaría
+% de la elipse que lo contiene: sin anularlos, el subrayado quedaría lejos del texto y la
+% elipse crecería.
 \newcommand{\clave}[1]{\underline{#1}}
-\newcommand{\clavedebil}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt] (t) {#1};
-  \draw[dashed, line width=0.4pt] ([yshift=-1.6pt]t.south west) -- ([yshift=-1.6pt]t.south east);}}
+\newcommand{\clavedebil}[1]{\tikz[baseline=(t.base)]{\node[shape=rectangle, draw=none,
+  fill=none, inner sep=0pt, outer sep=0pt, minimum width=0pt, minimum height=0pt] (t) {#1};
+  \draw[dashed, dash pattern=on 1.6pt off 1.2pt, line width=0.4pt]
+    ([yshift=-1.6pt]t.south west) -- ([yshift=-1.6pt]t.south east);}}
 
 % \une{<entidad>}{<relación>}{<cardinalidad>}{<lado de la etiqueta>}: línea entre una
-% entidad y una relación, con la cardinalidad del lado de la entidad, a un tercio del
-% camino: más cerca, en una línea horizontal, pisaría el borde de la entidad. El lado es
-% left o right de la línea, mirando desde la entidad hacia la relación.
-\newcommand{\une}[4]{\draw[linea] (#1) -- node[card, pos=0.35, auto=#4] {#3} (#2);}
+% entidad y una relación, con la cardinalidad del lado de la entidad, siempre a la misma
+% distancia de su borde (\distcard), sea larga o corta la línea; más cerca, en una línea
+% horizontal, pisaría el borde. El lado es left o right de la línea, mirando desde la
+% entidad hacia la relación.
+\newcommand{\distcard}{14pt}
+\newcommand{\une}[4]{%
+  \draw[linea] (#1) -- (#2) coordinate[pos=0] (une-desde) coordinate[pos=1] (une-hasta);
+  \path let \p1=(une-desde), \p2=(une-hasta), \n1={veclen(\x2-\x1,\y2-\y1)} in
+    (une-desde) -- node[card, pos={min(0.5,\distcard/\n1)}, auto=#4] {#3} (une-hasta);}
 
-% \recursiva{<entidad>}{<nombre del rombo>}{<punto del rombo>}{<verbo>}: una relación de
-% una entidad consigo misma. El rombo va unido dos veces a la entidad, y cada lado admite
-% a lo más uno. Las cardinalidades van junto al rombo: junto a la entidad, las dos líneas
-% salen casi del mismo punto y se pisarían.
-\newcommand{\recursiva}[4]{%
-  \node[relacion] (#2) at (#3) {#4};
-  \draw[linea] (#1) -- node[card, pos=0.75, auto=left] {0..1} (#2.north);
-  \draw[linea] (#1) -- node[card, pos=0.75, auto=right] {0..1} (#2.south);}
+% \cardjunto{<desde>}{<hasta>}{<cardinalidad>}{<lado>}: la cardinalidad sobre el tramo
+% recto que va de <desde> a <hasta>, a \distcard de <hasta>, que es el vértice de un rombo.
+\newcommand{\cardjunto}[4]{%
+  \path let \p1=(#1), \p2=(#2), \n1={veclen(\x2-\x1,\y2-\y1)} in
+    (#1) -- node[card, pos={max(0.5,1-\distcard/\n1)}, auto=#4] {#3} (#2);}
 
-% \reemplaza{<entidad>}{<nombre del rombo>}{<punto del rombo>}: el historial por
-% reemplazo. Cada versión reemplaza a lo más a una anterior y la reemplaza a lo más
-% una posterior.
-\newcommand{\reemplaza}[3]{\recursiva{#1}{#2}{#3}{reemplaza\\a}}
+% Relación de una entidad consigo misma. El rombo va en una esquina de la entidad, unido
+% a ella por dos líneas en ángulo recto que salen de dos lados distintos, y cada lado
+% admite a lo más uno. Las cardinalidades van junto al rombo; la de la línea que sale del
+% borde de arriba o de abajo va por fuera del lazo, salvo que se pida el otro lado.
+% \recursivaarriba[<lado>]{<entidad>}{<nombre del rombo>}{<punto del rombo>}{<verbo>}:
+% el rombo arriba a la derecha; una línea sale del borde superior y entra por el vértice
+% izquierdo del rombo, la otra sale del borde derecho y entra por el vértice inferior.
+% <lado> es left (por fuera, por omisión) o right (por dentro).
+% \recursivaabajo[<lado>]: lo mismo, con el rombo abajo a la derecha; una línea sale del
+% borde inferior y la otra del derecho. <lado> es right (por fuera, por omisión) o left.
+\newcommand{\salidarec}{0.45cm}
+\newcommand{\recursivaarriba}[5][left]{%
+  \node[relacion] (#3) at (#4) {#5};
+  \draw[linea] ([xshift=-\salidarec]#2.north east) coordinate (rec-a) |- (#3.west);
+  \draw[linea] (#2.east) -| (#3.south);
+  \cardjunto{rec-a |- #3.west}{#3.west}{0..1}{#1}
+  \cardjunto{#3.south |- #2.east}{#3.south}{0..1}{right}}
+\newcommand{\recursivaabajo}[5][right]{%
+  \node[relacion] (#3) at (#4) {#5};
+  \draw[linea] ([xshift=-\salidarec]#2.south east) coordinate (rec-a) |- (#3.west);
+  \draw[linea] (#2.east) -| (#3.north);
+  \cardjunto{rec-a |- #3.west}{#3.west}{0..1}{#1}
+  \cardjunto{#3.north |- #2.east}{#3.north}{0..1}{left}}
 
-% \recursivaarriba y \reemplazaarriba: lo mismo, con el rombo arriba a la derecha de la
-% entidad, para cuando sus cuatro lados ya están ocupados. Las líneas llegan a los
-% vértices izquierdo e inferior del rombo; al de arriba, una lo cruzaría.
-\newcommand{\recursivaarriba}[4]{%
-  \node[relacion] (#2) at (#3) {#4};
-  \draw[linea] (#1) -- node[card, pos=0.75, auto=left] {0..1} (#2.west);
-  \draw[linea] (#1) -- node[card, pos=0.75, auto=right] {0..1} (#2.south);}
-\newcommand{\reemplazaarriba}[3]{\recursivaarriba{#1}{#2}{#3}{reemplaza\\a}}
+% El historial por reemplazo: cada versión reemplaza a lo más a una anterior y la
+% reemplaza a lo más una posterior.
+\newcommand{\reemplazaarriba}[4][left]{\recursivaarriba[#1]{#2}{#3}{#4}{reemplaza\\a}}
+\newcommand{\reemplazaabajo}[4][right]{\recursivaabajo[#1]{#2}{#3}{#4}{reemplaza\\a}}

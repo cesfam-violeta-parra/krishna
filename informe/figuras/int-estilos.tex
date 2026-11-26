@@ -1,0 +1,99 @@
+% Estilos de las figuras de la sección «Diseño de interfaz y navegación»: la maqueta del
+% esquema de pantalla, la jerarquía del menú y el mapa de navegación. Se carga dentro de cada
+% figura (\input{figuras/int-estilos}), igual que uml-estilos y mer-estilos, y una vez al
+% comienzo de la sección, porque la tabla de colores usa los glifos de abajo. Los comandos
+% van con \providecommand: cargarlo dos veces no los redefine.
+% La paleta es la del informe: el azul UBB y los grises. La interfaz es oscura, pero las
+% maquetas van claras, para que se lean impresas.
+
+% --------------------------------------------------------------------------
+%  1. PALETA
+% --------------------------------------------------------------------------
+\colorlet{intLinea}{black!78}     % trazo general y texto
+\colorlet{intBorde}{azulubb}      % borde de lo que se destaca
+\colorlet{intVideo}{azulubb!9}    % el fondo de video, en la maqueta
+\colorlet{intVidrio}{white}       % piezas de la barra, tarjetas y campos
+\colorlet{intTenue}{black!55}     % texto secundario de la maqueta
+\colorlet{intZona}{azulubb!3}     % fondo de las zonas del mapa
+
+% --------------------------------------------------------------------------
+%  2. ESTILOS
+% --------------------------------------------------------------------------
+\tikzset{
+  % evita cortes de palabra dentro de las figuras
+  intsinguiones/.style={execute at begin node={%
+    \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
+  % ---- maqueta del esquema de pantalla -------------------------------------
+  intmarco/.style={draw=intLinea, line width=0.8pt, rounded corners=4pt, fill=intVideo},
+  intpieza/.style={draw=intBorde, line width=0.6pt, rounded corners=3pt, fill=intVidrio},
+  inttarjeta/.style={draw=black!40, line width=0.6pt, rounded corners=4pt, fill=intVidrio},
+  intseccion/.style={intsinguiones, font=\scriptsize, text=intLinea, inner sep=2.2pt,
+    rounded corners=5pt, minimum height=0.42cm},
+  intseccionabierta/.style={intseccion, fill=azulubb, text=white, font=\scriptsize\bfseries},
+  intcampo/.style={draw=black!40, line width=0.5pt, rounded corners=1.5pt, fill=white},
+  intboton/.style={intsinguiones, draw=azulubb, line width=0.6pt, rounded corners=2pt,
+    fill=azulubb, text=white, font=\scriptsize\bfseries, inner sep=3pt},
+  intbotonsuave/.style={intsinguiones, draw=black!40, line width=0.5pt, rounded corners=2pt,
+    fill=white, text=intLinea, font=\scriptsize, inner sep=3pt},
+  intnumero/.style={circle, fill=azulubb, text=white, font=\scriptsize\bfseries,
+    inner sep=0pt, minimum size=0.44cm},
+  inttexto/.style={intsinguiones, font=\scriptsize, text=intLinea, inner sep=1pt},
+  inttenue/.style={intsinguiones, font=\scriptsize, text=intTenue, inner sep=1pt},
+  % la «i» de las ayudas: un círculo con una i cursiva
+  intayuda/.style={circle, draw=azulubb, line width=0.5pt, fill=white, text=azulubb,
+    font=\fontsize{6.5}{6.5}\selectfont\bfseries\itshape, inner sep=0pt, minimum size=0.3cm},
+  % ---- jerarquía del menú --------------------------------------------------
+  intopcion/.style={intsinguiones, draw=intBorde, line width=0.7pt, rounded corners=2pt,
+    fill=white, align=left, font=\footnotesize, text=intLinea, inner sep=4pt},
+  intraiz/.style={intopcion, fill=azulubb!8, align=center, font=\small\bfseries},
+  intrama/.style={draw=intLinea, line width=0.6pt},
+  intnivel/.style={circle, draw=intLinea, line width=0.5pt, fill=white, text=intLinea,
+    font=\fontsize{6.5}{6.5}\selectfont\bfseries, inner sep=0pt, minimum size=0.52cm},
+  % ---- mapa de navegación --------------------------------------------------
+  intpantalla/.style={intsinguiones, draw=intBorde, line width=0.7pt, rounded corners=2pt,
+    fill=white, align=center, font=\scriptsize, text=intLinea, text width=1.8cm,
+    inner sep=2.5pt, minimum height=0.95cm},
+  intpantallaancha/.style={intpantalla, text width=2.35cm},
+  % lo que no es una pantalla propia, sino un aviso en el lugar de la pantalla
+  intaviso/.style={intpantalla, dashed, draw=intLinea, fill=black!3, text width=2.35cm},
+  intbarra/.style={intsinguiones, draw=intBorde, line width=1pt, rounded corners=3pt,
+    fill=azulubb!8, align=center, font=\scriptsize, text=intLinea, inner sep=4pt},
+  intzona/.style={draw=black!30, line width=0.6pt, rounded corners=5pt, fill=intZona},
+  intgrupo/.style={draw=black!40, line width=0.5pt, dashed, rounded corners=3pt},
+  intnombrezona/.style={font=\small\bfseries, text=intLinea, inner sep=4pt},
+  intva/.style={-{Stealth[length=4.5pt]}, line width=0.6pt, draw=intLinea},
+  intvuelve/.style={-{Stealth[length=4.5pt]}, line width=0.6pt, draw=intLinea, dashed},
+  intdesdebarra/.style={-{Stealth[length=4.5pt]}, line width=0.8pt, draw=azulubb},
+  introtulo/.style={intsinguiones, font=\fontsize{7}{8}\selectfont, text=intLinea,
+    inner sep=1pt, align=center},
+  introtulofondo/.style={introtulo, fill=white, inner sep=1.2pt},
+  intinicio/.style={circle, draw=intLinea, line width=0.9pt, fill=white, minimum size=0.36cm,
+    inner sep=0pt},
+}
+
+% --------------------------------------------------------------------------
+%  3. GLIFOS
+%    La interfaz acompaña cada estado con un glifo. La fuente del informe no trae varios de
+%    ellos, así que se dibujan: toman el color y el tamaño del texto que los rodea.
+% --------------------------------------------------------------------------
+\providecommand{\intlleno}{\tikz[baseline=-0.62ex]\fill (0,0) circle (0.3em);}
+\providecommand{\intvacio}{\tikz[baseline=-0.62ex]\draw[line width=0.07em] (0,0) circle (0.27em);}
+\providecommand{\intmedio}{\tikz[baseline=-0.62ex]{\draw[line width=0.07em] (0,0) circle (0.27em);
+  \fill (0,0.27em) arc[start angle=90, end angle=270, radius=0.27em] -- cycle;}}
+\providecommand{\intraya}{\rule[0.52ex]{0.75em}{0.07em}}
+\providecommand{\intpunto}{\textperiodcentered}
+\providecommand{\intbaja}{\tikz[baseline=-0.62ex]\fill (-0.3em,0.2em) -- (0.3em,0.2em) -- (0,-0.3em) -- cycle;}
+\providecommand{\intsube}{\tikz[baseline=-0.62ex]\fill (-0.3em,-0.22em) -- (0.3em,-0.22em) -- (0,0.28em) -- cycle;}
+\providecommand{\intvisto}{\tikz[baseline=-0.62ex]\draw[line width=0.09em, line cap=round,
+  line join=round] (-0.3em,0) -- (-0.08em,-0.24em) -- (0.32em,0.27em);}
+\providecommand{\intcruz}{\tikz[baseline=-0.62ex]\draw[line width=0.09em, line cap=round]
+  (-0.24em,-0.24em) -- (0.24em,0.24em) (-0.24em,0.24em) -- (0.24em,-0.24em);}
+% el triángulo chico de un menú que se despliega; no es un dibujo, para poder ir dentro de un
+% nodo de las figuras
+\providecommand{\intdespliega}{\raisebox{0.15ex}{\scalebox{0.7}{$\blacktriangledown$}}}
+% una dirección de la pantalla, en letra fija y más chica, para que quepa en un nodo
+\providecommand{\intruta}[1]{{\fontsize{6.5}{7.5}\selectfont\ttfamily #1}}
+% una muestra del color: \intmuestra{86EFAC}
+\providecommand{\intmuestra}[1]{{\definecolor{intcolordemuestra}{HTML}{#1}%
+  \tikz[baseline=-0.3ex]\filldraw[fill=intcolordemuestra, draw=black!45, line width=0.3pt]
+  (0,-0.3ex) rectangle (1.6ex,1.3ex);}}

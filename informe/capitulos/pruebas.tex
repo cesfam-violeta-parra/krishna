@@ -1,63 +1,136 @@
 \capitulo{Pruebas}
 \label{cap:pruebas}
 
-\begin{alborde}
-Adaptación basada en \textit{IEEE Software Test Documentation} Std 829-1998
-\end{alborde}
+% Capítulo de Pruebas. Sigue las seis secciones de la plantilla de la Escuela (adaptación de
+% IEEE Std 829-1998), en versión corta. Las cifras salen de la integración continua del 17 de
+% noviembre de 2026 sobre el commit b445c19, del ensayo de carga del 17 de noviembre, del de
+% sesiones simultáneas del 19 de noviembre y de los simulacros de restauración en parra.
+
+Este capítulo sigue la adaptación de IEEE Std 829-1998 de la plantilla de la Escuela. Se probó KRISHNA en su versión 0.1.59, siempre con datos sintéticos: un CESFAM ficticio y libros REM armados sobre los formatos en blanco del Ministerio de Salud. Con esos datos, las pruebas demuestran que el flujo funciona y que las reglas se cumplen, pero no que las cifras sean las que calcula el CESFAM.
 
 \section{Elementos de prueba}
+\label{sec:pru-elementos}
 
-\begin{alborde}
-Componentes, módulos o sistemas que serán probados. Cada uno de estos elementos se describe brevemente.
-\end{alborde}
-
-\section{Especificación de las pruebas}
-
-\begin{alborde}
-Indicar las características que serán probadas, por ejemplo funcionalidad, desempeño, resistencia, interfaz y navegación o seguridad.
-\end{alborde}
-
-\vspace{\baselineskip}
-\begin{itemize}[leftmargin=2.4cm]
-  \item Características a probar. Por ejemplo: funcionalidad, desempeño, resistencia, interfaz y navegación o seguridad.
-  \item Nivel de prueba. Por ejemplo: Unidad, Integración, Sistema, Aceptación
-  \item Objetivo de la Prueba. Que se espera encontrar o detectar
-  \item Enfoque para la definición de casos de prueba. Por ejemplo: Caja negra, caja blanca
-  \item Técnicas para la definición de casos de prueba. Por ejemplo: Técnicas para la definición de casos de prueba (valores límites, particiones, complejidad ciclomática, etc. )
-  \item Actividades de prueba. Procedimiento necesario para ejecutar las pruebas, incluye la preparación o configuración de hardware o software, la ejecución de las pruebas según el orden requerido, la acciones después de ejecutar las pruebas.
-  \item Criterios de cumplimiento. Criterio a cumplir para dar por terminada y superada la prueba.
+Se probaron cuatro elementos:
+\begin{itemize}
+  \item \textbf{El servicio:} las reglas de cálculo, la lectura de los libros, el acceso a la base de datos y la API.
+  \item \textbf{La base de datos:} PostgreSQL, con sus migraciones y el rol con que entra el servicio.
+  \item \textbf{La interfaz:} las pantallas de la aplicación web.
+  \item \textbf{El despliegue:} los contenedores, el respaldo y el simulacro de restauración.
 \end{itemize}
 
-\vspace{\baselineskip}
-\noindent\hspace*{-\sangria}{\fuentetabla
-\begin{tabularx}{\dimexpr\textwidth+\sangria}{@{}X|C{1.1cm}|C{1.2cm}|C{1.6cm}|L{2.6cm}|C{1.4cm}|X@{}}
+\section{Especificación de las pruebas}
+\label{sec:pru-especificacion}
+
+La tabla~\ref{tab:pru-especificacion} resume qué se prueba de cada atributo de calidad, en qué nivel, cómo y cuándo se da por cumplido.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{2.6cm}L{2.2cm}>{\raggedright\arraybackslash}XL{1.5cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Especificación de las pruebas.}\label{tab:pru-especificacion}\\
 \gruesa
-\textbf{Características a probar} & \textbf{Nivel de prueba} & \textbf{Objetivo de la Prueba} & \textbf{Enfoque para la definición de casos de prueba} & \textbf{Técnicas para la definición de casos de prueba} & \textbf{Actividades de prueba} & \textbf{Criterios de cumplimiento} \\ \hline
- & & & & & & \\[8pt] \hline
- & & & & & & \\ \hline
- & & & & & & \\ \hline
- & & & & & & \\ \hline
- & & & & & & \\ \gruesa
-\end{tabularx}}
+\textbf{Característica} & \textbf{Nivel} & \textbf{Objetivo} & \textbf{Enfoque} & \textbf{Criterio de cumplimiento} \\ \hline
+\endfirsthead
+\caption[]{Especificación de las pruebas (continuación).}\\
+\gruesa
+\textbf{Característica} & \textbf{Nivel} & \textbf{Objetivo} & \textbf{Enfoque} & \textbf{Criterio de cumplimiento} \\ \hline
+\endhead
+Funcionalidad (RF y RN) & Unidad, integración y sistema & Que cada cálculo, validación y estado sea el que piden los requerimientos & Caja negra & Todas las pruebas aprueban \\ \hline
+Corrección frente al CESFAM & Aceptación & Que las cifras coincidan con el cálculo manual de un corte cerrado & Caja negra & Cada indicador coincide o su diferencia está explicada \\ \hline
+Seguridad (RNF02 y RNF09) & Unidad, integración y sistema & Que nadie vea o haga lo que no le corresponde y que la bitácora no se altere & Caja negra y blanca & Ningún acceso indebido y ninguna alteración sin detectar \\ \hline
+Fiabilidad (RNF03 y RNF09) & Integración y sistema & Que una falla no pierda libros y que el respaldo se pueda restaurar & Caja negra & La cola sigue y el respaldo vuelve entero \\ \hline
+Desempeño (RNF01) & Sistema & Que un libro tarde menos de 180 s y la síntesis menos de 3 s & Caja negra & Se cumple en el servidor en que opera KRISHNA \\ \hline
+Mantenibilidad (RNF05 y RNF08) & Unidad e integración & Que un formato o una fuente nueva no obliguen a cambiar el cálculo & Caja negra & Las recetas y la fuente nueva funcionan sin tocar el núcleo \\ \hline
+Usabilidad y compatibilidad (RNF04, RNF06 y RNF07) & Sistema y aceptación & Que el personal use KRISHNA solo, con buen contraste y en los navegadores de uso común & Caja negra & Cada pantalla cumple WCAG 2.1 AA y funciona en Chrome, Firefox y Edge \\ \gruesa
+\end{xltabular}}
+
+Las pruebas automáticas corren en cada cambio, contra una base de datos desechable. Todos los requerimientos funcionales y las reglas de negocio tienen pruebas automáticas, salvo el buscador (RF11) y la marca de estimación (RN6), que solo existen en la interfaz.
 
 \section{Responsables de las pruebas}
+\label{sec:pru-responsables}
 
-\begin{alborde}
-Detallar los responsables de la ejecución de las distintas pruebas que serán realizadas, ya sean por elementos o por niveles.
-\end{alborde}
+Las pruebas las preparó y ejecutó el equipo del proyecto. Las pruebas de aceptación requieren además personal del CESFAM: una persona por rol y quien calcula hoy los indicadores.
 
 \section{Calendario de pruebas}
+\label{sec:pru-calendario}
 
-\begin{alborde}
-Calendarización de las distintas actividades de prueba que serán realizadas, ya sean por elementos, niveles o características.
-\end{alborde}
+Las pruebas automáticas crecieron con cada incremento (tabla~\ref{tab:incrementos}): las del lector y el cálculo en I1, las de IAAPS y el acceso por rol en I2, y las de la operación completa en I3. En I4 se hicieron los simulacros de restauración (10 al 12 de noviembre), el ensayo de carga (17 de noviembre) y el de sesiones simultáneas (19 de noviembre). El contraste contra el cálculo manual y las pruebas con el personal del CESFAM, planificados para I4, no se ejecutaron.
 
 \section{Detalle de las pruebas}
+\label{sec:pru-detalle}
 
-\begin{alborde}
-Incluir el detalle de las pruebas según las tablas de anexo~\ref{cap:anexo-pruebas}.
-\end{alborde}
+\subsection{Pruebas automáticas}
+\label{sec:pru-automaticas}
 
-\section{Conclusiones de Prueba}
+KRISHNA tiene 827 pruebas automáticas, todas del servicio (tabla~\ref{tab:pru-niveles}). En la última corrida, del 17 de noviembre de 2026, aprobaron todas. La interfaz no tiene pruebas automáticas.
 
-Concluya respecto al proceso y énfasis de las pruebas realizadas, así como en los resultados obtenidos.
+\begin{table}[H]
+\centering
+\caption{Pruebas automáticas por nivel.}
+\label{tab:pru-niveles}
+{\fuentecuadro
+\begin{tabular}{@{}L{3.2cm}L{7.6cm}C{1.4cm}@{}}
+\gruesa
+\textbf{Nivel} & \textbf{Qué prueba} & \textbf{Pruebas} \\ \hline
+Unidad & Una regla o función, sin base de datos & 410 \\ \hline
+Integración & El servicio con PostgreSQL & 355 \\ \hline
+Sistema & La API completa, con cada rol & 60 \\ \hline
+Punta a punta & El trabajo de cinco roles, de la carga a la bitácora & 2 \\ \hline
+\textbf{Total} & & \textbf{827} \\ \gruesa
+\end{tabular}}
+\end{table}
+
+\subsection{Cobertura}
+\label{sec:pru-cobertura}
+
+La cobertura se midió con coverage.py sobre la misma versión, con las 827 pruebas: ejecutan el 92,3\,\% de las líneas y el 85,2\,\% de las ramas de decisión del código del servicio, un 91\,\% en conjunto. La cobertura es mayor en el dominio, con las reglas de cálculo (96,3\,\%), y menor en los comandos de terminal (75,6\,\%), porque tres de ellos, que solo llaman a funciones del servicio ya probadas, no tienen pruebas propias; sin los comandos, la cobertura es de 93,6\,\%. La interfaz no tiene pruebas automáticas, así que su cobertura no se mide. El detalle por paquete está en el anexo~\ref{cap:anexo-pruebas} (tabla~\ref{tab:anx-pru-cobertura}).
+
+\subsection{Resultados por atributo de calidad}
+\label{sec:pru-atributos}
+
+La tabla~\ref{tab:pru-atributos} da el resultado de cada atributo de calidad.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{1.3cm}>{\raggedright\arraybackslash}XL{2.6cm}@{}}
+\caption{Resultados de los atributos de calidad.}\label{tab:pru-atributos}\\
+\gruesa
+\textbf{Atributo} & \textbf{Qué se hizo} & \textbf{Resultado} \\ \hline
+\endfirsthead
+\caption[]{Resultados de los atributos de calidad (continuación).}\\
+\gruesa
+\textbf{Atributo} & \textbf{Qué se hizo} & \textbf{Resultado} \\ \hline
+\endhead
+RNF01 & Un libro completo se procesó en 3,3 s y la síntesis respondió en 0,04 s, en el computador de desarrollo & Cumple, sin medir en parra \\ \hline
+RNF02 & Cada rol contra cada ruta, y un referente contra los datos de otra unidad & Cumple \\ \hline
+RNF03 & Requiere la marcha blanca & No ejecutada \\ \hline
+RNF04 & Requiere personal del CESFAM & No ejecutada \\ \hline
+RNF05 & Se sumó el formato 2025 solo con el catálogo & Cumple \\ \hline
+RNF06 & Se midió el contraste de 2\,821 textos: todos sobre 4,5:1 & En parte \\ \hline
+RNF07 & Se usó un navegador de escritorio y los anchos de teléfono y tableta & En parte \\ \hline
+RNF08 & Una fuente en memoria reemplazó al libro Excel & Cumple \\ \hline
+RNF09 & Cuatro simulacros devolvieron la base, la bitácora y los libros enteros & En parte \\ \gruesa
+\end{xltabular}}
+
+\subsection{Desempeño bajo carga}
+\label{sec:pru-carga}
+
+El 17 de noviembre de 2026 se cargó KRISHNA con clientes simultáneos en el computador de desarrollo. La síntesis se mantuvo bajo los 3 segundos de RNF01 hasta 50 clientes y los superó con 100 (anexo~\ref{cap:anexo-pruebas}, figura~\ref{fig:esfuerzo-navegacion}). Desde 350 clientes, KRISHNA se saturó, y al retirar la carga volvió a sus tiempos normales. Los libros se validaron siempre en menos de 90 segundos, pero en ráfagas de 64 y 96 libros el navegador perdió la confirmación de muchas subidas.
+
+
+\subsection{Sesiones simultáneas y seguridad}
+\label{sec:pru-sesiones}
+
+El 19 de noviembre de 2026 se probaron cinco cuentas actuando a la vez. Cada libro quedó con su responsable, el mismo archivo subido dos veces quedó una sola vez, la Dirección no pudo subir libros y, cuando dos personas guardaron la misma meta, se guardó una y la otra se rechazó.
+
+En seguridad, se probaron el control de acceso de cada rol contra cada ruta, la autenticación con dos factores, con un teléfono real en \texttt{parra}, y veinte cadenas de ataque de inyección de SQL en cada campo de cada ruta, sin ninguna filtración. El detalle está en el anexo~\ref{cap:anexo-pruebas}.
+
+\subsection{Aceptación}
+\label{sec:pru-aceptacion}
+
+Las pruebas de aceptación no se ejecutaron: el contraste contra el cálculo manual de un corte cerrado, las tareas de cada rol con personal del CESFAM y la autonomía (RNF04). Sin el contraste, la exactitud de las cifras de KRISHNA frente al cálculo del CESFAM no está demostrada.
+
+\section{Conclusiones de prueba}
+\label{sec:pru-conclusiones}
+
+Las 827 pruebas automáticas aprueban, corren solas en cada cambio y cubren el 91\,\% del código del servicio, bajo el 98\,\% que se espera en la industria; subirla, empezando por los comandos de terminal, queda como trabajo futuro. Con datos sintéticos se demuestran el acceso por rol y por unidad, el formato anual nuevo y la fuente sustituible. Las pruebas también encontraron fallas: la síntesis se pone lenta desde unos 100 clientes simultáneos y, en ráfagas grandes, la subida pierde su confirmación.
+
+Lo probado demuestra que KRISHNA funciona. Que sus cifras sean las del CESFAM queda para el contraste contra el cálculo manual y para las pruebas con su personal.

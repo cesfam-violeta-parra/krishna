@@ -1,12 +1,51 @@
 \capitulo{Conclusiones}
 \label{cap:conclusiones}
 
-En primera instancia el alumno debe hacer la contrastación de los objetivos del proyecto y del sistema planteados y alcanzado al final del proyecto.
+% Capítulo de Conclusiones. Sigue la plantilla de la Escuela: primero contrasta los objetivos
+% del proyecto y del software con lo alcanzado; después, el ajuste de la metodología, las
+% herramientas y la planificación, y al final las conclusiones generales, académicas y
+% personales. Las cifras salen del capítulo de Pruebas.
 
-Se planean conclusiones respecto al ajuste de las herramientas, lenguajes o metodologías utilizadas y la planificación inicial del proyecto.
+Este capítulo contrasta los objetivos del proyecto y del software con lo alcanzado al término del proyecto, revisa el ajuste de la metodología, las herramientas y la planificación, y presenta las conclusiones generales. Una distinción recorre todo el capítulo: hasta la entrega, KRISHNA operó con datos sintéticos, que demuestran que el flujo funciona y que las reglas se cumplen, pero no que sus cifras coincidan con las que calcula hoy el CESFAM.
 
-Para terminar se incluyen conclusiones generales del proyecto desde los puntos de vista:
-\begin{itemize}
-  \item Académico
-  \item Personal
-\end{itemize}
+\section{Objetivos del proyecto}
+\label{sec:concl-objetivos-proyecto}
+
+El objetivo general era desarrollar una plataforma que automatizara la transformación de los Resúmenes Estadísticos Mensuales y de los datos de estructura y proceso en indicadores verificables y trazables, aplicada a la familia IAAPS. KRISHNA cumple ese objetivo en su alcance: recibe los libros REM de las series A y P, los valida, calcula los indicadores IAAPS y muestra, para cada cifra, las casillas y el libro de los que proviene. Los objetivos específicos se alcanzaron como sigue:
+
+\begin{description}
+  \item[OE1.] El proceso actual se caracterizó en el capítulo~\ref{cap:contexto}: sus fuentes, responsables y plazos, y el modelo BPMN del ciclo del dato.
+  \item[OE2.] La base de datos integra las series A y P, la población inscrita validada y las metas en cuatro capas, y el linaje une cada medición con sus casillas de origen (sección~\ref{sec:bd-capas}).
+  \item[OE3.] La ingesta valida cada libro con las reglas de su serie y conserva el original sin modificarlo. El formato de cada serie se declara por año normativo: el formato de 2025 se incorporó solo con el catálogo, sin modificar el código (RNF05).
+  \item[OE4.] Cada indicador se define en un catálogo YAML versionado por año normativo, con su numerador, su denominador, su meta y su fuente; un cambio en la forma de calcular entra como una versión nueva y las mediciones anteriores conservan la suya (RN2).
+  \item[OE5.] La proyección compara el avance acumulado con el esperado a la fecha y estima la cifra al cierre del año, marcada como estimación y separada de lo medido (RF08 y RN6).
+  \item[OE6.] La interfaz web presenta los indicadores, las brechas y el cuadro síntesis según el rol y la unidad de cada usuario, con cinco roles y once permisos (sección~\ref{sec:rbac}).
+\end{description}
+
+\section{Objetivos del software}
+\label{sec:concl-objetivos-software}
+
+Los objetivos del software se cumplen con su uso, por lo que al término del proyecto solo es posible evaluar si KRISHNA ofrece las funciones que los hacen posibles. Las funciones de los objetivos OS1 a OS6 están implementadas: la carga y validación de libros, el cálculo trazable, el registro de los datos del establecimiento, el seguimiento antes del corte, el seguimiento de los compromisos y el control de acceso con bitácora. Todas tienen pruebas automáticas, salvo el buscador y la marca de estimación, que existen solo en la interfaz. Las 827 pruebas automáticas aprueban, y cubren el 91\,\% del código del servicio (sección~\ref{sec:pru-cobertura}).
+
+Tres verificaciones quedaron pendientes, y de ellas depende afirmar que los objetivos del software se cumplen en el CESFAM. La primera es el contraste de las cifras de KRISHNA contra el cálculo manual de un corte cerrado: sin él, la exactitud de los indicadores frente al cálculo del establecimiento no está demostrada. La segunda es la demostración de autonomía del personal del CESFAM (RNF04). La tercera es la marcha blanca, que mide la disponibilidad en la infraestructura en que KRISHNA opere (RNF03).
+
+\section{Metodología, herramientas y planificación}
+\label{sec:concl-metodologia}
+
+La planificación en cuatro incrementos, cada uno una rebanada vertical que atraviesa la ingesta, el cálculo, los servicios y la interfaz, resultó adecuada: cada incremento terminó en algo demostrable, y los problemas de integración aparecieron temprano, cuando corregirlos era barato.
+
+La planificación tuvo un ajuste importante: el 29 de octubre de 2026 el alcance se redujo a la familia IAAPS, y COMGES, las metas sanitarias y los PRAPS pasaron a trabajo futuro. La reducción permitió terminar una familia completa, con su cálculo, su seguimiento y su cierre, en vez de varias a medias. El incremento final, que incluía el contraste contra el cálculo manual y las pruebas con el personal del CESFAM, no alcanzó a ejecutarse, porque ambas actividades dependen de la disponibilidad del establecimiento.
+
+Las herramientas elegidas en el diseño se mantuvieron durante todo el proyecto: Pandera permitió declarar las reglas de validación por serie, PostgreSQL sostuvo con sus restricciones varias reglas de negocio y el catálogo YAML separó las reglas de cálculo del código. La integración y el despliegue continuos, con un respaldo que se restaura antes de cada migración, permitieron desplegar con frecuencia sin perder datos.
+
+\section{Trabajo futuro}
+\label{sec:concl-futuro}
+
+El trabajo futuro se ordena por prioridad. Primero, el contraste de las cifras contra el cálculo manual de un corte cerrado, con datos reales del CESFAM, y la demostración de autonomía del personal. Segundo, el traslado de KRISHNA a una infraestructura autorizada por el establecimiento, con entrada solo por HTTPS. Tercero, las mejoras que mostraron las pruebas: la síntesis, que se vuelve lenta desde unos cien clientes simultáneos; la confirmación de las subidas en ráfagas grandes; la cobertura del servicio, que debe subir del 91\,\% actual hacia el 98\,\%, empezando por los comandos de terminal, y las pruebas automáticas de la interfaz, que hoy no tiene. Por último, la incorporación de las familias COMGES, metas sanitarias y PRAPS, que el diseño admite como nuevas definiciones del catálogo.
+
+\section{Conclusiones generales}
+\label{sec:concl-generales}
+
+\paragraph{Desde el punto de vista académico.} El proyecto aplicó, sobre un problema real del sector público de salud, los contenidos de la carrera: el levantamiento de procesos con BPMN, la especificación de requerimientos y casos de uso, el modelamiento de datos, el diseño de una arquitectura que aísla las reglas de negocio, la seguridad de una aplicación web y las pruebas automáticas. La mayor dificultad no fue técnica, sino de dominio: comprender las orientaciones técnicas del Ministerio de Salud y traducirlas a reglas de cálculo verificables. La trazabilidad de cada cifra hasta su casilla de origen, que fue el eje del diseño, es también la respuesta al problema planteado: un indicador en el que no se confía no sirve para decidir.
+
+\paragraph{Desde el punto de vista personal.} El proyecto exigió trabajar con una institución real, con sus plazos, sus documentos y su lenguaje, y sostener durante catorce semanas un ritmo de entregas demostrables. La experiencia mostró el valor de distinguir lo demostrado de lo estimado y de declarar con precisión lo que queda pendiente.

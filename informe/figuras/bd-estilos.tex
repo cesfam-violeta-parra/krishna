@@ -1,0 +1,134 @@
+% Estilos de las figuras del diseño físico de la base de datos, sobre TikZ: el paso de
+% un dato por las capas y los diagramas relacionales de cada área.
+% Se carga dentro del entorno figure (\input{figuras/bd-estilos}), igual que
+% mer-estilos y uml-estilos, así que los estilos valen solo para esa figura.
+% La paleta es la misma del resto del informe: el azul UBB y los grises.
+
+% --------------------------------------------------------------------------
+%  1. PALETA
+% --------------------------------------------------------------------------
+\colorlet{bdLinea}{black!78}      % trazo general y texto
+\colorlet{bdBorde}{azulubb}       % borde de las tablas
+\colorlet{bdCabecera}{azulubb!12} % banda con el nombre de cada tabla
+\colorlet{bdAjena}{black!3}       % relleno de una tabla que se detalla en otra área
+\colorlet{bdCapa}{azulubb!4}      % fondo de las capas
+\colorlet{bdTipo}{black!58}       % tipos de dato, esquemas y notas
+
+% --------------------------------------------------------------------------
+%  2. ESTILOS
+% --------------------------------------------------------------------------
+\tikzset{
+  % evita cortes de palabra dentro de las figuras
+  bdsinguiones/.style={execute at begin node={%
+    \hyphenpenalty=10000\exhyphenpenalty=10000\hbadness=10000\relax}},
+  % banda con el esquema y el nombre de una tabla
+  bdcabecera/.style={bdsinguiones, draw=bdBorde, line width=0.8pt, fill=bdCabecera,
+    anchor=north, inner xsep=4pt, inner ysep=3pt, align=center, font=\footnotesize,
+    text=bdLinea},
+  % las columnas de una tabla, una por línea
+  bdcuerpo/.style={bdsinguiones, draw=bdBorde, line width=0.8pt, fill=white,
+    anchor=north, inner xsep=4pt, inner ysep=3pt, align=left, font=\footnotesize,
+    text=bdLinea},
+  % tabla de otra área: borde discontinuo y sin columnas, que están en la figura de su área
+  bdajena/.style={bdsinguiones, draw=bdLinea, dashed, line width=0.7pt, fill=bdAjena,
+    inner xsep=5pt, inner ysep=3pt, align=center, font=\footnotesize, text=bdLinea},
+  % llave foránea: flecha desde la tabla que la tiene hasta la tabla a la que apunta
+  bdllave/.style={-{Stealth[length=5pt]}, line width=0.6pt, draw=bdLinea},
+  % tramo de una llave foránea que se une a otra que va a la misma columna, antes de su punta
+  bdrama/.style={bdllave, -},
+  % relación por valores, sin llave foránea: línea punteada, sin flecha
+  bdvalor/.style={line width=0.6pt, draw=bdLinea, dash pattern=on 1.6pt off 1.6pt},
+  % texto junto a una línea
+  bdrotulo/.style={bdsinguiones, font=\scriptsize, text=bdLinea, fill=white,
+    inner sep=1.2pt, align=center},
+  % ---- figura del recorrido de un dato por las capas -------------------------
+  % la base completa
+  bdbase/.style={draw=bdLinea, line width=0.9pt, rounded corners=4pt, fill=white},
+  % una capa: fondo azul tenue
+  bdcapa/.style={draw=bdBorde, line width=0.6pt, rounded corners=3pt, fill=bdCapa},
+  % nombre de una capa, a su izquierda
+  bdnombrecapa/.style={bdsinguiones, align=center, text width=2.5cm, font=\small,
+    text=bdLinea},
+  % una o más filas de ejemplo dentro de una capa
+  bdfila/.style={bdsinguiones, draw=bdBorde, line width=0.7pt, fill=white,
+    rounded corners=2pt, align=left, font=\footnotesize, text=bdLinea,
+    inner xsep=5pt, inner ysep=4pt, anchor=north west},
+  % el volumen donde vive el libro original, fuera de la base
+  bdvolumen/.style={bdsinguiones, shape=cylinder, shape border rotate=90, aspect=0.18,
+    draw=bdLinea, line width=0.8pt, fill=bdAjena, align=center, font=\footnotesize,
+    text=bdLinea, inner xsep=8pt, inner ysep=6pt},
+}
+
+% --------------------------------------------------------------------------
+%  3. MACROS
+%
+%    \bdtabla{<nodo>}{<punto>}{<ancho>}{<esquema>}{<tabla>}{<columnas>}
+%      Una tabla: arriba la banda con su esquema y su nombre, y debajo sus columnas.
+%      El punto es el centro del borde superior. Deja tres nodos: <nodo>-cab, la banda;
+%      <nodo>-cue, las columnas, y <nodo>, el recuadro entero. Deja además, para cada
+%      columna, dos puntos a la altura de su línea: <nodo>-i<n> en el borde izquierdo y
+%      <nodo>-d<n> en el derecho, donde <n> es el número de la columna, contado desde
+%      arriba (la llave primaria id es la 1). Las flechas de las llaves foráneas salen y
+%      llegan por esos puntos, para que se vea qué columna apunta a cuál.
+%    \bdcol{<marca>}{<columna>}{<tipo>}
+%      Una columna, con su marca (PK llave primaria, FK llave foránea, UQ única) y su
+%      tipo a la derecha. Cada columna termina su línea, y todas miden lo mismo de alto.
+%    \bdnota{<texto>}
+%      Una línea en cursiva al pie de la tabla: una restricción, o cuántas columnas no
+%      se muestran. Va después de las columnas.
+%    \bdajena[<opciones>]{<nodo>}{<punto>}{<esquema.tabla>}{<dónde se detalla>}
+%      Una tabla de otra área, con borde discontinuo y sin columnas. Las opciones son
+%      las del nodo, como anchor=west para que el punto sea el centro de su lado
+%      izquierdo. Un nombre largo se corta en dos líneas después del punto: con
+%      \allowbreak tras el punto y un ancho, como text width=3.4cm, entre las opciones.
+%    \bdunion{<punto>}
+%      Un punto donde se unen a propósito dos líneas que van a la misma columna.
+%    \bdancho{<ancho>}
+%      Va al final de cada figura del modelo relacional: ensancha el dibujo por los dos
+%      lados, sin dibujar nada, hasta el ancho dado. Las cinco figuras quedan del mismo
+%      ancho, el informe las reduce en la misma proporción y sus tablas se ven del mismo
+%      tamaño en todas.
+%    \bdlazo[<separación>]{<nodo>}{<n>} y \bdlazoizq[<separación>]{<nodo>}{<n>}
+%      Llave foránea de una tabla a sí misma, como reemplaza_a: un lazo sin rótulo por
+%      el lado derecho (o izquierdo) del recuadro, que sale de la columna <n> y vuelve a
+%      la llave primaria, la columna 1. La separación es cuánto se aleja del borde
+%      (4 mm si no se dice).
+% --------------------------------------------------------------------------
+% Alto de una línea de columna y cuántas columnas lleva la tabla en curso. Este archivo se
+% carga en cada figura y los registros se reservan una sola vez.
+\ifdefined\bdpaso\else\newlength{\bdpaso}\fi
+\ifdefined\bdfilas\else\newcount\bdfilas\fi
+% Del borde exterior del recuadro de columnas al tope de la primera línea: la mitad del
+% grosor del borde, que mide 0,8 pt, más el margen interior de bdcuerpo, de 3 pt.
+\newcommand{\bdarriba}{3.4pt}
+
+\newcommand{\bdtabla}[6]{%
+  \node[bdcabecera, text width=#3] (#1-cab) at (#2)
+    {\strut\texttt{{\color{bdTipo}#4.}\allowbreak#5}\strut};
+  \global\bdfilas=0
+  \node[bdcuerpo, text width=#3] (#1-cue) at (#1-cab.south)
+    {\global\bdpaso=\baselineskip#6};
+  \node[inner sep=0pt, fit=(#1-cab)(#1-cue)] (#1) {};
+  \edef\bdn{\the\bdfilas}%
+  \foreach \bdk in {1,...,\bdn}{%
+    \coordinate (#1-i\bdk) at ([yshift=-\bdarriba-(\bdk-0.5)*\bdpaso]#1-cue.north west);
+    \coordinate (#1-d\bdk) at ([yshift=-\bdarriba-(\bdk-0.5)*\bdpaso]#1-cue.north east);}}
+
+\newcommand{\bdmarca}[1]{{\fontsize{7}{8}\selectfont\bfseries\color{bdBorde}#1}}
+\newcommand{\bdcol}[3]{\global\advance\bdfilas by 1\relax
+  \strut\makebox[8.6mm][l]{\bdmarca{#1}}\texttt{#2}\hfill{\color{bdTipo}#3}\\}
+\newcommand{\bdnota}[1]{{\itshape\color{bdTipo}#1}\\}
+
+\newcommand{\bdajena}[5][]{%
+  \node[bdajena, #1] (#2) at (#3) {\texttt{#4}\\[-1pt]{\scriptsize\itshape #5}};}
+
+\newcommand{\bdunion}[1]{\fill[bdLinea] (#1) circle (1.5pt);}
+
+\newcommand{\bdancho}[1]{%
+  \path let \p1=(current bounding box.south west), \p2=(current bounding box.north east),
+    \n1={max(0,(#1-(\x2-\x1))/2)} in ([xshift=-\n1]\p1) ([xshift=\n1]\p2);}
+
+\newcommand{\bdlazo}[3][4mm]{%
+  \draw[bdllave] (#2-d#3) -- ++(#1,0) |- (#2-d1);}
+\newcommand{\bdlazoizq}[3][4mm]{%
+  \draw[bdllave] (#2-i#3) -- ++(-#1,0) |- (#2-i1);}

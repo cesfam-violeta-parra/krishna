@@ -1,0 +1,73 @@
+
+% Figura 5.10 - Procesamiento diferido de una carga REM (CU01)
+% Version compacta para mejorar la distribucion en el informe.
+\begin{tikzpicture}[
+scale=0.85,
+transform shape,
+act/.style={draw=azulubb,fill=azulubb!6,line width=.85pt,rounded corners=4pt,text width=5.8cm,minimum height=.74cm,align=center,font=\small,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},inner sep=4pt},
+dec/.style={diamond,draw=black!80,aspect=2.0,inner sep=1.0pt,text width=2.6cm,align=center,font=\scriptsize,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+result/.style={draw=black!70,fill=black!4,line width=.75pt,rounded corners=3pt,text width=3.2cm,minimum height=1cm,align=center,font=\scriptsize,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},inner sep=3pt},
+flow/.style={draw=black!80,line width=.8pt,-{Stealth[length=5pt]}},
+lbl/.style={font=\scriptsize,fill=white,inner sep=1.1pt},
+titulo/.style={font=\small\bfseries,align=center,text=black!85}
+]
+% Titulo visible sobre el diagrama
+\node[titulo] at (2.1,0.85)
+{Procesamiento diferido de una carga REM (CU01)};
+% Nodo inicial
+\node[circle,fill=black!85,inner sep=0pt,minimum size=3mm]
+(start) at (0,0) {};
+% Obtener carga pendiente
+\node[act] (take) at (0,-1.05)
+{Tomar carga recibida de la cola\\con exclusión entre procesadores};
+% Procesamiento y calculo
+\node[act] (process) at (0,-2.55)
+{Leer secciones, validar casillas y calcular\\mediciones con sus fuentes y linaje};
+% Primera decision: fallo del procesamiento
+\node[dec] (fail) at (0,-4.42)
+{¿Ocurrió un fallo?};
+% Rama de rechazo
+\node[result] (reject) at (4.75,-4.42)
+{Revertir transacción;\\registrar rechazo,\\motivo y auditoría};
+% Segunda decision: observaciones bloqueantes
+\node[dec] (block) at (0,-6.85)
+{¿Hay observaciones\\bloqueantes?};
+% Rama de cuarentena
+\node[result] (quarantine) at (4.75,-6.85)
+{Estado \texttt{en\_cuarentena};\\calcular solo lo no afectado};
+% Rama de validacion
+\node[act] (valid) at (0,-9.05)
+{Estado \texttt{validada};\\registrar mediciones y linaje};
+% Nodo de union
+\node[dec,aspect=2.8,text width=.6cm,inner sep=0pt,minimum width=6mm,minimum height=5mm]
+(merge) at (0,-10.32) {};
+% Registro final
+\node[act] (audit) at (0,-11.62)
+{Registrar resultado de procesamiento\\y auditoría para consulta};
+% Nodo final UML
+\node[circle,draw=black!85,line width=.85pt,inner sep=0pt,minimum size=4.6mm]
+(end) at (0,-12.85) {};
+\fill[black!85] (end.center) circle (1.3mm);
+% Flujo principal
+\draw[flow] (start.south) -- (take.north);
+\draw[flow] (take.south) -- (process.north);
+\draw[flow] (process.south) -- (fail.north);
+% Decision 1: fallo
+\draw[flow] (fail.south)
+-- node[lbl,right,pos=.52]{no} (block.north);
+\draw[flow] (fail.east)
+-- node[lbl,above,pos=.50]{sí} (reject.west);
+% Decision 2: observaciones bloqueantes
+\draw[flow] (block.south)
+-- node[lbl,right,pos=.52]{no} (valid.north);
+\draw[flow] (block.east)
+-- node[lbl,above,pos=.50]{sí} (quarantine.west);
+% Camino validado
+\draw[flow] (valid.south) -- (merge.north);
+\draw[flow] (merge.south) -- (audit.north);
+\draw[flow] (audit.south) -- (end.north);
+% Camino de cuarentena
+\draw[flow] (quarantine.south) |- (merge.east);
+% Camino de rechazo
+\draw[flow] (reject.east) -- ++(1.2cm,0) |- (end.east);
+\end{tikzpicture}

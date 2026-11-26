@@ -1,0 +1,28 @@
+% Jerarquía de los actores de KRISHNA, en notación UML.
+% La usa la sección «Actores» del capítulo de Análisis.
+% El usuario es el actor general, arriba; los cinco roles lo especializan, abajo, cada uno
+% con su flecha de generalización. Las flechas llegan a puntos distintos bajo el nombre
+% del usuario, separados lo justo para que sus puntas no se toquen. Los roles van en el
+% orden de la tabla de actores; los nombres largos se cortan en dos líneas, y todos
+% empiezan a la misma altura. El ancho es el de los diagramas de casos de uso, para que
+% se vean a la misma escala.
+\begin{tikzpicture}
+
+\umlactor{usuario}{7.2}{4.8}{Usuario}
+
+\umlactor{dir}{0.0}{0}{Dirección}
+\umlactor{uig}{3.6}{0}{U. de Información\\para la Gestión}
+\umlactor{uge}{7.2}{0}{U. de Gestión\\Estratégica}
+\umlactor{ref}{10.8}{0}{Referente de\\programa}
+\umlactor{admin}{14.4}{0}{Administrador}
+
+% Cada flecha sale de la cabeza de su rol y llega bajo la línea base del nombre del
+% usuario.
+\foreach \a/\d in {dir/-1.0, uig/-0.5, uge/0, ref/0.5, admin/1.0}
+  {\draw[generalizacion] (\a.north) -- ([xshift=\d cm, yshift=-0.16cm]usuario-nombre.base);}
+
+% Trazo invisible que fija el ancho de los diagramas de casos de uso, 19 cm, para que se
+% vean a la misma escala, centrado en el usuario.
+\path (-2.3,0) (16.7,0);
+
+\end{tikzpicture}

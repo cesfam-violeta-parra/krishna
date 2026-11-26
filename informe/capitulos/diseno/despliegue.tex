@@ -1,0 +1,28 @@
+% Sección «Despliegue» del capítulo de Diseño. Va al final de la arquitectura funcional. El
+% detalle de la configuración está en compose.yaml, en .github/workflows/ y en
+% docs/DESPLIEGUE-PARRA.md. El diagrama del camino de un cambio (desp-ci-cd) está en el anexo
+% de detalle del diseño.
+
+\subsection{Despliegue}
+\label{sec:despliegue}
+
+KRISHNA se despliega en contenedores. El escenario de este proyecto usa el servidor \texttt{parra} de la Universidad (figura~\ref{fig:desp-despliegue}); para operar con los datos reales del CESFAM, la misma arquitectura se reproduce en una infraestructura autorizada por el establecimiento, con los mismos controles de acceso, respaldos y restricciones de comunicación.
+
+% Página horizontal: el diagrama es más ancho que alto.
+\begin{landscape}
+\begin{figure}[H]
+\centering
+\input{figuras/desp-estilos}
+\resizebox{\linewidth}{!}{\input{figuras/desp-despliegue}}
+\caption{Diagrama de despliegue de KRISHNA en el servidor \texttt{parra}. Fuente: elaboración propia.}
+\label{fig:desp-despliegue}
+\end{figure}
+\end{landscape}
+
+\paragraph{Los contenedores.} En \texttt{parra}, KRISHNA corre en una cuenta sin permisos de administrador, con Podman sin root. \texttt{podman-compose} levanta tres contenedores: la \textbf{pantalla}, donde nginx entrega la aplicación de React y le pasa al servicio lo que llega a \texttt{/api/}; el \textbf{servicio}, la aplicación FastAPI, y la \textbf{base de datos}. Si uno de ellos se detiene por una falla, Podman lo vuelve a levantar (RNF03). La imagen del servicio corre además en contenedores de paso, que existen solo mientras dura su tarea: aplicar las migraciones, cargar el catálogo, respaldar y ejecutar los comandos de terminal.
+
+\paragraph{Las redes.} Se declaran dos redes: una con salida a internet y otra interna, en la que los contenedores solo se ven entre sí. La base está solo en la interna y no publica ninguna puerta; el servicio está en las dos, y por la externa envía los correos por SMTP cifrado. La única puerta publicada es la de la pantalla, a la que solo debe llegar el servidor web de la Universidad, de modo que toda entrada pase por HTTPS (RNF09). El tramo entre ese servidor y \texttt{parra} usa HTTP, así que no todo el recorrido está cifrado.
+
+\paragraph{Los datos y las claves.} Lo que debe sobrevivir a un contenedor se guarda en tres volúmenes: los archivos de PostgreSQL, los libros REM tal como llegaron (RN4) y los respaldos. Ninguna clave está en el repositorio ni en las imágenes: se guardan en un archivo de configuración del servidor, fuera del control de versiones, y cada contenedor recibe solo las que usa.
+
+\paragraph{Integración y despliegue continuos.} Un cambio llega a \texttt{parra} por dos flujos automatizados de GitHub Actions (anexo~\ref{cap:anexo-detalle-diseno}, sección~\ref{sec:ci-cd}). La integración continua revisa el código, ejecuta las pruebas contra una base desechable y revisa que las dependencias no tengan vulnerabilidades conocidas. Solo si todo aprueba, el despliegue continuo respalda la base y los libros, restaura ese respaldo en una base desechable para comprobarlo y recién entonces aplica las migraciones y levanta los contenedores nuevos. Así, la base no se modifica sin un respaldo que ya se restauró (RNF09).

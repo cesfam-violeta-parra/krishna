@@ -1,0 +1,49 @@
+% Diagrama de estados UML de un corte IAAPS de un establecimiento y un año.
+% Lo usa la sección «Estados» del capítulo de Diseño. Las reglas salen de dominio/motor.py
+% (ULTIMO_MES_DEL_CORTE), dominio/sintesis.py (termino), dominio/cierre.py
+% (desde_cuando_se_puede_cerrar, por_que_no_se_puede_cerrar y cambios_desde_el_cierre) y
+% servicio/cierres.py (cerrar_corte y como_se_ve), en la versión v0.1.55. Un corte no se
+% reabre: se cierra de nuevo, y el cierre nuevo reemplaza al anterior, que se conserva. Los
+% dos subestados de Cerrado no se guardan: se calculan cada vez, comparando cada ficha
+% cerrada con lo vigente.
+\begin{tikzpicture}
+
+% --- En curso y terminado --------------------------------------------------------------
+\node[inicial] (i) at (0,0) {};
+\node[estado] (curso) at (1.9,0) {En curso};
+\node[estado, text width=2.1cm] (terminado) at (8.0,0) {Terminado sin cerrar};
+\draw[transicion] (i) -- (curso);
+\draw[transicion] (curso) -- node[rotulo, above=1pt, align=center, fill=none]
+  {llega el primer día\\[-1pt]del mes que sigue al\\[-1pt]último mes del corte} (terminado);
+
+% La nota se alinea por la derecha con el estado Cerrado, que termina en x = 17.0.
+\node[notaestado, text width=6.25cm, anchor=north east] at (17.0,0.95)
+  {Los cortes terminan a fines de mayo, julio, septiembre y diciembre, en la fecha de
+   Chile. Cerrar uno en curso, o cerrarlo de nuevo sin motivo o sin cambios, se rechaza y
+   el estado no cambia; también si otra persona lo cerró mientras tanto, para no pisar ese
+   cierre. Un cierre no se modifica ni se borra: lo impiden disparadores de la base.};
+
+% --- Cerrado, con sus dos subestados ----------------------------------------------------
+\draw[estadocompuesto] (3.0,-2.2) rectangle (17.0,-7.35);
+\node[anchor=north west, font=\small\bfseries, text=arqLinea] at (3.15,-2.27) {Cerrado};
+\draw[draw=arqBorde, line width=0.6pt] (3.0,-2.8) -- (17.0,-2.8);
+\node[anchor=north east, font=\scriptsize, text=arqLinea] at (16.85,-2.32)
+  {lo cerrado se compara cada vez con lo vigente};
+
+\draw[transicion] (terminado.south) -- node[rotulo, left=2pt, align=right, fill=none]
+  {cerrar [nadie lo cerró\\[-1pt]mientras tanto] / fija la\\[-1pt]ficha de cada indicador} (8.0,-2.2);
+
+\node[inicial] (i2) at (3.9,-4.3) {};
+\node[estado, text width=2.4cm] (igual) at (6.4,-4.3) {Igual a lo vigente};
+\node[estado, text width=2.6cm] (cambios) at (14.0,-4.3) {Con cambios desde el cierre};
+\draw[transicion] (i2) -- (igual);
+
+\draw[transicion] ([yshift=0.22cm]igual.east) -- node[rotulo, above=1pt, align=center, fill=none]
+  {cambia una cifra, un estado\\[-1pt]o una meta, o un indicador\\[-1pt]entra o sale del catálogo} ([yshift=0.22cm]cambios.west);
+\draw[transicion] ([yshift=-0.22cm]cambios.west) -- node[rotulo, below=1pt, align=center, fill=none]
+  {lo vigente vuelve a ser\\[-1pt]igual a lo cerrado} ([yshift=-0.22cm]igual.east);
+\draw[transicion] (cambios.south) -- (14.0,-6.0) -- (6.4,-6.0) -- (igual.south);
+\node[rotulo, anchor=north, align=center, fill=none] at (10.2,-6.05)
+  {cerrar de nuevo [motivo y cambios] /\\[-1pt]un cierre nuevo reemplaza al anterior,\\[-1pt]que queda en el historial};
+
+\end{tikzpicture}

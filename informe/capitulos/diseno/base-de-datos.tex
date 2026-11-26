@@ -1,0 +1,49 @@
+\section{Diseño físico de la base de datos}
+\label{sec:bd-fisica}
+
+% Sección corta: dice cómo se llevó a tablas el modelo de datos del análisis y qué decisiones
+% lo sostienen. Los diagramas relacionales por área están en el anexo de detalle del diseño
+% (anexos/detalle-del-diseno.tex), y cada tabla con sus columnas, las vistas, las funciones y
+% los disparadores, en el diccionario de datos.
+
+Esta sección lleva a la base de datos el modelo de datos del capítulo de análisis (sección~\ref{sec:modelamiento-datos}). KRISHNA guarda sus datos en PostgreSQL 16 \citep{postgresql16}. Se eligió una base relacional por dos razones. Primero, el linaje une cada medición con muchas casillas, y cada casilla con muchas mediciones, una relación de muchos a muchos que en una base relacional es una tabla que se consulta. Segundo, varias reglas de negocio se expresan como restricciones de la base, que rechaza lo que no las respeta; por ejemplo, no acepta una medición sin su indicador, su establecimiento, su período, la versión de la definición con que se calculó y la fecha del cálculo (RN1 y RN2).
+
+No se usa un mapeador objeto-relacional (ORM). Las consultas SQL se escriben de forma explícita, con parámetros que separan las instrucciones de los valores recibidos, y se concentran en el paquete \texttt{almacen} (sección~\ref{sec:hexagonal}). El libro REM original no entra a la base: se guarda como archivo, tal como llegó, en un volumen aparte, y no se modifica nunca (RN4). La base guarda su ubicación y su huella digital \mbox{SHA-256}, calculada sobre los bytes del archivo; la huella es única, de modo que un mismo archivo no se carga dos veces.
+
+\subsection{Esquemas y capas}
+\label{sec:bd-capas}
+
+La base se divide en cuatro esquemas. Tres son etapas del recorrido del dato, y el cuarto guarda lo que las tres comparten:
+
+\begin{itemize}
+  \item \textbf{\texttt{cruda}}: lo que llega al CESFAM. Cada libro cargado, con su huella, quién lo subió y su estado; las observaciones de su validación; el registro de los libros eliminados, y las anotaciones de las plantillas.
+  \item \textbf{\texttt{curada}}: el formato de cada serie del REM por año normativo, con la posición de cada sección, y cada casilla de dato de cada libro, una por fila, con su significado.
+  \item \textbf{\texttt{indicadores}}: las definiciones de los indicadores, las mediciones con su linaje, las metas, los cierres de corte y los compromisos.
+  \item \textbf{\texttt{nucleo}}: el establecimiento y el período, las dos poblaciones, los usuarios con sus sesiones y sus enlaces de clave, y la bitácora de auditoría.
+\end{itemize}
+
+La separación en etapas permite rehacer una etapa sin repetir la anterior: recalcular una carga (CU03) vuelve a calcular sus mediciones desde las casillas guardadas en \texttt{curada}, sin leer de nuevo el libro. Además, el linaje queda guardado entre las capas, de modo que una medición se sigue hasta sus casillas y hasta su libro (RF07). Las capas son esquemas de una misma base y no almacenes separados, porque un establecimiento que carga sus libros una vez al mes no tiene el volumen que justifique un segundo motor de base de datos.
+
+\subsection{Modelo relacional}
+\label{sec:bd-relacional}
+
+Cada entidad del modelo de datos es una tabla, y el linaje, la relación de muchos a muchos entre la medición y la casilla, es una tabla más \citep{codd1970}. Tres reglas llevan el modelo a las tablas. Primero, la llave primaria es un número que asigna la base, y el identificador del modelo, como el código DEIS o la huella del libro, queda como una columna única. Segundo, cada relación de uno a muchos es una llave foránea en la tabla del lado «muchos». Tercero, algunas relaciones se guardan como valores y no como llaves: la meta y el compromiso nombran al indicador por su código y su año, porque valen para el indicador y no para una versión de su definición, y la bitácora guarda el nombre de quien actuó, para que el registro se conserve aunque la cuenta se elimine (sección~\ref{sec:mer-decisiones}).
+
+Lo que cambia de forma con la normativa no se guarda en columnas. La especificación de cada definición y los selectores de sus casillas son documentos \texttt{jsonb}: si una orientación técnica cambia la forma de calcular un indicador, se carga una versión nueva de su definición sin cambiar la estructura de la base (RNF04 y RNF05). Las restricciones \texttt{CHECK} fijan los valores posibles de una columna o la relación entre dos; la de la medición sostiene RN5, porque a una medición no calculable le exige la causa y le prohíbe el valor. Los diagramas relacionales de las cinco áreas están en el anexo~\ref{cap:anexo-detalle-diseno}, sección~\ref{sec:det-relacional}, y cada tabla con sus columnas, en el diccionario de datos (anexo~\ref{cap:anexo-diccionario}).
+
+\subsection{Historial por reemplazo}
+\label{sec:bd-historial}
+
+Seis tablas no corrigen una fila en su lugar: la medición, la meta, las dos poblaciones, el registro de plantilla y el cierre de corte. Un cambio entra como una versión nueva, que apunta con la columna \texttt{reemplaza\_a} a la versión que reemplaza, y la anterior se conserva (RN3). Dos restricciones sostienen el patrón: \texttt{reemplaza\_a} es única, de modo que cada versión se reemplaza una sola vez, y un índice único parcial admite una sola primera versión de cada dato. Rige la versión que ninguna otra reemplaza, y cinco vistas la entregan a las consultas de las pantallas (tabla~\ref{tab:dic-vistas}). Las mismas restricciones resuelven la edición simultánea: si dos personas guardan a la vez una versión nueva del mismo dato, la base rechaza la segunda y el servicio avisa que el dato cambió mientras se editaba.
+
+Las tablas cuyas filas no se corrigen ni se borran, que son la bitácora, los cierres de corte y los compromisos con sus seguimientos, están protegidas además por disparadores que rechazan modificar, borrar o vaciar sus filas (anexo~\ref{cap:anexo-diccionario}, tabla~\ref{tab:dic-funciones}). Así, esa protección no depende de que el servicio la respete.
+
+\subsection{Cálculo fuera de la base}
+\label{sec:bd-procedimientos}
+
+KRISHNA no tiene procedimientos almacenados, y los indicadores no se calculan en la base. La regla de cada indicador está en el núcleo del servicio, escrita en Python: la base entrega las casillas que pide la definición, y el motor de cálculo las suma con su signo, divide por el denominador y, si el denominador falta o es cero, deja la medición como no calculable, con su causa (RN5). Con una serie que no se suma entre meses, como la P, el motor toma el dato más reciente en vez de sumar (RN8). Se decidió así por dos razones: la regla se prueba sin base de datos, y cambiar la fuente de los datos no obliga a modificarla (RNF08). La proyección, el cuadro síntesis y el índice IAAPS no se guardan, sino que se calculan en cada consulta con los datos vigentes, de modo que una estimación no se confunde con una cifra medida (RN6); solo el cierre de un corte deja fijo lo que se informa de él (CU11).
+
+\subsection{Migraciones}
+\label{sec:bd-migraciones}
+
+La estructura de la base se crea y se modifica con migraciones de Alembic, escritas a mano y encadenadas en orden. Las definiciones de los indicadores no viajan en migraciones, sino que las carga el comando del catálogo (CU04), de modo que agregar un indicador consiste en editar un archivo del catálogo y no en cambiar la base. Las migraciones son lo único que entra a la base con su dueño; el servicio entra con un rol que no puede cambiar la estructura (sección~\ref{sec:seguridad-base}).

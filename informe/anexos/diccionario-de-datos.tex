@@ -1,4 +1,1054 @@
 \capitulo{Diccionario de datos del modelo de datos}
 \label{cap:anexo-diccionario}
 
-El diccionario completo se incluye como anexo no obstante las tablas principales son descritas en este punto.
+% Las tablas de este anexo las escribe un programa (diccionario.py) que lee el catálogo de PostgreSQL
+% de una base migrada hasta b5d9e3a7c214; las descripciones, escritas a mano, las toma de
+% descripciones.txt. Si la base cambia, conviene volver a generarlas en vez de corregirlas aquí.
+
+% El índice general muestra de este anexo solo sus secciones: cada tabla ya aparece en el
+% índice de tablas. Al final se devuelve la profundidad de siempre.
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+
+Este anexo describe la base de datos de KRISHNA tal como queda después de aplicar sus cuarenta y cinco migraciones, desde la \texttt{7d8a7f5a625d}, del 10 de septiembre de 2026, hasta la \texttt{b5d9e3a7c214}, del 10 de noviembre de 2026, que es la última que trae la versión 0.1.55 de KRISHNA. Completa el modelo de datos del capítulo de análisis (sección~\ref{sec:modelamiento-datos}), cuyas figuras muestran solo los atributos que identifican a cada entidad, y el diseño físico de la base (sección~\ref{sec:bd-fisica}).
+
+La estructura se leyó del catálogo de PostgreSQL 16.15 en una base de pruebas migrada hasta esa versión, con un programa que escribe las tablas de este anexo. Las descripciones salen de los comentarios y del SQL de las migraciones (\texttt{backend/migraciones/versions/}) y del código que lee y escribe cada tabla (\texttt{backend/src/krishna/almacen/}). Las migraciones se escriben a mano, casi todas en SQL, y no se generan desde un modelo del código: toda la estructura sale de ellas, así que cualquier base migrada hasta la misma versión tiene las mismas tablas. El anexo describe la estructura, no los datos.
+
+La base tiene veintiséis tablas, con 267 columnas en total, cinco vistas, cinco funciones y once disparadores, repartidos en cuatro esquemas (tabla~\ref{tab:dic-conteo}). Cada esquema es una etapa del recorrido del dato: \texttt{nucleo} guarda lo que comparten las demás áreas; \texttt{cruda}, lo que llega al CESFAM; \texttt{curada}, el formato del REM y cada casilla de cada libro, y \texttt{indicadores}, lo que se calcula y lo que se decide con eso. Fuera de ellos solo está la tabla \texttt{public.\allowbreak{}alembic\_\allowbreak{}version}, en que Alembic anota la última migración aplicada. La base no usa extensiones aparte de \texttt{plpgsql}, que trae PostgreSQL.
+
+\begin{table}[H]
+\centering
+\caption{Objetos de la base de datos de KRISHNA por esquema.}
+\label{tab:dic-conteo}
+{\fuentetabla
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}XC{1.15cm}C{1.5cm}C{1.1cm}C{1.55cm}C{2.0cm}C{1.15cm}C{1.45cm}C{1.1cm}@{}}
+\gruesa
+\textbf{Esquema} & \textbf{Tablas} & \textbf{Columnas} & \textbf{Vistas} & \textbf{Funciones} & \textbf{Disparadores} & \textbf{Índices} & \textbf{Foráneas} & \textbf{CHECK} \\ \hline
+\texttt{nucleo} & 9 & 74 & 2 & 3 & 3 & 24 & 7 & 21 \\ \hline
+\texttt{cruda} & 5 & 48 & 0 & 0 & 0 & 11 & 10 & 6 \\ \hline
+\texttt{curada} & 3 & 26 & 0 & 0 & 0 & 7 & 3 & 1 \\ \hline
+\texttt{indicadores} & 9 & 119 & 3 & 2 & 8 & 22 & 18 & 20 \\ \hline
+\textbf{Total} & \textbf{26} & \textbf{267} & \textbf{5} & \textbf{5} & \textbf{11} & \textbf{64} & \textbf{38} & \textbf{48} \\ \gruesa
+\end{tabularx}}
+\end{table}
+
+La tabla~\ref{tab:dic-tablas} dice qué entidad del modelo de datos implementa cada tabla. Veinticinco tablas son las veinticinco entidades del capítulo de análisis, y la que queda, \texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion}, es la relación de linaje entre la medición y la casilla. La relación «reemplaza a» del historial no tiene tabla propia: es la columna \texttt{reemplaza\_\allowbreak{}a} de cada tabla que guarda historial.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{5.6cm}>{\raggedright\arraybackslash}XL{3.4cm}C{1.55cm}C{1.3cm}@{}}
+\caption{Tablas de la base de datos de KRISHNA y la entidad del modelo de datos que implementa cada una.}\label{tab:dic-tablas}\\
+\gruesa
+\textbf{Tabla} & \textbf{Entidad del modelo} & \textbf{Área} & \textbf{Columnas} & \textbf{Detalle} \\ \hline
+\endfirsthead
+\caption[]{Tablas de la base de datos de KRISHNA y la entidad del modelo de datos que implementa cada una (continuación).}\\
+\gruesa
+\textbf{Tabla} & \textbf{Entidad del modelo} & \textbf{Área} & \textbf{Columnas} & \textbf{Detalle} \\ \hline
+\endhead
+\grupo{5}{Esquema \texttt{nucleo}}
+\texttt{nucleo.\allowbreak{}establecimiento} & ESTABLECIMIENTO & Núcleo & 7 & \ref{tab:dic-nucleo-establecimiento} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nucleo.\allowbreak{}periodo} & PERÍODO & Núcleo & 5 & \ref{tab:dic-nucleo-periodo} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada} & POBLACIÓN INSCRITA & Datos del establecimiento & 8 & \ref{tab:dic-nucleo-poblacion-inscrita-validada} \\ \hline
+\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos} & POBLACIÓN POR TRAMOS & Datos del establecimiento & 7 & \ref{tab:dic-nucleo-poblacion-por-tramos} \\ \hline
+\texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion} & TRAMO & Datos del establecimiento & 5 & \ref{tab:dic-nucleo-tramo-de-poblacion} \\ \hline
+\texttt{nucleo.\allowbreak{}usuario} & USUARIO & Acceso y auditoría & 14 & \ref{tab:dic-nucleo-usuario} \\ \hline
+\texttt{nucleo.\allowbreak{}sesion} & SESIÓN & Acceso y auditoría & 6 & \ref{tab:dic-nucleo-sesion} \\ \hline
+\texttt{nucleo.\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave} & ENLACE DE CLAVE & Acceso y auditoría & 13 & \ref{tab:dic-nucleo-enlace-de-clave} \\ \hline
+\texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & REGISTRO DE AUDITORÍA & Acceso y auditoría & 9 & \ref{tab:dic-nucleo-registro-auditoria} \\ \hline
+\grupo{5}{Esquema \texttt{cruda}}
+\texttt{cruda.\allowbreak{}carga} & LIBRO & Carga del REM & 14 & \ref{tab:dic-cruda-carga} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion} & OBSERVACIÓN & Carga del REM & 10 & \ref{tab:dic-cruda-observacion-validacion} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{cruda.\allowbreak{}carga\_\allowbreak{}eliminada} & LIBRO ELIMINADO & Carga del REM & 10 & \ref{tab:dic-cruda-carga-eliminada} \\ \hline
+\texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla} & REGISTRO DE PLANTILLA & Datos del establecimiento & 11 & \ref{tab:dic-cruda-registro-de-plantilla} \\ \hline
+\texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla} & RESPUESTA & Datos del establecimiento & 3 & \ref{tab:dic-cruda-respuesta-de-plantilla} \\ \hline
+\grupo{5}{Esquema \texttt{curada}}
+\texttt{curada.\allowbreak{}serie\_\allowbreak{}rem} & SERIE REM & Carga del REM & 6 & \ref{tab:dic-curada-serie-rem} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem} & SECCIÓN & Carga del REM & 11 & \ref{tab:dic-curada-seccion-rem} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{curada.\allowbreak{}celda\_\allowbreak{}origen} & CASILLA & Carga del REM & 9 & \ref{tab:dic-curada-celda-origen} \\ \hline
+\grupo{5}{Esquema \texttt{indicadores}}
+\texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} & DEFINICIÓN & Indicadores y linaje & 11 & \ref{tab:dic-indicadores-definicion-indicador} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion} & COMPONENTE & Indicadores y linaje & 8 & \ref{tab:dic-indicadores-componente-definicion} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{indicadores.\allowbreak{}medicion} & MEDICIÓN & Indicadores y linaje & 19 & \ref{tab:dic-indicadores-medicion} \\ \hline
+\texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion} & relación de linaje entre MEDICIÓN y CASILLA & Indicadores y linaje & 4 & \ref{tab:dic-indicadores-linaje-medicion} \\ \hline
+\texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador} & META & Indicadores y linaje & 11 & \ref{tab:dic-indicadores-meta-indicador} \\ \hline
+\texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} & CIERRE DE CORTE & Seguimiento & 12 & \ref{tab:dic-indicadores-cierre-de-corte} \\ \hline
+\texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado} & INDICADOR CERRADO & Seguimiento & 37 & \ref{tab:dic-indicadores-indicador-cerrado} \\ \hline
+\texttt{indicadores.\allowbreak{}compromiso} & COMPROMISO & Seguimiento & 11 & \ref{tab:dic-indicadores-compromiso} \\ \hline
+\texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso} & SEGUIMIENTO & Seguimiento & 6 & \ref{tab:dic-indicadores-seguimiento-de-compromiso} \\ \gruesa
+\end{xltabular}}
+
+Cada tabla se describe en una línea y en una tabla con sus columnas. De cada columna se da su tipo, como lo escribe PostgreSQL; si admite nulos; su valor por omisión, si tiene, y qué guarda. En el valor por omisión, «secuencia» quiere decir que la base numera las filas con una secuencia propia de la tabla, como lo hace el tipo \texttt{bigserial}, y «generada», que la base calcula y guarda la columna. Debajo van la llave primaria; las foráneas, cada una con la tabla y la columna a que apunta; las foráneas de otras tablas que la referencian; los únicos; las restricciones CHECK, en palabras, y los índices.
+
+Tres reglas valen para todas las tablas. Ninguna de las 38 foráneas borra ni cambia en cascada: una fila no se puede borrar mientras otra la nombre. Cada llave primaria y cada único tienen su propio índice, que no se repite en la fila de índices: ahí van solo los dieciocho índices creados a mano, de los 64 que tiene la base. Y el nombre de una restricción se da solo cuando no es el que PostgreSQL arma solo, como \texttt{periodo\_\allowbreak{}mes\_\allowbreak{}check}. La última fila de cada tabla dice qué puede hacer en ella el servicio, que entra a la base con el rol \texttt{krishna\_\allowbreak{}servicio} (\texttt{compose.\allowbreak{}yaml}), creado por la migración \texttt{c1f4a8e26d37} (sección~\ref{sec:seguridad-base}).
+
+\section{Esquema \texorpdfstring{\texttt{nucleo}}{nucleo}}
+
+Guarda lo que comparten las demás áreas: el establecimiento y el período, las dos poblaciones que sirven de denominador, los usuarios con sus sesiones y sus enlaces de clave, y la bitácora de auditoría.
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}establecimiento}}{nucleo.establecimiento}}
+
+Guarda cada centro de salud cuyos libros recibe KRISHNA. Es la entidad ESTABLECIMIENTO del núcleo (sección~\ref{sec:mer-carga}). Ninguna migración ni comando agrega filas, y el servicio solo puede leerla: un establecimiento se registra directamente en la base.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}establecimiento}.}\label{tab:dic-nucleo-establecimiento}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}establecimiento} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del establecimiento. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo\_\allowbreak{}deis} & \texttt{text} & no &  & Código DEIS del establecimiento. Un libro se acepta solo si el código que trae su hoja NOMBRE está en esta tabla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nombre} & \texttt{text} & no &  & Nombre del establecimiento, como lo muestran las pantallas. \\ \hline
+\texttt{servicio\_\allowbreak{}salud} & \texttt{text} & no &  & Servicio de Salud que supervisa al establecimiento. \\ \hline
+\texttt{creado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora en que se registró. \\ \hline
+\texttt{tipo\_\allowbreak{}dependencia} & \texttt{text} & no & \texttt{'servicio\_\allowbreak{}salud'} & De quién depende su administración: \texttt{municipal}, \texttt{corporacion} o \texttt{servicio\_\allowbreak{}salud}. \\ \hline
+\texttt{administrador} & \texttt{text} & no & \texttt{'Servicio de Salud Nuble'} & Nombre de quien lo administra: la municipalidad, la corporación o el Servicio de Salud. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}carga}, \texttt{cruda.\allowbreak{}carga\_\allowbreak{}eliminada}, \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla}, \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte}, \texttt{indicadores.\allowbreak{}compromiso}, \texttt{indicadores.\allowbreak{}medicion}, \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador}, \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada} y \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{codigo\_\allowbreak{}deis}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{tipo\_\allowbreak{}dependencia} es \texttt{municipal}, \texttt{corporacion} o \texttt{servicio\_\allowbreak{}salud}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo lee.} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}periodo}}{nucleo.periodo}}
+
+Guarda cada mes de reporte, como un año y un mes. Es la entidad PERÍODO del núcleo (sección~\ref{sec:mer-carga}). La fila de un mes se crea la primera vez que la necesita un libro o una anotación de plantilla.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}periodo}.}\label{tab:dic-nucleo-periodo}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}periodo} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del período. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{anio} & \texttt{integer} & no &  & Año del mes de reporte. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{mes} & \texttt{integer} & no &  & Número del mes, de 1 a 12. \\ \hline
+\texttt{inicio} & \texttt{date} & no &  & Primer día del mes. \\ \hline
+\texttt{fin} & \texttt{date} & no &  & Último día del mes. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{periodo\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}carga} y \texttt{indicadores.\allowbreak{}medicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{anio}, \texttt{mes}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{anio} está entre 2000 y 2100.\newline \texttt{mes} está entre 1 y 12.\newline \texttt{fin} no es anterior a \texttt{inicio}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada}}{nucleo.poblacion\_inscrita\_validada}}
+
+Guarda la población inscrita validada total de un establecimiento en un año, con el documento que la respalda (RF17). Es la entidad POBLACIÓN INSCRITA del área Datos del establecimiento (sección~\ref{sec:mer-datos}). Guarda historial por reemplazo: un valor nuevo reemplaza al anterior, que se conserva.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada}.}\label{tab:dic-nucleo-poblacion-inscrita-validada}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del registro. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que pertenece la población. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{anio} & \texttt{integer} & no &  & Año de la población. \\ \hline
+\texttt{cantidad} & \texttt{integer} & no &  & Número de personas inscritas validadas. \\ \hline
+\texttt{fuente} & \texttt{text} & no &  & Documento que respalda la cifra. \\ \hline
+\texttt{registrado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien la registró. \\ \hline
+\texttt{registrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora del registro. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Registro anterior que este reemplaza; nulo en el primero de cada establecimiento y año. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a} de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{anio} está entre 2000 y 2100.\newline \texttt{cantidad} es mayor que cero.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{poblacion\_\allowbreak{}inscrita\_\allowbreak{}una\_\allowbreak{}primera} sobre (\texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}) (único; parcial, solo las filas con \texttt{reemplaza\_\allowbreak{}a} nulo): deja un solo primer registro por establecimiento y año. Con el único de \texttt{reemplaza\_\allowbreak{}a}, nunca hay dos vigentes.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos}}{nucleo.poblacion\_por\_tramos}}
+
+Guarda cada documento de población inscrita repartida por sexo y edad, de un establecimiento y un año (RF17). Es la entidad POBLACIÓN POR TRAMOS del área Datos del establecimiento (sección~\ref{sec:mer-datos}). Sus tramos están en \texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion}. Guarda historial por reemplazo: un documento nuevo se guarda entero y reemplaza al anterior.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos}.}\label{tab:dic-nucleo-poblacion-por-tramos}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del documento. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que pertenece la población. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{anio} & \texttt{integer} & no &  & Año de la población. \\ \hline
+\texttt{fuente} & \texttt{text} & no &  & Documento que respalda la repartición. \\ \hline
+\texttt{registrado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien la registró. \\ \hline
+\texttt{registrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora del registro. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Documento anterior que este reemplaza; nulo en el primero de cada establecimiento y año. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{poblacion\_\allowbreak{}id} de \texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion}; \texttt{reemplaza\_\allowbreak{}a} de \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{anio} está entre 2000 y 2100.\newline \texttt{fuente} no está en blanco.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{poblacion\_\allowbreak{}por\_\allowbreak{}tramos\_\allowbreak{}una\_\allowbreak{}primera} sobre (\texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}) (único; parcial, solo las filas con \texttt{reemplaza\_\allowbreak{}a} nulo): deja un solo primer documento por establecimiento y año. Con el único de \texttt{reemplaza\_\allowbreak{}a}, nunca hay dos vigentes.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion}}{nucleo.tramo\_de\_poblacion}}
+
+Guarda cada tramo de un documento de población por tramos: un sexo, un rango de edad y cuántas personas hay en él. Es la entidad débil TRAMO, que no existe sin su documento (sección~\ref{sec:mer-datos}). Que los tramos de un mismo sexo no se pisen lo revisa \texttt{dominio/poblacion.\allowbreak{}py} antes de guardar.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion}.}\label{tab:dic-nucleo-tramo-de-poblacion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{poblacion\_\allowbreak{}id} & \texttt{bigint} & no &  & Documento al que pertenece el tramo. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{sexo} & \texttt{text} & no &  & \texttt{hombres} o \texttt{mujeres}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{edad\_\allowbreak{}desde} & \texttt{integer} & no &  & Edad en que empieza el tramo, en años. \\ \hline
+\texttt{edad\_\allowbreak{}hasta} & \texttt{integer} & sí &  & Edad en que termina el tramo, en años; nula en el último tramo, que queda abierto. \\ \hline
+\texttt{cantidad} & \texttt{integer} & no &  & Personas inscritas en el tramo. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{poblacion\_\allowbreak{}id}, \texttt{sexo}, \texttt{edad\_\allowbreak{}desde}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{poblacion\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{sexo} es \texttt{hombres} o \texttt{mujeres}.\newline \texttt{edad\_\allowbreak{}desde} no es negativa.\newline \texttt{edad\_\allowbreak{}hasta} es nula o no es menor que \texttt{edad\_\allowbreak{}desde}.\newline \texttt{cantidad} no es negativa.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}usuario}}{nucleo.usuario}}
+
+Guarda a cada persona que entra a KRISHNA, con su rol y, si es referente de programa, su unidad (RF14). Es la entidad USUARIO del área Acceso y auditoría (sección~\ref{sec:mer-acceso}). El rol es un atributo: no hay tablas de roles ni de permisos (sección~\ref{sec:mer-decisiones}). A quien ya registró algo no se lo borra, se lo desactiva.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}usuario}.}\label{tab:dic-nucleo-usuario}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}usuario} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del usuario. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{usuario} & \texttt{text} & no &  & Nombre con que la persona entra. Se guarda en minúsculas y sin espacios en los extremos. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nombre} & \texttt{text} & no &  & Nombre de la persona, el que se muestra. \\ \hline
+\texttt{rol} & \texttt{text} & no &  & Rol de la persona: \texttt{direccion}, \texttt{referente}, \texttt{informacion\_\allowbreak{}para\_\allowbreak{}la\_\allowbreak{}gestion}, \texttt{gestion\_\allowbreak{}estrategica} o \texttt{administrador}. Lo que puede hacer cada rol está en \texttt{dominio/acceso.\allowbreak{}py}. \\ \hline
+\texttt{clave} & \texttt{text} & sí &  & Contraseña procesada con argon2id, nunca la que se escribe. Nula mientras la persona no ponga la suya con el enlace que le llega al correo; sin ella no puede entrar. \\ \hline
+\texttt{activo} & \texttt{boolean} & no & \texttt{true} & Falso en un usuario desactivado, que no puede entrar. \\ \hline
+\texttt{intentos\_\allowbreak{}fallidos} & \texttt{integer} & no & \texttt{0} & Intentos fallidos seguidos, de contraseña o de código. Al quinto, la cuenta se bloquea por quince minutos (RF20). \\ \hline
+\texttt{bloqueado\_\allowbreak{}hasta} & \texttt{timestamp with time zone} & sí &  & Hasta cuándo está bloqueada la cuenta; nulo si no lo está. \\ \hline
+\texttt{creado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora en que se creó el usuario. \\ \hline
+\texttt{unidad} & \texttt{text} & sí &  & Unidad de la estructura interna del CESFAM a la que pertenece un referente, escrita igual que en el catálogo. Limita los indicadores que ve. Nula en los roles que miran todo el establecimiento, y en un referente al que todavía no se le asigna, que no ve ningún indicador. \\ \hline
+\texttt{correo} & \texttt{text} & sí &  & Correo al que llegan los enlaces para poner o recuperar la contraseña. \\ \hline
+\texttt{correo\_\allowbreak{}verificado\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Cuándo se comprobó que el correo es de la persona, al usar un enlace que le llegó ahí. Cambiar el correo lo deja nulo. \\ \hline
+\texttt{secreto\_\allowbreak{}dos\_\allowbreak{}pasos} & \texttt{text} & sí &  & Secreto que comparten KRISHNA y la app de autenticación, cifrado con AES-256-GCM; la clave para descifrarlo no está en la base. Nulo mientras la persona no configure la app, y entonces no puede entrar. \\ \hline
+\texttt{ultimo\_\allowbreak{}paso\_\allowbreak{}dos\_\allowbreak{}pasos} & \texttt{bigint} & sí &  & Intervalo de treinta segundos del último código que se usó. Un código de ese intervalo o de uno anterior ya no sirve. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{usuario\_\allowbreak{}id} de \texttt{nucleo.\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave} y \texttt{nucleo.\allowbreak{}sesion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{usuario}.\newline \texttt{correo}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{usuario} está en minúsculas y sin espacios en los extremos.\newline \texttt{nombre} no está en blanco.\newline \texttt{rol} es uno de los cinco roles.\newline \texttt{intentos\_\allowbreak{}fallidos} no es negativo.\newline \texttt{correo} está en minúsculas, sin espacios en los extremos, y tiene algo antes y después de una arroba.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega, cambia y borra filas (INSERT, UPDATE, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}sesion}}{nucleo.sesion}}
+
+Guarda cada sesión que se abre al entrar. Es la entidad SESIÓN del área Acceso y auditoría (sección~\ref{sec:mer-acceso}). De la cookie se guarda solo la huella del token, nunca el token. Cada entrada borra las sesiones que terminaron hace más de noventa días.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}sesion}.}\label{tab:dic-nucleo-sesion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}sesion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la sesión. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{usuario\_\allowbreak{}id} & \texttt{bigint} & no &  & Usuario que abrió la sesión. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{huella} & \texttt{text} & no &  & Huella SHA-256, en hexadecimal, del token al azar que lleva la cookie. \\ \hline
+\texttt{creada\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora en que se abrió. \\ \hline
+\texttt{expira\_\allowbreak{}en} & \texttt{timestamp with time zone} & no &  & Cuándo vence: diez horas después de abrirse. \\ \hline
+\texttt{cerrada\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Cuándo se cerró: al salir, o porque al usuario se le cambió la contraseña o el rol, o se lo desactivó. Nula mientras siga abierta. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{usuario\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}usuario} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{huella}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{expira\_\allowbreak{}en} es posterior a \texttt{creada\_\allowbreak{}en}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega, cambia y borra filas (INSERT, UPDATE, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave}}{nucleo.enlace\_de\_clave}}
+
+Guarda cada enlace para poner o recuperar la contraseña (RF20). Es la entidad ENLACE DE CLAVE del área Acceso y auditoría (sección~\ref{sec:mer-acceso}). Como en la sesión, se guarda solo la huella del enlace. Un enlace sirve una vez y vence; pedir otro cierra los anteriores, y cada enlace nuevo borra los que dejaron de servir hace más de noventa días.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave}.}\label{tab:dic-nucleo-enlace-de-clave}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del enlace. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{usuario\_\allowbreak{}id} & \texttt{bigint} & no &  & Usuario al que se le manda. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{huella} & \texttt{text} & no &  & Huella SHA-256, en hexadecimal, del token del enlace. \\ \hline
+\texttt{tipo} & \texttt{text} & no &  & \texttt{activacion}, para poner la primera contraseña, o \texttt{recuperacion}, para cambiarla. \\ \hline
+\texttt{creado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora en que se pidió. \\ \hline
+\texttt{vence\_\allowbreak{}en} & \texttt{timestamp with time zone} & no &  & Cuándo vence: tres días después si lo manda el administrador, una hora después si lo pide la persona. \\ \hline
+\texttt{enviado\_\allowbreak{}a} & \texttt{text} & sí &  & Correo al que se mandó; nulo si se entregó por otro medio. \\ \hline
+\texttt{cerrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Cuándo dejó de servir, porque se usó o porque se pidió otro; nulo mientras sirva. \\ \hline
+\texttt{del\_\allowbreak{}administrador} & \texttt{boolean} & no & \texttt{false} & Verdadero si lo mandó el administrador. Ese enlace vuelve a configurar la app de autenticación, y es la salida de quien perdió el teléfono. \\ \hline
+\texttt{secreto\_\allowbreak{}propuesto} & \texttt{text} & sí &  & Secreto que muestra el código QR mientras se usa el enlace, cifrado igual que el del usuario. Pasa al usuario cuando la persona, después de escribir un código que coincide con él, pone su contraseña. \\ \hline
+\texttt{codigos\_\allowbreak{}fallidos} & \texttt{integer} & no & \texttt{0} & Códigos equivocados escritos con este enlace. Al quinto, el enlace deja de servir. \\ \hline
+\texttt{codigo\_\allowbreak{}confirmado\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Cuándo se escribió un código que coincidió. Desde ahí, la contraseña se acepta durante diez minutos. \\ \hline
+\texttt{paso\_\allowbreak{}confirmado} & \texttt{bigint} & sí &  & Intervalo de treinta segundos del código confirmado. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{usuario\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}usuario} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{huella}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{tipo} es \texttt{activacion} o \texttt{recuperacion}.\newline \texttt{vence\_\allowbreak{}en} es posterior a \texttt{creado\_\allowbreak{}en}.\newline \texttt{codigos\_\allowbreak{}fallidos} no es negativo.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}enlace\_\allowbreak{}de\_\allowbreak{}clave\_\allowbreak{}usuario} sobre \texttt{usuario\_\allowbreak{}id}: busca los enlaces de un usuario, por ejemplo para cerrarlos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega, cambia y borra filas (INSERT, UPDATE, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria}}{nucleo.registro\_auditoria}}
+
+Guarda la bitácora de auditoría: quién hizo qué, cuándo y sobre qué (RF15, RN9). Es la entidad REGISTRO DE AUDITORÍA del área Acceso y auditoría (sección~\ref{sec:mer-acceso}). Ningún registro se cambia ni se borra, y cada uno guarda la huella del anterior, así que la bitácora forma una cadena (sección~\ref{sec:bitacora-cadena}).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria}.}\label{tab:dic-nucleo-registro-auditoria}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del registro. No ordena la cadena: la ordena \texttt{posicion}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{posicion} & \texttt{bigint} & no &  & Lugar del registro en la cadena. Lo asigna el disparador \texttt{encadenar}, uno después del otro. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{ocurrido\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora de la acción. \\ \hline
+\texttt{usuario} & \texttt{text} & no &  & Nombre de usuario de quien hizo la acción, como texto y sin foránea, para que el registro sobreviva aunque la persona cambie de nombre o se elimine. Lo que KRISHNA hace solo va a nombre de \texttt{sistema}. \\ \hline
+\texttt{accion} & \texttt{text} & no &  & Qué se hizo, con uno de los 32 códigos de \texttt{dominio/auditoria.\allowbreak{}py}, como \texttt{libro\_\allowbreak{}subido}, \texttt{corte\_\allowbreak{}cerrado} o \texttt{exportacion}. \\ \hline
+\texttt{objeto} & \texttt{text} & sí &  & Sobre qué se hizo, como un texto con su clase y su identificador, por ejemplo \texttt{carga:} seguido del número de la carga. \\ \hline
+\texttt{detalle} & \texttt{jsonb} & no & \texttt{'\{\}'} & Los datos de la acción, en JSON. \\ \hline
+\texttt{huella\_\allowbreak{}anterior} & \texttt{bytea} & sí &  & Huella del registro anterior; nula en el primero. \\ \hline
+\texttt{huella} & \texttt{bytea} & no &  & Huella SHA-256 del registro, hecha con la huella anterior y con todo su contenido. La calcula \texttt{nucleo.\allowbreak{}huella\_\allowbreak{}de\_\allowbreak{}auditoria}. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{posicion}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}auditoria\_\allowbreak{}accion} sobre \texttt{accion}: consulta la bitácora por acción.\newline \texttt{ix\_\allowbreak{}auditoria\_\allowbreak{}ocurrido} sobre \texttt{ocurrido\_\allowbreak{}en}: consulta la bitácora por fecha.\newline \texttt{ix\_\allowbreak{}auditoria\_\allowbreak{}usuario} sobre \texttt{usuario}: consulta la bitácora por usuario.} \\ \hline
+\textbf{Disparadores} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{encadenar} (antes de INSERT, por fila), \texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} (antes de UPDATE o DELETE, por fila) y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} (antes de TRUNCATE, por sentencia): véase la tabla~\ref{tab:dic-funciones}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\section{Esquema \texorpdfstring{\texttt{cruda}}{cruda}}
+
+Guarda lo que llega al CESFAM: los libros REM recibidos, las observaciones de su validación y el rastro de los que se eliminan, además de las anotaciones de las plantillas de estructura y proceso. El archivo Excel de cada libro no entra a la base: queda fuera de ella, en la carpeta de libros del servicio cuando llega por la pantalla, y la base guarda su ruta y su huella.
+
+\subsection{\texorpdfstring{\texttt{cruda.\allowbreak{}carga}}{cruda.carga}}
+
+Guarda cada libro REM recibido: de qué establecimiento, serie y mes es, quién lo subió, dónde quedó el archivo y en qué estado está (RF01, RF03). Es la entidad LIBRO del área Carga del REM (sección~\ref{sec:mer-carga}). La cola de procesamiento no es otra tabla: son las cargas en estado \texttt{recibida} que no están archivadas, de la más antigua a la más nueva.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{cruda.\allowbreak{}carga}.}\label{tab:dic-cruda-carga}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{cruda.\allowbreak{}carga} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la carga. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento que entrega el libro, según el código DEIS de su hoja NOMBRE. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{serie\_\allowbreak{}id} & \texttt{bigint} & no &  & Formato con que se lee el libro: el de su serie y su año. \\ \hline
+\texttt{periodo\_\allowbreak{}id} & \texttt{bigint} & no &  & Mes al que corresponde el libro. \\ \hline
+\texttt{archivo\_\allowbreak{}ruta} & \texttt{text} & no &  & Ruta del archivo original: en la carpeta de libros del servicio, si llegó por la pantalla, o la que se le dio al comando de carga. \\ \hline
+\texttt{huella\_\allowbreak{}sha256} & \texttt{character(64)} & no &  & Huella SHA-256 de los bytes del archivo, en hexadecimal. Identifica el archivo exacto e impide cargarlo dos veces. \\ \hline
+\texttt{cargado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien lo subió por la pantalla, o de quien corrió el comando de carga en la terminal. \\ \hline
+\texttt{cargado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora en que se subió. \\ \hline
+\texttt{version\_\allowbreak{}esquema} & \texttt{text} & no &  & Versión del formato del REM, como la escribe el MINSAL en la celda A9 de la hoja NOMBRE. \\ \hline
+\texttt{estado} & \texttt{text} & no &  & \texttt{recibida} (espera su turno), \texttt{procesando}, \texttt{validada}, \texttt{en\_\allowbreak{}cuarentena} (tiene observaciones que bloquean), \texttt{rechazada} (no se pudo procesar) o \texttt{sin\_\allowbreak{}validar} (se procesó sin la revisión de sus casillas; ningún flujo lo asigna). \\ \hline
+\texttt{nombre\_\allowbreak{}archivo} & \texttt{text} & sí &  & Nombre con que se subió el archivo por la pantalla, para mostrarlo en la lista; nulo si se cargó con el comando. \\ \hline
+\texttt{motivo\_\allowbreak{}rechazo} & \texttt{text} & sí &  & Por qué no se pudo procesar. Solo lo tiene una carga rechazada. \\ \hline
+\texttt{procesada\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Cuándo terminó de procesarse; nula mientras espera su turno. \\ \hline
+\texttt{archivada\_\allowbreak{}en} & \texttt{timestamp with time zone} & sí &  & Desde cuándo está archivada; nula si está en la lista. Una carga archivada no se procesa, y sus cifras dejan de contar en las pantallas. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{serie\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}serie\_\allowbreak{}rem} (\texttt{id})\newline \texttt{periodo\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}periodo} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{carga\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion}, \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen} y \texttt{indicadores.\allowbreak{}medicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Ninguna restricción UNIQUE; la unicidad la da el índice único \texttt{ix\_\allowbreak{}carga\_\allowbreak{}huella}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{estado} es uno de los seis estados.\newline \texttt{motivo\_\allowbreak{}rechazo} tiene texto si y solo si \texttt{estado} es \texttt{rechazada} (\texttt{carga\_\allowbreak{}rechazo\_\allowbreak{}con\_\allowbreak{}motivo}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}carga\_\allowbreak{}huella} sobre \texttt{huella\_\allowbreak{}sha256} (único): impide que dos cargas tengan la misma huella, aunque lleguen al mismo tiempo.\newline \texttt{ix\_\allowbreak{}carga\_\allowbreak{}por\_\allowbreak{}procesar} sobre \texttt{cargado\_\allowbreak{}en} (parcial, solo las filas con \texttt{estado} igual a \texttt{recibida}): encuentra la carga recibida más antigua, que es la siguiente en procesarse.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega, cambia y borra filas (INSERT, UPDATE, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion}}{cruda.observacion\_validacion}}
+
+Guarda cada observación de la validación: qué casilla de qué carga no cumple qué regla (RF02). Es la entidad OBSERVACIÓN del área Carga del REM (sección~\ref{sec:mer-carga}). Una observación bloqueante deja la carga en cuarentena e impide calcular los indicadores que usan esa sección.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion}.}\label{tab:dic-cruda-observacion-validacion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la observación. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{carga\_\allowbreak{}id} & \texttt{bigint} & no &  & Carga en que se encontró. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{seccion\_\allowbreak{}id} & \texttt{bigint} & no &  & Sección del formato en que está la casilla. \\ \hline
+\texttt{fila} & \texttt{integer} & no &  & Fila de la casilla en la hoja. \\ \hline
+\texttt{columna} & \texttt{integer} & no &  & Columna de la casilla en la hoja, como número. \\ \hline
+\texttt{etiqueta\_\allowbreak{}fila} & \texttt{text} & no &  & Etiqueta de la fila de la casilla. \\ \hline
+\texttt{regla} & \texttt{text} & no &  & Regla que no se cumple: \texttt{cifra} (texto donde va una cifra), \texttt{no\_\allowbreak{}negativa} o \texttt{entera}, las tres de \texttt{ingesta/validar.\allowbreak{}py}. \\ \hline
+\texttt{severidad} & \texttt{text} & no &  & \texttt{bloqueante} o \texttt{advertencia}. \\ \hline
+\texttt{mensaje} & \texttt{text} & no &  & Explicación para quien subió el libro. \\ \hline
+\texttt{valor\_\allowbreak{}encontrado} & \texttt{text} & sí &  & Lo que traía la casilla, como texto, porque una casilla con texto no cabe en la columna numérica de \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen}. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{carga\_\allowbreak{}id} $\rightarrow$ \texttt{cruda.\allowbreak{}carga} (\texttt{id})\newline \texttt{seccion\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{severidad} es \texttt{bloqueante} o \texttt{advertencia}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}observacion\_\allowbreak{}carga} sobre (\texttt{carga\_\allowbreak{}id}, \texttt{severidad}): lista y cuenta las observaciones de una carga, por severidad.\newline \texttt{ix\_\allowbreak{}observacion\_\allowbreak{}seccion} sobre \texttt{seccion\_\allowbreak{}id}: busca las secciones de un libro que tienen observaciones.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y borra filas (INSERT, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{cruda.\allowbreak{}carga\_\allowbreak{}eliminada}}{cruda.carga\_eliminada}}
+
+Guarda el rastro de cada libro eliminado: qué libro era, de qué mes y cuándo se eliminó (RF03). Es la entidad LIBRO ELIMINADO del área Carga del REM (sección~\ref{sec:mer-carga}). Solo se elimina un libro archivado, y con él se borran sus casillas, sus observaciones, sus mediciones y su linaje.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{cruda.\allowbreak{}carga\_\allowbreak{}eliminada}.}\label{tab:dic-cruda-carga-eliminada}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{cruda.\allowbreak{}carga\_\allowbreak{}eliminada} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del registro. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{carga\_\allowbreak{}id} & \texttt{bigint} & no &  & Identificador que tenía la carga. No es una foránea, porque la carga ya no existe. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento que había entregado el libro. \\ \hline
+\texttt{anio} & \texttt{integer} & no &  & Año del libro. \\ \hline
+\texttt{mes} & \texttt{integer} & no &  & Mes del libro. \\ \hline
+\texttt{nombre\_\allowbreak{}archivo} & \texttt{text} & sí &  & Nombre con que se había subido el archivo; nulo si se había cargado con el comando. \\ \hline
+\texttt{huella} & \texttt{text} & no &  & Huella SHA-256 del archivo eliminado. \\ \hline
+\texttt{cargada\_\allowbreak{}en} & \texttt{timestamp with time zone} & no &  & Cuándo se había subido. \\ \hline
+\texttt{archivada\_\allowbreak{}en} & \texttt{timestamp with time zone} & no &  & Cuándo se había archivado. \\ \hline
+\texttt{eliminada\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Cuándo se eliminó. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla}}{cruda.registro\_de\_plantilla}}
+
+Guarda cada anotación de una plantilla de estructura o proceso en un corte, con el documento que la respalda (RF04). Es la entidad REGISTRO DE PLANTILLA del área Datos del establecimiento (sección~\ref{sec:mer-datos}). Sus respuestas están en \texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla}, y la medición que origina la nombra en \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}id}. Guarda historial por reemplazo.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla}.}\label{tab:dic-cruda-registro-de-plantilla}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la anotación. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador, como IAAPS-1. \\ \hline
+\texttt{definicion\_\allowbreak{}id} & \texttt{bigint} & no &  & Versión de la receta con que se anotó, que es la que trae la plantilla. \\ \hline
+\texttt{anio} & \texttt{integer} & no &  & Año del corte. \\ \hline
+\texttt{corte} & \texttt{integer} & no &  & Corte IAAPS, de 1 a 4. \\ \hline
+\texttt{fuente} & \texttt{text} & no &  & Documento que respalda la anotación. \\ \hline
+\texttt{fecha\_\allowbreak{}del\_\allowbreak{}documento} & \texttt{date} & no &  & Fecha de ese documento. \\ \hline
+\texttt{registrado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien la anotó. \\ \hline
+\texttt{registrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora de la anotación. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Anotación anterior que esta reemplaza; nula en la primera de cada indicador y corte. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{definicion\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a} de \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla}; \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}id} de \texttt{indicadores.\allowbreak{}medicion}; \texttt{registro\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{anio} está entre 2000 y 2100.\newline \texttt{corte} está entre 1 y 4.\newline \texttt{fuente} no está en blanco.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}una\_\allowbreak{}primera} sobre (\texttt{establecimiento\_\allowbreak{}id}, \texttt{codigo}, \texttt{anio}, \texttt{corte}) (único; parcial, solo las filas con \texttt{reemplaza\_\allowbreak{}a} nulo): deja una sola primera anotación por establecimiento, indicador, año y corte. Con el único de \texttt{reemplaza\_\allowbreak{}a}, nunca hay dos vigentes.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla}}{cruda.respuesta\_de\_plantilla}}
+
+Guarda las respuestas de una anotación de plantilla, un sí o un no por cada punto. Es la entidad débil RESPUESTA del área Datos del establecimiento (sección~\ref{sec:mer-datos}).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla}.}\label{tab:dic-cruda-respuesta-de-plantilla}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{cruda.\allowbreak{}respuesta\_\allowbreak{}de\_\allowbreak{}plantilla} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{registro\_\allowbreak{}id} & \texttt{bigint} & no &  & Anotación a la que pertenece la respuesta. \\ \hline
+\texttt{clave} & \texttt{text} & no &  & Clave del punto, como la declara la plantilla en la receta. \\ \hline
+\texttt{respuesta} & \texttt{boolean} & no &  & Verdadero si la respuesta es sí; falso si es no. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{registro\_\allowbreak{}id}, \texttt{clave}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{registro\_\allowbreak{}id} $\rightarrow$ \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\section{Esquema \texorpdfstring{\texttt{curada}}{curada}}
+
+Guarda el formato de cada serie del REM, que dice dónde está cada tabla dentro del libro, y cada casilla de cada libro, una por fila, con su posición y su significado.
+
+\subsection{\texorpdfstring{\texttt{curada.\allowbreak{}serie\_\allowbreak{}rem}}{curada.serie\_rem}}
+
+Guarda el formato de una serie del REM en un año normativo. Es la entidad SERIE REM del área Carga del REM (sección~\ref{sec:mer-carga}). El Ministerio cambia el formato cada año, y cada libro se lee con el de su año (RNF05).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{curada.\allowbreak{}serie\_\allowbreak{}rem}.}\label{tab:dic-curada-serie-rem}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{curada.\allowbreak{}serie\_\allowbreak{}rem} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del formato. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código de la serie, como A o P. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nombre} & \texttt{text} & no &  & Nombre de la serie. \\ \hline
+\texttt{anio\_\allowbreak{}normativo} & \texttt{integer} & no &  & Año del formato. \\ \hline
+\texttt{meses} & \texttt{smallint[]} & sí &  & Meses en que se informa la serie; nulo si se informa todos los meses. La serie P se informa en junio y en diciembre. \\ \hline
+\texttt{se\_\allowbreak{}suma} & \texttt{boolean} & no & \texttt{true} & Si sus cifras se suman de un mes a otro. Las de la serie P no se suman, porque cuentan personas en control a una fecha (RN8). \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{serie\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}carga} y \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{meses} es nulo, o tiene al menos un mes y todos están entre 1 y 12 (\texttt{ck\_\allowbreak{}serie\_\allowbreak{}rem\_\allowbreak{}meses}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y cambia filas (INSERT, UPDATE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem}}{curada.seccion\_rem}}
+
+Guarda dónde está cada sección del formato dentro de su hoja, y así traduce el significado a posición. Es la entidad SECCIÓN del área Carga del REM (sección~\ref{sec:mer-carga}). Gracias a ella, las recetas nunca nombran una fila ni una columna: si el formato mueve una tabla, se corrige su sección.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem}.}\label{tab:dic-curada-seccion-rem}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la sección. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{serie\_\allowbreak{}id} & \texttt{bigint} & no &  & Formato al que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{hoja} & \texttt{text} & no &  & Hoja del libro, como A04. \\ \hline
+\texttt{codigo} & \texttt{text} & no &  & Código de la sección dentro de la hoja, como A o A.1. \\ \hline
+\texttt{nombre} & \texttt{text} & no &  & Nombre de la sección, como lo escribe el formato. \\ \hline
+\texttt{fila\_\allowbreak{}marcador} & \texttt{integer} & no &  & Fila en que el formato escribe el título de la sección. \\ \hline
+\texttt{filas\_\allowbreak{}encabezado} & \texttt{integer[]} & no &  & Filas que forman el encabezado de la tabla. \\ \hline
+\texttt{niveles\_\allowbreak{}encabezado} & \texttt{text[]} & no &  & Qué dice cada fila del encabezado, en el mismo orden, como \texttt{grupo}, \texttt{rango\_\allowbreak{}etario} y \texttt{sexo}. \\ \hline
+\texttt{columna\_\allowbreak{}etiquetas} & \texttt{integer} & no &  & Columna, como número, en que van las etiquetas de las filas. \\ \hline
+\texttt{primera\_\allowbreak{}fila\_\allowbreak{}dato} & \texttt{integer} & no &  & Primera fila con datos. \\ \hline
+\texttt{dimensiones\_\allowbreak{}de\_\allowbreak{}fila} & \texttt{jsonb} & sí &  & Qué columnas identifican una fila cuando no basta su etiqueta, en JSON; en la hoja A01, el tipo de control y el profesional. Nulo si basta la etiqueta. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{serie\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}serie\_\allowbreak{}rem} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{seccion\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}observacion\_\allowbreak{}validacion}, \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen} y \texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{serie\_\allowbreak{}id}, \texttt{hoja}, \texttt{codigo}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y cambia filas (INSERT, UPDATE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{curada.\allowbreak{}celda\_\allowbreak{}origen}}{curada.celda\_origen}}
+
+Guarda cada casilla editable de cada libro, una por fila, con dónde estaba y qué significaba. Es la entidad CASILLA del área Carga del REM (sección~\ref{sec:mer-carga}). La posición sirve para mostrar de dónde sale una cifra; el significado, para que las recetas elijan casillas sin nombrar posiciones.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen}.}\label{tab:dic-curada-celda-origen}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la casilla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{carga\_\allowbreak{}id} & \texttt{bigint} & no &  & Carga de la que sale la casilla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{seccion\_\allowbreak{}id} & \texttt{bigint} & no &  & Sección del formato en que está. \\ \hline
+\texttt{fila} & \texttt{integer} & no &  & Fila de la casilla en la hoja. \\ \hline
+\texttt{columna} & \texttt{integer} & no &  & Columna de la casilla en la hoja, como número. \\ \hline
+\texttt{etiqueta\_\allowbreak{}fila} & \texttt{text} & no &  & Etiqueta de la fila, como la escribe el formato. \\ \hline
+\texttt{ruta\_\allowbreak{}encabezado} & \texttt{jsonb} & no &  & Significado de la columna, en JSON: el valor de cada nivel del encabezado. Las recetas eligen las casillas por este significado. \\ \hline
+\texttt{valor} & \texttt{numeric} & sí &  & Lo que trae la casilla, como número; nulo si está en blanco o no es una cifra. \\ \hline
+\texttt{ruta\_\allowbreak{}fila} & \texttt{jsonb} & sí &  & Significado de la fila, en JSON, según las \texttt{dimensiones\_\allowbreak{}de\_\allowbreak{}fila} de su sección; nulo si la sección no las tiene. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{carga\_\allowbreak{}id} $\rightarrow$ \texttt{cruda.\allowbreak{}carga} (\texttt{id})\newline \texttt{seccion\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{celda\_\allowbreak{}origen\_\allowbreak{}id} de \texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{carga\_\allowbreak{}id}, \texttt{seccion\_\allowbreak{}id}, \texttt{fila}, \texttt{columna}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}celda\_\allowbreak{}seccion} sobre (\texttt{seccion\_\allowbreak{}id}, \texttt{etiqueta\_\allowbreak{}fila}): busca las casillas de una sección por la etiqueta de su fila.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y borra filas (INSERT, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\section{Esquema \texorpdfstring{\texttt{indicadores}}{indicadores}}
+
+Guarda las recetas de los indicadores, las cifras que se calculan con ellas y su linaje, las metas, los cierres de corte y los compromisos de gestión.
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador}}{indicadores.definicion\_indicador}}
+
+Guarda la receta de cada indicador para un año normativo, en una versión (RF05, RN2). Es la entidad DEFINICIÓN del área Indicadores y linaje (sección~\ref{sec:mer-indicadores}). Un cambio que altera la cifra entra como una versión nueva, y las mediciones ya calculadas conservan la suya.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador}.}\label{tab:dic-indicadores-definicion-indicador}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la versión. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador, como IAAPS-3. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{familia} & \texttt{text} & no &  & Familia del indicador, como IAAPS. \\ \hline
+\texttt{anio\_\allowbreak{}normativo} & \texttt{integer} & no &  & Año de la orientación técnica que la fija. \\ \hline
+\texttt{version} & \texttt{integer} & no & \texttt{1} & Número de la versión dentro de su año. \\ \hline
+\texttt{enunciado} & \texttt{text} & no &  & Enunciado del indicador, como lo escribe la orientación técnica. \\ \hline
+\texttt{unidad\_\allowbreak{}responsable} & \texttt{text} & sí &  & Unidad de la estructura interna del CESFAM a la que pertenece el indicador. De ella sale qué referente lo ve. \\ \hline
+\texttt{factor} & \texttt{numeric} & no & \texttt{100} & Número por el que se multiplica el cociente; con 100, la cifra es un porcentaje. \\ \hline
+\texttt{especificacion} & \texttt{jsonb} & no &  & Lo que explica la receta en palabras y lo que usa el índice, en JSON: el numerador y el denominador dichos, el sentido, el peso, la forma de cumplimiento, los cortes en que se evalúa y la plantilla, entre otros. Solo guarda las claves que tienen valor. \\ \hline
+\texttt{vigente\_\allowbreak{}desde} & \texttt{date} & no &  & Desde cuándo rige. \\ \hline
+\texttt{vigente\_\allowbreak{}hasta} & \texttt{date} & sí &  & Hasta cuándo rige; nula si no tiene término. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{definicion\_\allowbreak{}id} de \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla}, \texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion} y \texttt{indicadores.\allowbreak{}medicion}; (\texttt{definicion\_\allowbreak{}id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}) de \texttt{indicadores.\allowbreak{}medicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}), restricción \texttt{definicion\_\allowbreak{}indicador\_\allowbreak{}id\_\allowbreak{}codigo\_\allowbreak{}anio\_\allowbreak{}key}: la necesita la foránea compuesta de \texttt{indicadores.\allowbreak{}medicion}.\newline (\texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}, \texttt{version}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{vigente\_\allowbreak{}hasta} es nula o no es anterior a \texttt{vigente\_\allowbreak{}desde}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y cambia filas (INSERT, UPDATE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion}}{indicadores.componente\_definicion}}
+
+Guarda cada parte del numerador o del denominador de una receta: qué sección lee y qué casillas elige, por su significado. Es la entidad COMPONENTE del área Indicadores y linaje (sección~\ref{sec:mer-indicadores}).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion}.}\label{tab:dic-indicadores-componente-definicion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}componente\_\allowbreak{}definicion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la parte. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{definicion\_\allowbreak{}id} & \texttt{bigint} & no &  & Receta a la que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{rol} & \texttt{text} & no &  & \texttt{numerador} o \texttt{denominador}. \\ \hline
+\texttt{seccion\_\allowbreak{}id} & \texttt{bigint} & no &  & Sección del formato que lee. \\ \hline
+\texttt{selector} & \texttt{jsonb} & no &  & Qué columnas elige, en JSON: las casillas cuyo \texttt{ruta\_\allowbreak{}encabezado} contiene estos valores. \\ \hline
+\texttt{operador} & \texttt{text} & no & \texttt{'suma'} & Si la parte suma (\texttt{suma}) o resta (\texttt{resta}) en la cifra. \\ \hline
+\texttt{filas} & \texttt{text[]} & sí &  & Etiquetas de las filas que cuentan; nulo si cuentan todas las de la sección. \\ \hline
+\texttt{selector\_\allowbreak{}fila} & \texttt{jsonb} & sí &  & Qué filas elige por su \texttt{ruta\_\allowbreak{}fila}, en JSON, cuando no basta la etiqueta; nulo si no hace falta. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{definicion\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} (\texttt{id})\newline \texttt{seccion\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}seccion\_\allowbreak{}rem} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{rol} es \texttt{numerador} o \texttt{denominador}.\newline \texttt{operador} es \texttt{suma} o \texttt{resta} (\texttt{ck\_\allowbreak{}componente\_\allowbreak{}operador}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}medicion}}{indicadores.medicion}}
+
+Guarda cada cifra calculada de un indicador en un mes, con su numerador y su denominador, o la causa por la que no se pudo calcular (RF06, RN1, RN5). Es la entidad MEDICIÓN del área Indicadores y linaje (sección~\ref{sec:mer-indicadores}). Una corrección no la cambia: una medición nueva la reemplaza, y la anterior se conserva (RN3).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}medicion}.}\label{tab:dic-indicadores-medicion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}medicion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la medición. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{definicion\_\allowbreak{}id} & \texttt{bigint} & no &  & Versión de la receta con que se calculó. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{version\_\allowbreak{}definicion} & \texttt{integer} & no &  & Número de esa versión, copiado al calcular. \\ \hline
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que pertenece la cifra. \\ \hline
+\texttt{periodo\_\allowbreak{}id} & \texttt{bigint} & no &  & Mes de la cifra. \\ \hline
+\texttt{corte} & \texttt{integer} & no &  & Corte IAAPS del mes: 1 hasta mayo, 2 hasta julio, 3 hasta septiembre y 4 hasta diciembre. \\ \hline
+\texttt{numerador} & \texttt{numeric} & sí &  & Numerador de la cifra. \\ \hline
+\texttt{denominador} & \texttt{numeric} & sí &  & Denominador de la cifra. \\ \hline
+\texttt{valor} & \texttt{numeric} & sí &  & La cifra: el cociente por el factor de la receta. Nulo si no se pudo calcular. \\ \hline
+\texttt{no\_\allowbreak{}calculable} & \texttt{boolean} & no & \texttt{false} & Verdadero si la cifra no se pudo calcular. \\ \hline
+\texttt{causa\_\allowbreak{}no\_\allowbreak{}calculable} & \texttt{text} & sí &  & Por qué no se pudo calcular, por ejemplo porque falta el denominador. \\ \hline
+\texttt{calculado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora del cálculo. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Medición anterior que esta reemplaza; nula en la primera de cada indicador, establecimiento y mes. \\ \hline
+\texttt{motivo\_\allowbreak{}reemplazo} & \texttt{text} & sí &  & Por qué se calculó de nuevo; va siempre junto con \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\texttt{carga\_\allowbreak{}id} & \texttt{bigint} & sí &  & Carga del mes de la que sale la cifra; nula si sale de una plantilla. En los indicadores que juntan la serie A con la P, es la carga del mes, aunque el linaje traiga también casillas de otro libro. \\ \hline
+\texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}id} & \texttt{bigint} & sí &  & Anotación de plantilla de la que sale la cifra; nula si sale de un libro. \\ \hline
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador, copiado de la receta. \\ \hline
+\texttt{anio\_\allowbreak{}normativo} & \texttt{integer} & no &  & Año normativo del indicador, copiado de la receta. \\ \hline
+\texttt{es\_\allowbreak{}primera} & \texttt{boolean} & sí & generada & Verdadero en la primera medición de una cadena, la que no reemplaza a ninguna, y nulo en las demás. La calcula la base con \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{definicion\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} (\texttt{id})\newline (\texttt{definicion\_\allowbreak{}id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}) $\rightarrow$ \texttt{indicadores.\allowbreak{}definicion\_\allowbreak{}indicador} (\texttt{id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}), restricción \texttt{medicion\_\allowbreak{}dice\_\allowbreak{}lo\_\allowbreak{}mismo\_\allowbreak{}que\_\allowbreak{}su\_\allowbreak{}definicion}\newline \texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{periodo\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}periodo} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{indicadores.\allowbreak{}medicion} (\texttt{id})\newline \texttt{carga\_\allowbreak{}id} $\rightarrow$ \texttt{cruda.\allowbreak{}carga} (\texttt{id})\newline \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}id} $\rightarrow$ \texttt{cruda.\allowbreak{}registro\_\allowbreak{}de\_\allowbreak{}plantilla} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{medicion\_\allowbreak{}id} de \texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion}; \texttt{reemplaza\_\allowbreak{}a} de \texttt{indicadores.\allowbreak{}medicion}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.\newline (\texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{periodo\_\allowbreak{}id}, \texttt{es\_\allowbreak{}primera}), restricción \texttt{medicion\_\allowbreak{}una\_\allowbreak{}primera}, diferible: se revisa en el momento, salvo que la transacción la difiera: deja una sola primera medición por indicador, establecimiento y mes, porque los nulos de \texttt{es\_\allowbreak{}primera} no chocan entre sí. La transacción que elimina un libro archivado la difiere, porque mientras reengancha una cadena quedan por un momento dos primeras.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{si \texttt{no\_\allowbreak{}calculable} es verdadero, \texttt{valor} es nulo y \texttt{causa\_\allowbreak{}no\_\allowbreak{}calculable} tiene texto; si es falso, \texttt{causa\_\allowbreak{}no\_\allowbreak{}calculable} es nula.\newline \texttt{reemplaza\_\allowbreak{}a} y \texttt{motivo\_\allowbreak{}reemplazo} son nulos los dos o tienen valor los dos (\texttt{medicion\_\allowbreak{}reemplazo\_\allowbreak{}con\_\allowbreak{}motivo}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}medicion\_\allowbreak{}carga} sobre \texttt{carga\_\allowbreak{}id}: busca las mediciones de una carga, por ejemplo al eliminarla.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega, cambia y borra filas (INSERT, UPDATE, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion}}{indicadores.linaje\_medicion}}
+
+Guarda de qué casillas sale cada medición (RF07). Es la relación de muchos a muchos entre MEDICIÓN y CASILLA que el capítulo de análisis llama linaje (sección~\ref{sec:mer-indicadores}). De cada casilla dice si va al numerador o al denominador, y si suma o resta.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion}.}\label{tab:dic-indicadores-linaje-medicion}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}linaje\_\allowbreak{}medicion} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{medicion\_\allowbreak{}id} & \texttt{bigint} & no &  & Medición que usa la casilla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{celda\_\allowbreak{}origen\_\allowbreak{}id} & \texttt{bigint} & no &  & Casilla que usa. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{rol} & \texttt{text} & no &  & \texttt{numerador} o \texttt{denominador}. \\ \hline
+\texttt{signo} & \texttt{smallint} & no & \texttt{1} & 1 si la casilla suma y $-1$ si resta. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{medicion\_\allowbreak{}id}, \texttt{celda\_\allowbreak{}origen\_\allowbreak{}id}, \texttt{rol}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{medicion\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}medicion} (\texttt{id})\newline \texttt{celda\_\allowbreak{}origen\_\allowbreak{}id} $\rightarrow$ \texttt{curada.\allowbreak{}celda\_\allowbreak{}origen} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{rol} es \texttt{numerador} o \texttt{denominador}.\newline \texttt{signo} es 1 o $-1$.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}linaje\_\allowbreak{}celda} sobre \texttt{celda\_\allowbreak{}origen\_\allowbreak{}id}: busca en qué mediciones entró una casilla.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega y borra filas (INSERT, DELETE).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador}}{indicadores.meta\_indicador}}
+
+Guarda la meta que un establecimiento tiene que cumplir en un indicador y un año, con el documento que la fija (RF17). Es la entidad META del área Indicadores y linaje (sección~\ref{sec:mer-indicadores}). Nombra al indicador por su código y su año, sin foránea a una versión de la receta (sección~\ref{sec:mer-decisiones}). Guarda historial por reemplazo.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador}.}\label{tab:dic-indicadores-meta-indicador}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la meta. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{anio\_\allowbreak{}normativo} & \texttt{integer} & no &  & Año normativo del indicador. \\ \hline
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que se le fija. \\ \hline
+\texttt{clase} & \texttt{text} & no &  & \texttt{numero} si trae una cifra; \texttt{no\_\allowbreak{}aplica} si el documento dice que ese año no se evalúa; \texttt{linea\_\allowbreak{}base} si se mide para saber de dónde se parte. \\ \hline
+\texttt{valor} & \texttt{numeric} & sí &  & La cifra de la meta. Solo la trae la clase \texttt{numero}. \\ \hline
+\texttt{fuente} & \texttt{text} & no &  & Documento que fija la meta, como un oficio del Servicio de Salud. \\ \hline
+\texttt{registrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora del registro. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Meta anterior que esta reemplaza; nula en la primera de cada indicador, año y establecimiento. \\ \hline
+\texttt{origen} & \texttt{text} & no &  & \texttt{catalogo} si la escribió el archivo de metas, o \texttt{pantalla}. El catálogo no pisa una meta puesta en la pantalla. \\ \hline
+\texttt{registrado\_\allowbreak{}por} & \texttt{text} & sí &  & Nombre de usuario de quien la puso en la pantalla; nulo en las del catálogo, que las fija un documento y no una persona. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a} de \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{clase} es \texttt{numero}, \texttt{no\_\allowbreak{}aplica} o \texttt{linea\_\allowbreak{}base}.\newline \texttt{valor} tiene una cifra si y solo si \texttt{clase} es \texttt{numero}.\newline \texttt{origen} es \texttt{catalogo} o \texttt{pantalla} (\texttt{meta\_\allowbreak{}origen}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{meta\_\allowbreak{}una\_\allowbreak{}primera} sobre (\texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}, \texttt{establecimiento\_\allowbreak{}id}) (único; parcial, solo las filas con \texttt{reemplaza\_\allowbreak{}a} nulo): deja una sola primera meta por indicador, año y establecimiento. Con el único de \texttt{reemplaza\_\allowbreak{}a}, nunca hay dos vigentes.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte}}{indicadores.cierre\_de\_corte}}
+
+Guarda cada cierre de un corte, con la nota del índice IAAPS con que quedó (RF18, RF19). Es la entidad CIERRE DE CORTE del área Seguimiento (sección~\ref{sec:mer-seguimiento}). La ficha de cada indicador está en \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado}. Un cierre no se cambia ni se borra: para corregirlo se cierra de nuevo, y el nuevo reemplaza al anterior.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte}.}\label{tab:dic-indicadores-cierre-de-corte}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del cierre. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento del corte. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{anio} & \texttt{integer} & no &  & Año del corte. \\ \hline
+\texttt{corte} & \texttt{smallint} & no &  & Corte IAAPS, de 1 a 4. \\ \hline
+\texttt{cerrado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora del cierre. \\ \hline
+\texttt{cerrado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien lo cerró. \\ \hline
+\texttt{motivo} & \texttt{text} & sí &  & Por qué se cerró de nuevo; nulo en el primer cierre. \\ \hline
+\texttt{reemplaza\_\allowbreak{}a} & \texttt{bigint} & sí &  & Cierre anterior que este reemplaza; nulo en el primero de cada corte. \\ \hline
+\texttt{nota\_\allowbreak{}minima} & \texttt{numeric} & no &  & Nota del índice en el corte. Si a un indicador evaluado le faltaba la cifra, la meta o algún mes, la nota es un rango, y esta es su parte baja. \\ \hline
+\texttt{nota\_\allowbreak{}maxima} & \texttt{numeric} & no &  & Parte alta de ese rango; igual a \texttt{nota\_\allowbreak{}minima} si no faltaba nada. \\ \hline
+\texttt{tramo} & \texttt{smallint} & sí &  & Tramo de rebaja en que cae la nota, de 1 a 4; nulo si el rango cae en más de un tramo o si no hubo indicadores que evaluar. \\ \hline
+\texttt{rebaja} & \texttt{numeric} & sí &  & Rebaja que la orientación técnica asigna a ese tramo: 0, 4, 8 o 12, según \texttt{dominio/indice.\allowbreak{}py}. Nula junto con \texttt{tramo}. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id})\newline \texttt{reemplaza\_\allowbreak{}a} $\rightarrow$ \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{cierre\_\allowbreak{}id} de \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado}; \texttt{reemplaza\_\allowbreak{}a} de \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{reemplaza\_\allowbreak{}a}.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{anio} está entre 2000 y 2100.\newline \texttt{corte} está entre 1 y 4.\newline \texttt{reemplaza\_\allowbreak{}a} y \texttt{motivo} son nulos los dos o tienen valor los dos (\texttt{cierre\_\allowbreak{}motivo}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{cierre\_\allowbreak{}un\_\allowbreak{}primero} sobre (\texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}, \texttt{corte}) (único; parcial, solo las filas con \texttt{reemplaza\_\allowbreak{}a} nulo): deja un solo primer cierre por establecimiento, año y corte. Con el único de \texttt{reemplaza\_\allowbreak{}a}, nunca hay dos vigentes.} \\ \hline
+\textbf{Disparadores} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} (antes de UPDATE o DELETE, por fila) y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} (antes de TRUNCATE, por sentencia): véase la tabla~\ref{tab:dic-funciones}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado}}{indicadores.indicador\_cerrado}}
+
+Guarda la ficha de cada indicador en un cierre de corte: la cifra, la meta y la población con que se juzgó. Es la entidad débil INDICADOR CERRADO del área Seguimiento (sección~\ref{sec:mer-seguimiento}). La ficha copia los valores y no apunta con foráneas a la medición, la meta ni la población: el cierre tiene que seguir diciendo lo mismo aunque después se elimine un libro. No se cambia ni se borra.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado}.}\label{tab:dic-indicadores-indicador-cerrado}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador de la ficha. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{cierre\_\allowbreak{}id} & \texttt{bigint} & no &  & Cierre al que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador. \\ \hline
+\texttt{enunciado} & \texttt{text} & no &  & Enunciado del indicador al cerrar. \\ \hline
+\texttt{familia} & \texttt{text} & no &  & Familia del indicador. \\ \hline
+\texttt{factor} & \texttt{numeric} & no &  & Factor de la receta; con 100, la cifra es un porcentaje. \\ \hline
+\texttt{sentido} & \texttt{text} & sí &  & Hacia dónde se cumple: \texttt{hacia\_\allowbreak{}arriba} o \texttt{hacia\_\allowbreak{}abajo}. \\ \hline
+\texttt{de\_\allowbreak{}plantilla} & \texttt{boolean} & no &  & Verdadero si la cifra sale de una plantilla y no del REM. \\ \hline
+\texttt{en\_\allowbreak{}el\_\allowbreak{}indice} & \texttt{boolean} & no &  & Verdadero si el indicador entra a la nota del índice. \\ \hline
+\texttt{cumplimiento} & \texttt{text} & sí &  & Cómo se exige la meta: \texttt{total}, entera en cada corte, o \texttt{progresivo}, una parte en cada corte. \\ \hline
+\texttt{peso\_\allowbreak{}en\_\allowbreak{}el\_\allowbreak{}indice} & \texttt{numeric} & sí &  & Peso del indicador en el índice, en puntos de cien, según la orientación técnica. \\ \hline
+\texttt{valor} & \texttt{numeric} & sí &  & La cifra del corte. \\ \hline
+\texttt{numerador} & \texttt{numeric} & sí &  & Numerador de la cifra del corte. \\ \hline
+\texttt{denominador} & \texttt{numeric} & sí &  & Denominador de la cifra del corte. \\ \hline
+\texttt{meses} & \texttt{smallint} & sí &  & Cuántos meses del corte entraron a la cifra acumulada; nulo en una plantilla, en una cifra de la serie P y en un indicador que no entra al índice. \\ \hline
+\texttt{meses\_\allowbreak{}del\_\allowbreak{}corte} & \texttt{smallint} & no &  & Último mes del corte: 5, 7, 9 o 12. \\ \hline
+\texttt{a\_\allowbreak{}la\_\allowbreak{}fecha} & \texttt{smallint} & sí &  & En una cifra de la serie P, el mes del libro que mira el corte. \\ \hline
+\texttt{estado} & \texttt{text} & no &  & Estado en el cuadro síntesis: \texttt{alcanza}, \texttt{bajo}, \texttt{a\_\allowbreak{}medio\_\allowbreak{}cargar}, \texttt{sin\_\allowbreak{}dato}, \texttt{sin\_\allowbreak{}meta} o \texttt{no\_\allowbreak{}se\_\allowbreak{}evalua}. \\ \hline
+\texttt{estado\_\allowbreak{}en\_\allowbreak{}el\_\allowbreak{}indice} & \texttt{text} & sí &  & Estado dentro del índice, como \texttt{con\_\allowbreak{}dato} o \texttt{incompleto}; nulo si no entra al índice. \\ \hline
+\texttt{esperado} & \texttt{numeric} & sí &  & Lo que se esperaba en el corte: la meta entera o, si el cumplimiento es progresivo, su parte del corte. Nulo si el indicador no entra a la nota. \\ \hline
+\texttt{cumplido} & \texttt{numeric} & sí &  & Parte de lo esperado que se logró, de 0 a 1. \\ \hline
+\texttt{peso\_\allowbreak{}del\_\allowbreak{}corte} & \texttt{numeric} & sí &  & Peso del indicador en ese corte, después de repartir el de los que no se evalúan. \\ \hline
+\texttt{puntos} & \texttt{numeric} & sí &  & Puntos que aportó a la nota: \texttt{peso\_\allowbreak{}del\_\allowbreak{}corte} por \texttt{cumplido}. Nulo si no se sabe. \\ \hline
+\texttt{por\_\allowbreak{}que\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}evalua} & \texttt{text} & sí &  & Por qué no entra a la nota de ese corte. \\ \hline
+\texttt{no\_\allowbreak{}calculable\_\allowbreak{}porque} & \texttt{text} & sí &  & Por qué el indicador no se puede calcular, cuando la receta lo dice. \\ \hline
+\texttt{meta\_\allowbreak{}id} & \texttt{bigint} & sí &  & Identificador de la meta con que se juzgó, copiado. \\ \hline
+\texttt{meta\_\allowbreak{}clase} & \texttt{text} & sí &  & Clase de esa meta. \\ \hline
+\texttt{meta\_\allowbreak{}valor} & \texttt{numeric} & sí &  & Cifra de esa meta. \\ \hline
+\texttt{meta\_\allowbreak{}fuente} & \texttt{text} & sí &  & Documento que fijó esa meta. \\ \hline
+\texttt{denominador\_\allowbreak{}de} & \texttt{text} & sí &  & De dónde sale el denominador: \texttt{rem}, \texttt{poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada\_\allowbreak{}anio\_\allowbreak{}anterior} o \texttt{poblacion\_\allowbreak{}por\_\allowbreak{}tramo\_\allowbreak{}anio\_\allowbreak{}anterior}. \\ \hline
+\texttt{poblacion\_\allowbreak{}documento} & \texttt{bigint} & sí &  & Identificador del documento de población usado, copiado. \\ \hline
+\texttt{poblacion\_\allowbreak{}fuente} & \texttt{text} & sí &  & Documento que respalda esa población. \\ \hline
+\texttt{poblacion\_\allowbreak{}anio} & \texttt{integer} & sí &  & Año de esa población. \\ \hline
+\texttt{version\_\allowbreak{}de\_\allowbreak{}la\_\allowbreak{}receta} & \texttt{integer} & sí &  & Versión de la receta de la medición más nueva del corte. \\ \hline
+\texttt{ultima\_\allowbreak{}medicion} & \texttt{bigint} & sí &  & Identificador de la medición más nueva del corte, copiado. \\ \hline
+\texttt{foto\_\allowbreak{}anio} & \texttt{integer} & sí &  & Año del libro de la serie P del que parte una cifra que se lleva mes a mes. \\ \hline
+\texttt{foto\_\allowbreak{}mes} & \texttt{integer} & sí &  & Mes de ese libro; nulo si la cifra no parte de uno. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{cierre\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{(\texttt{cierre\_\allowbreak{}id}, \texttt{codigo}).} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{foto\_\allowbreak{}mes} está entre 1 y 12.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Solo los de su llave primaria y sus únicos.} \\ \hline
+\textbf{Disparadores} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} (antes de UPDATE o DELETE, por fila) y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} (antes de TRUNCATE, por sentencia): véase la tabla~\ref{tab:dic-funciones}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}compromiso}}{indicadores.compromiso}}
+
+Guarda cada compromiso de gestión u observación que se anota sobre un indicador en un corte (RF12). Es la entidad COMPROMISO del área Seguimiento (sección~\ref{sec:mer-seguimiento}). Nombra al indicador por su código y su año. No se cambia ni se borra: lo que pasa después es un seguimiento.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}compromiso}.}\label{tab:dic-indicadores-compromiso}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}compromiso} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del compromiso. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{establecimiento\_\allowbreak{}id} & \texttt{bigint} & no &  & Establecimiento al que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{codigo} & \texttt{text} & no &  & Código del indicador. \\ \hline
+\texttt{anio} & \texttt{integer} & no &  & Año del indicador. \\ \hline
+\texttt{corte} & \texttt{integer} & no &  & Corte en que se anotó, de 1 a 4. \\ \hline
+\texttt{tipo} & \texttt{text} & no &  & \texttt{compromiso} u \texttt{observacion}. \\ \hline
+\texttt{descripcion} & \texttt{text} & no &  & Qué se hará, si es un compromiso, o el texto de la observación. \\ \hline
+\texttt{responsable} & \texttt{text} & sí &  & Quién lo hará. Obligatorio en un compromiso y nulo en una observación. \\ \hline
+\texttt{plazo} & \texttt{date} & sí &  & Para cuándo. Obligatorio en un compromiso y nulo en una observación. \\ \hline
+\texttt{anotado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien lo anotó. \\ \hline
+\texttt{anotado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora de la anotación. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{establecimiento\_\allowbreak{}id} $\rightarrow$ \texttt{nucleo.\allowbreak{}establecimiento} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{La referencian} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{compromiso\_\allowbreak{}id} de \texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso}.} \\ \hline
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{corte} está entre 1 y 4.\newline \texttt{tipo} es \texttt{compromiso} u \texttt{observacion}.\newline \texttt{descripcion} no está en blanco.\newline un compromiso tiene \texttt{responsable} y \texttt{plazo} (\texttt{compromiso\_\allowbreak{}con\_\allowbreak{}responsable\_\allowbreak{}y\_\allowbreak{}plazo}).\newline una observación no tiene \texttt{responsable} ni \texttt{plazo} (\texttt{observacion\_\allowbreak{}sin\_\allowbreak{}responsable\_\allowbreak{}ni\_\allowbreak{}plazo}).} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}compromiso\_\allowbreak{}indicador} sobre (\texttt{establecimiento\_\allowbreak{}id}, \texttt{codigo}, \texttt{anio}): busca los compromisos de un indicador.} \\ \hline
+\textbf{Disparadores} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} (antes de UPDATE o DELETE, por fila) y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} (antes de TRUNCATE, por sentencia): véase la tabla~\ref{tab:dic-funciones}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\subsection{\texorpdfstring{\texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso}}{indicadores.seguimiento\_de\_compromiso}}
+
+Guarda cada seguimiento de un compromiso: si sigue pendiente, se cumplió o no se cumplió (RF12). Es la entidad débil SEGUIMIENTO del área Seguimiento (sección~\ref{sec:mer-seguimiento}). El estado de un compromiso es el de su último seguimiento, o \texttt{pendiente} si no tiene ninguno. No se cambia ni se borra.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.4cm}L{2.4cm}C{0.8cm}L{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Diccionario de \texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso}.}\label{tab:dic-indicadores-seguimiento-de-compromiso}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Diccionario de \texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso} (continuación).}\\
+\gruesa
+\textbf{Columna} & \textbf{Tipo} & \textbf{Nulo} & \textbf{Por omisión} & \textbf{Descripción} \\ \hline
+\endhead
+\texttt{id} & \texttt{bigint} & no & secuencia & Identificador del seguimiento. Ordena los seguimientos de un compromiso. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{compromiso\_\allowbreak{}id} & \texttt{bigint} & no &  & Compromiso al que pertenece. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{estado} & \texttt{text} & no &  & \texttt{pendiente}, \texttt{cumplido} o \texttt{no\_\allowbreak{}cumplido}. \\ \hline
+\texttt{nota} & \texttt{text} & sí &  & Comentario del seguimiento. \\ \hline
+\texttt{anotado\_\allowbreak{}por} & \texttt{text} & no &  & Nombre de usuario de quien lo anotó. \\ \hline
+\texttt{anotado\_\allowbreak{}en} & \texttt{timestamp with time zone} & no & \texttt{now()} & Fecha y hora de la anotación. \\ \hline
+\grupo{5}{Llaves, restricciones e índices}
+\textbf{Llave primaria} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{id}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Foráneas} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{compromiso\_\allowbreak{}id} $\rightarrow$ \texttt{indicadores.\allowbreak{}compromiso} (\texttt{id}).} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Únicos} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{No tiene.} \\ \hline
+\textbf{CHECK} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{estado} es \texttt{pendiente}, \texttt{cumplido} o \texttt{no\_\allowbreak{}cumplido}.} \\ \hline
+\textbf{Índices} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{ix\_\allowbreak{}seguimiento\_\allowbreak{}del\_\allowbreak{}compromiso} sobre (\texttt{compromiso\_\allowbreak{}id}, \texttt{id}): lee los seguimientos de un compromiso en orden y encuentra el último.} \\ \hline
+\textbf{Disparadores} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} (antes de UPDATE o DELETE, por fila) y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} (antes de TRUNCATE, por sentencia): véase la tabla~\ref{tab:dic-funciones}.} \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\textbf{Permisos del servicio} & \multicolumn{4}{L{\dimexpr\textwidth-3.4cm-2\tabcolsep\relax}@{}}{Lee, agrega filas (INSERT).} \\ \gruesa
+\end{xltabular}}
+
+\section{Vistas}
+
+Las cinco vistas son comunes, no materializadas: se calculan en cada consulta. Todas devuelven lo que rige de una tabla con historial: las filas que ninguna otra reemplazó. Así, las consultas que necesitan lo vigente no repiten cada una la regla (tabla~\ref{tab:dic-vistas}).
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{2.6cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Vistas de la base de datos de KRISHNA.}\label{tab:dic-vistas}\\
+\gruesa
+\textbf{Aspecto} & \textbf{Descripción} \\ \hline
+\endfirsthead
+\caption[]{Vistas de la base de datos de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Aspecto} & \textbf{Descripción} \\ \hline
+\endhead
+\grupo{2}{\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}vigente}}
+Lee de & \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}inscrita\_\allowbreak{}validada} (tabla~\ref{tab:dic-nucleo-poblacion-inscrita-validada}). \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Devuelve & La población total que rige: la de cada establecimiento y año que ningún otro registro reemplazó. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Columnas & Las ocho de la tabla, en el mismo orden y con los mismos tipos: \texttt{id}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}, \texttt{cantidad}, \texttt{fuente}, \texttt{registrado\_\allowbreak{}por}, \texttt{registrado\_\allowbreak{}en}, \texttt{reemplaza\_\allowbreak{}a}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Condición & Ninguna otra fila de la tabla la nombra en \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\grupo{2}{\texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos\_\allowbreak{}vigente}}
+Lee de & \texttt{nucleo.\allowbreak{}poblacion\_\allowbreak{}por\_\allowbreak{}tramos} (tabla~\ref{tab:dic-nucleo-poblacion-por-tramos}). \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Devuelve & El documento de población por tramos que rige: el de cada establecimiento y año que ningún otro reemplazó. Sus tramos se leen en \texttt{nucleo.\allowbreak{}tramo\_\allowbreak{}de\_\allowbreak{}poblacion}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Columnas & Las siete de la tabla, en el mismo orden y con los mismos tipos: \texttt{id}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}, \texttt{fuente}, \texttt{registrado\_\allowbreak{}por}, \texttt{registrado\_\allowbreak{}en}, \texttt{reemplaza\_\allowbreak{}a}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Condición & Ninguna otra fila de la tabla la nombra en \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\grupo{2}{\texttt{indicadores.\allowbreak{}meta\_\allowbreak{}vigente}}
+Lee de & \texttt{indicadores.\allowbreak{}meta\_\allowbreak{}indicador} (tabla~\ref{tab:dic-indicadores-meta-indicador}). \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Devuelve & La meta que rige: la de cada indicador, año y establecimiento que ninguna otra reemplazó. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Columnas & Las once de la tabla, en el mismo orden y con los mismos tipos: \texttt{id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{clase}, \texttt{valor}, \texttt{fuente}, \texttt{registrado\_\allowbreak{}en}, \texttt{reemplaza\_\allowbreak{}a}, \texttt{origen}, \texttt{registrado\_\allowbreak{}por}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Condición & Ninguna otra fila de la tabla la nombra en \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\grupo{2}{\texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}vigente}}
+Lee de & \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} (tabla~\ref{tab:dic-indicadores-cierre-de-corte}). \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Devuelve & El cierre que rige: el de cada establecimiento, año y corte que ningún otro reemplazó. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Columnas & Las doce de la tabla, en el mismo orden y con los mismos tipos: \texttt{id}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{anio}, \texttt{corte}, \texttt{cerrado\_\allowbreak{}en}, \texttt{cerrado\_\allowbreak{}por}, \texttt{motivo}, \texttt{reemplaza\_\allowbreak{}a}, \texttt{nota\_\allowbreak{}minima}, \texttt{nota\_\allowbreak{}maxima}, \texttt{tramo}, \texttt{rebaja}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Condición & Ninguna otra fila de la tabla la nombra en \texttt{reemplaza\_\allowbreak{}a}. \\ \hline
+\grupo{2}{\texttt{indicadores.\allowbreak{}medicion\_\allowbreak{}a\_\allowbreak{}la\_\allowbreak{}vista}}
+Lee de & \texttt{indicadores.\allowbreak{}medicion} (tabla~\ref{tab:dic-indicadores-medicion}). \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Devuelve & Las mediciones que muestran las pantallas: las que ninguna otra reemplazó, salvo las de cargas archivadas. Trae también las que no tienen carga, como las de plantilla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Cruza con & \texttt{cruda.\allowbreak{}carga}, para dejar fuera las cargas archivadas. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Columnas & Las quince primeras de la tabla, con los mismos tipos: \texttt{id}, \texttt{definicion\_\allowbreak{}id}, \texttt{version\_\allowbreak{}definicion}, \texttt{establecimiento\_\allowbreak{}id}, \texttt{periodo\_\allowbreak{}id}, \texttt{corte}, \texttt{numerador}, \texttt{denominador}, \texttt{valor}, \texttt{no\_\allowbreak{}calculable}, \texttt{causa\_\allowbreak{}no\_\allowbreak{}calculable}, \texttt{calculado\_\allowbreak{}en}, \texttt{reemplaza\_\allowbreak{}a}, \texttt{motivo\_\allowbreak{}reemplazo}, \texttt{carga\_\allowbreak{}id}. No trae \texttt{registro\_\allowbreak{}de\_\allowbreak{}plantilla\_\allowbreak{}id}, \texttt{codigo}, \texttt{anio\_\allowbreak{}normativo} ni \texttt{es\_\allowbreak{}primera}, que se agregaron a la tabla después de crear la vista: la vista se definió con \texttt{m.\allowbreak{}*}, y PostgreSQL fija sus columnas al crearla. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+Condición & Ninguna otra fila de la tabla la nombra en \texttt{reemplaza\_\allowbreak{}a}. Además, su carga, si tiene una, no está archivada. \\ \gruesa
+\end{xltabular}}
+
+\section{Funciones y disparadores}
+
+La base no calcula ningún indicador: el cálculo está en el motor, en \texttt{dominio/motor.\allowbreak{}py}. Sus cinco funciones y sus once disparadores cuidan la integridad: encadenan la bitácora de auditoría e impiden cambiar, borrar o vaciar la bitácora, los cierres de corte con sus fichas y los compromisos con sus seguimientos (tabla~\ref{tab:dic-funciones}). Además de estos, PostgreSQL crea sus propios disparadores internos para revisar las llaves foráneas, que no se listan.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{3.0cm}L{3.0cm}L{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\caption{Funciones y disparadores de la base de datos de KRISHNA.}\label{tab:dic-funciones}\\
+\gruesa
+\textbf{Nombre} & \textbf{Tabla} & \textbf{Momento} & \textbf{Para qué} \\ \hline
+\endfirsthead
+\caption[]{Funciones y disparadores de la base de datos de KRISHNA (continuación).}\\
+\gruesa
+\textbf{Nombre} & \textbf{Tabla} & \textbf{Momento} & \textbf{Para qué} \\ \hline
+\endhead
+\grupo{4}{Funciones}
+\texttt{nucleo.\allowbreak{}huella\_\allowbreak{}de\_\allowbreak{}auditoria}(\texttt{anterior}, \texttt{posicion}, \texttt{ocurrido\_\allowbreak{}en}, \texttt{usuario}, \texttt{accion}, \texttt{objeto}, \texttt{detalle}) & \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & En SQL, estable; devuelve \texttt{bytea}. La llama \texttt{nucleo.\allowbreak{}encadenar\_\allowbreak{}auditoria}. & Calcula la huella SHA-256 de un registro con la huella anterior y todo su contenido. La hora entra en microsegundos desde 1970, para que no dependa de la zona horaria. Con ella se escribe cada huella y se revisa la cadena. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nucleo.\allowbreak{}encadenar\_\allowbreak{}auditoria}() & \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & De disparador, en PL/pgSQL. La ejecuta \texttt{encadenar}. & Cuelga cada registro nuevo del último: toma un candado que dura lo que la transacción, lee el último registro y fija \texttt{posicion}, \texttt{huella\_\allowbreak{}anterior} y \texttt{huella}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{nucleo.\allowbreak{}auditoria\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}() & \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & De disparador, en PL/pgSQL. La ejecutan \texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia}. & Rechaza el cambio con el mensaje «La bitácora de auditoría no se modifica ni se borra». \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}() & \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte}\newline \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado} & De disparador, en PL/pgSQL. La ejecutan \texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia}. & Rechaza el cambio con el mensaje «Un corte cerrado no se modifica ni se borra: se cierra de nuevo». \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{indicadores.\allowbreak{}compromiso\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}() & \texttt{indicadores.\allowbreak{}compromiso}\newline \texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso} & De disparador, en PL/pgSQL. La ejecutan \texttt{no\_\allowbreak{}se\_\allowbreak{}cambia} y \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia}. & Rechaza el cambio con el mensaje «Un compromiso no se modifica ni se borra: se le anota un seguimiento». \\ \hline
+\grupo{4}{Disparadores}
+\texttt{encadenar} & \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & Antes de INSERT, por fila. & Cuelga cada registro nuevo de la bitácora del último. Ejecuta \texttt{nucleo.\allowbreak{}encadenar\_\allowbreak{}auditoria}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia}\newline \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} & \texttt{nucleo.\allowbreak{}registro\_\allowbreak{}auditoria} & Antes de UPDATE o DELETE, por fila, y de TRUNCATE, por sentencia. & Impiden cambiar o borrar una fila, y vaciar la tabla. Ejecutan \texttt{nucleo.\allowbreak{}auditoria\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia}\newline \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} & \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}de\_\allowbreak{}corte} & Antes de UPDATE o DELETE, por fila, y de TRUNCATE, por sentencia. & Impiden cambiar o borrar una fila, y vaciar la tabla. Ejecutan \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia}\newline \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} & \texttt{indicadores.\allowbreak{}indicador\_\allowbreak{}cerrado} & Antes de UPDATE o DELETE, por fila, y de TRUNCATE, por sentencia. & Impiden cambiar o borrar una fila, y vaciar la tabla. Ejecutan \texttt{indicadores.\allowbreak{}cierre\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia}\newline \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} & \texttt{indicadores.\allowbreak{}compromiso} & Antes de UPDATE o DELETE, por fila, y de TRUNCATE, por sentencia. & Impiden cambiar o borrar una fila, y vaciar la tabla. Ejecutan \texttt{indicadores.\allowbreak{}compromiso\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}. \\* \noalign{{\color{grisfilete}\hrule height \arrayrulewidth}\nobreak}
+\texttt{no\_\allowbreak{}se\_\allowbreak{}cambia}\newline \texttt{no\_\allowbreak{}se\_\allowbreak{}vacia} & \texttt{indicadores.\allowbreak{}seguimiento\_\allowbreak{}de\_\allowbreak{}compromiso} & Antes de UPDATE o DELETE, por fila, y de TRUNCATE, por sentencia. & Impiden cambiar o borrar una fila, y vaciar la tabla. Ejecutan \texttt{indicadores.\allowbreak{}compromiso\_\allowbreak{}no\_\allowbreak{}se\_\allowbreak{}cambia}. \\ \gruesa
+\end{xltabular}}
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
