@@ -27,6 +27,19 @@ def usuario_por_correo(conexion, correo):
     ).mappings().one_or_none()
 
 
+def usuario_con_candado(conexion, usuario_id):
+    """La fila de un usuario por su id, o None si ya no existe, con un candado que dura
+    hasta que termina la transaccion.
+
+    Otra transaccion que pida el mismo candado espera aqui a que esta termine, y despues
+    lee la fila como esta la dejo.
+    """
+    return conexion.execute(
+        text(_COLUMNAS_DEL_USUARIO + " WHERE id = :id FOR UPDATE"),
+        {"id": usuario_id},
+    ).mappings().one_or_none()
+
+
 def usuarios(conexion):
     """Todos los usuarios, activos primero y despues por nombre de usuario."""
     return conexion.execute(
@@ -208,11 +221,22 @@ def poner_dos_pasos(conexion, usuario_id, secreto, paso):
 
 
 def anotar_paso_usado(conexion, usuario_id, paso):
-    """Anota el paso del ultimo codigo que se uso: ese y los anteriores ya no sirven."""
-    conexion.execute(
-        text("UPDATE nucleo.usuario SET ultimo_paso_dos_pasos = :paso WHERE id = :id"),
+    """Anota el paso del ultimo codigo que se uso: ese y los anteriores ya no sirven. Dice si
+    lo anoto.
+
+    Revisar y anotar es una sola consulta, y la marca nunca retrocede: si otro pedido ya
+    anoto ese paso o uno mas nuevo, no cambia nada y devuelve False, porque el codigo ya se
+    uso. Si el otro pedido todavia no termina, la consulta espera a que termine y mira lo
+    que dejo.
+    """
+    return conexion.execute(
+        text(
+            "UPDATE nucleo.usuario SET ultimo_paso_dos_pasos = :paso"
+            " WHERE id = :id AND (ultimo_paso_dos_pasos IS NULL OR ultimo_paso_dos_pasos < :paso)"
+            " RETURNING id"
+        ),
         {"paso": paso, "id": usuario_id},
-    )
+    ).first() is not None
 
 
 def cerrar_enlaces_de(conexion, usuario_id, ahora):
@@ -236,6 +260,19 @@ def ultimo_enlace(conexion, usuario_id):
     return conexion.execute(
         text("SELECT max(creado_en) FROM nucleo.enlace_de_clave WHERE usuario_id = :id"),
         {"id": usuario_id},
+    ).scalar()
+
+
+def enlaces_pedidos_despues_de(conexion, usuario_id, desde):
+    """Cuantos enlaces pidio el usuario para si despues de esa hora, abiertos o cerrados.
+    Los que mando el administrador no cuentan. La hora la pone quien llama, y no la base:
+    las pruebas la fijan."""
+    return conexion.execute(
+        text(
+            "SELECT count(*) FROM nucleo.enlace_de_clave"
+            " WHERE usuario_id = :id AND NOT del_administrador AND creado_en > :desde"
+        ),
+        {"id": usuario_id, "desde": desde},
     ).scalar()
 
 

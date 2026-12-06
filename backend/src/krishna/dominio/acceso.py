@@ -103,13 +103,23 @@ RETENCION_DE_SESIONES = timedelta(days=90)
 #
 # El que manda el administrador dura tres dias: la persona puede no mirar el correo el
 # mismo dia. El que alguien pide para si mismo dura una hora, porque lo esta esperando.
-# Entre un pedido y el siguiente hay que esperar dos minutos: sin eso, cualquiera que
-# sepa un usuario podria llenarle el correo de enlaces.
+#
+# Cualquiera que sepa un usuario puede pedir enlaces a su nombre, sin entrar. Cada pedido
+# es un correo que sale por la cuenta que los manda, y un enlace mas donde probar codigos.
+# Por eso entre un pedido y el siguiente hay que esperar dos minutos, y en 24 horas se
+# piden a lo mas cinco: con la espera sola serian hasta 720 al dia por usuario. El tope
+# tiene un costo: quien pida esos cinco deja a la persona sin enlaces propios por 24 horas.
+# Los que manda el administrador no cuentan para el tope, y son la salida.
+#
+# La espera y el tope cuentan los pedidos ya guardados. Los que llegan en el mismo instante
+# no se ven entre si y pasan todos; desde ahi el tope ya los cuenta.
 ACTIVACION = "activacion"
 RECUPERACION = "recuperacion"
 VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR = timedelta(days=3)
 VIGENCIA_DEL_ENLACE_PEDIDO = timedelta(hours=1)
 ESPERA_ENTRE_ENLACES = timedelta(minutes=2)
+ENLACES_PEDIDOS_POR_DIA = 5
+PLAZO_DEL_TOPE_DE_ENLACES = timedelta(hours=24)
 # Un enlace pide el codigo de la app. Quien lo tiene sin tener el telefono podria probar
 # codigos hasta acertar; al quinto equivocado el enlace deja de servir.
 CODIGOS_FALLIDOS_POR_ENLACE = 5

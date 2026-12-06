@@ -1,6 +1,7 @@
 # Los enlaces para poner la contraseña. Quien crea un usuario le manda uno al correo, y
 # quien olvido la suya, o la quiere cambiar, se pide otro. Un enlace sirve una vez y
-# vence; en la base queda solo su huella; y pedir uno no dice si la cuenta existe.
+# vence; en la base queda solo su huella; pedir uno no dice si la cuenta existe; y entre
+# un pedido y otro hay una espera, y en 24 horas un tope.
 #
 # Con el enlace se configura la app de autenticacion, y desde ahi se entra en dos pasos:
 # la contraseña y el codigo de la app. Las pruebas calculan el codigo como lo haria la
@@ -14,6 +15,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from krishna.almacen.auditoria import registros
+from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import ACTIVACION, DIRECCION, RECUPERACION
 from krishna.dominio.dos_pasos import codigo_del_paso, codigo_en, paso_en
 from krishna.servicio.acceso import (
@@ -37,6 +40,7 @@ from krishna.servicio.acceso import (
     mensaje_del_enlace,
     pedir_enlace,
     poner_clave_con_enlace,
+    que_se_puede_eliminar,
     revisar_enlace,
     usuario_de_la_sesion,
 )
@@ -182,6 +186,27 @@ def test_entre_dos_pedidos_hay_que_esperar_dos_minutos(conexion, con_clave):
     assert pedir_enlace(conexion, "directora", HOY) is not None
     assert pedir_enlace(conexion, "directora", HOY + timedelta(minutes=1)) is None
     assert pedir_enlace(conexion, "directora", HOY + timedelta(minutes=2, seconds=1)) is not None
+
+
+def test_en_24_horas_se_piden_a_lo_mas_cinco_enlaces(conexion, con_clave):
+    pedidos = [pedir_enlace(conexion, "directora", HOY + n * 3 * UN_MINUTO) for n in range(6)]
+
+    assert [pedido is not None for pedido in pedidos] == [True] * 5 + [False]
+    # El sexto pedido no cerro el quinto enlace, que sigue sirviendo.
+    assert revisar_enlace(conexion, token(pedidos[4]), HOY + 16 * UN_MINUTO)
+    # A las 24 horas del primero, ese deja de contar y se puede pedir otro.
+    assert pedir_enlace(conexion, "directora", HOY + timedelta(days=1)) is not None
+
+
+def test_los_del_administrador_no_cuentan_para_el_tope_y_siempre_se_mandan(conexion, con_clave):
+    for n in range(5):
+        enlace_del_administrador(conexion, "directora", HOY + n * 3 * UN_MINUTO, quien="prueba")
+
+    propios = [pedir_enlace(conexion, "directora", HOY + n * 3 * UN_MINUTO) for n in range(5, 11)]
+    del_administrador = enlace_del_administrador(conexion, "directora", HOY + 33 * UN_MINUTO, quien="prueba")
+
+    assert [propio is not None for propio in propios] == [True] * 5 + [False]
+    assert revisar_enlace(conexion, token(del_administrador), HOY + 34 * UN_MINUTO)
 
 
 def test_el_correo_se_verifica_solo_si_el_enlace_llego_ahi(conexion, nueva):
@@ -359,6 +384,24 @@ def test_cinco_codigos_equivocados_cierran_el_enlace(conexion, nueva):
     assert entra(conexion, "directora", CLAVE, secreto, momento + UN_MINUTO)
 
 
+def test_los_codigos_equivocados_del_enlace_quedan_en_la_bitacora(conexion, nueva):
+    secreto = con_la_app(conexion)
+    momento = HOY + 5 * UN_MINUTO
+    enlace = pedir_enlace(conexion, "directora", momento)
+
+    for _ in range(5):
+        confirmar_codigo(conexion, token(enlace), uno_equivocado(secreto, momento), momento)
+
+    rechazos = registros(conexion, accion=acciones.SESION_RECHAZADA, usuario="directora")
+    assert [rechazo["detalle"]["motivo"] for rechazo in reversed(rechazos)] == (
+        ["código de la app incorrecto en el enlace"] * 4
+        + ["código de la app incorrecto en el enlace; el enlace se cerró"]
+    )
+    # Quedan como lo que hizo con su cuenta, igual que sus entradas: quien solo se equivoco
+    # de codigo se puede eliminar todavia.
+    assert que_se_puede_eliminar(conexion, "directora")["usuario"] == "directora"
+
+
 def test_el_enlace_del_administrador_vuelve_a_configurar_la_app(conexion, nueva):
     del_telefono_perdido = con_la_app(conexion)
     momento = HOY + 5 * UN_MINUTO
@@ -516,6 +559,22 @@ def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(
     assert otra_vez.status_code == 409
     [mensaje] = buzon.mandados
     assert mensaje.asunto == "KRISHNA: cambia tu contraseña"
+
+
+def test_pasado_el_tope_cambiar_mi_clave_responde_409(
+    principal, buzon, conexion, con_clave  # noqa: F811
+):
+    dejar_la_app(conexion, "directora")
+    for horas in (5, 4, 3, 2, 1):
+        pedir_enlace(conexion, "directora", ahora() - timedelta(hours=horas))
+    cliente = TestClient(principal.app)
+    cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE, "codigo": codigo_de_la_app()})
+
+    respuesta = cliente.post("/clave/cambio")
+
+    assert respuesta.status_code == 409
+    assert "tope de cinco enlaces en 24 horas" in respuesta.json()["detail"]
+    assert buzon.mandados == []
 
 
 def test_cambiar_mi_clave_sin_correo_registrado_lo_dice(
