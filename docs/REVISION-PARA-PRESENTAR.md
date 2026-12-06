@@ -165,7 +165,64 @@ SameSite=strict no lo frena, porque toda ubiobio.cl cuenta como el mismo sitio.
 
 ## 4 · Lo que se cambió
 
-Pendiente.
+### Lote 1 · Pruebas que prueban lo que dicen
+
+- **Una prueba estaba copiada dos veces** en `test_repositorios.py`, idéntica:
+  `test_denominador_iaaps_4_a01_a_selecciona_91_celdas`. pytest junta solo una, así que la copia no
+  probaba nada. Se borró.
+- **ruff vuelve a avisar de una prueba copiada.** El aviso (F811) estaba apagado para todas las
+  pruebas porque las que reciben una fixture importada lo disparan a propósito. Ahora está
+  encendido, y la excepción va en la línea de esos parámetros, no en la del `def`: así una copia
+  sí se detecta. Se reescribieron 103 firmas con un programa, y se comprobó enviándole a ruff un
+  archivo con una prueba copiada. Además, RUF100 avisa de una excepción que ya no apaga nada.
+- **El CI ya no puede quedar en verde sin las pruebas con base.** Antes, si faltaba la base de
+  pruebas, 417 pruebas se saltaban en silencio. Ahora, en GitHub (`GITHUB_ACTIONS=true`), la corrida
+  termina con error; en el Mac sigue como antes. Se probaron los cinco casos posibles.
+- **Una prueba pasaba por otro motivo.** `test_la_base_no_deja_reemplazar_sin_motivo` decía probar
+  que la base exige el motivo de un reemplazo. Fallaba antes, por una columna obligatoria que su
+  INSERT no llenaba desde la migración `a6c4e8f2d153`. Al exigir el nombre de la restricción en
+  cada `pytest.raises(IntegrityError)` (8 en total), apareció. Ahora llega a la regla que dice.
+- **Pruebas que iban a vencer:**
+  - `test_inyeccion_sql.py` usaba una fecha fija de 2030, y dos pruebas habrían fallado desde el
+    2 de enero de ese año. Ahora es hoy más un año.
+  - La de alcance en el estado del corte y la proyección habría pasado vacía al terminar 2026.
+    Ahora fija el día y exige que aparezca el indicador de la unidad.
+- **Afirmaciones que no probaban nada.** Un `count(*) >= 0`, que se cumple siempre, pasó a exigir
+  que la tabla exista. La prueba del recálculo afirma ahora el historial de versiones (RF06).
+- **Cabeceras sin historias de usuario** ni códigos de la carta Gantt; se quitaron también la marca
+  de orden de bytes (BOM) y espacios sobrantes.
+- **La cuenta de pruebas no cambia: 827.**
+
+### Lote 4 · El backend dice la verdad, con una sola raíz de errores y sin código muerto
+
+- **Comentarios corregidos contra el código:**
+  - `servicio/cargas.py`:
+    - la pantalla y la terminal no cargan igual;
+    - el denominador se arma ahí y el motor lo recibe hecho;
+    - el candado del procesador evita que una carga de la cola quede rechazada (dos mediciones
+      vigentes ya las impide la base);
+    - ni la terminal ni el recálculo toman ese candado.
+  - La lectura del catálogo, las consultas, las fotos de la serie P y el libro que cuenta en cada
+    mes, en `almacen/` e `ingesta/`.
+- **Sin historias de usuario en el backend.** Donde había una HU queda el requisito del informe
+  (RF12, RF13, RF15, RF16 o RN7). Las cuatro de `servicio/principal.py` las quita el lote 6.
+- **Una sola raíz de errores.** Las 12 clases de rechazo (`LibroRechazado`, `MetaRechazada`,
+  `PoblacionRechazada` y las demás) heredan ahora de `ErrorDeDominio`, como dice el diseño. Ningún
+  `except` cambia lo que atrapa.
+- **Código muerto borrado:** `CeldaNoEncontrada` y `como_version`, que nadie usaba. `comun/tipos.py`
+  queda, porque el anexo D del informe lo nombra.
+- **`datos_sinteticos.py` ya no ofrece libros de 2024**, cuyo formato no está en el repo.
+- **Las pruebas que tocan estos archivos** (618) pasan antes y después.
+
+### Lo que corrigieron los revisores de esta ronda
+
+Dos revisores miraron el resultado por separado y encontraron seis cosas, todas de comentarios o de
+formato:
+- la excepción de F811 en la línea del `def`, que ya se movió;
+- tres comentarios de la carga, que no nombraban al recálculo y no decían dónde se arma el
+  denominador;
+- la regla de correr la suite de a una, que es por servidor de PostgreSQL y no por base;
+- la guía de arquitectura, que todavía nombra `CeldaNoEncontrada`. Esto lo arregla el lote 11.
 
 ## 5 · Lo que queda, y por qué
 
