@@ -1,0 +1,323 @@
+# Revisión del código para presentarlo
+
+Revisión de punta a punta del código de KRISHNA — Plataforma de Gobernanza de Indicadores para
+la APS, hecha desde el 5 de diciembre de 2026 para dejarlo ordenado y verificado antes de
+presentarlo. Mira la arquitectura hexagonal, la base de datos, la seguridad, el backend, la
+pantalla, las pruebas y la operación. El informe (`informe/`) queda fuera: lo escribe otra
+sesión.
+
+Este documento se escribe a medida que avanza la revisión: qué se miró, qué se encontró, qué se
+cambió y con qué se comprobó. Lo que se encuentra y no se cambia queda dicho, con su motivo.
+
+> **Todo opera sobre datos sintéticos.** Las pruebas muestran que el flujo funciona, no que las
+> cifras sean las del CESFAM: eso solo lo prueba el contraste contra el cálculo manual.
+
+---
+
+## 1 · Punto de partida
+
+- **Rama:** `limpieza/para-presentar`, desde `develop` en `f8f382f` (fusión del PR #98, 26 de
+  noviembre de 2026). La última versión del CHANGELOG es la v0.1.59.
+- **Dónde se trabajó:** el worktree `krishna-arreglos.nosync`. El checkout principal tenía trabajo
+  sin commit de otra sesión (rama `codex/pruebas-de-esfuerzo`) y no se tocó.
+
+**Tamaño del código** (líneas, con comentarios):
+
+| Parte | Archivos | Líneas |
+|---|---|---|
+| `backend/src/krishna/comun` | 4 | 70 |
+| `backend/src/krishna/dominio` | 14 | 2 067 |
+| `backend/src/krishna/ingesta` | 5 | 1 375 |
+| `backend/src/krishna/almacen` | 13 | 2 838 |
+| `backend/src/krishna/servicio` | 19 | 5 494 |
+| `backend/src/krishna/comandos` | 7 | 1 253 |
+| `backend/src/krishna/salida` | 4 | 210 |
+| `backend/tests` | 51 | 12 287 |
+| `backend/migraciones/versions` | 45 migraciones | |
+| `frontend/src/pantallas` | 15 | 5 890 |
+| `frontend/src/partes` | 29 | 5 314 |
+| `frontend/src/datos` | 16 | 1 853 |
+| `frontend/src/estilos` | 26 | 9 357 |
+| `frontend/src/navegacion` y `temas` | 4 | 425 |
+
+**Cómo partió, comprobado en el Mac el 5 de diciembre:**
+- `ruff check src tests`, con las reglas del CI, no encuentra nada.
+- Pasan las 827 pruebas del backend, en 12 min 43 s, contra la base de pruebas local.
+- La más lenta, con 66 s, es `test_un_libro_atrasado_rearma_los_meses_que_vienen_despues`. Después
+  vienen otras dos de `test_dos_series_en_la_base.py`, con 26 y 21 s.
+
+## 2 · Cómo se revisó
+
+En tres etapas, cada una con revisores que trabajan por separado y no ven lo que encontraron los
+demás:
+
+1. **Auditoría, solo leyendo.** Siete revisores, uno por frente:
+   - la arquitectura hexagonal, con el grafo real de imports entre paquetes;
+   - la base de datos, desde las 45 migraciones;
+   - la seguridad, con ojo de atacante y la auditoría de dependencias;
+   - la calidad del backend, con reglas de ruff más estrictas que las del CI;
+   - la pantalla, con oxlint, tsc y la búsqueda de lo que no se usa;
+   - la operación y el orden del repo: CI, despliegue, cajas, herramientas y documentos;
+   - las pruebas: qué rutas y reglas no tienen prueba, y qué puede vencer con el tiempo.
+
+   Cada hallazgo alto o medio lo revisa después un escéptico, que intenta refutarlo leyendo el
+   código por su cuenta. Lo que no resiste se descarta. Al final, un agente junta los duplicados
+   y separa lo que conviene arreglar ahora de lo que se documenta o queda como trabajo futuro.
+2. **Arreglos, por lotes.** Cada lote se aplica y se prueba por separado, en commits propios, y
+   después lo revisan dos revisores distintos de quien lo aplicó.
+3. **Verificación final.** La suite completa del backend, ruff, oxlint, tsc, el armado de la
+   pantalla, la simulación del final del despliegue y una revisión adversarial del diff completo.
+
+Reglas que se respetaron en todas las etapas:
+- Nada contra parra.
+- Las pruebas solo contra la base de pruebas del Mac (`krishna_prueba`, en el Podman local).
+- Nada en `informe/`.
+- Ningún commit con coautoría.
+
+## 3 · Lo que se encontró
+
+**Ningún hallazgo grave.** Son 104 en total: 28 de severidad media y 76 bajos. Los revisores
+dejaron además 130 comprobaciones de cosas que están bien, con su evidencia. De los medios, un
+escéptico revisó hasta tres por frente, 17 en total, y no refutó ninguno. La lista completa está
+en el anexo A.
+
+| Frente | Hallazgos | Medios | Bajos | Comprobado bien |
+|---|---|---|---|---|
+| Arquitectura | 11 | 3 | 8 | 11 |
+| Base de datos | 13 | 1 | 12 | 17 |
+| Seguridad | 8 | 5 | 3 | 26 |
+| Backend | 16 | 3 | 13 | 18 |
+| Pantalla | 17 | 1 | 16 | 22 |
+| Operación y repo | 22 | 5 | 17 | 20 |
+| Pruebas | 17 | 10 | 7 | 16 |
+| **Total** | **104** | **28** | **76** | **130** |
+
+### Lo que está bien
+
+- **La arquitectura hexagonal se cumple.** Un script recorrió los imports de los 63 módulos del
+  backend y no encontró ningún ciclo. Todas las dependencias van hacia adentro:
+  - `dominio` importa solo `comun` y la biblioteca estándar, sin entrada ni salida;
+  - `comun` no importa nada del proyecto;
+  - ningún adaptador (`ingesta`, `almacen`, `salida`) importa a `servicio` ni a `comandos`, ni a
+    otro adaptador;
+  - todo el SQL vive en `almacen`, y `tests/test_inyeccion_sql.py` lo vigila;
+  - FastAPI vive en un solo archivo, `servicio/principal.py`, y los casos de uso de `servicio` no
+    saben de HTTP: la terminal los reutiliza.
+- **Los puertos tienen adaptadores de verdad.** La fuente de casillas tiene dos: el Excel REM y uno
+  en memoria, en `tests/test_fuente_alternativa.py`, que calcula un período sin Excel. El correo
+  tiene dos (SMTP y carpeta) y dos dobles en las pruebas.
+- **El núcleo se prueba sin base.** Las 14 pruebas del dominio suman 257 de las 827, y el motor de
+  cálculo es determinista. Una medición sin denominador queda «no calculable» con su causa, nunca
+  en cero (RN5).
+- **La base calza con su diccionario.** El anexo del informe coincide exacto con las 45
+  migraciones: 26 tablas, 267 columnas, 5 vistas, 5 funciones, 11 disparadores, 64 índices,
+  38 foráneas y 48 CHECK. Las 45 migraciones tienen un downgrade con contenido.
+- **El rol del servicio tiene los permisos justos.** `krishna_servicio` tiene permisos sobre las
+  25 tablas que escribe el código; una prueba lo vigila, y la base está en una red sin salida a
+  internet.
+- **La entrada es pareja.** Una cuenta bloqueada y una inexistente pasan igual por argon2 y
+  responden lo mismo. Cinco fallos bloquean la cuenta, los códigos del enlace se cuentan de forma
+  atómica y la pantalla manda el código una sola vez.
+- **La subida de libros se defiende.** Revisa la extensión, el tope de 25 MB y el tamaño
+  descomprimido contra bombas ZIP. El archivo se crea en modo exclusivo y se borra si se rechaza:
+  ni con un error queda un archivo o una fila a medias.
+- **El borde de la red está cerrado.** Cada respuesta lleva una CSP estricta, X-Frame-Options DENY,
+  nosniff y Referrer-Policy. nginx limita los intentos por dirección, y la documentación de la API
+  está apagada.
+- **Los pedidos desde otro sitio se frenan.** Las rutas con cuerpo JSON exigen ese tipo de
+  contenido, y con eso el navegador hace una consulta previa que no pasa. Las DELETE, igual.
+- **El despliegue se cuida.**
+  - Trae el código con una llave de solo lectura.
+  - Respalda la base y prueba el respaldo antes de migrar.
+  - Comprueba que KRISHNA responde y llega a la base antes de borrar imágenes.
+  - Nunca corren dos despliegues a la vez.
+- **El repo no tiene datos reales.** `.gitignore` bloquea `*.xlsx` y `*.xlsm`, salvo los formatos en
+  blanco del DEIS, y ningún archivo `._*` de macOS entró al historial.
+- **Las pruebas pasan siempre enteras.** En 175 corridas del CI nunca hubo pruebas saltadas.
+
+### El plan
+
+El último agente juntó los duplicados y armó once lotes, ordenados por valor y riesgo. Cada uno se
+aplica y se prueba por separado.
+
+| Lote | Qué arregla | Riesgo | Se hace |
+|---|---|---|---|
+| 1 | Pruebas que prueban lo que dicen; el CI ya no puede saltarse en silencio las pruebas con base | bajo | sí |
+| 2 | Subir un archivo que no es un REM responde 409 con una frase, no 500 | bajo | sí |
+| 3 | Pantalla: el aviso de error ya no se queda pegado; mejoras para el lector de pantalla | bajo | sí |
+| 4 | Backend: comentarios ciertos, sin historias de usuario, una sola raíz de errores, sin código muerto | bajo | sí |
+| 5 | Cuentas: los intentos simultáneos cuentan, y «¿Olvidaste tu contraseña?» tiene un tope diario | bajo a medio | sí |
+| 6 | La API: pedidos que nacen en otras páginas de ubiobio.cl, y una subida que no frena al resto | medio | en parte |
+| 7 | Las guías de seguridad, despliegue y migraciones dicen lo que hay | nulo | sí |
+| 8 | Las reglas del cálculo pasan al núcleo (`dominio`), con pruebas sin base | bajo | sí |
+| 9 | Pantalla: lo que sobra (código, CSS, íconos y archivos sin uso) | bajo | sí |
+| 10 | Las cajas: lo que viaja al armado y la pantalla comprimida | bajo | sí |
+| 11 | README, arquitectura, documentos de entrada, CHANGELOG y versión | nulo | sí |
+
+**Del lote 6 queda fuera el chequeo de origen.** Es un filtro que rechazaría los pedidos que
+nacen en otras páginas de ubiobio.cl. Para eso compara el origen del pedido con el nombre de
+KRISHNA, y eso solo se prueba de verdad en parra. Si allá se entra por un nombre que no calza, el
+filtro rechazaría también la entrada, y el despliegue no lo notaría: su comprobación final no
+manda ningún POST. Antes de presentar no se arriesga la entrada. La subida sí cambia, porque es
+independiente. El chequeo de origen queda escrito como trabajo futuro, con el riesgo que cubre:
+otra aplicación de ubiobio.cl podría mandar pedidos con la sesión de quien la visita.
+SameSite=strict no lo frena, porque toda ubiobio.cl cuenta como el mismo sitio.
+
+## 4 · Lo que se cambió
+
+Pendiente.
+
+## 5 · Lo que queda, y por qué
+
+Pendiente.
+
+## 6 · Verificación
+
+Pendiente.
+
+---
+
+## Anexo A · Los 104 hallazgos de la auditoría
+
+Uno por línea, como los dejó cada revisor. De los altos y medios, un escéptico revisó hasta tres
+por frente (17 en total) y no refutó ninguno. La columna «Cuándo» es la propuesta del revisor; lo
+que se decidió está en las secciones 4 y 5.
+
+### Arquitectura
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | El adaptador Excel no cumple el contrato del puerto: subir un .xlsx que no es un REM responde 500 | ahora |
+| media | Reglas puras del cálculo viven en servicio y no en dominio, y solo se prueban con base | ahora |
+| media | Los indicadores que juntan series y la clasificación de «foto» se deciden mezclados con la lectura de la base | documentar |
+| baja | Comentarios y guía de despliegue que describen la carga de antes | ahora |
+| baja | Las entradas no son delgadas: reglas del caso de uso viven en principal.py, y la terminal ya hace otra cosa | documentar |
+| baja | Código sin uso: comun/tipos.py, CeldaNoEncontrada y como_version (sigue igual) | ahora |
+| baja | La guía y el README dibujan entradas y capas que no son las del código | ahora |
+| baja | Los puertos son solo documentación: nada comprueba que los adaptadores los cumplan | ahora |
+| baja | Números de reglas del dominio repetidos como texto fuera de dominio | ahora |
+| baja | Cinco archivos .py empiezan con marca de orden de bytes (BOM) | ahora |
+| baja | principal.py (1325 líneas, 50 rutas) conviene partirlo después de la defensa, no ahora | trabajo futuro |
+
+### Base de datos
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | El servicio web tiene los permisos de los comandos de catálogo y de usuarios | documentar |
+| baja | La migración de la bitácora dice que la cadena de huellas alcanza al dueño de la base, y no lo alcanza | ahora |
+| baja | indicadores.medicion_a_la_vista sigue con 15 de las 19 columnas de la tabla | documentar |
+| baja | Un rechazo puede pisar una carga ya validada (la carga por terminal procesa sin candado) | ahora |
+| baja | Restricciones que la base no tiene y que hoy solo cumple el código | documentar |
+| baja | El simulacro corre la consulta de la imagen nueva sobre la base de antes de migrar | documentar |
+| baja | El libro que vale en un mes no es el mismo para los indicadores cruzados que para los demás | documentar |
+| baja | docs/STACK-Y-ARQUITECTURA.md dice que cruda es inmutable y muestra tablas que no son las reales | ahora |
+| baja | Downgrades: las 45 existen, pero varias pierden datos sin decirlo, una falla con datos y ninguna se prueba | documentar |
+| baja | El diccionario de datos del anexo del informe no se puede volver a generar desde el repo | documentar |
+| baja | La bitácora nombra a las personas por un nombre de usuario que se puede volver a usar | documentar |
+| baja | Eliminar un libro P recorta el linaje de mediciones que son de otros libros | documentar |
+| baja | Una receta que reste una fila ya sumada haría rechazar el libro con un error de base | trabajo futuro |
+
+### Seguridad
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | El bloqueo tras cinco intentos se salta mandando los intentos a la vez | ahora |
+| media | SameSite=Strict no frena pedidos desde otras páginas de ubiobio.cl: se pueden subir, archivar y reintentar libros | ahora |
+| media | «¿Olvidaste tu contraseña?» no tiene tope diario: 720 correos al día por cuenta y 3.600 códigos contra la app | ahora |
+| media | La subida de libros bloquea el hilo de eventos, y un libro armado la congela con un archivo de poco peso | ahora |
+| media | Las imágenes base en parra no se actualizan nunca | documentar |
+| baja | Subir un Excel que no es un REM responde «Algo falló en el servidor» | ahora |
+| baja | Un referente ve las observaciones de validación de todo el libro, también las de otras unidades | documentar |
+| baja | Las cajas del servicio y de la pantalla corren como root | trabajo futuro |
+
+### Backend
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | Catorce comentarios y docstrings que ya no dicen la verdad, varios en lo delicado de la carga | ahora |
+| media | Referencias a historias de usuario y a actividades de la carta Gantt que el informe no tiene | ahora |
+| media | (Conocido, sigue) La carga por terminal procesa sin el candado: hoy deja la carga 'rechazada' con sus cifras publicadas | documentar |
+| baja | Código muerto: como_version y CeldaNoEncontrada | ahora |
+| baja | Hay código de producción que solo usan las pruebas, y uno de esos módulos lo nombra el informe | documentar |
+| baja | ErrorDeDominio no es la raíz que dicen el docstring y el informe | ahora |
+| baja | La exportación de un indicador filtra las mediciones por el nombre del establecimiento, que no es único | ahora |
+| baja | Duplicaciones pequeñas y seguras de quitar: SQL, meses, pluralizadores y números fijos en mensajes | ahora |
+| baja | Higiene de archivos que ni ruff ni el CI miran: BOM, 107 noqa sobrantes y espacios | ahora |
+| baja | La versión del paquete (0.1.2) no es la del CHANGELOG (v0.1.59) | ahora |
+| baja | Errores traducidos a mano a HTTP: cinco NoExiste homónimos, el protocolo de reemplazo copiado cinco veces y códigos de estado dispares | trabajo futuro |
+| baja | La regla que arma el denominador está dos veces en servicio/cargas.py, fuera de dominio | trabajo futuro |
+| baja | La forma de cada indicador del índice y de la síntesis se arma a mano en dos lugares, sin prueba que los amarre | trabajo futuro |
+| baja | principal.py y cargas.py concentran demasiadas responsabilidades | trabajo futuro |
+| baja | El tipado del API público es desigual y nada lo verifica | documentar |
+| baja | El lector del catálogo deja escapar errores de Python en vez de CatalogoInvalido | trabajo futuro |
+
+### Pantalla
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | El aviso «No se pudo cargar» de la ficha no se borra nunca y queda arriba de todas las pantallas | ahora |
+| baja | Dos direcciones del servicio se arman en las pantallas, fuera de datos/api.ts | ahora |
+| baja | Código, CSS y archivos sin uso, casi todos restos del panel lateral y de la plantilla de Vite | ahora |
+| baja | Comentarios que describen código que ya no existe, y 7 menciones a historias de usuario | ahora |
+| baja | «A medio cargar» se dibuja con otro glifo en el Índice, el mismo de «Sin dato» | ahora |
+| baja | «Contra el anterior» no le dice al lector de pantalla si la cifra subió o bajó | ahora |
+| baja | Detalles de accesibilidad y texto: avisos sin role, una etiqueta sin tilde y puntos suspensivos mezclados | ahora |
+| baja | datos/api.ts repite siete veces el mismo POST y mezcla dos clases de error | ahora |
+| baja | Funciones auxiliares repetidas entre pantallas | ahora |
+| baja | oxlint da 13 avisos; 4 se quitan solo sacando un export | ahora |
+| baja | nginx sirve el JS y el CSS de la pantalla sin comprimir | ahora |
+| baja | Si fallan los meses de un indicador o el estado del corte, la pantalla queda en «Cargando…» para siempre | documentar |
+| baja | Menús, pestañas y buscador declaran roles ARIA sin el teclado que esos roles prometen | documentar |
+| baja | El brief de diseño y TEMAS.md dicen cosas que el código ya no hace | documentar |
+| baja | Al cambiar de pantalla el foco se queda en la barra y nada anuncia la pantalla nueva | trabajo futuro |
+| baja | El patrón de pedido se repite en nueve hooks y el establecimiento se pide y se elige en siete lugares | trabajo futuro |
+| baja | Qué pesa en el armado: un solo JS con todas las pantallas, React es el 43 % y los logos están sobredimensionados | trabajo futuro |
+
+### Operación y repo
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | El CD puede dejar parra en un commit más viejo que develop, y terminar en verde | documentar |
+| media | Un aviso en una dependencia que solo se usa para armar la pantalla detuvo el despliegue nueve días sin ningún cambio de código | documentar |
+| media | SonarCloud reprueba develop desde el 30 de octubre, y su cobertura dice 0 % | ahora |
+| media | La cobertura que cita el informe no se puede repetir con lo que hay en el repositorio | ahora |
+| media | El simulacro corre la consulta de la imagen nueva sobre el respaldo de antes de migrar (sigue abierto) | documentar |
+| baja | La guía de despliegue no cuenta dos efectos del CD que se ven en sus registros | documentar |
+| baja | Cada fusión que solo toca el informe vuelve a desplegar y reinicia KRISHNA en parra | ahora |
+| baja | No hay un número de versión que diga qué se presenta | ahora |
+| baja | El CHANGELOG tiene un encabezado falso y la misma viñeta en tres versiones | ahora |
+| baja | El README no dice lo que hay hoy en varios puntos | ahora |
+| baja | VISION-PLATAFORMA.md, el documento que el README manda a leer primero, contradice el alcance y lo construido | ahora |
+| baja | NOMBRE-DEL-SISTEMA.md apunta al informe viejo, guarda una ruta del Mac y su 'Pendiente' ya no es cierto | ahora |
+| baja | Las acciones del CI usan Node 20, y GitHub avisa en cada corrida | ahora |
+| baja | datos_sinteticos.py ofrece libros de 2024, pero su formato no está en el repositorio | ahora |
+| baja | Quedan restos de la plantilla de Vite en frontend/ | ahora |
+| baja | Los comandos de DEMOSTRACION-I2.md ya no sirven para preparar la demostración de la defensa | ahora |
+| baja | docs/evidencia-esfuerzo/ está a medias en develop | documentar |
+| baja | .containerignore no excluye informe/ | ahora |
+| baja | No hay una guía para montar KRISHNA desde cero en un servidor nuevo | documentar |
+| baja | El servicio corre como root dentro de su caja | documentar |
+| baja | Lo que el CI no revisa | trabajo futuro |
+| baja | Desorden local y una rama remota que ya se fusionó | ahora |
+
+### Pruebas
+
+| Severidad | Hallazgo | Cuándo |
+|---|---|---|
+| media | Una prueba copiada dos veces que el linter no ve, porque F811 está apagado en todas las pruebas | ahora |
+| media | Desde el 1 de enero de 2027 la prueba de alcance de la proyección queda vacía y sigue en verde | ahora |
+| media | Si el CI pierde la base de pruebas, 417 pruebas se saltan y el trabajo queda en verde | ahora |
+| media | El historial de versiones de una cifra (RF06) no tiene prueba de lo que responde | ahora |
+| media | Dos corridas de pytest a la vez contra krishna_prueba se estorban | documentar |
+| media | La auditoría de dependencias puede frenar un despliegue sin cambios de código, y avisa después de 21 minutos | documentar |
+| media | El detalle de un libro mezcla versiones reemplazadas y meses distintos sin decirlo | documentar |
+| media | Doce rutas solo las llaman los barridos de permisos e inyección, y tres consultas no las prueba nadie | trabajo futuro |
+| media | El informe compara su 91 % de cobertura con un «98 % que se espera en la industria» que no tiene fuente | documentar |
+| media | La pantalla no tiene pruebas de comportamiento | trabajo futuro |
+| baja | Una fecha de 2030 escrita a mano hará fallar dos pruebas de inyección | ahora |
+| baja | Afirmaciones que prueban menos de lo que dicen | ahora |
+| baja | Dos pruebas dicen «con libros de verdad» y usan libros sintéticos | ahora |
+| baja | datos_sinteticos.py ofrece libros de 2024 con un formato que no está en el repositorio | ahora |
+| baja | La suite tarda 21 minutos en el CI, sobre todo armando y procesando libros sintéticos | trabajo futuro |
+| baja | Fixtures y ayudantes copiados entre archivos, e importados de otros archivos de prueba | trabajo futuro |
+| baja | Trece de las 31 acciones de la bitácora no tienen prueba de que se anotan | trabajo futuro |
