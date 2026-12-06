@@ -1,13 +1,25 @@
-﻿# El paso a paso de una carga, en un solo lugar: registrar, guardar y validar las
+# El paso a paso de una carga, en un solo lugar: registrar, guardar y validar las
 # casillas, y calcular los indicadores.
 #
-# Aqui se abre la transaccion y se ordenan los pasos. La regla del indicador vive en
-# dominio, el SQL en almacen y la lectura del Excel en ingesta. Lo llama el comando de
-# terminal y lo va a llamar la pantalla: los dos hacen exactamente lo mismo.
+# Aqui se abren las transacciones, se ordenan los pasos y se juntan los datos de cada
+# indicador: sus casillas y la poblacion por la que divide. El SQL vive en almacen, la
+# lectura del Excel en ingesta y la cuenta —sumar, dividir y decir si no se puede
+# calcular— en dominio (motor.calcular). El denominador se arma aqui: la poblacion del
+# año anterior, con su prevalencia si la receta la pide, mas las partes del REM que lo
+# componen (_poblacion, calcular_mediciones y calcular_cruzadas); motor.calcular lo
+# recibe hecho. En los indicadores que juntan dos series, parte
+# de la regla vive aqui y no en dominio: de que libro sale cada parte, como se lleva la
+# foto de la serie P mes a mes y que pasa si falta un libro (_termino y calcular_cruzadas).
+#
+# La pantalla y la terminal no hacen lo mismo. La pantalla guarda el libro
+# (guardar_libro) y la cola del servicio lo procesa despues, de a uno y con un candado
+# de la base (procesar_pendientes). La terminal guarda y procesa de una vez
+# (cargar_libro), sin esperar turno ni tomar ese candado.
 #
 # Cada paso queda en la bitacora de auditoria (RF15), al final de su misma transaccion:
-# si el paso se deshace, su registro tambien. quien es el usuario que lo pidio; lo que
-# hace la cola sola —procesar, rechazar— lo firma «sistema».
+# si el paso se deshace, su registro tambien. Lo que pide una persona —subir,
+# reintentar, archivar, sacar del archivo, eliminar, recalcular— lo firma ella.
+# Procesar y rechazar los firma «sistema», tambien cuando el libro se carga por terminal.
 
 import itertools
 import json
@@ -22,7 +34,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from krishna.almacen import auditoria
 from krishna.almacen import poblacion as almacen_poblacion
 from krishna.almacen import repositorios
-from krishna.comun.errores import FuenteNoDisponible
+from krishna.comun.errores import ErrorDeDominio, FuenteNoDisponible
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.catalogo import (
     DENOMINADOR_DEL_REM,
@@ -52,7 +64,7 @@ MESES = [
 ]
 
 
-class LibroRechazado(Exception):
+class LibroRechazado(ErrorDeDominio):
     """El libro no se puede cargar, por una razon que hay que contarle a quien lo subio."""
 
 
@@ -69,8 +81,9 @@ class ResultadoDeCarga:
 def registrar_carga(conexion, fuente, usuario, nombre_archivo=None):
     """Busca de quien es y de que mes lo que trae la fuente, y anota la carga.
 
-    usuario queda anotado como responsable de la carga: "pantalla" cuando el libro
-    llega por la web, y el usuario del sistema cuando lo sube el comando.
+    usuario queda anotado como responsable de la carga: el usuario con sesion cuando el
+    libro llega por la pantalla, y quien corrio el comando cuando se carga por terminal
+    (comandos/firma.py).
     """
     identidad = fuente.identidad()
     anio = identidad["anio"]
@@ -493,7 +506,7 @@ def _es_foto(parte):
     return not parte.se_suma
 
 
-class SeccionBloqueada(Exception):
+class SeccionBloqueada(ErrorDeDominio):
     """Una seccion de un libro del que sale la medicion tiene observaciones bloqueantes."""
 
 
@@ -704,10 +717,13 @@ def _cruzadas_por_un_libro(conexion, carga, motivo, carga_de_hoy=None):
 # valida y calcula los indicadores, y lo hace el servicio despues, de a uno y en orden
 # de llegada, aunque quien subio el libro ya haya cerrado la pestaña.
 #
-# De a uno a proposito. La busqueda de la medicion vigente y el INSERT que la
-# reemplaza no estan protegidos contra dos cargas simultaneas del mismo mes, que
-# podrian dejar dos mediciones vigentes del mismo periodo. Un candado de la base
-# asegura que haya un solo procesador.
+# De a uno a proposito. Dos cargas del mismo mes procesadas a la vez buscarian la misma
+# medicion vigente para reemplazarla. La base no deja que queden dos vigentes del mismo
+# indicador, establecimiento y mes: reemplaza_a es UNIQUE y, desde la migracion
+# a6c4e8f2d153, hay una sola primera (medicion_una_primera). La segunda carga chocaria y
+# quedaria rechazada aunque su libro estuviera bien. Un candado de la base asegura que
+# haya un solo procesador, y asi ninguna carga de la cola choca con otra. La carga por
+# terminal no lo toma (cargar_libro), y recalcular tampoco (recalcular_carga).
 #
 # Este modulo sigue sin saber de que esta hecha la fuente (RNF08). Para volver a abrir
 # un libro guardado, quien llama le pasa abrir_fuente: recibe donde quedo guardado y
@@ -737,7 +753,7 @@ def guardar_libro(motor, fuente, usuario, nombre_archivo=None):
 
     Los rechazos que no necesitan leer casillas —mes invalido, establecimiento
     desconocido, formato de la serie que no existe, el mismo archivo otra vez— pasan
-    aqui y no dejan nada, igual que antes.
+    aqui y no dejan nada en la base.
     """
     try:
         with motor.begin() as conexion:
@@ -991,10 +1007,15 @@ def soltar_al_arrancar(motor):
 
 
 def cargar_libro(motor, fuente, usuario):
-    """Guarda y procesa un libro de una vez, como lo hace el comando de terminal.
+    """Guarda y procesa un libro de una vez. Lo usa el comando de terminal.
 
-    Es lo mismo que hace el servicio, pero sin esperar turno: quien lo corre quiere ver
-    el resultado ahi mismo. La fuente ya esta abierta, asi que se reusa.
+    Son los dos pasos del servicio, pero sin esperar turno ni tomar el candado del
+    procesador: quien lo corre quiere ver el resultado ahi mismo. La fuente ya esta
+    abierta, asi que se reusa.
+
+    No se usa con el servicio corriendo contra la misma base. Si su cola toma esta carga
+    antes de que se guarden sus casillas, las dos la procesan a la vez: una choca con las
+    casillas de la otra, y la carga queda rechazada con las cifras de la otra a la vista.
     """
     carga = guardar_libro(motor, fuente, usuario)
     return procesar_carga(motor, carga["id"], lambda _ruta: fuente)
@@ -1003,9 +1024,13 @@ def cargar_libro(motor, fuente, usuario):
 def recalcular_carga(motor, carga_id, motivo, *, quien):
     """Vuelve a calcular las mediciones de una carga ya guardada, sin leer el Excel.
 
-    La transaccion se abre aqui, igual que en cargar_libro: si algo falla, no queda
-    una medicion nueva sin su linaje. Cada medicion reemplaza a la vigente y deja
-    anotado el motivo (RN3).
+    Todo va en una sola transaccion, que se abre aqui: si algo falla, no queda una
+    medicion nueva sin su linaje. Cada medicion reemplaza a la vigente y deja anotado
+    el motivo (RN3).
+
+    No toma el candado del procesador. Si la cola procesa a la vez otro libro del mismo
+    mes y serie, uno de los dos choca: la carga de la cola queda rechazada, o el
+    recalculo falla y la ruta responde 500.
     """
     with motor.begin() as conexion:
         carga = repositorios.carga(conexion, carga_id)

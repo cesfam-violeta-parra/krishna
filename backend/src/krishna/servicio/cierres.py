@@ -14,6 +14,7 @@ from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import cierres as almacen
 from krishna.almacen import consultas
 from krishna.almacen.errores import es_por_unicidad
+from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.auditoria import CORTE_CERRADO
 from krishna.dominio.cierre import cambios_desde_el_cierre, por_que_no_se_puede_cerrar
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE
@@ -22,7 +23,7 @@ from krishna.dominio.sintesis import termino
 from krishna.servicio.en_el_corte import en_vivo
 
 
-class CierreRechazado(Exception):
+class CierreRechazado(ErrorDeDominio):
     """El corte no se puede cerrar como se pidio."""
 
 

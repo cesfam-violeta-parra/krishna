@@ -1,4 +1,4 @@
-# La bitacora de auditoria como la mira el administrador (HU-30): los registros con su
+# La bitacora de auditoria como la mira el administrador (RF15): los registros con su
 # frase, quienes aparecen en ella, y si la cadena de huellas sigue entera.
 
 from krishna.almacen import auditoria as almacen

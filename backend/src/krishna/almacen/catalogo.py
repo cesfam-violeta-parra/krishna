@@ -1,9 +1,11 @@
 # El SQL del catalogo: leer lo que la base ya tiene y guardar lo que el archivo declara.
 #
-# Aqui no se decide nada. Si una receta cambio, si hace falta una version nueva o si
-# solo hay que arreglar un texto, lo decide dominio/catalogo.py; el paso a paso lo
-# ordena servicio/catalogo.py. Esto es el adaptador: recibe la conexion abierta,
-# escribe, y devuelve datos simples.
+# Si una receta cambio, si hace falta una version nueva o si solo hay que arreglar un
+# texto, lo decide dominio/catalogo.py; el paso a paso lo ordena servicio/catalogo.py.
+# Esto es el adaptador: recibe la conexion abierta, escribe, y devuelve datos simples.
+# Hay una excepcion: que indicador cuenta personas a una fecha —una foto, en el
+# numerador o en el denominador— y en que meses tiene cifra se decide aqui, en las
+# consultas de _fotos y denominadores_a_una_fecha y en meses_de_las_fotos.
 #
 # Lo que se lee vuelve armado como IndicadorDeclarado y SeccionDeclarada, los mismos
 # tipos que salen del archivo. Asi comparar lo escrito con lo guardado es comparar dos

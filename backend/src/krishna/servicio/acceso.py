@@ -40,6 +40,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from krishna.almacen import acceso as almacen
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
+from krishna.comun.errores import ErrorDeDominio
 from krishna.comun.tiempo import fecha_y_hora_en_chile
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
@@ -111,15 +112,15 @@ _procesador = PasswordHasher()
 _CLAVE_DE_NADIE = _procesador.hash(secrets.token_urlsafe(16))
 
 
-class UsuarioRechazado(Exception):
+class UsuarioRechazado(ErrorDeDominio):
     """Lo pedido para un usuario no se puede guardar; el mensaje dice por que."""
 
 
-class EnlaceQueNoSirve(Exception):
+class EnlaceQueNoSirve(ErrorDeDominio):
     """El enlace no existe, vencio, ya se uso o se pidio otro despues."""
 
 
-class CodigoSinConfirmar(Exception):
+class CodigoSinConfirmar(ErrorDeDominio):
     """Se quiso poner la contraseña sin haber confirmado antes el codigo de la app, o hace
     mas de diez minutos."""
 

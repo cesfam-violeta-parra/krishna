@@ -18,9 +18,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 # Cuando un indicador va mal, el comite conversa que hacer, y eso no quedaba en ninguna
-# parte (RF12, HU-11 y HU-12). Un compromiso dice que se va a hacer, quien lo hace y para
-# cuando, en el indicador y el corte en que se acordo. Una observacion es solo un texto
-# sobre la cifra (HU-28): no lleva responsable ni plazo, y la base no deja escribirle uno.
+# parte (RF12). Un compromiso dice que se va a hacer, quien lo hace y para cuando, en el
+# indicador y el corte en que se acordo. Una observacion es solo un texto sobre la cifra:
+# no lleva responsable ni plazo, y la base no deja escribirle uno.
 #
 # Ninguno de los dos se corrige en el lugar. Lo que pasa despues —se cumplio, no se
 # cumplio, se reabrio— es un seguimiento nuevo, con quien lo anoto y cuando; el estado de

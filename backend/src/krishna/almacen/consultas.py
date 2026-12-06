@@ -15,9 +15,10 @@ def mediciones_vigentes(conexion, codigo=None, pares=None):
     """Las mediciones vigentes, de la mas reciente a la mas antigua.
 
     Vigente es la que nadie reemplazo todavia (RN3), y de una carga que no esta
-    archivada: eso es medicion_a_la_vista. Con codigo, solo las de ese indicador: la
-    pantalla pide los meses de un indicador cuando se abre, en vez de traer todos los de
-    todos al empezar.
+    archivada: eso es medicion_a_la_vista. Con codigo, solo las de ese indicador, de
+    cualquier año; ese parametro hoy lo usan solo las pruebas. La pantalla pide los
+    meses de un indicador con pares (servicio/catalogo.historia), que trae tambien los
+    años en que tenia otro codigo.
 
     pares son (año, codigo): las de esos indicadores de esos años. Asi se pide la
     historia de un indicador que la orientacion tecnica renumero, como la caries, que

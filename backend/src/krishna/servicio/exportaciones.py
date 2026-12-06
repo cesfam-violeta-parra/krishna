@@ -5,7 +5,8 @@
 # una planilla que dijera otra cosa que la pantalla seria peor que no tener planilla. El
 # registro va en la bitacora de auditoria, en la misma transaccion que arma el archivo.
 #
-# Dos formatos: Excel, para leer y llevar al acta (HU-08), y CSV, para otros sistemas.
+# Dos formatos, los que pide RF13: Excel, para leer y llevar al acta, y CSV, para otros
+# sistemas.
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,6 +15,7 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
+from krishna.comun.errores import ErrorDeDominio
 from krishna.comun.tiempo import ZONA_DEL_ESTABLECIMIENTO
 from krishna.dominio.auditoria import EXPORTACION, MESES
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE
@@ -28,7 +30,7 @@ TIPOS = {
 }
 
 
-class NadaQueExportar(Exception):
+class NadaQueExportar(ErrorDeDominio):
     """Lo pedido no existe: un establecimiento o un indicador que la base no tiene."""
 
 

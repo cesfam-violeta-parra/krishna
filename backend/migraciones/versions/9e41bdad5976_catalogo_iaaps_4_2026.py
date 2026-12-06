@@ -1,4 +1,4 @@
-﻿"""catalogo iaaps 4 2026
+"""catalogo iaaps 4 2026
 
 Revision ID: 9e41bdad5976
 Revises: 09ac2dff1a11

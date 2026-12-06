@@ -1,4 +1,4 @@
-# El alcance por unidad (RN7, HU-02): de lo que una persona ya puede ver por su rol, que
+# El alcance por unidad (RN7): de lo que una persona ya puede ver por su rol, que
 # indicadores le tocan.
 #
 # El rol decide que se puede hacer; la unidad, sobre que indicadores. Un referente de

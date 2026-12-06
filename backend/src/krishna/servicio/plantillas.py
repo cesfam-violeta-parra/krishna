@@ -20,12 +20,13 @@ from krishna.almacen import consultas as almacen_consultas
 from krishna.almacen import plantilla as almacen
 from krishna.almacen import repositorios
 from krishna.almacen.errores import es_por_unicidad
+from krishna.comun.errores import ErrorDeDominio
 from krishna.comun.tiempo import hoy_en_chile
 from krishna.dominio.auditoria import PLANTILLA_ANOTADA
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, ParteDelNumerador, calcular
 from krishna.dominio.plantilla import ajenas, contar, sin_responder
 
-class PlantillaRechazada(Exception):
+class PlantillaRechazada(ErrorDeDominio):
     """La anotacion no se puede guardar como viene."""
 
 

@@ -1,5 +1,5 @@
-# Los compromisos de gestion (RF12, HU-11, HU-12 y HU-28): lo que se acuerda hacer frente
-# a un indicador que va mal, y las observaciones sobre una cifra.
+# Los compromisos de gestion (RF12): lo que se acuerda hacer frente a un indicador que va
+# mal, y las observaciones sobre una cifra.
 #
 # Un compromiso dice que se va a hacer, quien lo hace y para cuando, y despues se le anota
 # si se cumplio. Una observacion es solo un texto: alguien cree que la cifra esta mal, o
@@ -8,7 +8,7 @@
 #
 # Nada de esto se corrige en el lugar: un compromiso anotado no se cambia, se le anota un
 # seguimiento. Asi el historial dice que se prometio, cuando y como termino, que es lo que
-# el comite necesita para darle seguimiento (HU-12).
+# el comite necesita para darle seguimiento (RF12).
 
 from dataclasses import dataclass
 from datetime import date

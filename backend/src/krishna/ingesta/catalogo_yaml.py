@@ -1,10 +1,11 @@
 # El catalogo escrito en archivos: se lee de catalogo/ y se revisa antes de que toque
 # la base.
 #
-# Hay dos clases de archivo. En catalogo/series/ esta donde queda cada tabla dentro de
-# un formato del REM; en catalogo/indicadores/, la receta de cada indicador. Separados
-# a proposito: el formato lo cambia el Ministerio y las recetas, la orientacion
-# tecnica, y casi nunca el mismo año.
+# Hay tres clases de archivo. En catalogo/series/ esta donde queda cada tabla dentro de
+# un formato del REM; en catalogo/indicadores/, la receta de cada indicador, y en
+# catalogo/metas/, las metas que un documento le fija a un establecimiento para un año.
+# Separados a proposito: el formato lo cambia el Ministerio y las recetas, la
+# orientacion tecnica, y casi nunca el mismo año; las metas son de cada establecimiento.
 #
 # Revisar aqui y no despues es lo que evita el error que no avisa. Un catalogo con un
 # nivel de encabezado mal escrito no falla: lee casillas que no corresponden, o
@@ -769,11 +770,16 @@ def leer_metas(archivo: Path) -> list[MetaDeclarada]:
 
 
 def leer_catalogo(carpeta):
-    """Lee la carpeta entera y revisa que las recetas calcen con los formatos.
+    """Lee la carpeta entera y revisa que sus archivos calcen entre si.
 
-    Devuelve las series y los indicadores declarados. Las dos revisiones que solo se
-    pueden hacer aqui, con los dos archivos a la vista, son que cada parte apunte a una
-    seccion que exista y que pida sus columnas por un nivel que esa seccion tenga.
+    Devuelve las series, los indicadores y las metas declarados. Las revisiones que solo
+    se pueden hacer aqui, con todos los archivos a la vista, son cinco: que cada parte
+    apunte a una seccion que exista en la serie de su año; que pida sus columnas por un
+    nivel que esa seccion tenga; que, si elige filas por su significado, la seccion
+    declare esas dimensiones de fila; que la identidad entre años calce —el codigo
+    anterior que declara un indicador existe, y dos indicadores de un año no dicen ser
+    el mismo de otro—; y que ninguna meta con numero sea de un indicador que no dice
+    hacia donde se cumple.
     """
     carpeta = Path(carpeta)
     if not carpeta.is_dir():
