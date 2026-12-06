@@ -88,7 +88,9 @@ def test_una_prevalencia_se_lee_como_la_escribe_la_orientacion_tecnica():
 # Como se escriben en el catalogo.
 # ---------------------------------------------------------------------------
 
-def test_una_lista_de_columnas_es_una_parte_por_cada_una(escribir):  # noqa: F811
+def test_una_lista_de_columnas_es_una_parte_por_cada_una(
+    escribir  # noqa: F811
+):
     con_lista = con_cambios({"partes_del_numerador": [
         {"hoja": "A04", "seccion": "A", "columnas": {"rango_etario": ["Menos de 1 año", "1 - 4 años"],
                                                       "sexo": "Hombres"}},
@@ -102,7 +104,9 @@ def test_una_lista_de_columnas_es_una_parte_por_cada_una(escribir):  # noqa: F81
     ]
 
 
-def test_una_parte_puede_restar_y_no_otra_cosa(escribir):  # noqa: F811
+def test_una_parte_puede_restar_y_no_otra_cosa(
+    escribir  # noqa: F811
+):
     resta = con_cambios({"partes_del_numerador": [
         {"hoja": "A04", "seccion": "A", "columnas": {"grupo": "RANGO ETARIO Y SEXO"}},
         {"hoja": "A04", "seccion": "A", "operador": "resta", "columnas": {"rango_etario": "Menos de 1 año"}},
@@ -117,7 +121,9 @@ def test_una_parte_puede_restar_y_no_otra_cosa(escribir):  # noqa: F811
         leer_catalogo(escribir(indicadores=divide))
 
 
-def test_la_poblacion_se_puede_corregir_con_partes(escribir):  # noqa: F811
+def test_la_poblacion_se_puede_corregir_con_partes(
+    escribir  # noqa: F811
+):
     """IAAPS-6.1.A: a las mujeres inscritas se les restan las embarazadas en control."""
     corregida = con_cambios({
         "denominador_fuente": "poblacion_por_tramo_anio_anterior",
@@ -132,7 +138,9 @@ def test_la_poblacion_se_puede_corregir_con_partes(escribir):  # noqa: F811
     assert [p.operador for p in indicador.partes_del_denominador] == ["resta"]
 
 
-def test_partes_del_denominador_sin_fuente_se_rechazan(escribir):  # noqa: F811
+def test_partes_del_denominador_sin_fuente_se_rechazan(
+    escribir  # noqa: F811
+):
     sin_fuente = con_cambios({
         "denominador_fuente": None,
         "partes_del_denominador": [{"hoja": "A04", "seccion": "A", "columnas": {"grupo": "RANGO ETARIO Y SEXO"}}],
@@ -142,7 +150,9 @@ def test_partes_del_denominador_sin_fuente_se_rechazan(escribir):  # noqa: F811
         leer_catalogo(escribir(indicadores=sin_fuente))
 
 
-def test_la_prevalencia_de_toda_la_poblacion_es_un_por_ciento(escribir):  # noqa: F811
+def test_la_prevalencia_de_toda_la_poblacion_es_un_por_ciento(
+    escribir  # noqa: F811
+):
     _, [indicador], _ = leer_catalogo(escribir(indicadores=con_cambios({"prevalencia": 22})))
     assert indicador.prevalencia == Decimal(22)
 
@@ -151,7 +161,9 @@ def test_la_prevalencia_de_toda_la_poblacion_es_un_por_ciento(escribir):  # noqa
             leer_catalogo(escribir(indicadores=con_cambios({"prevalencia": mal})))
 
 
-def test_la_prevalencia_por_tramo_va_en_vez_del_tramo(escribir):  # noqa: F811
+def test_la_prevalencia_por_tramo_va_en_vez_del_tramo(
+    escribir  # noqa: F811
+):
     por_tramo = {
         "denominador_fuente": "poblacion_por_tramo_anio_anterior",
         "prevalencia_por_tramo": [

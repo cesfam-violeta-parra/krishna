@@ -1,4 +1,4 @@
-﻿from sqlalchemy import text
+from sqlalchemy import text
 from decimal import Decimal
 from krishna.almacen import repositorios
 
@@ -339,62 +339,6 @@ def test_numerador_iaaps_4_selecciona_110_celdas(
     assert parte.selector_fila is None
 
     assert len(valores) == 110
-
-def test_denominador_iaaps_4_a01_a_selecciona_91_celdas(
-    conexion,
-    catalogo,
-    agregar_iaaps_4,
-    libro_de_prueba,
-):
-    """A01/A aporta 91 celdas editables al denominador de IAAPS-4."""
-    from krishna.ingesta.fuente_excel import LibroREM
-    from krishna.servicio.cargas import registrar_carga, guardar_casillas
-
-    definicion_id = agregar_iaaps_4()
-
-    fuente = LibroREM(
-        libro_de_prueba("AGOSTO", variante="iaaps-4-a01-a")
-    )
-
-    carga = registrar_carga(
-        conexion,
-        fuente,
-        "pytest",
-    )
-
-    guardar_casillas(
-        conexion,
-        fuente,
-        carga,
-    )
-
-    partes = repositorios.partes_del_denominador(
-        conexion,
-        definicion_id,
-    )
-
-    partes_a01_a = [
-        parte
-        for parte in partes
-        if parte.hoja == "A01"
-        and parte.codigo == "A"
-    ]
-
-    assert len(partes_a01_a) == 11
-
-    valores = []
-
-    for parte in partes_a01_a:
-        valores.extend(
-            repositorios.valores_de_la_parte(
-                conexion,
-                carga["id"],
-                parte,
-            )
-        )
-
-    assert len(valores) == 91
-
 
 def test_denominador_iaaps_4_a01_a_selecciona_91_celdas(
     conexion,

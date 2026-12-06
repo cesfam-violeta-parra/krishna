@@ -27,7 +27,9 @@ def poblacion(cantidad=100, anio=2025, desde=20):
     }
 
 
-def test_un_numero_enorme_en_la_poblacion_se_explica(principal, usuarios, cesfam):  # noqa: F811
+def test_un_numero_enorme_en_la_poblacion_se_explica(
+    principal, usuarios, cesfam  # noqa: F811
+):
     """Un dedo pegado al teclado: antes la base no lo podia guardar y respondia 500."""
     cliente = con_sesion(principal, INFORMACION_PARA_LA_GESTION)
 
@@ -37,7 +39,9 @@ def test_un_numero_enorme_en_la_poblacion_se_explica(principal, usuarios, cesfam
     assert "más de lo que puede ser" in respuesta.json()["detail"]
 
 
-def test_un_año_imposible_no_es_un_conflicto_de_edicion(principal, usuarios, cesfam):  # noqa: F811
+def test_un_año_imposible_no_es_un_conflicto_de_edicion(
+    principal, usuarios, cesfam  # noqa: F811
+):
     cliente = con_sesion(principal, INFORMACION_PARA_LA_GESTION)
 
     respuesta = cliente.post(f"/establecimientos/{cesfam}/poblacion", json=poblacion(anio=1800))
@@ -46,7 +50,9 @@ def test_un_año_imposible_no_es_un_conflicto_de_edicion(principal, usuarios, ce
     assert "entre 2000 y 2100" in respuesta.json()["detail"]
 
 
-def test_un_año_imposible_al_cerrar_un_corte_se_explica(principal, usuarios, cesfam):  # noqa: F811
+def test_un_año_imposible_al_cerrar_un_corte_se_explica(
+    principal, usuarios, cesfam  # noqa: F811
+):
     """Con treinta digitos no se podia calcular desde cuando se cierra, y respondia 500."""
     cliente = con_sesion(principal, ADMINISTRADOR)
 

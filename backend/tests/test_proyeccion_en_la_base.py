@@ -22,7 +22,9 @@ def cesfam(conexion):
     ).scalar()
 
 
-def subir(motor, ruta):  # noqa: F811
+def subir(
+    motor, ruta  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(ruta), "pytest")
     procesar_carga(motor, carga["id"], abrir)
 
@@ -31,7 +33,9 @@ def de(proyeccion, codigo):
     return next(i for i in proyeccion["indicadores"] if i["codigo"] == codigo)
 
 
-def test_lo_que_se_acumula_se_proyecta_a_diciembre(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_lo_que_se_acumula_se_proyecta_a_diciembre(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     subir(motor, libro_de_prueba("MARZO"))
     subir(motor, libro_de_prueba("ABRIL"))
     poner_meta(conexion, cesfam(conexion), "IAAPS-3", 2026, "numero", Decimal("1.3"), "Ord. de prueba", None,
@@ -49,7 +53,9 @@ def test_lo_que_se_acumula_se_proyecta_a_diciembre(conexion, motor, libro_de_pru
     assert proyeccion["hasta_mes"] == 4 and proyeccion["termino"] is False
 
 
-def test_una_proporcion_queda_como_esta(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_una_proporcion_queda_como_esta(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     subir(motor, libro_de_prueba("MARZO"))
 
     doce = de(proyeccion_del_anio(conexion, cesfam(conexion), A_FINES_DE_OCTUBRE), "IAAPS-12")
@@ -60,7 +66,9 @@ def test_una_proporcion_queda_como_esta(conexion, motor, libro_de_prueba):  # no
     assert doce["estado"] == "sin_meta"
 
 
-def test_una_foto_de_la_serie_p_queda_como_la_mas_reciente(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_una_foto_de_la_serie_p_queda_como_la_mas_reciente(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     subir(motor, libro_p_de_prueba("JUNIO", normal=1, total=2))
 
     dieciocho = de(proyeccion_del_anio(conexion, cesfam(conexion), A_FINES_DE_OCTUBRE), "IAAPS-18")
@@ -68,14 +76,18 @@ def test_una_foto_de_la_serie_p_queda_como_la_mas_reciente(conexion, motor, libr
     assert (dieciocho["clase"], dieciocho["valor_hoy"], dieciocho["al_cierre"]) == ("foto", 50, 50)
 
 
-def test_las_plantillas_y_los_que_no_se_calculan_no_se_proyectan(conexion, motor):  # noqa: F811
+def test_las_plantillas_y_los_que_no_se_calculan_no_se_proyectan(
+    conexion, motor  # noqa: F811
+):
     codigos = {i["codigo"] for i in proyeccion_del_anio(conexion, cesfam(conexion), A_FINES_DE_OCTUBRE)["indicadores"]}
 
     assert "IAAPS-1" not in codigos      # plantilla
     assert "IAAPS-10" not in codigos     # sin receta: sale del registro GES
 
 
-def test_de_un_año_terminado_no_se_proyecta_nada(conexion, motor):  # noqa: F811
+def test_de_un_año_terminado_no_se_proyecta_nada(
+    conexion, motor  # noqa: F811
+):
     """En enero de 2027, sin catalogo de 2027, se mira 2026: su cierre ya esta medido."""
     proyeccion = proyeccion_del_anio(conexion, cesfam(conexion), date(2027, 1, 15))
 

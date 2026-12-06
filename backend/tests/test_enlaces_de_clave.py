@@ -386,14 +386,18 @@ def ahora():
 
 
 @pytest.fixture
-def buzon(principal, monkeypatch):  # noqa: F811
+def buzon(
+    principal, monkeypatch  # noqa: F811
+):
     """Por donde el servicio manda los correos durante la prueba."""
     buzon = CorreoDePrueba()
     monkeypatch.setattr(principal, "correo", buzon)
     return buzon
 
 
-def test_olvido_responde_igual_exista_o_no_la_cuenta(principal, buzon, con_clave):  # noqa: F811
+def test_olvido_responde_igual_exista_o_no_la_cuenta(
+    principal, buzon, con_clave  # noqa: F811
+):
     cliente = TestClient(principal.app)
 
     existe = cliente.post("/clave/olvido", json={"usuario": "directora"})
@@ -405,7 +409,9 @@ def test_olvido_responde_igual_exista_o_no_la_cuenta(principal, buzon, con_clave
     assert mensaje.para == "directora@ejemplo.cl"
 
 
-def test_sin_correo_configurado_olvido_lo_dice(principal, monkeypatch, con_clave):  # noqa: F811
+def test_sin_correo_configurado_olvido_lo_dice(
+    principal, monkeypatch, con_clave  # noqa: F811
+):
     monkeypatch.setattr(principal, "correo", None)
 
     respuesta = TestClient(principal.app).post("/clave/olvido", json={"usuario": "directora"})
@@ -414,7 +420,9 @@ def test_sin_correo_configurado_olvido_lo_dice(principal, monkeypatch, con_clave
     assert "todavía no tiene cómo mandar correos" in respuesta.json()["detail"]
 
 
-def test_con_el_enlace_del_correo_se_pone_la_clave_y_se_entra(principal, buzon, conexion, nueva):  # noqa: F811
+def test_con_el_enlace_del_correo_se_pone_la_clave_y_se_entra(
+    principal, buzon, conexion, nueva  # noqa: F811
+):
     cliente = TestClient(principal.app)
     cliente.post("/clave/olvido", json={"usuario": "directora@ejemplo.cl"})
     enlace = token_de(buzon.mandados[0].texto)
@@ -446,7 +454,9 @@ def test_con_el_enlace_del_correo_se_pone_la_clave_y_se_entra(principal, buzon, 
     assert segundo.status_code == 200 and segundo.json()["usuario"] == "directora"
 
 
-def test_un_codigo_equivocado_responde_422_y_el_quinto_410(principal, buzon, nueva):  # noqa: F811
+def test_un_codigo_equivocado_responde_422_y_el_quinto_410(
+    principal, buzon, nueva  # noqa: F811
+):
     cliente = TestClient(principal.app)
     cliente.post("/clave/olvido", json={"usuario": "directora"})
     enlace = token_de(buzon.mandados[0].texto)
@@ -462,7 +472,9 @@ def test_un_codigo_equivocado_responde_422_y_el_quinto_410(principal, buzon, nue
     assert "demasiadas veces" in respuestas[4].json()["detail"]
 
 
-def test_un_enlace_que_no_sirve_responde_410(principal, buzon):  # noqa: F811
+def test_un_enlace_que_no_sirve_responde_410(
+    principal, buzon  # noqa: F811
+):
     cliente = TestClient(principal.app)
 
     revisado = cliente.post("/clave/enlace", json={"token": "inventado"})
@@ -472,7 +484,9 @@ def test_un_enlace_que_no_sirve_responde_410(principal, buzon):  # noqa: F811
     assert "ya no sirve" in revisado.json()["detail"]
 
 
-def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(principal, buzon, nueva):  # noqa: F811
+def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(
+    principal, buzon, nueva  # noqa: F811
+):
     cliente = TestClient(principal.app)
     cliente.post("/clave/olvido", json={"usuario": "directora"})
     enlace = token_de(buzon.mandados[0].texto)
@@ -487,7 +501,9 @@ def test_una_clave_corta_responde_422_y_el_enlace_sigue_sirviendo(principal, buz
     assert buena.status_code == 200
 
 
-def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(principal, buzon, conexion, con_clave):  # noqa: F811
+def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(
+    principal, buzon, conexion, con_clave  # noqa: F811
+):
     dejar_la_app(conexion, "directora")
     cliente = TestClient(principal.app)
     sesion = cliente.post("/sesion", json={"usuario": "directora", "clave": CLAVE, "codigo": codigo_de_la_app()})
@@ -502,7 +518,9 @@ def test_cambiar_mi_clave_manda_el_enlace_a_mi_correo(principal, buzon, conexion
     assert mensaje.asunto == "KRISHNA: cambia tu contraseña"
 
 
-def test_cambiar_mi_clave_sin_correo_registrado_lo_dice(principal, buzon, conexion):  # noqa: F811
+def test_cambiar_mi_clave_sin_correo_registrado_lo_dice(
+    principal, buzon, conexion  # noqa: F811
+):
     crear_usuario(conexion, "sin-correo", "Sin correo", DIRECCION, CLAVE, quien="prueba")
     dejar_la_app(conexion, "sin-correo")
     cliente = TestClient(principal.app)

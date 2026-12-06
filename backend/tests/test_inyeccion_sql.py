@@ -16,7 +16,7 @@ import json
 import re
 import secrets
 import time
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from types import NoneType
@@ -118,7 +118,7 @@ def sql_armado(fuente):
 
 def archivos_del_backend():
     for archivo in CODIGO_FUENTE.rglob("*.py"):
-        # Algunos archivos empiezan con la marca de orden de bytes.
+        # Con utf-8-sig, un archivo que empiece con la marca de orden de bytes se lee igual.
         yield archivo, archivo.read_text(encoding="utf-8-sig")
 
 
@@ -274,8 +274,9 @@ VALORES_DE_LOS_CAMPOS = {
 }
 # IAAPS-3 sale del REM: en las rutas de plantillas hace falta uno que se anote en una.
 CODIGO_DE_PLANTILLA = "IAAPS-2.1"
-# Un plazo tiene que ser futuro, y la fecha de un documento, pasada.
-FECHA_FUTURA = "2030-01-01"
+# Un plazo tiene que ser futuro, y la fecha de un documento, pasada. El plazo se cuenta
+# desde hoy: una fecha fija dejaria de ser futura y la prueba fallaria sin que nada cambie.
+FECHA_FUTURA = (date.today() + timedelta(days=365)).isoformat()
 FECHA_DEL_DOCUMENTO = "2026-01-01"
 
 
@@ -324,7 +325,9 @@ class Ataque:
     ataque alcance a guardar, o un error de la base, no cambia lo que ve el siguiente.
     """
 
-    def __init__(self, principal, conexion, valores):
+    def __init__(
+        self, principal, conexion, valores  # noqa: F811
+    ):
         self.conexion = conexion
         self.valores = valores
         self.cliente = TestClient(principal.app, raise_server_exceptions=False)
@@ -393,7 +396,9 @@ def sin_lo_escrito(respuesta, ataque):
     return respuesta.text.replace(json.dumps(ataque, ensure_ascii=False)[1:-1], "")
 
 
-def rutas_que_se_atacan(principal):
+def rutas_que_se_atacan(
+    principal  # noqa: F811
+):
     # Subir un libro no lleva JSON: tiene su propia prueba, mas abajo.
     return [(metodo, ruta) for metodo, ruta in rutas(principal) if (metodo, ruta.path) != ("POST", "/libros")]
 
@@ -437,7 +442,9 @@ def problemas_de(ataque_a, metodo, ruta):
 
 
 @pytest.fixture
-def ataque_a(principal, usuarios, conexion, monkeypatch, tmp_path):  # noqa: F811
+def ataque_a(
+    principal, usuarios, conexion, monkeypatch, tmp_path  # noqa: F811
+):
     """Un CESFAM con un compromiso, y el servicio atendiendo con los permisos que tiene en parra."""
     aplicar_catalogo(conexion, *leer_catalogo(CATALOGO))
     cesfam = conexion.execute(text(
@@ -465,7 +472,9 @@ def ataque_a(principal, usuarios, conexion, monkeypatch, tmp_path):  # noqa: F81
     return ataque
 
 
-def test_ningun_ataque_consigue_nada_en_ninguna_ruta(principal, ataque_a):  # noqa: F811
+def test_ningun_ataque_consigue_nada_en_ninguna_ruta(
+    principal, ataque_a  # noqa: F811
+):
     problemas = [
         problema
         for metodo, ruta in rutas_que_se_atacan(principal)
@@ -486,7 +495,9 @@ LAS_QUE_GUARDAN_TEXTO = {
 }
 
 
-def test_el_ataque_parte_de_pedidos_que_las_rutas_aceptan(principal, ataque_a):  # noqa: F811
+def test_el_ataque_parte_de_pedidos_que_las_rutas_aceptan(
+    principal, ataque_a  # noqa: F811
+):
     """Si el pedido de base ya se rechazara, el ataque no llegaria a la base y la prueba de
     arriba pasaria sin mirar nada. Una lista en detail es un rechazo de la validacion."""
     sin_llegar = []
@@ -500,14 +511,18 @@ def test_el_ataque_parte_de_pedidos_que_las_rutas_aceptan(principal, ataque_a): 
     assert sin_llegar == []
 
 
-def la_ruta_de_compromisos(principal):
+def la_ruta_de_compromisos(
+    principal  # noqa: F811
+):
     return next(
         (metodo, ruta) for metodo, ruta in rutas(principal)
         if (metodo, ruta.path) == ("GET", "/establecimientos/{establecimiento_id}/compromisos")
     )
 
 
-def test_la_alarma_suena_si_una_consulta_se_arma_con_el_dato(principal, ataque_a, monkeypatch):  # noqa: F811
+def test_la_alarma_suena_si_una_consulta_se_arma_con_el_dato(
+    principal, ataque_a, monkeypatch  # noqa: F811
+):
     """Si no, la prueba de arriba podria pasar sin estar mirando nada."""
     def del_establecimiento_vulnerable(conexion, establecimiento_id, codigo=None):
         return conexion.execute(text(
@@ -527,14 +542,16 @@ def test_la_alarma_suena_si_una_consulta_se_arma_con_el_dato(principal, ataque_a
     assert "pg_sleep(4)" in problemas
 
 
-def test_lo_que_parece_una_orden_se_guarda_como_texto(principal, ataque_a, conexion):  # noqa: F811
+def test_lo_que_parece_una_orden_se_guarda_como_texto(
+    principal, ataque_a, conexion  # noqa: F811
+):
     """Inyeccion de segundo orden: lo guardado tampoco se ejecuta despues, al volver a leerlo."""
     orden = "'); DELETE FROM nucleo.sesion; DROP TABLE nucleo.usuario;--"
     cesfam = ataque_a.valores["establecimiento_id"]
 
     respuesta = ataque_a.cliente.post(f"/establecimientos/{cesfam}/compromisos", json={
         "codigo": "IAAPS-3", "anio": 2026, "corte": 1, "tipo": "compromiso",
-        "descripcion": orden, "responsable": "Alguien", "plazo": "2030-01-01",
+        "descripcion": orden, "responsable": "Alguien", "plazo": FECHA_FUTURA,
     })
 
     assert respuesta.status_code == 201, respuesta.text
@@ -544,7 +561,9 @@ def test_lo_que_parece_una_orden_se_guarda_como_texto(principal, ataque_a, conex
     assert conexion.execute(text("SELECT count(*) FROM nucleo.usuario")).scalar() > 0
 
 
-def test_lo_que_trae_un_libro_se_guarda_como_texto(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_lo_que_trae_un_libro_se_guarda_como_texto(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     """Un libro es una entrada como cualquiera: quien lo llena escribe lo que quiere en sus casillas."""
     orden = "'; DROP TABLE nucleo.usuario;--"
     libro = libro_de_prueba("ABRIL", variante="inyeccion", cambios={"A04!E13": orden})
@@ -557,10 +576,12 @@ def test_lo_que_trae_un_libro_se_guarda_como_texto(conexion, motor, libro_de_pru
         text("SELECT valor_encontrado FROM cruda.observacion_validacion WHERE carga_id = :id"), {"id": carga["id"]}
     ).scalars().all()
     assert orden in encontrados
-    assert conexion.execute(text("SELECT count(*) FROM nucleo.usuario")).scalar() >= 0
+    assert conexion.execute(text("SELECT to_regclass('nucleo.usuario')")).scalar() is not None
 
 
-def test_el_nombre_de_un_libro_no_es_sql(principal, ataque_a):  # noqa: F811
+def test_el_nombre_de_un_libro_no_es_sql(
+    principal, ataque_a  # noqa: F811
+):
     for nombre in ("' OR '1'='1.xlsm", "'; DROP TABLE cruda.carga;--.xlsm"):
         respuesta, _ = ataque_a.pedir("POST", "/libros", files={"archivo": (nombre, b"no es un libro")})
 
@@ -568,7 +589,9 @@ def test_el_nombre_de_un_libro_no_es_sql(principal, ataque_a):  # noqa: F811
         assert not RASTROS.search(sin_lo_escrito(respuesta, nombre))
 
 
-def test_una_sesion_inventada_con_sql_no_entra(principal, usuarios):  # noqa: F811
+def test_una_sesion_inventada_con_sql_no_entra(
+    principal, usuarios  # noqa: F811
+):
     cliente = TestClient(principal.app, raise_server_exceptions=False)
 
     respuesta = cliente.get("/sesion", headers={"Cookie": "krishna_sesion=' OR '1'='1"})
@@ -576,7 +599,9 @@ def test_una_sesion_inventada_con_sql_no_entra(principal, usuarios):  # noqa: F8
     assert respuesta.status_code == 401
 
 
-def test_un_usuario_con_sql_recibe_la_misma_respuesta_que_uno_que_no_existe(principal, usuarios):  # noqa: F811
+def test_un_usuario_con_sql_recibe_la_misma_respuesta_que_uno_que_no_existe(
+    principal, usuarios  # noqa: F811
+):
     cliente = TestClient(principal.app, raise_server_exceptions=False)
 
     def entrar(usuario):
@@ -598,7 +623,9 @@ def error_de_la_base(tipo):
 
 
 @pytest.mark.parametrize("tipo", ERRORES_DE_LA_BASE)
-def test_un_error_de_la_base_no_llega_a_la_respuesta(principal, usuarios, monkeypatch, tipo):  # noqa: F811
+def test_un_error_de_la_base_no_llega_a_la_respuesta(
+    principal, usuarios, monkeypatch, tipo  # noqa: F811
+):
     def falla(_conexion):
         raise error_de_la_base(tipo)
 
@@ -638,7 +665,9 @@ def test_un_error_de_la_base_al_procesar_un_libro_no_llega_a_la_pantalla(
     assert "SELECT" not in bitacora
 
 
-def test_un_error_del_libro_sigue_explicando_que_paso(conexion, motor, libro_de_prueba, monkeypatch):  # noqa: F811
+def test_un_error_del_libro_sigue_explicando_que_paso(
+    conexion, motor, libro_de_prueba, monkeypatch  # noqa: F811
+):
     """Un error que no es de la base no trae SQL, y su texto ayuda a entender que fallo."""
     def falla(*_):
         raise KeyError("A04")
@@ -702,7 +731,9 @@ def test_la_revision_encuentra_un_motor_creado_aparte(linea):
     assert motores_creados(linea) == [1]
 
 
-def error_de_una_consulta(motor):
+def error_de_una_consulta(
+    motor  # noqa: F811
+):
     """El texto del error de una consulta que falla, con un valor que no deberia aparecer."""
     with motor.connect() as conexion, pytest.raises(DBAPIError) as error:
         conexion.execute(text("SELECT CAST(:usuario AS text), 1 / 0"), {"usuario": "un-valor-secreto"})
@@ -711,7 +742,7 @@ def error_de_una_consulta(motor):
 
 def test_un_error_con_el_motor_de_krishna_no_muestra_los_valores(motor_de_prueba, monkeypatch):
     monkeypatch.setenv("KRISHNA_BD_URL", motor_de_prueba.url.render_as_string(hide_password=False))
-    motor = motor_de_la_base()
+    motor = motor_de_la_base()  # noqa: F811
     try:
         texto = error_de_una_consulta(motor)
     finally:
@@ -734,12 +765,14 @@ def motor_del_rol(motor_de_prueba):
     clave = secrets.token_hex(16)
     with motor_de_prueba.begin() as conexion:
         conexion.execute(text(f"ALTER ROLE {ROL} PASSWORD '{clave}'"))
-    motor = create_engine(motor_de_prueba.url.set(username=ROL, password=clave))
+    motor = create_engine(motor_de_prueba.url.set(username=ROL, password=clave))  # noqa: F811
     yield motor
     motor.dispose()
 
 
-def error_al_ejecutar(motor, orden):
+def error_al_ejecutar(
+    motor, orden  # noqa: F811
+):
     """El codigo con que la base rechaza una orden, o None si la ejecuto."""
     with motor.connect() as conexion:
         transaccion = conexion.begin()

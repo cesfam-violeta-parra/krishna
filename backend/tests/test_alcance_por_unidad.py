@@ -1,6 +1,8 @@
-# El alcance por unidad (A10: RF14, RNF02, RN7, HU-02): un referente ve los indicadores
-# de su unidad y no los de otras, por ninguna ruta. Son las pruebas negativas que pide
-# RNF02: lo de otra unidad no llega ni en una lista, ni en una ficha, ni en una planilla.
+# El alcance por unidad (RF14, RNF02, RN7): un referente ve los indicadores de su unidad
+# y no los de otras, por ninguna ruta. Son las pruebas negativas que pide RNF02: lo de
+# otra unidad no llega ni en una lista, ni en una ficha, ni en una planilla.
+
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -49,7 +51,9 @@ def test_los_demas_roles_ven_todo():
 
 
 @pytest.fixture
-def con_libro(conexion, motor, libro_de_prueba):  # noqa: F811
+def con_libro(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     """El catalogo, el CESFAM y un libro de marzo procesado. Devuelve el id del CESFAM."""
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "pytest")
     procesar_carga(motor, carga["id"], abrir)
@@ -64,7 +68,9 @@ def referente(conexion, con_libro):
     return "referente"
 
 
-def entrar(principal, usuario):  # noqa: F811
+def entrar(
+    principal, usuario  # noqa: F811
+):
     cliente = TestClient(principal.app)
     respuesta = cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE, "codigo": codigo_de_la_app()})
     assert respuesta.status_code == 200, respuesta.text
@@ -90,18 +96,24 @@ def test_la_unidad_se_asigna_como_la_escribe_el_catalogo(conexion, con_libro):
     assert registro["detalle"] == {"unidad": "Curso de Vida", "antes": None}
 
 
-def test_la_sesion_dice_la_unidad(principal, referente):  # noqa: F811
+def test_la_sesion_dice_la_unidad(
+    principal, referente  # noqa: F811
+):
     sesion = entrar(principal, referente).get("/sesion").json()
     assert (sesion["unidad"], sesion["ve_solo_su_unidad"]) == ("Curso de Vida", True)
 
 
-def test_la_lista_de_indicadores_trae_solo_los_de_su_unidad(principal, referente):  # noqa: F811
+def test_la_lista_de_indicadores_trae_solo_los_de_su_unidad(
+    principal, referente  # noqa: F811
+):
     codigos = {i["codigo"] for i in entrar(principal, referente).get("/indicadores").json()}
 
     assert DE_CURSO_DE_VIDA in codigos and DE_OTRA_UNIDAD not in codigos
 
 
-def test_las_mediciones_de_otra_unidad_no_llegan(principal, referente, conexion):  # noqa: F811
+def test_las_mediciones_de_otra_unidad_no_llegan(
+    principal, referente, conexion  # noqa: F811
+):
     cliente = entrar(principal, referente)
     ajena, propia = medicion_de(conexion, DE_OTRA_UNIDAD), medicion_de(conexion, DE_CURSO_DE_VIDA)
 
@@ -115,19 +127,26 @@ def test_las_mediciones_de_otra_unidad_no_llegan(principal, referente, conexion)
     assert cliente.get(f"/mediciones?codigo={DE_OTRA_UNIDAD}").json() == []
 
 
-def test_el_estado_la_proyeccion_y_las_metas_traen_solo_lo_suyo(principal, referente, con_libro):  # noqa: F811
+def test_el_estado_la_proyeccion_y_las_metas_traen_solo_lo_suyo(
+    principal, referente, con_libro, monkeypatch  # noqa: F811
+):
+    # Un dia fijo de 2026: con la fecha real, en un año que el catalogo todavia no tiene,
+    # la proyeccion viene vacia y la prueba no miraria nada.
+    monkeypatch.setattr(principal, "hoy_en_chile", lambda: date(2026, 8, 10))
     cliente = entrar(principal, referente)
 
     for ruta in ("estado-del-corte", "proyeccion"):
         codigos = {i["codigo"] for i in cliente.get(f"/establecimientos/{con_libro}/{ruta}").json()["indicadores"]}
-        assert DE_OTRA_UNIDAD not in codigos, ruta
+        assert DE_CURSO_DE_VIDA in codigos and DE_OTRA_UNIDAD not in codigos, ruta
     metas = {m["codigo"] for m in cliente.get(f"/establecimientos/{con_libro}/metas").json()}
     assert DE_CURSO_DE_VIDA in metas and DE_OTRA_UNIDAD not in metas
     ajena = cliente.get(f"/establecimientos/{con_libro}/metas/{DE_OTRA_UNIDAD}?anio=2026")
     assert ajena.status_code == 403
 
 
-def test_las_plantillas_de_otra_unidad_no_se_ven(principal, referente, con_libro):  # noqa: F811
+def test_las_plantillas_de_otra_unidad_no_se_ven(
+    principal, referente, con_libro  # noqa: F811
+):
     """IAAPS-1 y 2.x se anotan en plantillas, y la propuesta no los pone en Curso de Vida."""
     cliente = entrar(principal, referente)
 
@@ -142,7 +161,9 @@ def visita():
     }
 
 
-def test_el_referente_no_anota_plantillas_ni_las_de_su_unidad(principal, conexion, referente, con_libro):  # noqa: F811
+def test_el_referente_no_anota_plantillas_ni_las_de_su_unidad(
+    principal, conexion, referente, con_libro  # noqa: F811
+):
     """Las ve, pero las anota Gestión Estratégica: IAAPS-2.1 es de la unidad de Gestión Estratégica."""
     asignar_unidad(conexion, referente, "Gestión Estratégica", quien="admin")
     cliente = entrar(principal, referente)
@@ -169,21 +190,27 @@ def test_si_un_referente_anotara_plantillas_seguiria_limitado_a_su_unidad(
     assert (ajena.status_code, ajena.json()["detail"]) == (403, FUERA_DE_SU_ALCANCE)
 
 
-def test_no_exporta_un_indicador_de_otra_unidad(principal, referente, con_libro):  # noqa: F811
+def test_no_exporta_un_indicador_de_otra_unidad(
+    principal, referente, con_libro  # noqa: F811
+):
     cliente = entrar(principal, referente)
 
     assert cliente.get(f"/indicadores/{DE_OTRA_UNIDAD}/exportar?establecimiento={con_libro}").status_code == 403
     assert cliente.get(f"/indicadores/{DE_CURSO_DE_VIDA}/exportar?establecimiento={con_libro}").status_code == 200
 
 
-def test_un_referente_sin_unidad_no_ve_ningun_indicador(principal, conexion, con_libro):  # noqa: F811
+def test_un_referente_sin_unidad_no_ve_ningun_indicador(
+    principal, conexion, con_libro  # noqa: F811
+):
     crear_usuario(conexion, "nuevo", "Referente nuevo", REFERENTE, CLAVE, quien="prueba")
     dejar_la_app(conexion, "nuevo")
 
     assert entrar(principal, "nuevo").get("/indicadores").json() == []
 
 
-def test_el_administrador_sigue_viendo_todo(principal, conexion, con_libro):  # noqa: F811
+def test_el_administrador_sigue_viendo_todo(
+    principal, conexion, con_libro  # noqa: F811
+):
     crear_usuario(conexion, "admin", "Administrador", ADMINISTRADOR, CLAVE, quien="prueba")
     dejar_la_app(conexion, "admin")
 

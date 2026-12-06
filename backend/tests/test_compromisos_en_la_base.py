@@ -1,6 +1,5 @@
-# Los compromisos de gestion con la base (RF12, HU-11, HU-12, HU-28): se anotan, se les
-# hace seguimiento sin cambiarlos, cada uno los ve segun su unidad, y los anota Gestión
-# Estratégica.
+# Los compromisos de gestion con la base (RF12): se anotan, se les hace seguimiento sin
+# cambiarlos, cada uno los ve segun su unidad, y los anota Gestión Estratégica.
 
 from datetime import date
 
@@ -45,7 +44,9 @@ def un_compromiso(conexion, codigo=DE_CURSO_DE_VIDA, plazo=date(2026, 11, 30)):
     return anotar_compromiso(conexion, cesfam(conexion), codigo, 2026, 3, pedido, HOY, quien="gestora")
 
 
-def test_un_compromiso_queda_pendiente_hasta_que_se_le_anota_que_paso(conexion, motor):  # noqa: F811
+def test_un_compromiso_queda_pendiente_hasta_que_se_le_anota_que_paso(
+    conexion, motor  # noqa: F811
+):
     compromiso = un_compromiso(conexion)
 
     [anotado] = compromisos_del_establecimiento(conexion, cesfam(conexion), HOY)
@@ -63,7 +64,9 @@ def test_un_compromiso_queda_pendiente_hasta_que_se_le_anota_que_paso(conexion, 
     assert len(registros(conexion, accion=acciones.COMPROMISO_ANOTADO)) == 1
 
 
-def test_pasado_el_plazo_sin_cumplirse_queda_vencido(conexion, motor):  # noqa: F811
+def test_pasado_el_plazo_sin_cumplirse_queda_vencido(
+    conexion, motor  # noqa: F811
+):
     un_compromiso(conexion, plazo=date(2026, 11, 30))
 
     [en_diciembre] = compromisos_del_establecimiento(conexion, cesfam(conexion), date(2026, 12, 1))
@@ -71,7 +74,9 @@ def test_pasado_el_plazo_sin_cumplirse_queda_vencido(conexion, motor):  # noqa: 
     assert en_diciembre["vencido"]
 
 
-def test_la_base_no_deja_cambiar_ni_borrar_un_compromiso(conexion, motor):  # noqa: F811
+def test_la_base_no_deja_cambiar_ni_borrar_un_compromiso(
+    conexion, motor  # noqa: F811
+):
     compromiso = un_compromiso(conexion)
 
     for orden in (
@@ -82,7 +87,9 @@ def test_la_base_no_deja_cambiar_ni_borrar_un_compromiso(conexion, motor):  # no
             conexion.execute(text(orden), {"id": compromiso})
 
 
-def test_un_indicador_que_no_esta_en_el_catalogo_no_lleva_compromisos(conexion, motor):  # noqa: F811
+def test_un_indicador_que_no_esta_en_el_catalogo_no_lleva_compromisos(
+    conexion, motor  # noqa: F811
+):
     with pytest.raises(NoExiste, match="no tiene un indicador IAAPS-99"):
         un_compromiso(conexion, codigo="IAAPS-99")
 
@@ -92,7 +99,9 @@ def test_un_indicador_que_no_esta_en_el_catalogo_no_lleva_compromisos(conexion, 
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
-def personas(conexion, motor):  # noqa: F811
+def personas(
+    conexion, motor  # noqa: F811
+):
     """Un referente de Curso de Vida, uno de Condiciones de Salud, la gestora, Dirección y la
     U. de Información para la Gestión."""
     for usuario, rol in (
@@ -105,7 +114,9 @@ def personas(conexion, motor):  # noqa: F811
     asignar_unidad(conexion, "otro-referente", "Condiciones de Salud", quien="admin")
 
 
-def entrar(principal, usuario):  # noqa: F811
+def entrar(
+    principal, usuario  # noqa: F811
+):
     cliente = TestClient(principal.app)
     respuesta = cliente.post("/sesion", json={"usuario": usuario, "clave": CLAVE, "codigo": codigo_de_la_app()})
     assert respuesta.status_code == 200, respuesta.text
@@ -119,7 +130,9 @@ def pedido(codigo, tipo=COMPROMISO):
     return datos
 
 
-def test_el_referente_no_anota_compromisos_ni_observaciones(principal, conexion, personas):  # noqa: F811
+def test_el_referente_no_anota_compromisos_ni_observaciones(
+    principal, conexion, personas  # noqa: F811
+):
     """Ni siquiera sobre los indicadores de su unidad: los ve, pero no los anota."""
     cliente = entrar(principal, "referente")
     ruta = f"/establecimientos/{cesfam(conexion)}/compromisos"
@@ -130,7 +143,9 @@ def test_el_referente_no_anota_compromisos_ni_observaciones(principal, conexion,
     assert registros(conexion, accion=acciones.COMPROMISO_ANOTADO) == []
 
 
-def test_gestion_estrategica_anota_en_cualquier_unidad(principal, conexion, personas):  # noqa: F811
+def test_gestion_estrategica_anota_en_cualquier_unidad(
+    principal, conexion, personas  # noqa: F811
+):
     cliente = entrar(principal, "gestora")
     ruta = f"/establecimientos/{cesfam(conexion)}/compromisos"
 
@@ -153,7 +168,9 @@ def test_si_un_referente_anotara_compromisos_seguiria_limitado_a_su_unidad(
     assert (seguido.status_code, seguido.json()["detail"]) == (403, FUERA_DE_SU_ALCANCE)
 
 
-def test_cada_uno_ve_los_compromisos_que_le_tocan(principal, conexion, personas):  # noqa: F811
+def test_cada_uno_ve_los_compromisos_que_le_tocan(
+    principal, conexion, personas  # noqa: F811
+):
     un_compromiso(conexion, codigo=DE_CURSO_DE_VIDA)
     un_compromiso(conexion, codigo=DE_CONDICIONES_DE_SALUD)
     ruta = f"/establecimientos/{cesfam(conexion)}/compromisos"
@@ -167,7 +184,9 @@ def test_cada_uno_ve_los_compromisos_que_le_tocan(principal, conexion, personas)
     assert entrar(principal, "uig").get(ruta).status_code == 403
 
 
-def test_direccion_los_mira_pero_no_los_anota(principal, conexion, personas):  # noqa: F811
+def test_direccion_los_mira_pero_no_los_anota(
+    principal, conexion, personas  # noqa: F811
+):
     respuesta = entrar(principal, "direccion").post(
         f"/establecimientos/{cesfam(conexion)}/compromisos", json=pedido(DE_CURSO_DE_VIDA)
     )
@@ -175,7 +194,9 @@ def test_direccion_los_mira_pero_no_los_anota(principal, conexion, personas):  #
     assert respuesta.status_code == 403
 
 
-def test_el_seguimiento_lo_anota_gestion_estrategica_y_no_el_referente(principal, conexion, personas):  # noqa: F811
+def test_el_seguimiento_lo_anota_gestion_estrategica_y_no_el_referente(
+    principal, conexion, personas  # noqa: F811
+):
     de_su_unidad = un_compromiso(conexion, codigo=DE_CURSO_DE_VIDA)
     de_otra_unidad = un_compromiso(conexion, codigo=DE_CONDICIONES_DE_SALUD)
     referente = entrar(principal, "referente")
@@ -188,7 +209,9 @@ def test_el_seguimiento_lo_anota_gestion_estrategica_y_no_el_referente(principal
     assert gestora.post("/compromisos/999999/seguimiento", json={"estado": "cumplido"}).status_code == 404
 
 
-def test_una_observacion_se_anota_sin_plazo_y_no_tiene_seguimiento(principal, conexion, personas):  # noqa: F811
+def test_una_observacion_se_anota_sin_plazo_y_no_tiene_seguimiento(
+    principal, conexion, personas  # noqa: F811
+):
     cliente = entrar(principal, "gestora")
     anotada = cliente.post(
         f"/establecimientos/{cesfam(conexion)}/compromisos", json=pedido(DE_CURSO_DE_VIDA, OBSERVACION)
