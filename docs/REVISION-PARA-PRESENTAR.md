@@ -214,7 +214,7 @@ SameSite=strict no lo frena, porque toda ubiobio.cl cuenta como el mismo sitio.
 - **`datos_sinteticos.py` ya no ofrece libros de 2024**, cuyo formato no está en el repo.
 - **Las pruebas que tocan estos archivos** (618) pasan antes y después.
 
-### Lo que corrigieron los revisores de esta ronda
+### Lo que corrigieron los revisores de la primera ronda
 
 Dos revisores miraron el resultado por separado y encontraron seis cosas, todas de comentarios o de
 formato:
@@ -223,6 +223,86 @@ formato:
   denominador;
 - la regla de correr la suite de a una, que es por servidor de PostgreSQL y no por base;
 - la guía de arquitectura, que todavía nombra `CeldaNoEncontrada`. Esto lo arregla el lote 11.
+
+### Lote 2 · Un archivo que no es un REM responde 409, no 500
+
+Antes, subir algo que no era un libro REM —una planilla sin la hoja NOMBRE, un `.docx` o un ZIP
+renombrados— hacía caer la ruta con un error 500. Ahora responde 409 con una frase que se entiende
+y no deja ni archivo ni fila. Desde la terminal, igual: se rechaza con su motivo, sin traza.
+
+- **El lector se probó archivo por archivo.** Se miró qué lanza openpyxl con cada tipo de archivo
+  que no es un libro: un ZIP, un `.ods`, un `.docx`, un `.xlsb`, partes que no son XML y partes
+  dañadas. Todo eso pasa a «El archivo no es un libro de Excel que se pueda leer.».
+- **No se tapan los errores del sistema.** Un archivo que falta, sin permiso o un disco que falla
+  siguen siendo errores, no rechazos.
+- **El adaptador cumple el contrato del puerto.** Sin la hoja NOMBRE responde «no parece un libro
+  REM», y si le piden una hoja que no tiene, lanza `SeccionNoEncontrada`, como promete
+  `dominio/puertos.py`. Una prueba de contrato lo revisa con los dos adaptadores: el Excel y el que
+  está en memoria.
+- **Siete pruebas nuevas.** Fallan con el código de antes.
+
+### Lote 8 · Las reglas del cálculo pasan al núcleo
+
+Tres reglas puras vivían en `servicio`, junto a la lectura de la base, y solo se probaban con base
+de datos. Pasaron a `dominio` sin cambiar ninguna cifra:
+- la cifra del corte, que decide si el denominador se suma o vale el del último mes;
+- la clase de proyección de un indicador;
+- por qué un indicador no se evalúa en un corte.
+
+Cada una tiene ahora pruebas sin base, también para un caso que antes no probaba nadie: una foto
+que divide por otra foto. `dominio` sigue sin importar nada de afuera. Con esto, la frase del
+informe de que el núcleo concentra las reglas es más cierta.
+
+### Lote 5 · La entrada y los enlaces, también con pedidos a la vez
+
+- **Los intentos simultáneos cuentan todos.** Antes, dos contraseñas equivocadas enviadas a la vez
+  podían contarse como una. Ahora argon2 sigue fuera de cualquier candado, como antes. Después se
+  relee la fila de la cuenta con `FOR UPDATE`, y con esa relectura se decide el bloqueo y el
+  contador. Se comprobó con hilos de verdad: once contraseñas malas a la vez cuentan cinco fallos y
+  la cuenta queda bloqueada.
+- **Una cuenta bloqueada se trata igual que una que no existe.** Las dos hacen las mismas consultas,
+  así que no se distinguen por el tiempo.
+- **«¿Olvidaste tu contraseña?» tiene un tope: cinco enlaces en 24 horas.** Los que manda el
+  administrador no cuentan, y él siempre puede mandar uno. La pantalla dice ahora «Si no llega,
+  pídeselo al administrador.».
+- **Cada código equivocado escrito en un enlace queda en la bitácora**, con su motivo.
+- **El código usado en un enlace ya no se puede reusar.** La marca del último código usado es ahora
+  atómica y nunca retrocede. Antes, un código podía confirmar el enlace y además abrir una sesión, o
+  hacer que un código más nuevo volviera a servir. Se cuidó el orden en que se toman los candados
+  para que no se trabe con un enlace nuevo, y se comprobó con dos conexiones.
+- **Pruebas nuevas:** `test_entradas_a_la_vez.py`, con dos conexiones y sin esperas, y cuatro más en
+  `test_enlaces_de_clave.py`.
+
+### Lote 6, en parte · Una subida no frena al resto
+
+- **La subida de un libro dejó de frenar el servicio.** Era la única ruta `async`: mientras se abría
+  un libro, el servicio entero esperaba. Ahora es una ruta común, que FastAPI corre en un hilo
+  aparte, y las demás pantallas siguen respondiendo.
+- **Los libros se abren de a uno.** Un candado de Python hace que solo la apertura vaya de a una. Así
+  la memoria es la de un libro, no la de todos los que llegan juntos, y las demás rutas no lo
+  esperan. Lo encontró un revisor: sin el candado, ocho subidas a la vez abrían ocho libros.
+- **Un libro rechazado se suelta de inmediato.** Se guarda solo el texto del rechazo, y así el libro
+  sale de la memoria antes de que se abra el siguiente. Lo encontró el verificador.
+- **El aviso de un archivo demasiado grande** se arma desde el tope, para que no diga un número
+  distinto.
+- **Se corrigió el comentario sobre SameSite.** Ahora dice que no separa los subdominios de
+  ubiobio.cl. El chequeo de origen no se agregó (sección 3) y queda escrito como trabajo futuro.
+- **Pruebas nuevas:** `test_subir_un_libro.py`, con seis pruebas. Incluyen dos subidas a la vez que
+  nunca tienen dos libros abiertos, y el servicio respondiendo mientras se abre un libro.
+
+### Lo que corrigieron los revisores de la segunda ronda
+
+Tres revisores encontraron nueve cosas, una media y ocho bajas. La media era la del candado de la
+subida. Las bajas:
+- en el lote 5, la cuenta bloqueada que tardaba distinto, la carrera del código en el enlace y el
+  aviso de la pantalla después del tope;
+- dos docstrings del núcleo que no decían la verdad;
+- la prueba que faltaba para una foto que divide por otra foto;
+- dos comentarios de la subida.
+
+Después, un verificador independiente revisó las tres más delicadas: el candado, la cuenta
+bloqueada y la carrera del código. Las tres están bien. Agregó el arreglo del libro que quedaba en
+memoria.
 
 ## 5 · Lo que queda, y por qué
 
