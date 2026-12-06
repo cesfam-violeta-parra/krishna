@@ -27,7 +27,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from krishna.dominio.catalogo import CUMPLIMIENTO_PROGRESIVO, HACIA_ABAJO
+from krishna.dominio.catalogo import CUMPLIMIENTO_PROGRESIVO, HACIA_ABAJO, META_NO_APLICA, IndicadorDeclarado
 
 CIEN = Decimal(100)
 
@@ -40,6 +40,10 @@ AVANCE_ESPERADO = {1: Decimal("0.30"), 2: Decimal("0.50"), 3: Decimal("0.70"), 4
 # de mas.
 TRAMOS = ((Decimal(90), 1, Decimal(0)), (Decimal(80), 2, Decimal(4)), (Decimal(70), 3, Decimal(8)))
 ULTIMO_TRAMO = (4, Decimal(12))
+
+# En el cuarto corte se mide igual, pero la orientacion tecnica no rebaja: la rebaja del
+# año se aplica en los tres primeros.
+CORTE_SIN_REBAJA = 4
 
 # Estados de un indicador dentro del indice.
 CON_DATO = "con_dato"
@@ -105,6 +109,11 @@ class Nota:
         de_la_minima, de_la_maxima = tramo_de(self.minima), tramo_de(self.maxima)
         return de_la_minima if de_la_minima == de_la_maxima else None
 
+    @property
+    def con_rebaja(self) -> bool:
+        """Si este corte lleva rebaja. El cuarto no, aunque tramo diga la que le tocaria."""
+        return self.corte != CORTE_SIN_REBAJA
+
 
 def tramo_de(nota: Decimal) -> tuple[int, Decimal]:
     for desde, tramo, rebaja in TRAMOS:
@@ -135,6 +144,22 @@ def cumplido(valor: Decimal, lo_esperado: Decimal, sentido: str | None) -> Decim
     if lo_esperado <= 0:
         return Decimal(1)
     return min(valor / lo_esperado, Decimal(1))
+
+
+def por_que_no_se_evalua(receta: IndicadorDeclarado, clase_de_la_meta: str | None, corte: int) -> str | None:
+    """Por que un indicador no entra a la nota de un corte, o None si entra.
+
+    clase_de_la_meta es la de la meta del establecimiento, o None si no tiene. Sin meta
+    entra igual; lo que aporta lo decide nota_del_corte.
+    """
+    if receta.peso_en_el_indice == 0:
+        return "No pesa en el índice: este año se mide para conocer la línea base."
+    if clase_de_la_meta == META_NO_APLICA:
+        return "La meta dice que este año no se evalúa."
+    if corte not in receta.cortes:
+        cortes = ", ".join(str(c) for c in receta.cortes)
+        return f"Se evalúa solo en los cortes {cortes}."
+    return None
 
 
 def nota_del_corte(corte: int, indicadores: list[EnElCorte]) -> Nota:

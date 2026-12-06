@@ -1,13 +1,15 @@
 # El nucleo de KRISHNA: la regla de como se calcula un indicador, en Python puro.
 #
 # No sabe de Excel ni de Postgres. Recibe la receta y las casillas ya encontradas, y
-# devuelve la medicion. Gracias a eso la regla se prueba sin base de datos (A7) y
-# cambiar la fuente de los datos no obliga a tocarla (RNF08).
+# devuelve la medicion; con lo que ya se sumo de los meses de un corte, arma la cifra del
+# corte. Gracias a eso la regla se prueba sin base de datos y cambiar la fuente de los
+# datos no obliga a tocarla (RNF08).
 
 from dataclasses import dataclass
 from decimal import Decimal
 
 from krishna.comun.errores import ErrorDeDominio
+from krishna.dominio.catalogo import DENOMINADOR_DEL_REM
 
 
 @dataclass(frozen=True)
@@ -37,9 +39,12 @@ class ParteDelNumerador:
 
 @dataclass(frozen=True)
 class Medicion:
-    """El resultado del calculo. Guardarlo y numerarlo no es cosa suya."""
+    """El resultado del calculo. Guardarlo y numerarlo no es cosa suya.
 
-    numerador: Decimal
+    numerador es None si no hubo de donde contarlo, como cuando falta el libro de donde sale.
+    """
+
+    numerador: Decimal | None
     denominador: Decimal | None
     valor: Decimal | None
     no_calculable: bool
@@ -59,18 +64,20 @@ class ParteSinCasillas(ErrorDeDominio):
         super().__init__(f"La sección {seccion} de {hoja} no trajo casillas")
 
 
+# El ultimo mes que entra en cada corte. Son los cuatro periodos del Decreto Afecto
+# N°30: enero a mayo, a julio, a septiembre y a diciembre.
+ULTIMO_MES_DEL_CORTE = {1: 5, 2: 7, 3: 9, 4: 12}
+
+
 def corte_iaaps(mes: int) -> int:
-    """A que corte pertenece un mes.
+    """A que corte pertenece un mes: al primero que termina en ese mes o despues.
 
     Los cortes IAAPS acumulan de enero a mayo, a julio, a septiembre y a diciembre.
     """
-    if mes <= 5:
-        return 1
-    if mes <= 7:
-        return 2
-    if mes <= 9:
-        return 3
-    return 4
+    for corte, ultimo_mes in ULTIMO_MES_DEL_CORTE.items():
+        if mes <= ultimo_mes:
+            return corte
+    return max(ULTIMO_MES_DEL_CORTE)
 
 
 def sumar(partes: list[ParteDelNumerador]) -> Decimal:
@@ -120,11 +127,6 @@ def calcular(
         no_calculable=False,
         causa_no_calculable=None,
     )
-
-
-# El ultimo mes que entra en cada corte. Son los cuatro periodos del Decreto Afecto
-# N°30: enero a mayo, a julio, a septiembre y a diciembre.
-ULTIMO_MES_DEL_CORTE = {1: 5, 2: 7, 3: 9, 4: 12}
 
 
 def foto_del_mes(meses_que_informa, anio, mes):
@@ -199,10 +201,9 @@ def acumular(
 ) -> Acumulado:
     """Arma la cifra de un corte a partir de lo que ya esta calculado.
 
-    El numerador se suma siempre: son acciones, y las acciones del periodo son todas
-    las del periodo. El denominador no, y de eso se encarga quien llama: cuando es la
-    poblacion inscrita es el mismo numero todos los meses y sumarlo multiplicaria por
-    doce el tamaño del CESFAM; cuando sale del REM son acciones tambien y se suma.
+    El numerador y el denominador llegan como los sumo quien llama: de una foto de la
+    serie P, un solo mes. Si el denominador se suma o vale el del ultimo mes lo decide
+    cifra_del_corte, segun de donde sale.
     """
     valor = None
     if denominador is not None and denominador != 0:
@@ -216,3 +217,28 @@ def acumular(
         denominador=denominador,
         valor=valor,
     )
+
+
+def cifra_del_corte(
+    definicion: Definicion,
+    corte: int,
+    *,
+    numerador: Decimal,
+    meses: int,
+    suma_de_denominadores: Decimal | None,
+    denominador_del_ultimo_mes: Decimal | None,
+    denominador_fuente: str | None,
+    denominador_a_una_fecha: bool = False,
+) -> Acumulado:
+    """La cifra de un corte a partir de lo que ya se sumo de sus meses.
+
+    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
+    poblacion inscrita es el mismo numero todos los meses, asi que sumarla contaria a las
+    mismas personas una vez por mes; lo que sale del REM son acciones y si se suma. De la
+    poblacion va la del mes mas reciente, que es la vigente si se corrigio entre medio.
+    Lo mismo con un denominador del REM que cuenta personas a una fecha —los niños en
+    control de la serie P—: denominador_a_una_fecha lo dice.
+    """
+    del_rem = denominador_fuente == DENOMINADOR_DEL_REM and not denominador_a_una_fecha
+    denominador = suma_de_denominadores if del_rem else denominador_del_ultimo_mes
+    return acumular(definicion, corte, numerador, denominador, meses)

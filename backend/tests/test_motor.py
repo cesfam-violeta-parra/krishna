@@ -4,6 +4,11 @@ from decimal import Decimal
 
 import pytest
 
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+)
 from krishna.dominio.motor import (
     ULTIMO_MES_DEL_CORTE,
     Definicion,
@@ -11,6 +16,7 @@ from krishna.dominio.motor import (
     ParteSinCasillas,
     acumular,
     calcular,
+    cifra_del_corte,
     corte_iaaps,
 )
 
@@ -108,6 +114,10 @@ def test_cada_mes_cae_en_su_corte(mes, corte):
     assert corte_iaaps(mes) == corte
 
 
+def test_los_doce_meses_caen_en_el_corte_que_termina_con_ellos_o_despues():
+    assert [corte_iaaps(mes) for mes in range(1, 13)] == [1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4]
+
+
 # ---------------------------------------------------------------------------
 # El corte: lo que la norma evalua de verdad.
 # ---------------------------------------------------------------------------
@@ -140,3 +150,55 @@ def test_sin_denominador_el_corte_no_tiene_valor():
 
     assert acumulado.valor is None
     assert acumulado.numerador == Decimal(3500)
+
+
+# El denominador del corte depende de donde sale: lo que sale del REM son acciones y se
+# suma; la poblacion, o lo que cuenta personas a una fecha, vale la del ultimo mes.
+
+def de_mayo(definicion, fuente, a_una_fecha=False):
+    """El corte de mayo con sus cinco meses: 50 en el numerador, 1000 en los
+    denominadores sumados y 220 en el del ultimo mes."""
+    return cifra_del_corte(
+        definicion,
+        1,
+        numerador=Decimal(50),
+        meses=5,
+        suma_de_denominadores=Decimal(1000),
+        denominador_del_ultimo_mes=Decimal(220),
+        denominador_fuente=fuente,
+        denominador_a_una_fecha=a_una_fecha,
+    )
+
+
+def test_un_denominador_del_rem_se_suma_en_el_corte():
+    """IAAPS-4: las consultas de los cinco meses son todas del corte."""
+    derivacion = Definicion(
+        codigo="IAAPS-4", version=1, factor=Decimal(100), denominador="Controles y consultas medicas"
+    )
+
+    acumulado = de_mayo(derivacion, DENOMINADOR_DEL_REM)
+
+    assert acumulado.denominador == Decimal(1000)
+    assert acumulado.valor == Decimal(5)
+    assert (acumulado.corte, acumulado.numerador, acumulado.meses, acumulado.completo) == (1, 50, 5, True)
+
+
+@pytest.mark.parametrize(
+    "fuente", [POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR, None]
+)
+def test_lo_que_no_sale_del_rem_no_se_suma_y_vale_el_ultimo_mes(fuente):
+    """Sumar la poblacion contaria a las mismas personas una vez por mes."""
+    acumulado = de_mayo(IAAPS_3, fuente)
+
+    assert acumulado.denominador == Decimal(220)
+    assert acumulado.numerador == Decimal(50)
+    assert acumulado.valor == Decimal(50) / Decimal(220)
+
+
+def test_un_denominador_del_rem_que_cuenta_personas_a_una_fecha_no_se_suma():
+    """IAAPS-7: los niños en control son los de la foto de la serie P que rige."""
+    desarrollo = Definicion(codigo="IAAPS-7", version=1, factor=Decimal(100), denominador="Niños en control")
+
+    acumulado = de_mayo(desarrollo, DENOMINADOR_DEL_REM, a_una_fecha=True)
+
+    assert acumulado.denominador == Decimal(220)

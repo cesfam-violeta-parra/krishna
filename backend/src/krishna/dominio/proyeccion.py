@@ -1,9 +1,9 @@
-# La proyeccion de cumplimiento (A13, OE5): donde va a cerrar el año un indicador si
+# La proyeccion de cumplimiento (RF08, OE5): donde va a cerrar el año un indicador si
 # sigue al ritmo que lleva, y si con eso llega a su meta.
 #
-# El informe la define en el capitulo 8: la cifra al cierre se estima dividiendo lo que
-# lleva por la parte del año que ya paso, y como todavia no hay historia del CESFAM para
-# saber en que meses se concentra cada indicador, se supone que avanza parejo, mes a mes.
+# RF08 la define asi: la cifra al cierre se estima dividiendo lo que lleva por la parte
+# del año que ya paso, y como todavia no hay historia del CESFAM para saber en que meses
+# se concentra cada indicador, se supone que avanza parejo, mes a mes.
 # Ese supuesto es una aproximacion y a veces es falso —las campañas de vacunas se juntan
 # en unos meses—, y por eso la pantalla la muestra siempre como estimacion, nunca con el
 # peso de una cifra medida.
@@ -16,7 +16,13 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from krishna.dominio.catalogo import HACIA_ABAJO
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    HACIA_ABAJO,
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+    IndicadorDeclarado,
+)
 
 MESES_DEL_ANIO = Decimal(12)
 
@@ -32,9 +38,9 @@ EN_RIESGO = "en_riesgo"            # al ritmo de hoy, no llega
 SIN_META = "sin_meta"
 NO_CALCULABLE = "no_calculable"
 
-# Desde cuanto bajo la meta se dice en riesgo, como parte de la meta. El informe pide que
-# el umbral sea configurable: este es el lugar. Hoy es cero, llega o no llega, porque la
-# orientacion tecnica no da un margen y cualquier otro numero seria inventado.
+# Desde cuanto bajo la meta se dice en riesgo, como parte de la meta. Es cero, llega o no
+# llega, porque la orientacion tecnica no da un margen y cualquier otro numero seria
+# inventado. Un umbral configurable queda fuera del alcance del proyecto.
 TOLERANCIA = Decimal(0)
 
 
@@ -47,6 +53,28 @@ class Proyeccion:
     meta: Decimal | None
     brecha: Decimal | None         # al cierre menos la meta: lo que sobra o falta
     estado: str
+
+
+def clase_de(receta: IndicadorDeclarado, es_foto: bool, divide_por_una_foto: bool) -> str | None:
+    """Como se proyecta un indicador, o None si no se proyecta.
+
+    es_foto dice si su numerador cuenta personas a una fecha, como la serie P;
+    divide_por_una_foto, si su denominador del REM las cuenta asi.
+
+    Una plantilla se anota por corte y un indicador sin receta no tiene cifra: ninguno
+    de los dos tiene un ritmo que seguir. Lo que se divide por una foto de la serie P
+    —las evaluaciones del año contra los niños en control— crece con el año igual que lo
+    que se divide por la poblacion.
+    """
+    if receta.plantilla is not None or not receta.partes_del_numerador:
+        return None
+    if es_foto:
+        return FOTO
+    if receta.denominador_fuente in (POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR):
+        return ACUMULA
+    if receta.denominador_fuente == DENOMINADOR_DEL_REM:
+        return ACUMULA if divide_por_una_foto else PROPORCION
+    return None
 
 
 def al_cierre(clase: str, valor: Decimal | None, meses: int) -> Decimal | None:

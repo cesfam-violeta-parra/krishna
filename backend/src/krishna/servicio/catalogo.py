@@ -21,7 +21,6 @@ from krishna.almacen import catalogo as almacen
 from krishna.almacen import consultas as almacen_consultas
 from krishna.dominio.auditoria import CATALOGO_CAMBIADO
 from krishna.dominio.catalogo import (
-    DENOMINADOR_DEL_REM,
     META_DEL_CATALOGO,
     META_NUMERO,
     META_PUESTA_A_MANO,
@@ -31,7 +30,7 @@ from krishna.dominio.catalogo import (
     estado,
     mismo_indicador,
 )
-from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, acumular
+from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, cifra_del_corte
 from krishna.ingesta.catalogo_yaml import leer_catalogo
 from krishna.servicio.cargas import cantidad
 
@@ -203,8 +202,7 @@ def _guardar_metas(conexion, metas, resultado):
     """Deja las metas de cada establecimiento como las fija su documento.
 
     Una meta que apunta a un indicador que la base todavia no conoce no se guarda y no
-    es un error: el oficio fija veinticuatro metas y el sistema por ahora declara
-    menos. Se cuentan y se dicen, para que no se pierdan de vista.
+    es un error: se cuenta y se dice, para que no se pierda de vista.
 
     El archivo llena lo que esta vacio y corrige lo que el mismo puso, pero una meta
     puesta a mano no la pisa: alguien la puso a proposito y con su documento, y este
@@ -414,7 +412,7 @@ def acumulado_del_corte(conexion, ficha):
     )
     if not sumado:
         return None
-    return cifra_del_corte(
+    return cifra_de_lo_sumado(
         sumado[0],
         corte,
         Definicion(
@@ -428,19 +426,22 @@ def acumulado_del_corte(conexion, ficha):
     )
 
 
-def cifra_del_corte(sumado, corte, definicion, denominador_fuente, denominador_a_una_fecha=False):
-    """La cifra de un corte a partir de lo que suma acumulado_del_corte.
+def cifra_de_lo_sumado(sumado, corte, definicion, denominador_fuente, denominador_a_una_fecha=False):
+    """La cifra de un corte a partir de una fila de almacen_consultas.acumulado_del_corte.
 
-    El denominador se trata distinto segun de donde salga, y eso no es un detalle: la
-    poblacion inscrita es el mismo numero todos los meses, asi que sumarla haria crecer
-    el CESFAM un doceavo por mes; lo que sale del REM son acciones y si se suma. De la
-    poblacion va la del mes mas reciente, que es la vigente si se corrigio entre medio.
-    Lo mismo con un denominador del REM que cuenta personas a una fecha —los niños en
-    control de la serie P—: denominador_a_una_fecha lo dice.
+    Solo saca de la fila lo que pide dominio/motor.cifra_del_corte, que es donde se
+    decide si el denominador se suma o vale el del ultimo mes.
     """
-    del_rem = denominador_fuente == DENOMINADOR_DEL_REM and not denominador_a_una_fecha
-    denominador = sumado["suma_denominadores"] if del_rem else sumado["denominador_del_ultimo_mes"]
-    return acumular(definicion, corte, sumado["numerador"], denominador, sumado["meses"])
+    return cifra_del_corte(
+        definicion,
+        corte,
+        numerador=sumado["numerador"],
+        meses=sumado["meses"],
+        suma_de_denominadores=sumado["suma_denominadores"],
+        denominador_del_ultimo_mes=sumado["denominador_del_ultimo_mes"],
+        denominador_fuente=denominador_fuente,
+        denominador_a_una_fecha=denominador_a_una_fecha,
+    )
 
 
 # ---------------------------------------------------------------------------

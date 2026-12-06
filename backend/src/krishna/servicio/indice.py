@@ -1,8 +1,10 @@
 # El indice IAAPS de un establecimiento en un año, corte por corte.
 #
-# La regla esta en dominio/indice.py. Aqui se junta lo que la regla necesita de cada
-# indicador —su receta, su meta y su cifra del corte— y se entrega la nota de los cuatro
-# cortes con el detalle de lo que aporto cada indicador, o de por que no aporto.
+# Las reglas estan en dominio/indice.py —que indicador entra a la nota de un corte y por
+# que no entra el que no, cuanto aporta cada uno y si el corte lleva rebaja—, y la cifra
+# del corte la arma dominio/motor.py. Aqui se junta lo que esas reglas necesitan de cada
+# indicador —su receta, su meta y su cifra del corte— y se entrega la nota de cada corte
+# con el detalle de lo que aporto cada indicador, o de por que no aporto.
 #
 # IAAPS-10, el cumplimiento de las garantias GES, no tiene peso en el catalogo: la
 # orientacion tecnica lo evalua aparte, con su propia rebaja, y aqui no entra.
@@ -12,28 +14,13 @@ from decimal import Decimal
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
-from krishna.dominio.catalogo import META_NO_APLICA, META_NUMERO
-from krishna.dominio.indice import EnElCorte, nota_del_corte
+from krishna.dominio.catalogo import META_NUMERO
+from krishna.dominio.indice import EnElCorte, nota_del_corte, por_que_no_se_evalua
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE, Definicion, foto_del_mes, mes_de_la_foto
-from krishna.servicio.catalogo import cifra_del_corte
+from krishna.servicio.catalogo import cifra_de_lo_sumado
 
-# En el cuarto corte se mide igual, pero la orientacion tecnica no rebaja: la rebaja del
-# año se aplica en los tres primeros.
-CORTE_SIN_REBAJA = 4
-
-# Los que no entran a la nota de un corte, y la razon que se muestra.
+# El estado de los que no entran a la nota de un corte.
 NO_SE_EVALUA = "no_se_evalua"
-
-
-def _por_que_no_se_evalua(receta, meta, corte):
-    if receta.peso_en_el_indice == 0:
-        return "No pesa en el índice: este año se mide para conocer la línea base."
-    if meta is not None and meta["meta_clase"] == META_NO_APLICA:
-        return "La meta dice que este año no se evalúa."
-    if corte not in receta.cortes:
-        cortes = ", ".join(str(c) for c in receta.cortes)
-        return f"Se evalúa solo en los cortes {cortes}."
-    return None
 
 
 @dataclass(frozen=True)
@@ -70,7 +57,11 @@ def _recetas_y_metas(conexion, establecimiento_id, anio):
 
 
 def indice_del_anio(conexion, establecimiento_id, anio):
-    """La nota de cada corte del año, con lo que aporto cada indicador."""
+    """La nota de cada corte del año, con lo que aporto cada indicador.
+
+    Lo usan las pruebas. La ruta del indice usa cierres.indice_como_se_ve, que arma cada
+    corte con corte_del_indice y, si alguien lo cerro, lo muestra como quedo al cerrarlo.
+    """
     recetas, metas, fotos = _recetas_y_metas(conexion, establecimiento_id, anio)
     return {
         "anio": anio,
@@ -115,14 +106,14 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
             sumado = (de_plantilla if receta.plantilla else del_rem).get(receta.codigo)
         cifra = None
         if sumado is not None:
-            cifra = cifra_del_corte(
+            cifra = cifra_de_lo_sumado(
                 sumado,
                 corte,
                 Definicion(receta.codigo, receta.version, receta.factor, ""),
                 receta.denominador_fuente,
                 receta.codigo in fotos.abajo,
             )
-        por_que_no = _por_que_no_se_evalua(receta, meta, corte)
+        por_que_no = por_que_no_se_evalua(receta, meta["meta_clase"] if meta is not None else None, corte)
 
         en_el_corte.append(EnElCorte(
             codigo=receta.codigo,
@@ -189,6 +180,6 @@ def _corte(conexion, establecimiento_id, anio, corte, recetas, metas, fotos):
         "maxima": nota.maxima,
         "tramo": None if tramo is None else tramo[0],
         "rebaja": None if tramo is None else tramo[1],
-        "con_rebaja": corte != CORTE_SIN_REBAJA,
+        "con_rebaja": nota.con_rebaja,
         "indicadores": [filas[r.codigo] for r in recetas],
     }
