@@ -33,6 +33,10 @@ class LibroREM:
             ) from falla
 
     def identidad(self) -> dict:
+        # Una planilla cualquiera se abre bien, pero sin la hoja NOMBRE no se sabe de quien
+        # ni de que mes es, y no se sigue.
+        if "NOMBRE" not in self.libro:
+            raise FuenteNoDisponible("El libro no tiene la hoja NOMBRE: no parece un libro REM.")
         datos = identidad_del_libro(self.libro)
         # La version del formato la escribe el MINSAL en la hoja NOMBRE.
         datos["version"] = str(self.libro["NOMBRE"]["A9"].value)
@@ -47,6 +51,10 @@ class LibroREM:
         return str(self.ruta.resolve())
 
     def casillas_de(self, seccion: Seccion) -> list[dict]:
+        # Lo que promete el puerto: si la fuente no tiene la seccion, SeccionNoEncontrada.
+        # Tambien cuando le falta la hoja entera, que openpyxl diria con un KeyError.
+        if seccion.hoja not in self.libro:
+            raise SeccionNoEncontrada(seccion.hoja, seccion.fila_marcador)
         hoja = self.libro[seccion.hoja]
         mapa = mapa_de_combinadas(hoja)
 

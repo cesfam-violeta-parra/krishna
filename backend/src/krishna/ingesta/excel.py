@@ -5,16 +5,22 @@
 # la esquina de arriba a la izquierda y None en el resto. En la hoja A04 eso afecta
 # a 1.023 celdas.
 
+import logging
 import re
 import zipfile
+import zlib
+from xml.etree.ElementTree import ParseError
 
 import openpyxl
 from openpyxl.cell.read_only import EmptyCell
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import coordinate_to_tuple
+from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.worksheet.cell_range import CellRange
 
 from krishna.comun.errores import FuenteNoDisponible
+
+log = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -120,12 +126,32 @@ class HojaLeida:
         return self.cell(fila, columna)
 
 
+# Lo que lanza openpyxl al abrir un ZIP que no trae un libro que se pueda leer. Un .zip o
+# un .ods renombrados no traen [Content_Types].xml: KeyError. Un .docx renombrado no trae
+# hoja de calculo: OSError. Una parte que no es XML da ParseError, y una que openpyxl no
+# entiende, ValueError. Una parte dañada da BadZipFile o zlib.error. InvalidFileException
+# es por la extension y solo llega por la terminal: la subida solo acepta .xlsm y .xlsx.
+_NO_ES_UN_LIBRO = (
+    KeyError, OSError, ParseError, ValueError, zipfile.BadZipFile, zlib.error, InvalidFileException,
+)
+
+
 class LibroLeido:
     """Un libro REM abierto rapido. Cada hoja se lee la primera vez que se pide."""
 
     def __init__(self, ruta):
         self.ruta = ruta
-        self._libro = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
+        try:
+            self._libro = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
+        except _NO_ES_UN_LIBRO as falla:
+            # El OSError de openpyxl no trae numero de error; los del sistema si, y no son
+            # culpa del archivo: el que falta lo dice LibroREM con su frase, y sin permiso o
+            # con el disco fallando es una falla de verdad, que sigue siendo un error.
+            if isinstance(falla, OSError) and falla.errno is not None:
+                raise
+            # La causa queda en el registro: si alguna vez es una falla de verdad, ahi se ve.
+            log.warning("No se pudo abrir %r como libro de Excel: %r", str(ruta), falla)
+            raise FuenteNoDisponible("El archivo no es un libro de Excel que se pueda leer.") from falla
         self.sheetnames = self._libro.sheetnames
         self._leidas = {}
 

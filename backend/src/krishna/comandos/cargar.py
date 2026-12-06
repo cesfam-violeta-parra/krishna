@@ -1,4 +1,4 @@
-# El comando de terminal para cargar un libro REM de la serie A.
+# El comando de terminal para cargar un libro REM de la serie A o de la P.
 #
 # Aqui no hay reglas ni consultas: solo lee los argumentos, llama al paso a paso de
 # servicio/cargas.py y escribe en pantalla lo que paso.
@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 from krishna.almacen.conexion import motor_de_la_base
 from krishna.comandos.firma import quien_en_la_terminal
+from krishna.comun.errores import FuenteNoDisponible
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import LibroRechazado, ProcesadoRechazado, cargar_libro, describir
 
@@ -32,7 +33,9 @@ def main():
     except ProcesadoRechazado as rechazo:
         # Ya estaba guardado cuando fallo: queda anotado, con el motivo, para mirarlo.
         sys.exit(f"Libro rechazado al procesarlo: {rechazo}\nQueda guardado como la carga {rechazo.carga_id}.")
-    except LibroRechazado as motivo:
+    except (LibroRechazado, FuenteNoDisponible) as motivo:
+        # FuenteNoDisponible: no es un libro de Excel, no es un REM o descomprimido pesa
+        # demasiado. Salta al abrirlo o al leer su hoja NOMBRE, antes de guardar nada.
         sys.exit(f"Libro rechazado, no se guardo nada: {motivo}")
 
     carga = resultado.carga
