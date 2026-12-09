@@ -304,6 +304,80 @@ Después, un verificador independiente revisó las tres más delicadas: el canda
 bloqueada y la carrera del código. Las tres están bien. Agregó el arreglo del libro que quedaba en
 memoria.
 
+### Lote 3 · La pantalla: el aviso de error ya no se queda pegado
+
+- **El aviso se quedaba pegado.** Si un mes no cargaba, por ejemplo por el enlace a un mes de otra
+  unidad o a uno de un libro eliminado, «No se pudo cargar…» seguía encima de todo. Se quedaba en
+  Inicio y también en otro mes que cargaba bien, y solo se iba al recargar la página.
+  - Ahora el error se guarda junto con su medición y solo se muestra con ella.
+  - Al dejar el mes se olvida, y si se vuelve, se pide de nuevo.
+- **Las casillas van aparte.**
+  - Si «Ver las casillas» falla, el aviso sale solo en ese mes, y un reintento que sale bien lo
+    quita.
+  - Lo que llega tarde de un mes que ya se dejó no se muestra en otro: ni sus casillas ni su
+    error.
+- **El indicador avisa si falta su ficha.** Antes, si fallaba la ficha de su último mes, faltaba
+  la advertencia y la pantalla no decía nada.
+- **Para el lector de pantalla:**
+  - los avisos de error llevan `role="alert"`;
+  - «Enlace copiado» se anuncia desde una región que está siempre en la página;
+  - «Contra el anterior» dice con palabras si la cifra subió o bajó, no solo con la flecha;
+  - la miga se llama «Ubicación».
+- **En el Índice**, «A medio cargar» se dibuja con ◐.
+- **Las exportaciones pasan por `datos/api.ts`.** Ya no queda ninguna dirección del servicio fuera
+  de ese archivo.
+- **Los comentarios dicen lo que hace el código**, sin historias de usuario.
+
+### Lote 9 · La pantalla sin lo que sobra
+
+- **Código sin uso:**
+  - en `useNavegacion.ts`, `laMasReciente` y una rama de entrada al mes que nunca se alcanzaba;
+  - en `Icono.tsx`, siete dibujos y la prop `color`.
+- **Un archivo sin uso:** `public/icons.svg`, que venía de la plantilla de Vite.
+- **CSS sin uso:**
+  - siete clases;
+  - las variables `--panel` y `--cumplido*` en los seis archivos de colores;
+  - lo que quedaba de la columna del panel lateral.
+- **Cuatro `export` que nadie importaba.** Los avisos de oxlint bajan de 13 a 9.
+- **Comentarios corregidos.** Ya no queda ninguna historia de usuario en `frontend/src`.
+- **Documentos:**
+  - el §0 del brief de la interfaz dice qué secciones quedaron históricas;
+  - `TEMAS.md` y `frontend/README.md` quedan corregidos.
+- **Lo que se ve no cambia.** Un revisor comparó regla por regla las 26 hojas de estilo, en los
+  cinco temas.
+
+### Lo que corrigieron los revisores de la tercera ronda
+
+Dos revisores, uno del comportamiento y otro de lo que se ve, encontraron siete cosas:
+- tres medias, todas del aviso:
+  - el error de las casillas pisaba el del mes;
+  - un mes que había fallado no se volvía a pedir al regresar a él;
+  - el indicador no avisaba si faltaba su ficha;
+- una de accesibilidad: el anuncio de «Enlace copiado»;
+- tres de textos: el brief y dos comentarios de CSS.
+
+Después, un verificador independiente reprodujo cada caso en el navegador, con un servicio falso,
+contra el armado de antes y el de ahora. Todos fallaban antes y pasan ahora. Encontró además dos
+problemas bajos, que ya se corrigieron:
+- un fallo de las casillas que llegaba estando en Inicio reaparecía al volver al mes;
+- el fallo de las casillas se avisaba también en el indicador, que no las usa.
+
+Con ese arreglo entró también un resguardo: unas casillas que llegan tarde de otro mes ya no
+reemplazan a las del mes en pantalla.
+
+**Revisión con el servicio real.** El servicio de esta rama se levantó contra una copia de la base
+de las capturas, con 628 mediciones y un usuario por rol:
+- Dirección recorrió las diez secciones. No apareció ningún aviso y ninguna se quedó en
+  «Cargando…».
+- Un mes que no existe muestra su aviso con `role="alert"`. El aviso no sigue en Inicio ni en un
+  mes que sí existe.
+- Información para la Gestión entra a Libros REM.
+- El administrador ve la bitácora, y su revisión de integridad no encuentra ningún registro
+  alterado.
+- En los cinco temas, las variables quitadas ya no existen y los colores en uso siguen definidos.
+
+Herramientas: tsc sin errores, oxlint con 9 avisos y el armado sin errores.
+
 ## 5 · Lo que queda, y por qué
 
 Pendiente.
