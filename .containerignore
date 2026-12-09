@@ -33,3 +33,4 @@ backend/datos
 # Nada de esto corre dentro del contenedor.
 backend/tests
 docs
+informe

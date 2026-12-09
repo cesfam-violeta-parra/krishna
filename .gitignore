@@ -5,6 +5,8 @@ __pycache__/
 .pytest_cache/
 
 .DS_Store
+# Los que macOS deja junto a cada archivo al copiar a un disco que no es suyo.
+._*
 
 *.xlsx
 *.xlsm
