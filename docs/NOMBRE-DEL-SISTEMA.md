@@ -44,10 +44,16 @@ Uso canónico, siempre completo en la primera mención de cada documento:
 
 ## Por qué se sostiene
 
-La metáfora no es adorno: se apoya en dos decisiones de diseño que ya están tomadas y
-justificadas en el informe final, y que el nombre solo vuelve memorables.
+La metáfora no es adorno: se apoya en dos decisiones de diseño que ya estaban tomadas y
+justificadas en el informe final anterior, y que el nombre solo vuelve memorables.
 
-| Ancla en el informe | Dónde |
+Las citas son de ese informe, que no está en este repositorio: está en la carpeta del
+repositorio de la tesis, `Anteproyecto/tesis-cesfam-violeta-parra/Informe final/`, donde todavía
+no se versiona. El informe de hoy (`informe/`) dice lo mismo en
+`capitulos/definicion-proyecto.tex` y en `capitulos/requerimientos.tex`: el sistema no evalúa,
+no pondera entre familias y no decide.
+
+| Ancla en el informe anterior | Dónde |
 |---|---|
 | *"El cuadro síntesis presenta el estado de cumplimiento sin agregarlo en un índice único […] la ponderación entre familias es una decisión directiva, no una operación del sistema."* | `Chapters/Proyecto/06_diseno_solucion.tex` — cuadro de decisiones de diseño |
 | *"La evaluación debe distinguir con cuidado entre lo que el sistema produce y lo que la organización hace con ello."* | `Chapters/Proyecto/11_validacion_riesgos.tex` — diseño de la marcha blanca |
@@ -76,6 +82,10 @@ nombre puede leerse como frivolidad si no se acompaña de su justificación.
 
 ## Dónde está implementado
 
+La carta Gantt no está en este repositorio ni en el de la tesis: está en `carta_gantt/`, en la
+raíz del proyecto —la carpeta que también tiene `Anteproyecto/` y `ProyectoKrishna/`—, y no se
+versiona.
+
 | Archivo | Qué contiene |
 |---|---|
 | `carta_gantt/carta_gantt.tex` | Macro `\Sistema` en la sección *3. DATOS DEL PROYECTO*; el título de la lámina la usa |
@@ -88,15 +98,28 @@ Cambiar el nombre cuesta **una línea**:
 \newcommand{\Sistema}     {KRISHNA}
 ```
 
-Después hay que recompilar la carta y el anexo:
+Después hay que recompilar la carta y el anexo, desde la raíz del proyecto:
 
 ```bash
-cd /Users/Orvar/Documents/ProyectoCesfam/carta_gantt && tectonic -X compile carta_gantt.tex --outdir build && cp build/carta_gantt.pdf carta_gantt.pdf
+cd carta_gantt && tectonic -X compile carta_gantt.tex --outdir build && cp build/carta_gantt.pdf carta_gantt.pdf
+cd "ANEXO A" && tectonic -X compile anexo-a.tex
 ```
 
-## Pendiente
+## En el informe de hoy
 
-El informe final todavía llama al sistema *"la plataforma"* en sus trece capítulos. Para
-propagar el nombre haría falta declarar una macro equivalente en
-`Anteproyecto/tesis-cesfam-violeta-parra/Informe final/Metadata/Metadata.tex` e incorporar la
-justificación de este documento como nota en la introducción.
+El informe de este repositorio (`informe/`) escribe el nombre tal cual, sin macro:
+
+- **La primera mención** está en `capitulos/definicion-proyecto.tex`: «KRISHNA, Plataforma de
+  Gobernanza de Indicadores para la APS», con coma en vez de raya.
+- **Capítulos**: definición del proyecto, requerimientos, análisis, diseño —sus siete
+  secciones—, pruebas y conclusiones. Contexto y problema no lo usa.
+- **Anexos**: B (casos de uso complementarios), C (diccionario de datos) y D (detalle del
+  diseño). El A y el E no lo usan.
+- **Figuras**: el BPMN propuesto, los diagramas de casos de uso y los de arquitectura,
+  despliegue e interfaz.
+- **No lo llevan** la portada, que tiene el título del proyecto, ni el resumen y el abstract,
+  que siguen con el texto de la plantilla.
+
+La justificación de este documento no está en el informe. Solo el anexo D dice que la cita de
+la pantalla de entrada es del Bhagavad Gita, «de donde proviene el nombre del sistema». Como no
+hay macro, cambiar el nombre en el informe es reemplazarlo archivo por archivo.

@@ -1,7 +1,8 @@
 # Infraestructura de KRISHNA
 
-Cómo está montado el entorno de demostración que corre en un portátil: la máquina
-virtual, el dominio, el túnel y los servicios. Escrito el 5 de septiembre de 2026.
+Cómo está montado el entorno de demostración de KRISHNA — Plataforma de Gobernanza de
+Indicadores para la APS — que corre en un portátil: la máquina virtual, el dominio, el túnel
+y los servicios. Escrito el 5 de septiembre de 2026.
 
 > **KRISHNA ya no corre aquí.** Desde el 14 de septiembre de 2026 vive en el servidor
 > parra de la Universidad del Bío-Bío, y se despliega solo con cada push. Eso está en

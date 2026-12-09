@@ -1,8 +1,52 @@
 # Historial de versiones
 
-Los numeros van `0.1.x` mientras dure el incremento 1: cada avance que se despliega
-queda marcado con el siguiente. El incremento 2 —inicio de sesion y acceso por rol—
-abre el `0.2.0`.
+Cada versión de KRISHNA — Plataforma de Gobernanza de Indicadores para la APS — es un avance
+que se despliega, y lleva el número siguiente; los cambios del informe no llevan número.
+
+Todas son `0.1.x`, desde la v0.1.0, que cerró el incremento 1 el 18 de septiembre de 2026. El
+inicio de sesión y el acceso por rol llegaron en la v0.1.23, y el `0.2.0` nunca se abrió.
+`backend/pyproject.toml` y `frontend/package.json` se quedaron en 0.1.2 hasta la v0.1.60, y de
+la v0.1.2 a la v0.1.59 ninguna tiene etiqueta en git.
+
+## v0.1.60 — 9 de diciembre de 2026
+
+**Una revisión del código de punta a punta antes de presentarlo**, con 104 hallazgos y ninguno
+grave. El detalle, y lo que quedó fuera con su motivo, está en `docs/REVISION-PARA-PRESENTAR.md`.
+
+- **La suite pasa de 827 a 882 pruebas.** En el CI, sin la base de pruebas la corrida falla, en
+  vez de saltarse 417 pruebas en silencio, y ruff vuelve a avisar de una prueba copiada.
+- **Un archivo que no es un libro REM responde 409** con una frase, y no 500. Lo mismo un libro
+  dañado, salvo cuatro casos raros que quedan en `docs/TRABAJO-FUTURO.md`.
+- **Tres reglas del cálculo pasan a `dominio`**, con pruebas sin base. Ninguna cifra cambia.
+- **La entrada y los enlaces, también con pedidos a la vez.** Los intentos simultáneos cuentan
+  todos, y una cuenta bloqueada sigue haciendo las mismas consultas que una que no existe, así
+  que el tiempo no la delata. «¿Olvidaste tu contraseña?» responde antes de buscar la cuenta y
+  atiende de a uno los pedidos a una misma cuenta, un código de la app sirve una sola vez y los
+  códigos equivocados de un enlace quedan en la bitácora.
+- **Los enlaces que alguien pide para sí —con «¿Olvidaste tu contraseña?» o con «Cambiar mi
+  contraseña»— tienen un tope de cinco en 24 horas.** Los que manda el administrador no cuentan.
+- **Una subida ya no frena al servicio**, y los libros se abren de a uno: cada uno sale de la
+  memoria antes de que se abra el siguiente.
+- **El backend dice la verdad**: comentarios corregidos, una sola raíz para los rechazos y sin
+  el código que nadie usaba. Se queda el que solo usan las pruebas, entre ello `comun/tipos.py`,
+  que nombra el informe (`docs/STACK-Y-ARQUITECTURA.md`, sección 8).
+- **La pantalla**: el aviso de error ya no se queda pegado, el lector de pantalla oye los errores
+  y se quitó lo que no se usaba.
+- **Las cajas**: nginx comprime el JS, el CSS y los SVG —el JS baja de 483 a 172 kB— e `informe/`
+  ya no viaja al armado.
+- **Los documentos dicen lo que hay**: las guías de seguridad, despliegue y migraciones, el README
+  y la arquitectura. `docs/TRABAJO-FUTURO.md` suma lo pendiente, entre ello revisar de dónde viene
+  cada pedido que cambia algo, que no se agregó.
+- **`backend/pyproject.toml` y `frontend/package.json` dicen 0.1.60**; se habían quedado en 0.1.2.
+
+Lo que cambia en pantalla: el aviso «No se pudo cargar…» ya no queda encima de otras pantallas, y
+el indicador avisa si no pudo traer la ficha de su último mes; en el Índice, «A medio cargar» se
+dibuja con ◐; la entrada, después de pedir un enlace, agrega «Si no llega, pídeselo al
+administrador.», y «Cambiar mi contraseña» avisa cuando se llegó al tope. En «Libros REM», un
+archivo que no es un REM dice por qué se rechaza, en vez de «Algo falló en el servidor». En el
+indicador, «Contra el anterior» y los gráficos muestran = cuando la cifra no cambió, en vez de ↑.
+Una medición sin casillas
+ya no avisa «No existe esa medición o no tiene linaje». Lo demás se ve igual.
 
 ## v0.1.59 — 17 de noviembre de 2026
 
@@ -110,7 +154,7 @@ Navidad, Fiestas Patrias y Halloween pasan del azul al acento del tema; en Media
 azules, y su texto queda apenas más claro. La pantalla que se cae dice «la barra de arriba». Las
 demás pantallas quedan igual.
 
-## v0.1.58 — 13 de noviembre de 2026
+## v0.1.58 — 16 de noviembre de 2026
 
 **Cada cosa que se registra tiene un solo responsable.** La población la pone solo la U. de
 Información para la Gestión, y las plantillas y los compromisos, con sus observaciones, los anota
@@ -126,8 +170,9 @@ no anota nada. El administrador sigue pudiendo todo.
 - **Las rutas no cambian**: cada una pide el mismo permiso que antes. Al anotar se sigue
   revisando el alcance por unidad, por si algún día anota un rol que ve solo su unidad; dos
   pruebas le prestan el permiso al referente y muestran que sigue limitado a la suya.
-- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
-  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+- **Llegó a `develop` el 26 de noviembre de 2026**, con el PR #96 dentro del #98, después de la
+  v0.1.59. Para pasar el CI, su rama subió `opentelemetry-api` a 1.45.2 el 17 de noviembre, lo
+  mismo que trajo la v0.1.59.
 - **Pruebas.** En la de punta a punta, Gestión Estratégica anota el compromiso de IAAPS-12 y el
   referente lo ve ya cumplido, después de que el servicio le rechazara anotarlo. Hay siete
   pruebas nuevas y dos menos, las que daban por hecho que el referente anotaba.
@@ -159,8 +204,9 @@ con la contraseña.
   quien ya escaneó el código QR, y entran con su código (`tests/app_de_prueba.py`). Tres pruebas
   nuevas: sin la app no se entra, y a quien no la tiene no se le pone la contraseña a mano ni se
   le pide.
-- **`opentelemetry-api` pasa de 1.45.1 a 1.45.2** (`requisitos.lock`), por la CVE-2026-126360,
-  que la revisión de dependencias del CI encontró el 17 de noviembre. La trae FastAPI.
+- **Llegó a `develop` el 26 de noviembre de 2026**, con el PR #95 dentro del #98, después de la
+  v0.1.59. Para pasar el CI, su rama subió `opentelemetry-api` a 1.45.2 el 17 de noviembre, lo
+  mismo que trajo la v0.1.59.
 
 En pantalla cambia solo lo que lee, al entrar, quien todavía no configura su app.
 
