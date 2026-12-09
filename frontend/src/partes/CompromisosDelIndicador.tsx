@@ -1,4 +1,4 @@
-// Los compromisos de gestion de un indicador, en su ficha (RF12, HU-11, HU-28).
+// Los compromisos de gestion de un indicador, en su ficha (RF12).
 //
 // Cuando un indicador va mal, aqui se anota que se va a hacer, quien lo hace y para
 // cuando; o una observacion, si alguien cree que la cifra esta mal. Despues se anota si el
@@ -356,7 +356,11 @@ export default function CompromisosDelIndicador(props: {
         />
       )}
 
-      {error && <p className="nota nota-rechazo">{error}</p>}
+      {error && (
+        <p className="nota nota-rechazo" role="alert">
+          No se pudieron traer los compromisos: {error}
+        </p>
+      )}
       {compromisos !== null && compromisos.length === 0 && !anotando && (
         <p className="formulario-nota">Todavía no hay compromisos ni observaciones de este indicador.</p>
       )}

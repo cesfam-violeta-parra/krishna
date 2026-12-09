@@ -17,7 +17,6 @@ import EstadoEnSuCorte from '../partes/EstadoEnSuCorte'
 import { ProyeccionCorta } from '../partes/Proyeccion'
 
 export default function Familia(props: {
-  entradas: { familia: string }[]
   catalogo: IndicadorDelCatalogo[]
   estadoDelCorte: EstadoDelCorte | null
   // Hacia donde va el año, debajo del estado y mas chico: es una estimacion.
@@ -26,8 +25,8 @@ export default function Familia(props: {
   alAbrirIndicador: (codigo: string) => void
   alVolverAIndicadores: () => void
 }) {
-  const { entradas, catalogo, estadoDelCorte, familia, alAbrirIndicador, alVolverAIndicadores } = props
-  const deLaFamilia = familiasDe(entradas.map((e) => e.familia)).find((f) => f.nombre === familia)
+  const { catalogo, estadoDelCorte, familia, alAbrirIndicador, alVolverAIndicadores } = props
+  const deLaFamilia = familiasDe(catalogo.map((i) => i.familia)).find((f) => f.nombre === familia)
   const indicadores = catalogo.filter((i) => i.familia === familia).sort(porCodigo)
   const corte = estadoDelCorte?.corte ?? null
   const enSuCorte = new Map((estadoDelCorte?.indicadores ?? []).map((i) => [i.codigo, i]))

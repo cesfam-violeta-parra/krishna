@@ -1,4 +1,4 @@
-// Todos los compromisos de gestion del establecimiento, para darles seguimiento (HU-12).
+// Todos los compromisos de gestion del establecimiento, para darles seguimiento (RF12).
 //
 // La ficha de cada indicador muestra los suyos; aqui estan juntos, para que el comite vea
 // en una sola mirada que se prometio, que esta pendiente y que ya vencio. Se ven en un
@@ -138,7 +138,11 @@ export default function Compromisos({ alAbrirIndicador }: { alAbrirIndicador: (c
         </div>
       </div>
 
-      {falla && <p className="nota nota-rechazo">{falla}</p>}
+      {falla && (
+        <p className="nota nota-rechazo" role="alert">
+          No se pudieron traer los compromisos: {falla}
+        </p>
+      )}
       {compromisos === null && !falla && <p className="cargando">Cargando…</p>}
 
       {compromisos !== null && vista === 'tablero' && (

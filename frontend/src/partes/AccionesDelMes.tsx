@@ -131,7 +131,7 @@ export default function AccionesDelMes(props: {
                     setPidiendoMotivo(true)
                   }}
                 >
-                  Recalcular...
+                  Recalcular…
                 </button>
               </>
             )}
@@ -157,18 +157,25 @@ export default function AccionesDelMes(props: {
                 Cancelar
               </button>
               <button type="submit" className="boton" disabled={motivo.trim() === '' || enviando}>
-                {enviando ? 'Recalculando...' : 'Recalcular'}
+                {enviando ? 'Recalculando…' : 'Recalcular'}
               </button>
             </div>
           </form>
         )}
       </div>
 
+      {/* Lo que paso al copiar se dice dos veces. A la vista, con su animacion, y para el
+          lector de pantalla en una region que esta siempre en la pagina y solo cambia su
+          texto: una region que aparece ya con el texto puesto no siempre se anuncia. La
+          region no ocupa lugar en la fila, porque .solo-lector va con position: absolute. */}
       {copiado !== null && (
-        <span className="aviso-copiado">
+        <span className="aviso-copiado" aria-hidden="true">
           {copiado === 'si' ? 'Enlace copiado' : 'No se pudo copiar'}
         </span>
       )}
+      <span className="solo-lector" role="status">
+        {copiado === 'si' ? 'Enlace copiado' : copiado === 'no' ? 'No se pudo copiar' : ''}
+      </span>
     </>
   )
 }

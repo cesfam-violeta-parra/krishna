@@ -1,27 +1,35 @@
 // Exportar lo que se esta mirando como planilla (RF13): Excel para leer y llevar al acta,
 // CSV para otros sistemas. Cada exportacion queda en la bitacora de auditoria con quien
 // la hizo (RN9), y la «i» lo dice antes de exportar.
+//
+// Que se exporta lo dice la pantalla con alExportar, que llama a datos/api.ts: el boton
+// no sabe de direcciones.
 
 import { useState } from 'react'
-import { api } from '../datos/api'
+import type { FormatoDePlanilla } from '../datos/api'
 import Ayuda, { Parrafo } from './Ayuda'
 import Desplegable from './Desplegable'
 
-const FORMATOS = [
+const FORMATOS: { formato: FormatoDePlanilla; etiqueta: string }[] = [
   { formato: 'xlsx', etiqueta: 'Excel (.xlsx)' },
   { formato: 'csv', etiqueta: 'CSV, para otros sistemas' },
-] as const
+]
 
-export default function BotonExportar({ direccion, que }: { direccion: string; que: string }) {
+export default function BotonExportar({
+  alExportar,
+  que,
+}: {
+  alExportar: (formato: FormatoDePlanilla) => Promise<void>
+  que: string
+}) {
   const [bajando, setBajando] = useState(false)
   const [falla, setFalla] = useState<string | null>(null)
 
-  async function exportar(formato: string) {
+  async function exportar(formato: FormatoDePlanilla) {
     setBajando(true)
     setFalla(null)
     try {
-      const separador = direccion.includes('?') ? '&' : '?'
-      await api.descargar(`${direccion}${separador}formato=${formato}`)
+      await alExportar(formato)
     } catch (e) {
       setFalla(e instanceof Error ? e.message : 'No se pudo exportar.')
     } finally {
