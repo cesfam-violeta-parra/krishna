@@ -45,6 +45,8 @@ export default function Variacion(props: {
     <div className="variacion">
       {saltos.map((salto) => {
         const alto = mayor > 0 && salto.variacion !== null ? Math.max(2, (Math.abs(salto.variacion) / mayor) * 100) : 0
+        // En el dibujo una variacion cero va hacia arriba. Con dos decimales, una de menos de
+        // medio centesimo se ve 0,00: su titulo dice que no cambio, igual que el de una cero.
         const sube = (salto.variacion ?? 0) >= 0
         return (
           <button
@@ -56,7 +58,9 @@ export default function Variacion(props: {
             title={
               salto.variacion === null
                 ? `${MESES[salto.mes - 1]} ${salto.anio}: no se puede comparar con ${salto.desde}`
-                : `${MESES[salto.mes - 1]} ${salto.anio}: ${sube ? 'subió' : 'bajó'} ${dosDecimales.format(Math.abs(salto.variacion))} respecto de ${salto.desde}`
+                : Math.abs(salto.variacion) < 0.005
+                  ? `${MESES[salto.mes - 1]} ${salto.anio}: no cambió respecto de ${salto.desde}`
+                  : `${MESES[salto.mes - 1]} ${salto.anio}: ${sube ? 'subió' : 'bajó'} ${dosDecimales.format(Math.abs(salto.variacion))} respecto de ${salto.desde}`
             }
           >
             <span className="salto-arriba">

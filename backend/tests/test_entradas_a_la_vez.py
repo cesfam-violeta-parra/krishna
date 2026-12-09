@@ -2,7 +2,8 @@
 # contraseña con argon2 sin candado, y despues relee la fila del usuario con candado: el
 # bloqueo, el contador de fallos y el ultimo codigo usado salen de esa relectura. Solo una
 # cuenta que ya estaba bloqueada se rechaza con la primera lectura. Y el codigo de la app
-# escrito en un enlace mientras una entrada usa ese mismo codigo, o uno mas nuevo.
+# escrito en un enlace mientras una entrada usa ese mismo codigo, o uno mas nuevo. Y dos
+# pedidos de enlace a la misma cuenta, que van de a uno.
 #
 # Hacen falta dos conexiones que vean la misma cuenta, asi que estas pruebas no usan la
 # transaccion que se deshace sola (conftest.py): la cuenta se crea con SQL directo, ya
@@ -12,7 +13,8 @@
 #
 # No hay hilos. Lo que hace el otro intento se confirma desde otra conexion mientras el
 # primero esta en argon2, entre su primera lectura y la relectura: asi el orden es siempre
-# el mismo. La ultima prueba no usa la base: cuenta las consultas de una cuenta bloqueada.
+# el mismo. El otro pedido de enlace, en cambio, espera un candado hasta cansarse, y se
+# deshace. La ultima prueba no usa la base: cuenta las consultas de una cuenta bloqueada.
 
 import secrets
 from datetime import UTC, datetime
@@ -240,6 +242,51 @@ def test_el_codigo_que_una_entrada_uso_mientras_tanto_no_confirma_el_enlace(
         text("SELECT ultimo_paso_dos_pasos FROM nucleo.usuario WHERE id = :id"), {"id": usuario_id}
     ).scalar()
     assert ultimo == de_la_entrada
+
+
+def otro_pedido_de_enlace(motor, usuario):
+    """Otro «¿Olvidaste tu contraseña?» a la misma cuenta, desde otra conexion. Devuelve el
+    enlace que abrio, o el codigo de PostgreSQL si se canso de esperar un candado. Se deshace
+    siempre: lo que anota en la bitacora no se puede borrar."""
+    with motor.connect() as otro:
+        transaccion = otro.begin()
+        try:
+            otro.execute(text("SET LOCAL lock_timeout = '200ms'"))
+            return acceso.pedir_enlace(otro, usuario, AHORA)
+        except OperationalError as espera:
+            return espera.orig.sqlstate
+        finally:
+            transaccion.rollback()
+
+
+def test_dos_pedidos_de_enlace_a_la_vez_van_de_a_uno(motor_de_prueba, cuenta, intento, monkeypatch):
+    """La ruta responde antes de buscar la cuenta, asi que dos pedidos seguidos pueden estar a
+    la vez en la base. Este ya reviso la espera y el tope, y va a abrir su enlace, cuando llega
+    el otro: el otro espera su turno, y aqui se cansa de esperar. Sin el turno no veria el
+    enlace de este, todavia sin confirmar, y abriria el suyo: dos enlaces y dos correos."""
+    usuario_id, usuario = cuenta
+    with motor_de_prueba.begin() as conexion:
+        conexion.execute(
+            text("UPDATE nucleo.usuario SET correo = :correo WHERE id = :id"),
+            {"correo": f"{usuario}@ejemplo.cl", "id": usuario_id},
+        )
+    abrir = acceso._abrir_enlace
+    llego_el_otro, lo_del_otro = False, None
+
+    def el_otro_llega_antes_de_abrir(*args, **kwargs):
+        nonlocal llego_el_otro, lo_del_otro
+        # Una sola vez: si el otro no esperara, tambien pasaria por aqui.
+        if not llego_el_otro:
+            llego_el_otro = True
+            lo_del_otro = otro_pedido_de_enlace(motor_de_prueba, usuario)
+        return abrir(*args, **kwargs)
+
+    monkeypatch.setattr(acceso, "_abrir_enlace", el_otro_llega_antes_de_abrir)
+
+    enlace = acceso.pedir_enlace(intento, usuario, AHORA)
+
+    assert enlace is not None
+    assert lo_del_otro == CANDADO_NO_DISPONIBLE
 
 
 # Sin base: lo que le pide a la base una cuenta que ya estaba bloqueada.

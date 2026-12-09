@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 from krishna.almacen.auditoria import registros
 from krishna.dominio import auditoria as acciones
@@ -450,6 +451,58 @@ def test_olvido_responde_igual_exista_o_no_la_cuenta(
     assert existe.json() == no_existe.json()
     [mensaje] = buzon.mandados
     assert mensaje.para == "directora@ejemplo.cl"
+
+
+def test_olvido_responde_antes_de_buscar_la_cuenta(
+    principal, buzon, monkeypatch, caplog  # noqa: F811
+):
+    """La respuesta sale antes de que se busque la cuenta, asi que lo que tarde la base no
+    llega a ella. Aqui la base falla al buscarla: la respuesta es la de siempre, y la falla
+    queda en el registro."""
+    # Las migraciones de la sesion de pruebas apagan los registros que ya existian. Aqui se
+    # vuelve a prender el del servicio.
+    monkeypatch.setattr(principal.log, "disabled", False)
+    enviado, al_buscar = [], []
+
+    async def servicio_que_anota(scope, receive, send):
+        """El servicio, anotando lo que va respondiendo."""
+
+        async def anotar(mensaje):
+            enviado.append(mensaje["type"])
+            await send(mensaje)
+
+        await principal.app(scope, receive, anotar)
+
+    def la_base_no_responde(_conexion, _usuario):
+        al_buscar.append(list(enviado))
+        raise OperationalError("SELECT", None, ConnectionError("la base no responde"))
+
+    monkeypatch.setattr(principal, "pedir_enlace", la_base_no_responde)
+
+    respuesta = TestClient(servicio_que_anota).post("/clave/olvido", json={"usuario": "directora"})
+
+    assert respuesta.status_code == 202
+    assert respuesta.json() == {"pedido": "recibido"}
+    # Cuando se busco la cuenta, la respuesta ya habia salido entera.
+    assert al_buscar == [["http.response.start", "http.response.body"]]
+    assert "No se pudo atender un pedido de «¿Olvidaste tu contraseña?»" in caplog.text
+    assert "la base no responde" in caplog.text
+    assert buzon.mandados == []
+
+
+def test_olvido_con_un_nul_en_el_usuario_responde_422_sin_buscar_la_cuenta(
+    principal, buzon, monkeypatch, caplog  # noqa: F811
+):
+    """La base no admite el caracter NUL en un texto. Si llegara a la busqueda, que corre
+    despues de responder, fallaria ahi y dejaria su traceback en el registro, por cada pedido
+    que cualquiera mande sin sesion. Se rechaza antes, por lo escrito y no por la cuenta."""
+    monkeypatch.setattr(principal.log, "disabled", False)
+
+    respuesta = TestClient(principal.app).post("/clave/olvido", json={"usuario": "direc\u0000tora"})
+
+    assert respuesta.status_code == 422
+    assert "No se pudo atender" not in caplog.text
+    assert buzon.mandados == []
 
 
 def test_sin_correo_configurado_olvido_lo_dice(

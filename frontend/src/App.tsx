@@ -176,6 +176,9 @@ function Sistema({ sesion }: { sesion: Sesion }) {
       catalogo.find((i) => i.codigo === nav.codigoAbierto)?.medicion === nav.elegida)
   const { medicion, historial, carga, linaje, error: errorDeFicha, errorDeCasillas, verCasillas } = useFicha(
     fichaEnPantalla ? nav.elegida : null,
+    // Al salir del mes, lo que estaba en camino de sus casillas se descarta aunque la
+    // elegida siga igual, como al subir a su indicador.
+    nav.vista === 'mes',
   )
   // Las casillas solo se piden y se ven en el mes: en el indicador su fallo no se avisa.
   const error = errorDelCatalogo ?? errorDeFicha ?? (nav.vista === 'mes' ? errorDeCasillas : null)

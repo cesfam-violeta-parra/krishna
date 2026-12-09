@@ -173,6 +173,8 @@ export default function Indicador(props: {
   // La variacion es una resta entre dos cifras publicadas, no un calculo del indicador.
   const variacion =
     ultimo?.valor != null && anterior?.valor != null ? ultimo.valor - anterior.valor : null
+  // Hacia donde fue. Con dos decimales, menos de medio centesimo se ve 0,00: no subio ni bajo.
+  const hacia = variacion === null || Math.abs(variacion) < 0.005 ? 0 : Math.sign(variacion)
 
   const estiloDeFamilia = { '--color-familia': color } as CSSProperties
 
@@ -293,8 +295,8 @@ export default function Indicador(props: {
                 <span className="dato-valor">—</span>
               ) : (
                 <span className="dato-valor cifra">
-                  <span aria-hidden="true">{variacion >= 0 ? '↑' : '↓'}</span>
-                  <span className="solo-lector">{variacion >= 0 ? 'subió' : 'bajó'}</span>{' '}
+                  <span aria-hidden="true">{hacia > 0 ? '↑' : hacia < 0 ? '↓' : '='}</span>
+                  <span className="solo-lector">{hacia > 0 ? 'subió' : hacia < 0 ? 'bajó' : 'no cambió'}</span>{' '}
                   {dosDecimales.format(Math.abs(variacion))}
                 </span>
               )}

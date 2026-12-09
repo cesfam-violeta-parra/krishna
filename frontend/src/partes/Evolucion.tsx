@@ -325,14 +325,17 @@ function Dibujo(props: {
                   )}
                   <div
                     className={
-                      variacion === null ? 'globo-salto' : `globo-salto ${variacion >= 0 ? 'sube' : 'baja'}`
+                      variacion === null || Math.abs(variacion) < 0.005
+                        ? 'globo-salto'
+                        : `globo-salto ${variacion > 0 ? 'sube' : 'baja'}`
                     }
                   >
+                    {/* Un movimiento que se ve 0,00 no subio ni bajo: lleva «=», como en Inicio. */}
                     {variacion === null || antes === null
                       ? 'sin mes anterior con cifra'
-                      : `${variacion >= 0 ? '↑' : '↓'} ${
-                          Math.abs(variacion) < 0.005 ? 'menos de 0,01' : dosDecimales.format(Math.abs(variacion))
-                        } respecto de ${MESES[antes.mes - 1]}`}
+                      : Math.abs(variacion) < 0.005
+                        ? `= menos de 0,01 respecto de ${MESES[antes.mes - 1]}`
+                        : `${variacion > 0 ? '↑' : '↓'} ${dosDecimales.format(Math.abs(variacion))} respecto de ${MESES[antes.mes - 1]}`}
                   </div>
                 </>
               )}

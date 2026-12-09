@@ -4,7 +4,7 @@
 // Aqui no hay reglas ni decisiones de pantalla: solo pedir, guardar y avisar si fallo.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from './api'
+import { api, RechazoDelServicio } from './api'
 import type { Carga, IndicadorDelCatalogo, Linaje, Medicion, Resumen, Version } from './tipos'
 
 // Los meses de cada indicador, pedidos cuando hacen falta y guardados en memoria.
@@ -76,7 +76,9 @@ export function useCatalogo() {
 // Un error, con la medicion que lo dio.
 type ErrorDeMedicion = { de: number; mensaje: string }
 
-export function useFicha(elegida: number | null) {
+// casillasEnPantalla dice si se esta mirando el mes: es el unico lugar donde se piden y
+// se ven las casillas.
+export function useFicha(elegida: number | null, casillasEnPantalla: boolean) {
   const [medicion, setMedicion] = useState<Medicion | null>(null)
   const [historial, setHistorial] = useState<Version[]>([])
   const [carga, setCarga] = useState<Carga | null>(null)
@@ -87,8 +89,9 @@ export function useFicha(elegida: number | null) {
   // no tiene que pisar el error de ese otro.
   const [error, setError] = useState<ErrorDeMedicion | null>(null)
   const [errorDeCasillas, setErrorDeCasillas] = useState<ErrorDeMedicion | null>(null)
-  // Sube cada vez que se deja la medicion elegida, aunque sea para ir a una seccion sin
-  // ficha. Lo que llega de las casillas despues de dejar su mes ya no tiene a quien mostrarse.
+  // Sube al cambiar la elegida, aunque sea para ir a una seccion sin ficha, y al salir del
+  // mes aunque la elegida siga igual, como al subir a su indicador. Lo que llega de las
+  // casillas despues de dejar su mes ya no tiene a quien mostrarse.
   const visita = useRef(0)
 
   // Mientras llega la nueva se sigue viendo la anterior, para que la pagina no salte al
@@ -100,6 +103,13 @@ export function useFicha(elegida: number | null) {
     const fallar = (e: Error) => {
       if (vigente) setError({ de: elegida, mensaje: e.message })
     }
+    // El servicio busca el libro por las casillas: una medicion sin casillas responde 404
+    // aunque haya salido de un libro. La ficha ya llego, asi que la medicion existe y ese
+    // 404 no es un error. Cualquier otro fallo si lo es.
+    const fallarLaCarga = (e: Error) => {
+      if (!(e instanceof RechazoDelServicio && e.codigo === 404)) fallar(e)
+      else if (vigente) setCarga(null)
+    }
 
     // Una medicion de plantilla no sale de un libro: su origen es una anotacion, y la
     // pide su propia parte de la pantalla.
@@ -109,7 +119,7 @@ export function useFicha(elegida: number | null) {
         if (!vigente) return
         setMedicion(m)
         if (m.de_plantilla) setCarga(null)
-        else api.carga(elegida).then((c) => vigente && setCarga(c)).catch(fallar)
+        else api.carga(elegida).then((c) => vigente && setCarga(c)).catch(fallarLaCarga)
       })
       .catch(fallar)
     api.historial(elegida).then((h) => vigente && setHistorial(h)).catch(fallar)
@@ -123,6 +133,19 @@ export function useFicha(elegida: number | null) {
       setErrorDeCasillas(null)
     }
   }, [elegida])
+
+  // Cada visita al mes termina al cambiar la elegida o al salir de la vista del mes. Lo que
+  // estaba en camino de sus casillas se descarta y su error se olvida. El efecto de arriba
+  // ya lo hace al cambiar de medicion; este cubre la salida con la misma elegida, como al
+  // subir a su indicador cuando el mes es su ultima medicion. La ficha no se vuelve a
+  // pedir, y las casillas que ya llegaron se quedan.
+  useEffect(() => {
+    if (!casillasEnPantalla) return
+    return () => {
+      visita.current += 1
+      setErrorDeCasillas(null)
+    }
+  }, [elegida, casillasEnPantalla])
 
   // El linaje son cientos de casillas: se pide solo cuando alguien lo abre. Cada intento
   // parte sin el error del anterior, asi que un reintento que sale bien quita el aviso. Si

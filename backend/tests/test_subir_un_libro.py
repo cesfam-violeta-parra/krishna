@@ -9,6 +9,7 @@ import weakref
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import openpyxl
 import pytest
 from sqlalchemy import text
 
@@ -177,12 +178,44 @@ def test_dos_subidas_a_la_vez_abren_sus_libros_de_a_una(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_el_libro_rechazado_se_suelta_antes_de_que_abra_el_siguiente(
+def test_el_libro_de_openpyxl_se_suelta_antes_de_que_abra_el_siguiente(
+    cliente, catalogo, libro_de_prueba, monkeypatch
+):
+    """Con openpyxl de verdad, que deja ciclos entre el libro y sus hojas: sin el recolector,
+    que aqui se apaga, solo los suelta el gc.collect() de la subida. Se sube un REM que se
+    acepta, y despues el mismo dos veces, que se rechaza por repetido. Cada subida abre su
+    libro cuando el de la anterior ya no esta en memoria."""
+    marzo = Path(libro_de_prueba("MARZO")).read_bytes()
+    abrir = openpyxl.load_workbook
+    abiertos, vivos_al_abrir = [], []
+
+    def abrir_y_anotar(*args, **kwargs):
+        vivos_al_abrir.append(sum(1 for libro in abiertos if libro() is not None))
+        libro = abrir(*args, **kwargs)
+        abiertos.append(weakref.ref(libro))
+        return libro
+
+    monkeypatch.setattr(openpyxl, "load_workbook", abrir_y_anotar)
+    gc.disable()
+    try:
+        respuestas = [
+            subir(cliente, nombre, marzo).status_code for nombre in ("marzo.xlsm", "otra.xlsm", "y-otra.xlsm")
+        ]
+    finally:
+        gc.enable()
+
+    assert respuestas == [201, 409, 409]
+    assert vivos_al_abrir == [0, 0, 0]
+
+
+def test_del_rechazo_queda_solo_el_texto(
     principal, cliente, monkeypatch  # noqa: F811
 ):
-    """Un libro rechazado ya no esta en memoria cuando la subida siguiente abre el suyo. Sin
-    el recolector, que aqui se apaga, solo se suelta si nadie lo tiene: si el rechazo saliera
-    de la ruta con su traceback, el libro seguiria vivo despues de responder."""
+    """La ruta guarda solo el texto del rechazo. Si guardara la excepcion, su traceback
+    retendria el libro despues de responder, y la subida siguiente lo encontraria vivo al
+    abrir el suyo: el gc.collect() de cada subida corre despues de abrir. El libro de esta
+    prueba no tiene ciclos, asi que sin el recolector, que aqui se apaga, se suelta apenas
+    nadie lo tiene."""
     abiertos, vivos_al_abrir = [], []
 
     class LibroQueNoEsREM:

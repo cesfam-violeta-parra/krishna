@@ -11,8 +11,14 @@
 # firmado y autosuficiente no permitiria.
 #
 # A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos,
-# tambien si la cuenta esta bloqueada, y todos tardan lo mismo: si no, se podria averiguar
-# que usuarios existen probando.
+# tambien si la cuenta esta bloqueada: si no, se podria averiguar que usuarios existen
+# probando. Todos los intentos pasan por argon2, que es casi todo lo que tarda la respuesta;
+# el de un usuario que no existe, contra una contraseña de nadie. Una cuenta bloqueada hace
+# las mismas consultas que una que no existe. Una sin bloquear, con la contraseña
+# equivocada, hace dos mas: relee su fila con candado y anota el fallo. Eso se puede medir
+# solo hasta que la cuenta se bloquea: el quinto fallo seguido la bloquea por 15 minutos y
+# deja el contador en cero. Vencido el bloqueo, se puede medir otras cinco veces. Tambien
+# despues de entrar a la cuenta o de cambiarle la contraseña, que dejan el contador en cero.
 #
 # La contraseña la pone cada persona, y nadie mas la conoce. Quien crea un usuario le
 # registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
@@ -38,7 +44,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
 from krishna.almacen import acceso as almacen
-from krishna.almacen import auditoria
+from krishna.almacen import auditoria, repositorios
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.comun.errores import ErrorDeDominio
 from krishna.comun.tiempo import fecha_y_hora_en_chile
@@ -589,6 +595,13 @@ def _abrir_enlace(conexion, fila, vigencia, ahora, *, quien, del_administrador=F
     return Enlace(enlace_id, direccion_del_enlace(token), tipo, vence_en, fila["usuario"], fila["nombre"], fila["correo"])
 
 
+# El turno de los pedidos de enlace de una cuenta es este numero mas el id de la cuenta.
+# Es arbitrario, y empieza mas arriba que cualquier numero de 32 bits: los otros candados de
+# la base, el del procesador, el de las cruzadas y el de la bitacora, caben en 32 bits, asi
+# que ninguna cuenta comparte el suyo con ellos.
+_TURNO_DE_LOS_ENLACES = 20261209 << 32
+
+
 def _pidio_otro_recien(conexion, fila, ahora):
     ultimo = almacen.ultimo_enlace(conexion, fila["id"])
     return ultimo is not None and ahora - ultimo < ESPERA_ENTRE_ENLACES
@@ -631,6 +644,13 @@ def pedir_enlace(conexion, usuario_o_correo, ahora=None):
     fila = almacen.usuario(conexion, escrito) or almacen.usuario_por_correo(conexion, correo_escrito(escrito))
     if fila is None or not fila["activo"] or fila["correo"] is None:
         return None
+    # La ruta responde antes de llamar aqui, asi que dos pedidos seguidos a una cuenta pueden
+    # estar a la vez en la base. Van de a uno: el que llega espera aqui a que el otro termine,
+    # y despues ve el enlace que abrio. Sin el turno, ninguno veria el del otro, todavia sin
+    # confirmar, y los dos abririan el suyo y mandarian su correo. Solo esta funcion pide el
+    # turno, y la ruta la llama en una transaccion propia: quien espera no tiene tomado nada
+    # que otro necesite.
+    repositorios.esperar_turno(conexion, _TURNO_DE_LOS_ENLACES + fila["id"])
     if _pidio_otro_recien(conexion, fila, ahora) or _llego_al_tope(conexion, fila, ahora):
         return None
     return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_PEDIDO, ahora, quien=fila["usuario"])

@@ -3,6 +3,7 @@
 # Aqui no hay SQL ni reglas de calculo. Cada ruta abre la conexion, le pide al almacen
 # lo que necesita y arma la respuesta.
 
+import gc
 import logging
 import os
 import threading
@@ -378,23 +379,39 @@ def _mandar(enlace):
         anotar_envio(conexion, enlace)
 
 
+def _pedir_y_mandar(usuario_o_correo):
+    """Busca la cuenta, abre el enlace y lo manda, si hay a quien. Corre despues de
+    responder, con su propia transaccion. Si falla, queda en el registro: la respuesta ya
+    salio."""
+    try:
+        with motor.begin() as conexion:
+            enlace = pedir_enlace(conexion, usuario_o_correo)
+    except Exception:
+        log.exception("No se pudo atender un pedido de «¿Olvidaste tu contraseña?»")
+        return
+    if enlace is not None:
+        _mandar(enlace)
+
+
 class EnlacePedido(BaseModel):
-    usuario: str = Field(max_length=254)
+    # Sin el caracter NUL, que la base no admite en un texto. La cuenta se busca despues de
+    # responder: con un NUL, la busqueda fallaria ahi y dejaria su traceback en el registro, y
+    # cualquiera puede mandar estos pedidos sin sesion. Se rechaza aqui, con un 422 que
+    # depende solo de lo escrito y no dice si la cuenta existe.
+    usuario: str = Field(max_length=254, pattern=r"^[^\x00]*$")
 
 
 @app.post("/clave/olvido", status_code=202)
 def olvide_la_clave(pedido: EnlacePedido, en_segundo_plano: BackgroundTasks):
     """Manda un enlace para poner una contraseña nueva, si hay a quien mandarselo.
 
-    Responde lo mismo exista o no la cuenta, y el correo sale despues de responder: asi no
-    se puede averiguar quien tiene cuenta, ni por lo que dice ni por lo que tarda.
+    Responde antes de buscar la cuenta: buscarla, abrir el enlace y mandarlo van despues de
+    responder, en segundo plano. Asi la respuesta es la misma exista o no la cuenta, en lo
+    que dice y en lo que tarda.
     """
     if correo is None:
         raise HTTPException(status_code=503, detail=SIN_CORREO)
-    with motor.begin() as conexion:
-        enlace = pedir_enlace(conexion, pedido.usuario)
-    if enlace is not None:
-        en_segundo_plano.add_task(_mandar, enlace)
+    en_segundo_plano.add_task(_pedir_y_mandar, pedido.usuario)
     return {"pedido": "recibido"}
 
 
@@ -679,11 +696,16 @@ def subir_libro(
             try:
                 carga = guardar_libro(motor, LibroREM(ruta), quien.usuario, nombre_archivo=nombre)
             except (LibroRechazado, FuenteNoDisponible) as motivo:
-                # FuenteNoDisponible: no es un libro de Excel, no tiene la hoja NOMBRE (no es un
-                # REM) o descomprimido pesa demasiado. Se guarda solo el texto: la excepcion, y
-                # con ella el libro, se sueltan aqui, antes que el candado. Si saliera de la ruta,
-                # su traceback dejaria el libro en memoria hasta que pasara el recolector.
+                # FuenteNoDisponible: no es un libro de Excel que se pueda leer, no tiene la hoja
+                # NOMBRE (no es un REM) o descomprimido pesa demasiado. Se guarda solo el texto:
+                # si se guardara la excepcion, su traceback retendria el libro, y el
+                # gc.collect() de abajo no lo soltaria.
                 rechazo = str(motivo)
+            # openpyxl deja ciclos de referencias entre el libro y sus hojas, y su memoria
+            # vuelve recien cuando pasa el recolector de ciclos. Se le llama aqui, con el
+            # candado tomado, para que la subida siguiente no abra su libro con este todavia
+            # en memoria.
+            gc.collect()
     except Exception:
         ruta.unlink(missing_ok=True)
         raise

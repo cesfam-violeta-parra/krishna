@@ -11,6 +11,7 @@ from krishna.ingesta.excel import (
     abrir_libro,
     buscar_secciones,
     casillas_de_seccion,
+    fallas_del_archivo,
     identidad_del_libro,
     mapa_de_combinadas,
     serie_del_libro,
@@ -37,7 +38,11 @@ class LibroREM:
         # ni de que mes es, y no se sigue.
         if "NOMBRE" not in self.libro:
             raise FuenteNoDisponible("El libro no tiene la hoja NOMBRE: no parece un libro REM.")
-        datos = identidad_del_libro(self.libro)
+        # Abrir el libro no lee sus hojas: NOMBRE se lee recien aqui, al anotar la carga. Si no
+        # se puede leer, el archivo no es un libro que se pueda leer, igual que si no se pudiera
+        # abrir. Las hojas de datos se leen al procesar, y ahi su falla no se traduce.
+        with fallas_del_archivo(self.ruta):
+            datos = identidad_del_libro(self.libro)
         # La version del formato la escribe el MINSAL en la hoja NOMBRE.
         datos["version"] = str(self.libro["NOMBRE"]["A9"].value)
         # La serie no la escribe en ninguna parte: se sabe por como se llaman las hojas.
