@@ -65,8 +65,10 @@ demás:
    y separa lo que conviene arreglar ahora de lo que se documenta o queda como trabajo futuro.
 2. **Arreglos, por lotes.** Cada lote se aplica y se prueba por separado, en commits propios, y
    después lo revisan dos revisores distintos de quien lo aplicó.
-3. **Verificación final.** La suite completa del backend, ruff, oxlint, tsc, el armado de la
-   pantalla, la simulación del final del despliegue y una revisión adversarial del diff completo.
+3. **Verificación final.** La suite completa del backend, con las versiones exactas del CI; ruff,
+   oxlint, tsc y el armado de la pantalla; nginx con la imagen de parra; el servicio de verdad en
+   el navegador; y una revisión adversarial del diff completo, cuyos arreglos se revisaron a su
+   vez (sección 6).
 
 Reglas que se respetaron en todas las etapas:
 - Nada contra parra.
@@ -260,11 +262,13 @@ informe de que el núcleo concentra las reglas es más cierta.
   relee la fila de la cuenta con `FOR UPDATE`, y con esa relectura se decide el bloqueo y el
   contador. Se comprobó con hilos de verdad: once contraseñas malas a la vez cuentan cinco fallos y
   la cuenta queda bloqueada.
-- **Una cuenta bloqueada se trata igual que una que no existe.** Las dos hacen las mismas consultas,
-  así que no se distinguen por el tiempo.
-- **«¿Olvidaste tu contraseña?» tiene un tope: cinco enlaces en 24 horas.** Los que manda el
-  administrador no cuentan, y él siempre puede mandar uno. La pantalla dice ahora «Si no llega,
-  pídeselo al administrador.».
+- **Una cuenta bloqueada sigue haciendo las mismas consultas que una que no existe.** La relectura
+  con `FOR UPDATE` la hace solo una cuenta sin bloquear, así que el tiempo no delata a una
+  bloqueada.
+- **Los enlaces que alguien pide para sí tienen un tope: cinco en 24 horas.** Cuentan los de
+  «¿Olvidaste tu contraseña?» y los de «Cambiar mi contraseña». Los que manda el administrador no
+  cuentan, y él siempre puede mandar uno. La pantalla dice ahora «Si no llega, pídeselo al
+  administrador.».
 - **Cada código equivocado escrito en un enlace queda en la bitácora**, con su motivo.
 - **El código usado en un enlace ya no se puede reusar.** La marca del último código usado es ahora
   atómica y nunca retrocede. Antes, un código podía confirmar el enlace y además abrir una sesión, o
@@ -281,8 +285,9 @@ informe de que el núcleo concentra las reglas es más cierta.
 - **Los libros se abren de a uno.** Un candado de Python hace que solo la apertura vaya de a una. Así
   la memoria es la de un libro, no la de todos los que llegan juntos, y las demás rutas no lo
   esperan. Lo encontró un revisor: sin el candado, ocho subidas a la vez abrían ocho libros.
-- **Un libro rechazado se suelta de inmediato.** Se guarda solo el texto del rechazo, y así el libro
-  sale de la memoria antes de que se abra el siguiente. Lo encontró el verificador.
+- **Del rechazo se guarda solo el texto.** Si se guardara la excepción, su traceback retendría el
+  libro. Lo encontró el verificador. Que el libro salga de la memoria antes de que se abra el
+  siguiente lo asegura recién la revisión final (más abajo).
 - **El aviso de un archivo demasiado grande** se arma desde el tope, para que no diga un número
   distinto.
 - **Se corrigió el comentario sobre SameSite.** Ahora dice que no separa los subdominios de
@@ -375,16 +380,246 @@ de las capturas, con 628 mediciones y un usuario por rol:
 - El administrador ve la bitácora, y su revisión de integridad no encuentra ningún registro
   alterado.
 - En los cinco temas, las variables quitadas ya no existen y los colores en uso siguen definidos.
+- Con capturas, una pantalla distinta en cada tema: Inicio en Medianoche, IAAPS-3 en Jinx, la
+  síntesis en Navidad, un mes con sus casillas en Fiestas Patrias y el Índice en Halloween. Todas se
+  ven bien, sin avisos y sin pedidos fallidos. Las casillas de noviembre de IAAPS-3 llegan
+  completas: 485 del numerador, que suman 6 488.
+- «A medio cargar» (◐) no aparece, porque ningún indicador de esa base está en ese estado. Lo
+  comprobó en el navegador quien aplicó el lote, con un servicio falso.
 
 Herramientas: tsc sin errores, oxlint con 9 avisos y el armado sin errores.
 
+### Lote 10 · La pantalla viaja comprimida
+
+- **nginx comprime el JS, el CSS y los SVG.** El JS baja de 483 a 172 kB, y el CSS, de 125 a 33 kB.
+  El JSON del servicio no se comprime.
+  - Por HTTPS, los pedidos llegan a través del servidor de la universidad, que los marca como
+    pasados por un proxy.
+  - nginx no comprime esos pedidos salvo que se lo pida `gzip_proxied any`.
+  - Se comprobó las dos cosas: sin esa línea, un pedido con `Via` recibe los 483 kB enteros.
+- **Se probó con la misma imagen que usa parra**, `nginx:1.29-alpine`, sirviendo el armado de esta
+  rama:
+  - `nginx -t` pasa;
+  - `/` mantiene la CSP, X-Frame-Options, nosniff y Referrer-Policy.
+- **`informe/` ya no viaja al armado del servicio.** Son unos cien archivos que el Containerfile
+  no copia, así que la imagen no cambia: solo copia rutas fijas de `backend/` y `catalogo/`.
+- **`.gitignore` deja fuera los `._*` de macOS**, como pide la regla del proyecto. Se comprobó con
+  `git check-ignore`.
+
+### La revisión final · Siete detalles
+
+Con todo aplicado, tres revisores independientes leyeron el diff completo de la rama: la entrada
+y la subida, el núcleo y el resto del backend, y la pantalla. Encontraron siete detalles, todos de
+gravedad baja; cuatro ya existían antes de la rama. En el núcleo no encontraron nada. Se
+arreglaron los siete. Cada arreglo lo revisó otro revisor, y lo que encontró también se corrigió.
+
+**La entrada y la subida**
+
+- **El comentario de la entrada decía que todos los intentos tardan lo mismo.** No es así: una
+  cuenta sin bloquear, con la contraseña equivocada, hace dos consultas más que una que no existe.
+  Ahora dice lo que pasa. Todo pasa por argon2, que en el Mac tarda unos 32 ms; las dos consultas,
+  menos de 1 ms. Esa diferencia se puede medir solo hasta que la cuenta se bloquea. Ya existía.
+- **Un libro rechazado no salía de la memoria antes de abrir el siguiente.** openpyxl deja ciclos
+  de referencias entre el libro y sus hojas, y esa memoria vuelve recién cuando pasa el recolector
+  de ciclos.
+  - La subida llama ahora a `gc.collect()` con el candado tomado, se acepte o se rechace el libro.
+    Tarda unos 40 ms.
+  - Sin eso, un REM abierto retiene 16 MB.
+  - Una prueba nueva, con openpyxl de verdad y el recolector apagado, comprueba que ningún libro
+    anterior sigue vivo al abrir el siguiente.
+- **Cinco formas de libro dañado respondían 500:**
+  - un ZIP con una versión del formato que Python no conoce;
+  - una parte comprimida con Deflate64, el de 7-Zip;
+  - una parte que dice venir cifrada;
+  - una celda de NOMBRE que dice ser fecha y no lo es;
+  - una posición dañada dentro del ZIP.
+
+  Ahora responden 409 con la frase de siempre, y la causa queda en el registro. Una falla del
+  sistema, como un permiso o un disco que falla, sigue siendo un error. En 12.000 libros chicos con
+  bytes cambiados al azar, antes había 123 errores 500; ahora, ninguno. Ya existía.
+- **«¿Olvidaste tu contraseña?» tardaba distinto según existiera la cuenta**, porque abría el
+  enlace antes de responder. Ahora responde enseguida, y busca la cuenta y manda el correo en
+  segundo plano. Ya existía.
+
+Lo que corrigieron sus revisores:
+
+- **Dos pedidos seguidos a una cuenta se saltaban la espera y el tope.** Al responder antes de
+  buscar la cuenta, los dos podían estar a la vez en la base sin ver el enlace del otro. Ahora los
+  pedidos a una misma cuenta van de a uno, con un turno en la base. Con tres pedidos seguidos por
+  la misma conexión, antes salían tres enlaces y tres correos; ahora, uno.
+- **Un usuario con el carácter NUL dejaba su error completo en el registro**, por cada pedido y sin
+  sesión. Ahora el pedido se rechaza con un 422, que no dice si la cuenta existe.
+- **La traducción a 409 quedó solo en la subida.** Si falla una hoja de datos al procesar un libro
+  ya aceptado, la pantalla y la bitácora vuelven a decir la causa, como antes.
+- **Cuatro clases raras de libro dañado siguen en 500.** Quedan en `docs/TRABAJO-FUTURO.md`, «La
+  subida».
+
+**La pantalla**
+
+- **El fallo tardío de las casillas volvía a avisar.** Pasaba si se subía del mes a su indicador
+  mientras se pedían. Ahora, salir del mes descarta lo que estaba en camino.
+- **Una medición sin casillas avisaba «No existe esa medición o no tiene linaje».** Pasa, por
+  ejemplo, con una no calculable porque falta el libro P. El servicio busca el libro por las
+  casillas y responde 404. Como la ficha ya llegó, la medición existe y ese 404 no es un error. Ya
+  existía.
+- **«Contra el anterior» decía «subió» cuando la cifra no cambió.** Ahora muestra «=», y el lector
+  de pantalla oye «no cambió». Un revisor vio que pasaba lo mismo con las variaciones que se ven
+  0,00 y con los gráficos del indicador. Ahora sus textos usan la regla del resto de la pantalla:
+  menos de medio centésimo es «=». El dibujo no cambia.
+
 ## 5 · Lo que queda, y por qué
 
-Pendiente.
+De los 104 hallazgos, lo que no se cambió en el código quedó escrito en uno de dos lugares:
+
+- en las guías, si hay que saberlo para operar KRISHNA;
+- en `docs/TRABAJO-FUTURO.md`, si hay que arreglarlo después.
+
+Al final está lo que solo puede hacer el equipo.
+
+### Lo que se decidió no hacer ahora
+
+- **El chequeo de origen.** El porqué está en la sección 3. Queda en `docs/TRABAJO-FUTURO.md`,
+  «Seguridad».
+- **Los cambios del CI.** Son tres: no desplegar cuando una fusión solo toca documentos
+  (`paths-ignore`), acciones con Node 24, y `npm audit --omit=dev` como el paso que detiene. Cambian
+  el CI que describe el informe. Quedan en «El CI».
+- **Un tope descomprimido menor para la subida.** Falta saber cuánto pesan los REM reales. Queda en
+  «La subida».
+- **La exportación que busca el establecimiento por su nombre, y el detalle de un libro.** Quedan
+  escritos, no arreglados, en «Duplicaciones pequeñas» y «Los libros».
+
+### Lo que quedó escrito en las guías
+
+- **`docs/DESPLIEGUE-PARRA.md`:**
+  - el orden de los despliegues;
+  - que cada fusión reinicia KRISHNA en parra, aunque solo toque el informe;
+  - qué hacer con un aviso en una dependencia;
+  - el simulacro con la consulta nueva;
+  - lo que el CD deja a medias si falla;
+  - las imágenes base que no se actualizan y las cajas que corren como root;
+  - la memoria de una subida;
+  - una lista para montar un servidor nuevo;
+  - lo que pasa al eliminar un libro P.
+- **`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`:**
+  - que la bitácora nombra por nombre de usuario, que se puede volver a usar;
+  - que un referente ve las observaciones de todo el libro;
+  - por qué el HMAC-SHA1 del TOTP es el correcto.
+- **`docs/SEGURIDAD-CONTRA-INYECCION-SQL.md`:** los permisos de más que tiene el rol del servicio.
+- **`backend/migraciones/README`:** las bajadas que pierden datos o fallan con datos, y las reglas
+  para escribir una migración.
+- **`docs/STACK-Y-ARQUITECTURA.md`:**
+  - los indicadores cruzados y la foto;
+  - la carga por terminal sin candado;
+  - la vista de 15 columnas;
+  - las restricciones que la base no tiene;
+  - qué libro vale en un mes;
+  - el detalle de un libro;
+  - el código que solo usan las pruebas;
+  - el tipado;
+  - el diccionario de datos del anexo.
+- **`README.md`:**
+  - que las pruebas corren de a una por servidor de PostgreSQL;
+  - la auditoría de dependencias;
+  - SonarCloud.
+- **`docs/TRABAJO-FUTURO.md`:** además de su lista, la pantalla que se queda en «Cargando…».
+
+### Trabajo futuro
+
+El resto está en `docs/TRABAJO-FUTURO.md`, sección «Lo que dejó pendiente la revisión del código».
+Va por tema: seguridad, servicio, base de datos, libros, subida, despliegue, CI, pantalla, pruebas y
+duplicaciones pequeñas. Al comienzo, la sección dice por qué quedó para después.
+
+### Lo que solo puede hacer el equipo
+
+1. **SonarCloud.** Marcar como falso positivo el hallazgo de `dos_pasos.py:39`, en la vista de
+   develop. Sin eso, develop sigue reprobando.
+2. **Fusionar este PR solo, y esperar su CD.** No fusionar durante una demostración: el CD reinicia
+   KRISHNA en parra.
+3. **Probar en parra después del despliegue.** Entrar por `/cvp` y por el puerto 8006, y subir un
+   libro.
+4. **La versión.** Etiquetar la v0.1.60, publicar su release y decidir qué hacer con `main`.
+5. **Ordenar git.** Correr `git fetch --prune` y `git worktree prune`, y borrar las ramas ya
+   fusionadas, locales y remotas.
+6. **`docs/evidencia-esfuerzo/`.** develop tiene tres imágenes sin sus datos ni su método. Esos están
+   en la rama `codex/pruebas-de-esfuerzo`, sin PR. Hay que juntarlos o sacar las imágenes.
+7. **El repositorio de la tesis** (`tesis-cesfam-violeta-parra`) está público. Tiene resoluciones
+   exentas y convenios, así que hay que pasarlo a privado.
+8. **Opcional.** Activar las alertas de Dependabot, y hacer `podman pull` de las imágenes base en
+   parra antes del próximo despliegue.
+
+### Lo que cambia para el informe
+
+`informe/` no se tocó. Esto es lo que la rama vuelve falso, o vuelve cierto, en el informe:
+
+- **La cuenta de pruebas.** El informe dice 827, la de la v0.1.59. Con esta rama son 882.
+- **El 98 % «que se espera en la industria»** (`pruebas.tex` y `conclusiones.tex`) no tiene
+  fuente.
+- **«La interfaz no tiene pruebas automáticas»** (`pruebas.tex`). `test_colores_de_la_interfaz.py`
+  revisa sus colores.
+- **La clave del dueño de la base** (`seguridad.tex`). La usa también el CD, para el respaldo y
+  para la clave del rol del servicio.
+- **SameSite** (`casos-de-uso.tex`). No frena los pedidos de otros subdominios de ubiobio.cl.
+- **Los casos de uso de la contraseña** (`casos-de-uso.tex`). Les falta el tope de cinco enlaces en
+  24 horas, y «¿Olvidaste tu contraseña?» responde ahora antes de buscar la cuenta.
+- **El anexo D.** El M01 (`errores.py`) pasa a ser cierto: `ErrorDeDominio` es ahora la raíz de los
+  rechazos. El M03 (`tipos.py`) nombra un módulo que solo usa su prueba.
+- **Las reglas del cálculo.** Lo que dicen `base-de-datos.tex` y `modulos.tex` de las reglas en
+  `dominio` pasa a ser cierto.
 
 ## 6 · Verificación
 
-Pendiente.
+Todo en el Mac. La suite y las herramientas corrieron sobre la versión final de la rama. nginx y
+el navegador, antes de la revisión final: después de eso nginx no cambió, y la pantalla cambió
+solo en lo que cuenta «La revisión final», en la sección 4.
+
+**El backend, con las versiones exactas del CI.** El venv local iba atrasado en 26 de los 53
+paquetes de `requisitos.lock`. Por eso la suite se corrió también con un venv armado desde el
+lock, con ruff 0.17.1, FastAPI 0.159.1, SQLAlchemy 2.1.6 y pytest 9.1.1:
+
+| Cuándo | Pruebas | Resultado | Tiempo |
+|---|---|---|---|
+| Al partir (`f8f382f`), venv local | 827 | todas pasan | 12 min 43 s |
+| Antes de la revisión final (`02887a8`), venv local | 871 | todas pasan | 12 min 25 s |
+| Lo mismo, venv del lock | 871 | todas pasan | 12 min 06 s |
+| Versión final, venv del lock | 882 | todas pasan | 12 min 54 s |
+
+- Ninguna se salta: corren contra `krishna_prueba`, en el Podman del Mac.
+- El único aviso viene de las dependencias: Starlette avisa que su cliente de pruebas dejará
+  `httpx`.
+- `ruff check src tests`, con las reglas del CI, no encuentra nada.
+- Las pruebas que leen documentos (`test_catalogo.py` y `test_respaldos.py`) se volvieron a correr
+  después de los últimos cambios a `docs/`: pasan.
+
+**La pantalla.**
+
+- `tsc -b`: sin errores.
+- `oxlint src`: 9 avisos, que eran 13 al partir, y ningún error.
+- `vite build`: sin errores.
+- Los tres arreglos de la pantalla de la revisión final se comprobaron en el navegador, con un
+  servicio falso. Lo que corrigieron después sus revisores, solo con estas herramientas.
+
+**nginx**, con la imagen que usa parra (`nginx:1.29-alpine`) sirviendo el armado de la rama:
+
+- `nginx -t` pasa;
+- se mantienen las cabeceras de seguridad;
+- el JS y el CSS llegan comprimidos, también a través del proxy de la universidad (lote 10).
+
+**El servicio de verdad, en el navegador**, contra una copia de la base de las capturas, con un
+usuario por rol y los cinco temas (sección 4, después del lote 9).
+
+**Revisiones.**
+
+- Cada lote lo revisaron dos revisores distintos de quien lo aplicó.
+- Al final, tres revisores leyeron el diff completo. Sus siete hallazgos se arreglaron, y cada
+  arreglo lo revisó otro revisor (sección 4).
+- Los documentos de los lotes 7 y 11 los revisaron tres revisores, frase por frase, contra el
+  código: 33 observaciones, todas corregidas.
+
+**Lo que no se pudo comprobar aquí.**
+
+- El despliegue en parra: lo hace el CD al fusionar.
+- La entrada por `/cvp` y por la 8006 después de desplegar (sección 5).
+- El chequeo de origen: no se agregó.
 
 ---
 
