@@ -37,7 +37,7 @@ def a04():
     return hoja, mapa_de_combinadas(hoja)
 
 
-# Verifica las secciones de A04 
+# Verifica las secciones de A04
 def test_encuentra_las_secciones_de_a04(a04):
     hoja, mapa = a04
     secciones = buscar_secciones(hoja, mapa)
@@ -57,7 +57,7 @@ def test_distingue_las_casillas_de_dato(a04):
     assert not es_casilla_de_dato(hoja, 19, 5)
 
 
-# Verfica las casillas de datos de A04 
+# Verfica las casillas de datos de A04
 def test_la_seccion_a_tiene_442_casillas(a04):
     hoja, mapa = a04
 
@@ -75,7 +75,7 @@ def test_la_seccion_a_tiene_442_casillas(a04):
     assert casillas[0]["columna"] == 5
 
 
-# Verifica los encabezados combinados 
+# Verifica los encabezados combinados
 def test_una_celda_alta_queda_como_un_solo_piso(a04):
     hoja, mapa = a04
 
@@ -222,7 +222,7 @@ def test_ruta_fila_admite_cantidad_variable_de_dimensiones():
     libro = openpyxl.Workbook()
     hoja = libro.active
 
- 
+
     hoja["A2"] = "Actividad"
     hoja["B2"] = "Profesional"
     hoja["C2"] = "Condicion"

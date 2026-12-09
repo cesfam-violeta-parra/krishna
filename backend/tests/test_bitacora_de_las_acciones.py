@@ -43,7 +43,9 @@ def cesfam(conexion):
     ).scalar()
 
 
-def test_subir_y_procesar_un_libro(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_subir_y_procesar_un_libro(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "ana", "marzo.xlsm")
     procesar_carga(motor, carga["id"], abrir)
 
@@ -56,7 +58,9 @@ def test_subir_y_procesar_un_libro(conexion, motor, libro_de_prueba):  # noqa: F
     assert {p["codigo"] for p in procesado["detalle"]["publicadas"]} >= {"IAAPS-3"}
 
 
-def test_un_libro_rechazado_dice_por_que(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_un_libro_rechazado_dice_por_que(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "ana")
 
     def disco_que_no_responde(_ruta):
@@ -72,7 +76,9 @@ def test_un_libro_rechazado_dice_por_que(conexion, motor, libro_de_prueba):  # n
     assert "el disco no responde" in rechazado["detalle"]["motivo"]
 
 
-def test_archivar_devolver_y_eliminar(conexion, motor, libro_de_prueba, tmp_path):  # noqa: F811
+def test_archivar_devolver_y_eliminar(
+    conexion, motor, libro_de_prueba, tmp_path  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "ana")
 
     archivar_libro(motor, carga["id"], quien="beto")
@@ -91,7 +97,9 @@ def test_archivar_devolver_y_eliminar(conexion, motor, libro_de_prueba, tmp_path
     assert ultimos(conexion, 1)[0]["detalle"] == {"anio": 2026, "mes": 3, "serie": "A"}
 
 
-def test_poner_una_meta(conexion, motor):  # noqa: F811
+def test_poner_una_meta(
+    conexion, motor  # noqa: F811
+):
     poner_meta(conexion, cesfam(conexion), "IAAPS-3", 2026, "numero", Decimal("1.3"), "Ord. N°301", None,
                registrado_por="ana")
 
@@ -138,7 +146,9 @@ def test_un_cambio_del_catalogo_se_anota_una_vez(conexion):
     assert revisar_la_cadena(conexion)["registros"] == antes
 
 
-def test_exportar_el_cuadro_sintesis_en_excel(conexion, motor):  # noqa: F811
+def test_exportar_el_cuadro_sintesis_en_excel(
+    conexion, motor  # noqa: F811
+):
     exportacion = exportar_sintesis(conexion, cesfam(conexion), FINES_DE_OCTUBRE, "xlsx", quien="directora")
 
     hoja = load_workbook(io.BytesIO(exportacion.contenido))["Cuadro síntesis"]
@@ -154,7 +164,9 @@ def test_exportar_el_cuadro_sintesis_en_excel(conexion, motor):  # noqa: F811
     assert registro["detalle"]["filas"] == 24
 
 
-def test_exportar_un_indicador_en_csv(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_exportar_un_indicador_en_csv(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "ana")
     procesar_carga(motor, carga["id"], abrir)
 
@@ -171,7 +183,9 @@ def test_exportar_un_indicador_en_csv(conexion, motor, libro_de_prueba):  # noqa
     }
 
 
-def test_la_cadena_sigue_entera_despues_de_todo(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_la_cadena_sigue_entera_despues_de_todo(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(libro_de_prueba("MARZO")), "ana")
     procesar_carga(motor, carga["id"], abrir)
     exportar_sintesis(conexion, cesfam(conexion), FINES_DE_OCTUBRE, "csv", quien="directora")

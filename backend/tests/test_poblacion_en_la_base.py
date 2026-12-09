@@ -66,14 +66,14 @@ def test_nunca_hay_dos_documentos_vigentes(conexion, cesfam):
     primero = almacen.guardar(conexion, cesfam, 2025, TRAMOS, "uno", "pytest", None)
     almacen.guardar(conexion, cesfam, 2025, TRAMOS, "dos", "pytest", primero)
 
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    with pytest.raises(IntegrityError, match="poblacion_por_tramos_una_primera"), conexion.begin_nested():
         almacen.guardar(conexion, cesfam, 2025, TRAMOS, "otra primera", "pytest", None)
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    with pytest.raises(IntegrityError, match="poblacion_por_tramos_reemplaza_a_key"), conexion.begin_nested():
         almacen.guardar(conexion, cesfam, 2025, TRAMOS, "otro reemplazo", "pytest", primero)
 
 
 def test_un_documento_sin_fuente_no_entra(conexion, cesfam):
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    with pytest.raises(IntegrityError, match="poblacion_por_tramos_fuente_check"), conexion.begin_nested():
         almacen.guardar(conexion, cesfam, 2025, TRAMOS, "   ", "pytest", None)
 
 

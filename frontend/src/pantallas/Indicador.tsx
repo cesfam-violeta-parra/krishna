@@ -29,6 +29,7 @@ import type {
   ProyeccionDeIndicador,
   Resumen,
 } from '../datos/tipos'
+import { api } from '../datos/api'
 import { HASTA_QUE_MES, MESES, cifraCon, dosDecimales, entero, familiasDe, fechaCorta } from '../formatos'
 import Ayuda, { Parrafo } from '../partes/Ayuda'
 import BotonExportar from '../partes/BotonExportar'
@@ -91,7 +92,7 @@ export default function Indicador(props: {
   alVolverAIndicadores: () => void
   alVolverALaFamilia: (familia: string) => void
 }) {
-  const { entradas, codigo, familia, medicion, delCatalogo, enSuCorte, corte, alAbrirMes } = props
+  const { entradas, codigo, familia, medicion, delCatalogo, enSuCorte, corte, establecimiento, alAbrirMes } = props
   const { alVolverAIndicadores, alVolverALaFamilia } = props
 
   // Son todos los años del indicador, aunque en alguno haya tenido otro codigo: el
@@ -172,6 +173,8 @@ export default function Indicador(props: {
   // La variacion es una resta entre dos cifras publicadas, no un calculo del indicador.
   const variacion =
     ultimo?.valor != null && anterior?.valor != null ? ultimo.valor - anterior.valor : null
+  // Hacia donde fue. Con dos decimales, menos de medio centesimo se ve 0,00: no subio ni bajo.
+  const hacia = variacion === null || Math.abs(variacion) < 0.005 ? 0 : Math.sign(variacion)
 
   const estiloDeFamilia = { '--color-familia': color } as CSSProperties
 
@@ -187,9 +190,9 @@ export default function Indicador(props: {
         bajada={enunciado}
         volver={props.volver}
         acciones={
-          props.establecimiento !== null && (
+          establecimiento !== null && (
             <BotonExportar
-              direccion={`api/indicadores/${encodeURIComponent(codigo)}/exportar?establecimiento=${props.establecimiento}`}
+              alExportar={(formato) => api.exportarIndicador(codigo, establecimiento, formato)}
               que={`el detalle de ${codigo}`}
             />
           )
@@ -261,9 +264,8 @@ export default function Indicador(props: {
             )}
           </div>
 
-          {/* Las tres primeras abren el mes del que hablan: no tiene sentido decir «el
-              mas alto fue agosto» y obligar a ir a buscarlo. La cuarta no abre nada,
-              porque no habla de un mes sino de cuantos hay. */}
+          {/* Las cuatro abren el mes del que hablan: no tiene sentido decir «el mas alto
+              fue agosto» y obligar a ir a buscarlo. */}
           <div className="resumen-datos">
             <button
               className="resumen-dato ultimo"
@@ -293,7 +295,8 @@ export default function Indicador(props: {
                 <span className="dato-valor">—</span>
               ) : (
                 <span className="dato-valor cifra">
-                  <span aria-hidden="true">{variacion >= 0 ? '↑' : '↓'}</span>{' '}
+                  <span aria-hidden="true">{hacia > 0 ? '↑' : hacia < 0 ? '↓' : '='}</span>
+                  <span className="solo-lector">{hacia > 0 ? 'subió' : hacia < 0 ? 'bajó' : 'no cambió'}</span>{' '}
                   {dosDecimales.format(Math.abs(variacion))}
                 </span>
               )}
@@ -543,7 +546,7 @@ export default function Indicador(props: {
       {/* Lo que se acordo hacer con este indicador, y las observaciones sobre su cifra. Va
           aunque no tenga cifras: una observacion puede ser justamente sobre eso. */}
       <CompromisosDelIndicador
-        establecimiento={props.establecimiento}
+        establecimiento={establecimiento}
         codigo={codigo}
         corte={corte ? { numero: corte.numero, anio: corte.anio } : null}
       />

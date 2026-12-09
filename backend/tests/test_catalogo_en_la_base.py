@@ -57,7 +57,9 @@ def cesfam(conexion):
     )).scalar()
 
 
-def test_el_catalogo_se_carga_en_una_base_vacia(conexion, escribir):
+def test_el_catalogo_se_carga_en_una_base_vacia(
+    conexion, escribir  # noqa: F811
+):
     resultado = cargar(conexion, escribir())
 
     acciones = {(c.nombre, c.accion) for c in resultado.cambios}
@@ -84,7 +86,9 @@ def test_el_catalogo_se_carga_en_una_base_vacia(conexion, escribir):
 # Sin esto el comando no se podria correr en cada despliegue: cada corrida dejaria una
 # version nueva de cada indicador.
 
-def test_cargar_dos_veces_el_mismo_catalogo_no_cambia_nada(conexion, escribir):
+def test_cargar_dos_veces_el_mismo_catalogo_no_cambia_nada(
+    conexion, escribir  # noqa: F811
+):
     carpeta = escribir()
     cargar(conexion, carpeta)
     segunda = cargar(conexion, carpeta)
@@ -97,7 +101,9 @@ def test_cargar_dos_veces_el_mismo_catalogo_no_cambia_nada(conexion, escribir):
 # Arreglar como esta escrito un enunciado no cambia ninguna cifra: una version nueva
 # diria que hubo un cambio de regla donde no lo hubo.
 
-def test_corregir_el_texto_no_crea_una_version_nueva(conexion, escribir):
+def test_corregir_el_texto_no_crea_una_version_nueva(
+    conexion, escribir  # noqa: F811
+):
     cargar(conexion, escribir())
     corregido = con_cambios({"enunciado": "Indicador de prueba, bien escrito"})
 
@@ -116,7 +122,9 @@ def test_corregir_el_texto_no_crea_una_version_nueva(conexion, escribir):
     assert versiones[0]["enunciado"] == "Indicador de prueba, bien escrito"
 
 
-def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escribir):
+def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(
+    conexion, escribir  # noqa: F811
+):
     cargar(conexion, escribir())
     otra_receta = con_cambios({
         "partes_del_numerador": [
@@ -143,7 +151,9 @@ def test_cambiar_las_partes_del_numerador_crea_una_version_nueva(conexion, escri
     assert versiones == [1, 2]
 
 
-def test_la_version_anterior_queda_entera_con_sus_partes(conexion, escribir):
+def test_la_version_anterior_queda_entera_con_sus_partes(
+    conexion, escribir  # noqa: F811
+):
     """RN2: la receta vieja sigue en el catalogo porque sus mediciones apuntan a ella."""
     cargar(conexion, escribir())
     cargar(conexion, escribir(indicadores=con_cambios({"factor": 1})))
@@ -159,7 +169,7 @@ def test_la_version_anterior_queda_entera_con_sus_partes(conexion, escribir):
 
 
 def test_una_medicion_ya_calculada_deja_aviso_al_cambiar_la_receta(
-    conexion, cesfam, escribir, libro_de_prueba
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
 ):
     cargar(conexion, CATALOGO)
     fuente = LibroREM(libro_de_prueba("MARZO"))
@@ -181,7 +191,9 @@ def test_una_medicion_ya_calculada_deja_aviso_al_cambiar_la_receta(
     assert "hay que recalcular sus cargas" in aviso
 
 
-def test_mover_una_seccion_ya_leida_deja_aviso(conexion, cesfam, escribir, libro_de_prueba):
+def test_mover_una_seccion_ya_leida_deja_aviso(
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
+):
     """Corregir el formato no corrige lo que ya se leyo con el formato equivocado."""
     cargar(conexion, CATALOGO)
     fuente = LibroREM(libro_de_prueba("MARZO"))
@@ -414,11 +426,12 @@ def test_nunca_hay_dos_metas_vigentes_para_lo_mismo(conexion, cesfam):
     almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", primera)
     almacen_catalogo.guardar_meta(conexion, otro_indicador, cesfam, "catalogo", None)
 
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    with pytest.raises(IntegrityError, match="meta_una_primera"), conexion.begin_nested():
         almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", None)
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    with pytest.raises(IntegrityError, match="meta_indicador_reemplaza_a_key"), conexion.begin_nested():
         almacen_catalogo.guardar_meta(conexion, meta, cesfam, "pantalla", primera)
-    with pytest.raises(IntegrityError), conexion.begin_nested():
+    # La anterior de otro indicador cuenta como ninguna: choca con la primera de IAAPS-4.
+    with pytest.raises(IntegrityError, match="meta_una_primera"), conexion.begin_nested():
         almacen_catalogo.guardar_meta(conexion, otro_indicador, cesfam, "pantalla", primera)
 
 
@@ -626,7 +639,9 @@ def con_padron(conexion, cesfam, tramos, fuente="FONASA, corte de prueba", anter
     return almacen_poblacion.guardar(conexion, cesfam, 2025, tramos, fuente, "pytest", anterior)
 
 
-def medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba, mes="MARZO"):
+def medir_por_tramo(
+    conexion, cesfam, escribir, libro_de_prueba, mes="MARZO"  # noqa: F811
+):
     cargar(conexion, escribir(indicadores=con_cambios(DE_HOMBRES_20_A_64)))
     fuente = LibroREM(libro_de_prueba(mes))
     carga = registrar_carga(conexion, fuente, "pytest")
@@ -635,7 +650,9 @@ def medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba, mes="MARZO"):
     return consultas.ficha_de_medicion(conexion, resultado["medicion"])
 
 
-def test_la_receta_divide_por_los_tramos_que_pide(conexion, cesfam, escribir, libro_de_prueba):
+def test_la_receta_divide_por_los_tramos_que_pide(
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
+):
     con_padron(conexion, cesfam, [
         Tramo("hombres", 0, 19, 900),
         Tramo("hombres", 20, 39, 1000),
@@ -652,7 +669,7 @@ def test_la_receta_divide_por_los_tramos_que_pide(conexion, cesfam, escribir, li
 
 
 def test_sin_poblacion_por_sexo_y_edad_no_se_calcula_y_dice_por_que(
-    conexion, cesfam, escribir, libro_de_prueba
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
 ):
     ficha = medir_por_tramo(conexion, cesfam, escribir, libro_de_prueba)
 
@@ -661,7 +678,7 @@ def test_sin_poblacion_por_sexo_y_edad_no_se_calcula_y_dice_por_que(
 
 
 def test_unos_tramos_que_no_se_pueden_cortar_no_dan_denominador(
-    conexion, cesfam, escribir, libro_de_prueba
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
 ):
     """De 0 a 29 y de 30 a 69: los hombres de 20 a 64 quedan partidos en los dos."""
     con_padron(conexion, cesfam, [Tramo("hombres", 0, 29, 2000), Tramo("hombres", 30, 69, 2000)])
@@ -673,7 +690,7 @@ def test_unos_tramos_que_no_se_pueden_cortar_no_dan_denominador(
 
 
 def test_la_ficha_nombra_la_poblacion_con_que_se_calculo_y_no_la_de_hoy(
-    conexion, cesfam, escribir, libro_de_prueba
+    conexion, cesfam, escribir, libro_de_prueba  # noqa: F811
 ):
     """Si despues llega otro documento, la medicion vieja sigue diciendo de cual salio."""
     primero = con_padron(conexion, cesfam, [Tramo("hombres", 20, 64, 2500)], fuente="corte de junio")

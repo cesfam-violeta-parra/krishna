@@ -1,3 +1,9 @@
+# Tres tipos de datos: un mes de reporte, una celda buscada por lo que significa y la
+# celda que se encontro al buscarla.
+#
+# Hoy ningun modulo los usa: solo los prueba tests/test_tipos.py. Las casillas de un
+# libro se piden por seccion, con Seccion y FuenteDeCasillas de dominio/puertos.py.
+
 from dataclasses import dataclass
 from decimal import Decimal
 

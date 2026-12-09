@@ -7,11 +7,42 @@ hay preguntas abiertas. Lo que sigue es contexto, restricciones y dirección.
 
 ## 0. Dirección vigente desde el 5 de noviembre de 2026
 
-El usuario pidió llevar KRISHNA a la estética de dos videos de referencia: un tablero de vidrio
-oscuro y una verificación de código. Se hizo en la v0.1.46, y **reemplaza lo que este documento
-dice más abajo sobre el tema claro, el vidrio, el panel lateral y la pantalla de acceso**. Lo
-demás sigue en pie: las reglas innegociables (§2), los estados del indicador (§4) y lo que hace
-cada pantalla (§6).
+El usuario pidió llevar KRISHNA — Plataforma de Gobernanza de Indicadores para la APS — a la
+estética de dos videos de referencia: un tablero de vidrio oscuro y una verificación de código.
+Se hizo en la v0.1.46, y **reemplaza lo que este documento dice más abajo sobre el tema claro, el
+vidrio, el panel lateral y la pantalla de acceso**. Siguen en pie las reglas innegociables (§2),
+el veredicto del corte (§4) y lo que hace cada pantalla (§6), salvo lo que dice la lista que
+sigue.
+
+**Lo que quedó histórico.** Estas partes cuentan lo que se pidió o lo que hubo antes, no lo que
+hay hoy:
+
+- §1, el alcance: desde el 29 de octubre de 2026 el sistema calcula solo IAAPS; COMGES, Metas
+  Sanitarias y PRAPS quedan como trabajo futuro (`docs/TRABAJO-FUTURO.md`).
+- §3, la dirección clara: el blanco, el panel, los tokens y la marca sobre el panel quedaron
+  atrás en la v0.1.46, y las dos densidades conmutables no se hicieron. Siguen en pie lo que
+  significan el rojo, el gris, el violeta, el cian y el magenta, y la regla del contraste.
+- §4, los cinco estados con sus colores claros y la palabra «proyectado». El veredicto es el del
+  corte, con los estados que el mismo §4 nombra después. La proyección va en gris, más chica y
+  con «~»: «Proyección a diciembre» en la ficha y «a dic.» en la lista de la familia, que la
+  explica en la «i» de su pie.
+- §5, la entrada por rol, el árbol y «No hay barra superior»: todos menos la Unidad de
+  Información para la Gestión entran al Inicio, y se navega con la barra de arriba.
+- §6.3, la tabla densa y ordenable de la familia: no se hizo; cada fila lleva la cifra al corte,
+  su estado con la proyección y el último mes.
+- §6.4, las cifras del indicador: manda la del corte, acumulada desde enero y con su estado, que
+  no es botón; al lado van cuatro —último mes, contra el anterior, el más alto y el más bajo— y
+  las cuatro abren su mes. La de cuántos meses hay cargados se quitó.
+- §6.10, los esqueletos de carga: mientras algo llega se ve una línea «Cargando…».
+
+**Lo que falta.**
+
+- Teclado: los menús («Más», el de la persona y el de las acciones del mes) y las pestañas
+  (Libros REM, Índice y Plantillas) declaran roles ARIA, pero no se recorren con flechas. El
+  buscador mueve la marca con flechas sin ser un combobox, así que el lector de pantalla no dice
+  qué opción quedó marcada. Con Tab y Enter todo funciona.
+- Avisos: si fallan los meses de un indicador o el estado del corte, la pantalla se queda en
+  «Cargando…», sin decir que falló ni ofrecer volver a intentarlo.
 
 **Tema oscuro.** De fondo, un video en bucle de ondas de luz azul sobre un azul casi negro,
 con estrellas (`frontend/src/imagenes/fondo-paleta1.mp4`, desde la v0.1.47; antes era un dibujo

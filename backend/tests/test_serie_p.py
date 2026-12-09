@@ -1,7 +1,7 @@
-# La serie P (A16). KRISHNA reconoce el libro por sus hojas, lo valida igual que uno de la
-# serie A y calcula IAAPS-18 con las casillas de P2. Lo que la distingue es que sus cifras
-# son fotos —cuantos niños hay en control a junio, a diciembre— y no se suman: cada corte
-# mira la foto que le toca.
+# La serie P (RF01, RN8). KRISHNA reconoce el libro por sus hojas, lo valida igual que uno
+# de la serie A y calcula IAAPS-18 con las casillas de P2. Lo que la distingue es que sus
+# cifras son fotos —cuantos niños hay en control a junio, a diciembre— y no se suman: cada
+# corte mira la foto que le toca.
 
 from datetime import date
 from decimal import Decimal
@@ -25,7 +25,9 @@ def cesfam(conexion):
     ).scalar()
 
 
-def subir(motor, ruta):  # noqa: F811
+def subir(
+    motor, ruta  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(ruta), "pytest")
     procesar_carga(motor, carga["id"], abrir)
     return carga
@@ -51,7 +53,9 @@ def iaaps_18_por_corte(conexion):
     }
 
 
-def test_un_libro_p_se_reconoce_y_calcula_iaaps_18(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_un_libro_p_se_reconoce_y_calcula_iaaps_18(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     carga = subir(motor, libro_p_de_prueba("JUNIO", normal=1, total=2))
 
     assert carga["serie"] == "P"
@@ -62,7 +66,9 @@ def test_un_libro_p_se_reconoce_y_calcula_iaaps_18(conexion, motor, libro_p_de_p
     assert (medicion["mes"], medicion["corte"]) == (6, 2)
 
 
-def test_iaaps_18_guarda_de_que_casillas_salio(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_iaaps_18_guarda_de_que_casillas_salio(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     carga = subir(motor, libro_p_de_prueba("JUNIO"))
     casillas = consultas.casillas_de_medicion(conexion, iaaps_18_de(conexion, carga["id"])["id"])
 
@@ -82,7 +88,9 @@ def test_un_libro_p_que_no_es_de_junio_ni_de_diciembre_se_rechaza(
     assert conexion.execute(text("SELECT count(*) FROM cruda.carga")).scalar() == 0
 
 
-def test_un_libro_de_hojas_desconocidas_se_rechaza(conexion, motor, tmp_path):  # noqa: F811
+def test_un_libro_de_hojas_desconocidas_se_rechaza(
+    conexion, motor, tmp_path  # noqa: F811
+):
     class SinSerie:
         def identidad(self):
             return {"codigo_deis": "123456", "establecimiento": "CESFAM DE PRUEBA", "mes": "MARZO",
@@ -121,7 +129,9 @@ def test_el_libro_p_y_el_a_del_mismo_mes_no_se_reemplazan(
     assert reemplazadas == {"IAAPS-6.1.A", "IAAPS-7", "IAAPS-9.1", "IAAPS-9.2", "IAAPS-9.3"}
 
 
-def test_cada_corte_mira_la_foto_que_le_toca_y_no_suma(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_cada_corte_mira_la_foto_que_le_toca_y_no_suma(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     subir(motor, libro_p_de_prueba("JUNIO", normal=1, total=2))       # 18 de 36: 50 %
     subir(motor, libro_p_de_prueba("DICIEMBRE", normal=3, total=4))   # 54 de 72: 75 %
 
@@ -139,7 +149,9 @@ def test_cada_corte_mira_la_foto_que_le_toca_y_no_suma(conexion, motor, libro_p_
     assert cortes[4]["meses"] is None
 
 
-def test_un_corte_sin_su_foto_no_toma_la_anterior(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_un_corte_sin_su_foto_no_toma_la_anterior(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     """Con solo junio, diciembre no tiene cifra: tomar la de junio diria que en diciembre
     habia los mismos niños en control."""
     subir(motor, libro_p_de_prueba("JUNIO"))
@@ -149,7 +161,9 @@ def test_un_corte_sin_su_foto_no_toma_la_anterior(conexion, motor, libro_p_de_pr
     assert (cortes[4]["valor"], cortes[4]["a_la_fecha"]) == (None, 12)
 
 
-def test_la_foto_de_junio_es_el_corte_de_julio_entero(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_la_foto_de_junio_es_el_corte_de_julio_entero(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     """No queda a medio cargar por tener un mes de siete: la foto es la cifra del corte."""
     subir(motor, libro_p_de_prueba("JUNIO", normal=1, total=2))
     poner_meta(conexion, cesfam(conexion), "IAAPS-18", 2026, "numero", Decimal(65), "Ord. de prueba", None,
@@ -163,7 +177,9 @@ def test_la_foto_de_junio_es_el_corte_de_julio_entero(conexion, motor, libro_p_d
     assert (dieciocho["valor"], dieciocho["esperado"], dieciocho["a_la_fecha"]) == (50, 65, 6)
 
 
-def test_la_ficha_de_una_medicion_p_dice_que_es_una_foto(conexion, motor, libro_p_de_prueba):  # noqa: F811
+def test_la_ficha_de_una_medicion_p_dice_que_es_una_foto(
+    conexion, motor, libro_p_de_prueba  # noqa: F811
+):
     carga = subir(motor, libro_p_de_prueba("JUNIO"))
 
     ficha = consultas.ficha_de_medicion(conexion, iaaps_18_de(conexion, carga["id"])["id"])
@@ -172,7 +188,9 @@ def test_la_ficha_de_una_medicion_p_dice_que_es_una_foto(conexion, motor, libro_
     assert ficha["de_plantilla"] is False
 
 
-def test_una_medicion_de_la_serie_a_no_es_una_foto(conexion, motor, libro_de_prueba):  # noqa: F811
+def test_una_medicion_de_la_serie_a_no_es_una_foto(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     carga = subir(motor, libro_de_prueba("MARZO"))
     medicion = conexion.execute(
         text("SELECT id FROM indicadores.medicion WHERE carga_id = :carga LIMIT 1"), {"carga": carga["id"]}

@@ -3,13 +3,18 @@
 # Esta prueba carga un periodo entero desde una fuente inventada que no abre ningun
 # Excel. Para que funcione no cambia nada de dominio ni de servicio: la fuente solo
 # cumple el puerto FuenteDeCasillas.
+#
+# Al final, lo que el puerto promete se revisa contra los dos adaptadores, el del libro
+# Excel y el de memoria: el nucleo cuenta con que los dos respondan igual.
 
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
 
 from krishna.dominio.puertos import Seccion, SeccionNoEncontrada
+from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
     LibroRechazado,
     calcular_mediciones,
@@ -92,3 +97,30 @@ def test_si_la_fuente_no_tiene_la_seccion_la_carga_se_rechaza(conexion, catalogo
 
     with pytest.raises(LibroRechazado, match="no hay una sección"):
         guardar_casillas(conexion, fuente, carga)
+
+
+# ---------------------------------------------------------------------------
+# El contrato del puerto, contra los dos adaptadores
+# ---------------------------------------------------------------------------
+
+# El formato en blanco de la serie A: tiene sus hojas, pero ninguna se llama A99.
+FORMATO_SERIE_A = Path(__file__).parents[2] / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm"
+
+SECCION_DE_UNA_HOJA_QUE_NO_ESTA = Seccion(
+    hoja="A99",
+    fila_marcador=8,
+    filas_encabezado=[9, 10, 11],
+    niveles_encabezado=["grupo", "rango_etario", "sexo"],
+    columna_etiquetas=1,
+    primera_fila_dato=12,
+)
+
+
+@pytest.mark.parametrize("abrir_fuente", [
+    lambda: LibroREM(FORMATO_SERIE_A),
+    lambda: FuenteEnMemoria({"A04": [casilla(13, 5, 4)]}),
+], ids=["libro-excel", "fuente-en-memoria"])
+def test_si_a_la_fuente_le_falta_la_hoja_lanza_seccion_no_encontrada(abrir_fuente):
+    """Es lo que el puerto promete, y lo que guardar_casillas convierte en un rechazo con su frase."""
+    with pytest.raises(SeccionNoEncontrada, match="En la hoja A99"):
+        abrir_fuente().casillas_de(SECCION_DE_UNA_HOJA_QUE_NO_ESTA)

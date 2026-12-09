@@ -12,7 +12,7 @@
 #
 # Mientras corre el año, el ultimo corte terminado es el de la ultima fecha de corte que ya
 # paso: a fines de octubre, el de septiembre. Antes del primero —de enero a mayo— no hay
-# ninguno cerrado, y se mira el que corre, que va a estar a medio cargar.
+# ninguno terminado, y se mira el que corre, que va a estar a medio cargar.
 
 import calendar
 from dataclasses import dataclass

@@ -1,8 +1,8 @@
 // El encabezado de una pantalla: donde estoy, como se llama esto, y que puedo hacer
 // aqui. Va dentro del contenido y se va con el scroll, como cualquier otro titulo.
 //
-// Reemplaza a la barra superior fija. La barra llevaba las migas y las acciones en una
-// franja aparte que no hacia nada mas, y se veia como un sobrante.
+// Las migas y las acciones van aqui, junto al titulo, y no en la barra de arriba: esa es
+// la navegacion de toda la aplicacion, y esto es de cada pantalla.
 //
 // Lo que explica la pantalla no va escrito debajo del titulo: va en la «i» de su lado.
 // Si se llego desde otra seccion —el cuadro sintesis, el indice—, arriba se ofrece
@@ -32,7 +32,7 @@ export default function EncabezadoDePagina(props: {
           <span aria-hidden="true">←</span> {volver.texto}
         </button>
       )}
-      <nav aria-label="Ubicacion">
+      <nav aria-label="Ubicación">
         <ol className="migas">
           {migas.map((miga, posicion) => (
             <li key={miga.texto} aria-current={posicion === migas.length - 1 ? 'page' : undefined}>

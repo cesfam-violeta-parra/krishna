@@ -11,8 +11,14 @@
 # firmado y autosuficiente no permitiria.
 #
 # A quien escribe mal el usuario o la contraseña se le dice lo mismo en los dos casos,
-# tambien si la cuenta esta bloqueada, y todos tardan lo mismo: si no, se podria averiguar
-# que usuarios existen probando.
+# tambien si la cuenta esta bloqueada: si no, se podria averiguar que usuarios existen
+# probando. Todos los intentos pasan por argon2, que es casi todo lo que tarda la respuesta;
+# el de un usuario que no existe, contra una contraseña de nadie. Una cuenta bloqueada hace
+# las mismas consultas que una que no existe. Una sin bloquear, con la contraseña
+# equivocada, hace dos mas: relee su fila con candado y anota el fallo. Eso se puede medir
+# solo hasta que la cuenta se bloquea: el quinto fallo seguido la bloquea por 15 minutos y
+# deja el contador en cero. Vencido el bloqueo, se puede medir otras cinco veces. Tambien
+# despues de entrar a la cuenta o de cambiarle la contraseña, que dejan el contador en cero.
 #
 # La contraseña la pone cada persona, y nadie mas la conoce. Quien crea un usuario le
 # registra el correo, y al correo le llega un enlace para poner la suya; con otro enlace
@@ -38,19 +44,22 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
 from krishna.almacen import acceso as almacen
-from krishna.almacen import auditoria
+from krishna.almacen import auditoria, repositorios
 from krishna.almacen import catalogo as almacen_catalogo
+from krishna.comun.errores import ErrorDeDominio
 from krishna.comun.tiempo import fecha_y_hora_en_chile
 from krishna.dominio import auditoria as acciones
 from krishna.dominio.acceso import (
     ACTIVACION,
     CODIGOS_FALLIDOS_POR_ENLACE,
     DURACION_DE_LA_SESION,
+    ENLACES_PEDIDOS_POR_DIA,
     ESPERA_ENTRE_ENLACES,
     RECUPERACION,
     RETENCION_DE_SESIONES,
     NOMBRE_DEL_ROL,
     PERMISOS_DEL_ROL,
+    PLAZO_DEL_TOPE_DE_ENLACES,
     ROLES,
     VIGENCIA_DEL_ENLACE_DEL_ADMINISTRADOR,
     VIGENCIA_DEL_CODIGO_CONFIRMADO,
@@ -102,6 +111,9 @@ CODIGO_RECHAZADO = "El código no coincide."
 CODIGO_YA_USADO = "Ese código ya se usó. Espera el siguiente."
 DEMASIADOS_CODIGOS = "Se equivocó el código demasiadas veces y el enlace dejó de servir. Pide otro."
 CODIGO_SIN_CONFIRMAR = "Primero escribe el código de la app."
+# Para quien esta adentro y pide un enlace pasado el tope del dia. Al que lo pide desde
+# «¿Olvidaste tu contraseña?» no se le dice: sabria que la cuenta existe.
+TOPE_DE_ENLACES = "Se llegó al tope de cinco enlaces en 24 horas. Pídele uno al administrador del sistema."
 # El sistema completo, como se nombra la primera vez en un correo.
 NOMBRE_DEL_SISTEMA = "KRISHNA — Plataforma de Gobernanza de Indicadores para la APS"
 
@@ -111,15 +123,15 @@ _procesador = PasswordHasher()
 _CLAVE_DE_NADIE = _procesador.hash(secrets.token_urlsafe(16))
 
 
-class UsuarioRechazado(Exception):
+class UsuarioRechazado(ErrorDeDominio):
     """Lo pedido para un usuario no se puede guardar; el mensaje dice por que."""
 
 
-class EnlaceQueNoSirve(Exception):
+class EnlaceQueNoSirve(ErrorDeDominio):
     """El enlace no existe, vencio, ya se uso o se pidio otro despues."""
 
 
-class CodigoSinConfirmar(Exception):
+class CodigoSinConfirmar(ErrorDeDominio):
     """Se quiso poner la contraseña sin haber confirmado antes el codigo de la app, o hace
     mas de diez minutos."""
 
@@ -395,32 +407,58 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     transaccion igual, y el intento fallido queda anotado aunque no se haya entrado. Un
     codigo equivocado cuenta como un intento fallido, igual que una contraseña.
 
+    Los intentos a una misma cuenta que llegan a la vez se deciden de a uno. La contraseña
+    se compara sin candado, y una cuenta que ya estaba bloqueada se rechaza ahi. Si no, la
+    fila se relee con candado, y el bloqueo, el contador de fallos y el ultimo codigo usado
+    salen de esa relectura, con lo que dejo el intento anterior. Sin eso, once contraseñas
+    equivocadas mandadas juntas contarian como una, y el mismo codigo mandado dos veces a la
+    vez abriria dos sesiones.
+
     Cada intento queda en la bitacora de auditoria. El de un usuario que no existe se
     anota como desconocido y sin lo escrito: a veces lo que se escribe en «usuario» es la
     contraseña, y no puede quedar guardada en ninguna parte.
     """
     ahora = ahora or _ahora()
-    fila = almacen.usuario(conexion, usuario_escrito(usuario))
-    if fila is None or not fila["activo"] or fila["clave"] is None:
+    leida = almacen.usuario(conexion, usuario_escrito(usuario))
+    if leida is None or not leida["activo"] or leida["clave"] is None:
         _clave_coincide(_CLAVE_DE_NADIE, clave)
-        if fila is None:
+        if leida is None:
             _rechazada(conexion, acciones.DESCONOCIDO, "usuario que no existe")
         else:
-            _rechazada(conexion, fila["usuario"],
-                       "usuario inactivo" if not fila["activo"] else "todavía no pone su contraseña")
+            _rechazada(conexion, leida["usuario"],
+                       "usuario inactivo" if not leida["activo"] else "todavía no pone su contraseña")
+        return Entrada(rechazo=ENTRADA_RECHAZADA)
+
+    # argon2 va antes del candado. Con el candado tomado, los intentos que llegan juntos a una
+    # cuenta que existe pasarian por argon2 de a uno y responderian cada vez mas tarde, y los
+    # de una que no existe no: el tiempo diria que cuentas existen. La contraseña se procesa
+    # tambien si la cuenta resulta bloqueada, por lo mismo: sin argon2 la respuesta saldria
+    # antes que la de un usuario que no existe.
+    coincide = _clave_coincide(leida["clave"], clave)
+
+    # La cuenta que ya estaba bloqueada se rechaza con la primera lectura, sin el candado: asi
+    # hace lo mismo que una que no existe, una lectura y la bitacora. Con la relectura haria
+    # una consulta mas, que ademas escribe el candado en la fila, y el tiempo la delataria:
+    # despues de cinco fallos, todos los intentos que siguen pasan por aqui. Decidirla sin el
+    # candado no cambia nada, porque antes de su hora un bloqueo solo se levanta cambiando la
+    # contraseña, y una contraseña que cambia mientras se compara tampoco deja entrar.
+    if Intentos(leida["intentos_fallidos"], leida["bloqueado_hasta"]).bloqueado(ahora):
+        return _bloqueada(conexion, leida)
+
+    fila = almacen.usuario_con_candado(conexion, leida["id"])
+    if fila is None or not fila["activo"] or fila["clave"] != leida["clave"]:
+        # Mientras se comparaba, la cuenta se desactivo, se borro o cambio de contraseña: lo
+        # que dijo argon2 era sobre la de antes, y no sirve para decidir.
+        _rechazada(conexion, leida["usuario"], "la cuenta cambió mientras se revisaba")
         return Entrada(rechazo=ENTRADA_RECHAZADA)
 
     intentos = Intentos(fila["intentos_fallidos"], fila["bloqueado_hasta"])
     if intentos.bloqueado(ahora):
-        # La contraseña se procesa aunque el resultado no se use: sin argon2 la respuesta
-        # saldria antes que la de un usuario que no existe, y el tiempo contaria que la
-        # cuenta existe y esta bloqueada. Tampoco se dice si coincidia: si se dijera, quien
-        # prueba contraseñas podria seguir probando durante el bloqueo.
-        _clave_coincide(fila["clave"], clave)
-        _rechazada(conexion, fila["usuario"], "cuenta bloqueada por intentos fallidos")
-        return Entrada(rechazo=ENTRADA_RECHAZADA)
+        # Se bloqueo mientras se comparaba, con los intentos que terminaron entre las dos
+        # lecturas.
+        return _bloqueada(conexion, fila)
 
-    if not _clave_coincide(fila["clave"], clave):
+    if not coincide:
         return _fallo(conexion, fila, intentos, ahora, "contraseña incorrecta", ENTRADA_RECHAZADA, avisar_bloqueo=False)
 
     # Con la contraseña bien, decirle por que no entra no le cuenta nada que no sepa, y no es
@@ -455,12 +493,22 @@ def iniciar_sesion(conexion, usuario, clave, ahora=None, *, codigo=None):
     return Entrada(token=token, usuario=_como_usuario(fila))
 
 
+def _bloqueada(conexion, fila):
+    """El intento a una cuenta bloqueada. No se dice si la contraseña coincidia: si se dijera,
+    quien prueba contraseñas podria seguir probando durante el bloqueo."""
+    _rechazada(conexion, fila["usuario"], "cuenta bloqueada por intentos fallidos")
+    return Entrada(rechazo=ENTRADA_RECHAZADA)
+
+
 def _fallo(conexion, fila, intentos, ahora, motivo, rechazo, *, avisar_bloqueo=True):
     """Un intento fallido, de contraseña o de codigo: se cuenta, y al quinto bloquea.
 
     La quinta contraseña equivocada responde lo mismo que las anteriores, para no contar que
     la cuenta existe (avisar_bloqueo=False). El quinto codigo equivocado si avisa: quien
     llega al codigo ya escribio bien la contraseña. La bitacora anota el bloqueo siempre.
+
+    fila e intentos son los de la relectura con candado: el fallo se suma a lo que dejo el
+    intento anterior, y nadie mas escribe la fila hasta que esta transaccion termine.
     """
     despues = intentos.tras_un_fallo(ahora)
     almacen.anotar_intentos(conexion, fila["id"], despues)
@@ -547,9 +595,25 @@ def _abrir_enlace(conexion, fila, vigencia, ahora, *, quien, del_administrador=F
     return Enlace(enlace_id, direccion_del_enlace(token), tipo, vence_en, fila["usuario"], fila["nombre"], fila["correo"])
 
 
+# El turno de los pedidos de enlace de una cuenta es este numero mas el id de la cuenta.
+# Es arbitrario, y empieza mas arriba que cualquier numero de 32 bits: los otros candados de
+# la base, el del procesador, el de las cruzadas y el de la bitacora, caben en 32 bits, asi
+# que ninguna cuenta comparte el suyo con ellos.
+_TURNO_DE_LOS_ENLACES = 20261209 << 32
+
+
 def _pidio_otro_recien(conexion, fila, ahora):
     ultimo = almacen.ultimo_enlace(conexion, fila["id"])
     return ultimo is not None and ahora - ultimo < ESPERA_ENTRE_ENLACES
+
+
+def _llego_al_tope(conexion, fila, ahora):
+    """Si el usuario ya pidio para si los cinco enlaces de las ultimas 24 horas; los que
+    mando el administrador no cuentan. Se revisa antes de abrir uno: abrir un enlace cierra
+    los que estaban abiertos, y un pedido rechazado no puede dejar sin servir el que ya le
+    llego."""
+    pedidos = almacen.enlaces_pedidos_despues_de(conexion, fila["id"], ahora - PLAZO_DEL_TOPE_DE_ENLACES)
+    return pedidos >= ENLACES_PEDIDOS_POR_DIA
 
 
 def enlace_del_administrador(conexion, usuario, ahora=None, *, quien):
@@ -570,14 +634,24 @@ def enlace_del_administrador(conexion, usuario, ahora=None, *, quien):
 def pedir_enlace(conexion, usuario_o_correo, ahora=None):
     """El enlace que alguien pide para si con «¿Olvidaste tu contraseña?», o None.
 
-    None si no hay un usuario activo con ese nombre o ese correo, si no tiene correo, o si
-    pidio otro hace menos de dos minutos. Quien llama responde lo mismo en todos los casos:
-    si no, se podria averiguar que usuarios y que correos existen.
+    None si no hay un usuario activo con ese nombre o ese correo, si no tiene correo, si
+    pidio otro hace menos de dos minutos o si ya pidio cinco en las ultimas 24 horas. Quien
+    llama responde lo mismo en todos los casos: si no, se podria averiguar que usuarios y
+    que correos existen.
     """
     ahora = ahora or _ahora()
     escrito = usuario_escrito(usuario_o_correo)
     fila = almacen.usuario(conexion, escrito) or almacen.usuario_por_correo(conexion, correo_escrito(escrito))
-    if fila is None or not fila["activo"] or fila["correo"] is None or _pidio_otro_recien(conexion, fila, ahora):
+    if fila is None or not fila["activo"] or fila["correo"] is None:
+        return None
+    # La ruta responde antes de llamar aqui, asi que dos pedidos seguidos a una cuenta pueden
+    # estar a la vez en la base. Van de a uno: el que llega espera aqui a que el otro termine,
+    # y despues ve el enlace que abrio. Sin el turno, ninguno veria el del otro, todavia sin
+    # confirmar, y los dos abririan el suyo y mandarian su correo. Solo esta funcion pide el
+    # turno, y la ruta la llama en una transaccion propia: quien espera no tiene tomado nada
+    # que otro necesite.
+    repositorios.esperar_turno(conexion, _TURNO_DE_LOS_ENLACES + fila["id"])
+    if _pidio_otro_recien(conexion, fila, ahora) or _llego_al_tope(conexion, fila, ahora):
         return None
     return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_PEDIDO, ahora, quien=fila["usuario"])
 
@@ -593,6 +667,8 @@ def enlace_para_cambiarla(conexion, usuario, ahora=None):
         raise UsuarioRechazado(
             "Ya te mandamos un enlace hace un momento. Revisa tu correo; si no llega, pide otro en dos minutos."
         )
+    if _llego_al_tope(conexion, fila, ahora):
+        raise UsuarioRechazado(TOPE_DE_ENLACES)
     return _abrir_enlace(conexion, fila, VIGENCIA_DEL_ENLACE_PEDIDO, ahora, quien=fila["usuario"])
 
 
@@ -665,6 +741,8 @@ def confirmar_codigo(conexion, token, codigo, ahora=None):
 
     Un codigo equivocado no lanza excepcion: se devuelve el motivo, para que quien llama
     confirme la transaccion y el fallo quede contado. Al quinto, el enlace deja de servir.
+    Cada codigo equivocado queda en la bitacora como un intento de entrada rechazado, y el
+    quinto dice que el enlace se cerro.
     """
     ahora = ahora or _ahora()
     fila = _enlace_vigente(conexion, token, ahora)
@@ -681,16 +759,32 @@ def confirmar_codigo(conexion, token, codigo, ahora=None):
             "Falta configurar la app de autenticación: abre el enlace de nuevo." if configura else APP_ILEGIBLE
         )
     paso = paso_del_codigo(secreto, codigo or "", ahora)
-    if paso is None or (not configura and _ya_se_uso(paso, fila["ultimo_paso_dos_pasos"])):
+    # El codigo de la app que la persona ya tiene se marca como usado en la misma consulta que
+    # revisa si ya se uso. Si se revisara con lo que se leyo del enlace y se marcara despues,
+    # una entrada con el mismo codigo, a la vez, abriria una sesion y este confirmaria el
+    # enlace; y si la entrada usara un codigo mas nuevo, la marca retrocederia y ese codigo
+    # volveria a servir.
+    #
+    # La marca va antes de confirmar el enlace, porque decide si se confirma, y es un UPDATE y
+    # no usuario_con_candado. pedir_enlace toma los mismos dos al reves: el enlace al cerrar
+    # los abiertos, y el usuario al anotar el nuevo, que apunta a el. El candado de
+    # usuario_con_candado choca con ese, y los dos pedidos podrian quedar esperandose; el de
+    # un UPDATE no.
+    ya_usado = False
+    if paso is not None and not configura:
+        ya_usado = not almacen.anotar_paso_usado(conexion, fila["usuario_id"], paso)
+    if paso is None or ya_usado:
         fallidos = almacen.anotar_codigo_fallido(conexion, fila["id"])
-        if fallidos >= CODIGOS_FALLIDOS_POR_ENLACE:
+        cerrado = fallidos >= CODIGOS_FALLIDOS_POR_ENLACE
+        if cerrado:
             almacen.cerrar_enlaces_de(conexion, fila["usuario_id"], ahora)
+        motivo = "código de la app incorrecto en el enlace" if paso is None else "código de la app ya usado en el enlace"
+        _rechazada(conexion, fila["usuario"], motivo + ("; el enlace se cerró" if cerrado else ""))
+        if cerrado:
             return CodigoDelEnlace(rechazo=DEMASIADOS_CODIGOS, enlace_cerrado=True)
         return CodigoDelEnlace(rechazo=CODIGO_RECHAZADO if paso is None else CODIGO_YA_USADO)
 
     almacen.confirmar_codigo(conexion, fila["id"], ahora, paso)
-    if not configura:
-        almacen.anotar_paso_usado(conexion, fila["usuario_id"], paso)
     return CodigoDelEnlace()
 
 

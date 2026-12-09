@@ -18,7 +18,6 @@ html.oscuro[data-tema='navidad'] {
   /* Lo que sale de ellos. */
   --azul-oscuro: #ffe7a8;
   --azul-profundo: #0c1a14;
-  --panel: linear-gradient(180deg, #14261d 0%, #08120d 100%);
   --azul-claro: rgb(244 207 107 / 12%);
   --azul-borde: rgb(244 207 107 / 32%);
   --borde: rgb(220 232 214 / 18%);
@@ -27,9 +26,6 @@ html.oscuro[data-tema='navidad'] {
   --texto-tenue: #a8b5ad;
 
   /* Estados, con el tono que tienen en todos los temas. */
-  --cumplido: #3ddcb8;
-  --cumplido-bg: rgb(61 220 184 / 15%);
-  --cumplido-bd: rgb(61 220 184 / 35%);
   --en-rango: #8fe388;
   --en-rango-bg: rgb(143 227 136 / 14%);
   --en-rango-bd: rgb(143 227 136 / 35%);

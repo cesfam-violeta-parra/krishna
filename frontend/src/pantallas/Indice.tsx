@@ -10,7 +10,7 @@
 // esperado del corte. La barra de la nota es azul: un tramo no es una meta.
 //
 // Con «Comparar con», cada indicador dice tambien su cifra del mismo corte del otro año,
-// cuanto cambio y los compromisos que tuvo entremedio (RF16, HU-07): para ver si lo que se
+// cuanto cambio y los compromisos que tuvo entremedio (RF16): para ver si lo que se
 // decidio tuvo efecto. El cambio va sin color, como en la ficha: subir no es bueno ni malo
 // por si solo.
 
@@ -46,7 +46,7 @@ function chipDe(indicador: IndicadorEnElIndice) {
     case 'cero_de_cero':
       return { clase: 'en-rango', glifo: '●', texto: 'Alcanza · sin casos' }
     case 'incompleto':
-      return { clase: 'sin-dato', glifo: '○', texto: 'A medio cargar' }
+      return { clase: 'sin-dato', glifo: '◐', texto: 'A medio cargar' }
     case 'sin_meta':
       return { clase: 'neutro', glifo: '—', texto: 'Sin meta' }
     default:
@@ -277,7 +277,7 @@ function Fila({
 }
 
 // alCerrarUnCorte avisa que el estado de cada indicador en su corte cambio: la ficha de un
-// indicador y el panel dicen cuando se cerro, y sin el aviso seguian con el cierre anterior.
+// indicador dice cuando se cerro, y sin el aviso seguia con el cierre anterior.
 export default function Indice({
   alAbrirIndicador,
   alCerrarUnCorte,

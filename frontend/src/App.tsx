@@ -124,8 +124,8 @@ export default function App() {
 }
 
 function Sistema({ sesion }: { sesion: Sesion }) {
-  // Al abrir se pide solo el catalogo. Los meses de un indicador se piden cuando se abre
-  // ese indicador, o cuando el Inicio lo muestra, y quedan guardados.
+  // De las mediciones, al abrir se pide solo el catalogo. Los meses de un indicador se
+  // piden cuando se abre ese indicador, o cuando el Inicio lo muestra, y quedan guardados.
   const { catalogo, cargado: catalogoCargado, error: errorDelCatalogo, recargar: recargarCatalogo } = useCatalogo()
   const { guardados: meses, pedir: pedirMeses, vaciar: vaciarMeses } = useMeses()
 
@@ -162,9 +162,26 @@ function Sistema({ sesion }: { sesion: Sesion }) {
     nav.vieneDe && NOMBRE_DE_LA_SECCION[nav.vieneDe]
       ? { texto: NOMBRE_DE_LA_SECCION[nav.vieneDe]!, alIr: () => window.history.back() }
       : null
-  const { medicion, historial, carga, linaje, error: errorDeFicha, verCasillas } = useFicha(nav.elegida)
-
-  const error = errorDelCatalogo ?? errorDeFicha
+  // La ficha se pide, y su error se muestra, solo donde se usa: en el mes, y en el
+  // indicador si la elegida es su ultima medicion, la que trae el catalogo y la que eligio
+  // la navegacion al abrirlo. No se compara con la ficha que ya llego: si falla la primera
+  // que se pide de ese indicador, todavia no hay ninguna suya.
+  // En las demas secciones la elegida sigue igual, pero no se usa. Al ir a una, lo que
+  // estaba en camino se descarta y su error se olvida; al volver a un mes que fallo, se
+  // pide de nuevo, y mientras llega se sigue viendo lo que habia.
+  const fichaEnPantalla =
+    nav.vista === 'mes' ||
+    (nav.vista === 'indicador' &&
+      nav.elegida !== null &&
+      catalogo.find((i) => i.codigo === nav.codigoAbierto)?.medicion === nav.elegida)
+  const { medicion, historial, carga, linaje, error: errorDeFicha, errorDeCasillas, verCasillas } = useFicha(
+    fichaEnPantalla ? nav.elegida : null,
+    // Al salir del mes, lo que estaba en camino de sus casillas se descarta aunque la
+    // elegida siga igual, como al subir a su indicador.
+    nav.vista === 'mes',
+  )
+  // Las casillas solo se piden y se ven en el mes: en el indicador su fallo no se avisa.
+  const error = errorDelCatalogo ?? errorDeFicha ?? (nav.vista === 'mes' ? errorDeCasillas : null)
 
   // Los meses que hacen falta en pantalla: los del indicador abierto, o los del
   // indicador del mes abierto, para las flechas de mes anterior y siguiente. Depende de
@@ -238,7 +255,11 @@ function Sistema({ sesion }: { sesion: Sesion }) {
           key={`${nav.vista}:${nav.familiaAbierta}:${nav.codigoAbierto}:${nav.elegida}`}
           alVolver={nav.irAIndicadores}
         >
-          {error && <div className="tarjeta error">No se pudo cargar: {error}</div>}
+          {error && (
+            <div className="tarjeta error" role="alert">
+              No se pudo cargar: {error}
+            </div>
+          )}
 
           {vedada && (
             <section className="tarjeta sin-acceso">
@@ -315,7 +336,6 @@ function Sistema({ sesion }: { sesion: Sesion }) {
 
           {nav.vista === 'familia' && nav.familiaAbierta && (
             <Familia
-              entradas={catalogo}
               catalogo={catalogo}
               estadoDelCorte={estadoDelCorte}
               proyeccion={proyeccion}
@@ -326,7 +346,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
           )}
 
           {nav.vista === 'indicador' && nav.codigoAbierto && (mesesDelIndicador === undefined || !catalogoCargado) && !error && (
-            <p className="cargando">Cargando...</p>
+            <p className="cargando">Cargando…</p>
           )}
 
           {nav.vista === 'indicador' && nav.codigoAbierto && noSeVe && (
@@ -351,7 +371,7 @@ function Sistema({ sesion }: { sesion: Sesion }) {
             />
           )}
 
-          {nav.vista === 'mes' && !error && medicion === null && <p className="cargando">Cargando...</p>}
+          {nav.vista === 'mes' && !error && medicion === null && <p className="cargando">Cargando…</p>}
 
           {nav.vista === 'mes' && medicion && (
             <Mes

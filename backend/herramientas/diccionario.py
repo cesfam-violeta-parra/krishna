@@ -1,4 +1,4 @@
-# Arma el diccionario de una familia para validarlo con su referente (A9): una planilla
+# Arma el diccionario de una familia para validarlo con su referente: una planilla
 # con cada indicador, como lo define la orientacion tecnica, de que casillas lo calcula
 # KRISHNA, de que unidad es y que dudas quedan, mas dos columnas en blanco para que el
 # referente marque si esta conforme y anote lo que no.

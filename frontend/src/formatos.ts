@@ -9,8 +9,9 @@ export const MESES = [
 
 // Las cuatro familias del producto. Este proyecto calcula IAAPS; las otras tres quedan
 // como trabajo futuro (docs/TRABAJO-FUTURO.md), y aparecen igual, sin indicadores, para
-// que se vea lo que falta. El color es el del panel lateral, elegido para verse sobre su
-// azul; evita el verde, el ambar y el rojo, que ya significan estados del indicador.
+// que se vea lo que falta. El color tiñe el resplandor de la familia: el de su cuadro en
+// la portada y el de la cifra principal de cada indicador. Evita el verde, el ambar y el
+// rojo, que ya significan estados del indicador.
 export const FAMILIAS = [
   {
     nombre: 'IAAPS',

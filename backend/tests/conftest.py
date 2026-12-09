@@ -3,7 +3,17 @@
 # Nunca usan la base de parra: la direccion sale de KRISHNA_BD_PRUEBA_URL, y el
 # nombre de la base tiene que terminar en _prueba o no se corre nada. Cada prueba
 # trabaja dentro de una transaccion que se deshace al terminar, asi la base queda
-# limpia para la siguiente. Si no hay base de pruebas, esas pruebas se saltan.
+# limpia para la siguiente.
+#
+# Si falta la base de pruebas o no responde, fuera del CI las pruebas que la usan se
+# saltan. En el CI, donde GitHub pone GITHUB_ACTIONS=true, la corrida termina con error:
+# ahi la base tiene que estar, y con esas pruebas saltadas el CI quedaria en verde sin
+# haberlas corrido.
+#
+# La suite corre de a una por servidor de PostgreSQL. Dentro de una base, el procesador
+# de libros sale sin procesar nada si otra sesion tiene su candado; y en todo el
+# servidor, test_inyeccion_sql le cambia la clave al rol krishna_servicio, asi que dos
+# corridas chocan aunque cada una use su propia base.
 
 import importlib.util
 import os
@@ -33,11 +43,18 @@ CLAVE_DE_LOS_SECRETOS_DE_PRUEBA = "0123456789abcdef" * 4
 os.environ.setdefault("KRISHNA_CLAVE_DOS_PASOS", CLAVE_DE_LOS_SECRETOS_DE_PRUEBA)
 
 
+def sin_base_de_pruebas(motivo):
+    """Salta las pruebas que usan la base, o en el CI termina la corrida con error."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        pytest.exit(f"{motivo}. En el CI las pruebas con base de datos no se saltan.", returncode=1)
+    pytest.skip(f"{motivo}: se saltan las pruebas con base de datos")
+
+
 @pytest.fixture(scope="session")
 def motor_de_prueba():
     url = os.environ.get("KRISHNA_BD_PRUEBA_URL")
     if not url:
-        pytest.skip("Falta KRISHNA_BD_PRUEBA_URL: se saltan las pruebas con base de datos")
+        sin_base_de_pruebas("Falta KRISHNA_BD_PRUEBA_URL")
 
     nombre = make_url(url).database or ""
     if not nombre.endswith("_prueba"):
@@ -48,7 +65,7 @@ def motor_de_prueba():
         with motor.connect():
             pass
     except OperationalError:
-        pytest.skip("La base de pruebas no responde: se saltan las pruebas con base de datos")
+        sin_base_de_pruebas("La base de pruebas no responde")
 
     # El esquema se arma con las mismas migraciones del sistema. env.py toma la
     # direccion de KRISHNA_BD_URL, asi que mientras migra apunta a la de pruebas.

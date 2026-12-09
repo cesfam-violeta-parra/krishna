@@ -18,10 +18,11 @@ from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import poblacion as almacen
 from krishna.almacen.errores import es_por_unicidad
+from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.auditoria import POBLACION_PUESTA, POBLACION_TOTAL_PUESTA
 from krishna.dominio.poblacion import ANIOS_POSIBLES, problemas_de_los_tramos
 
-class PoblacionRechazada(Exception):
+class PoblacionRechazada(ErrorDeDominio):
     """El pedido no se puede guardar como viene."""
 
 

@@ -1,7 +1,8 @@
 # Despliegue de KRISHNA en parra
 
-Dónde vive el sistema, cómo llega el código hasta allá y qué mirar cuando algo falla.
-Escrito el 18 de septiembre de 2026.
+Dónde vive KRISHNA — Plataforma de Gobernanza de Indicadores para la APS — en parra, cómo
+llega el código hasta allá y qué mirar cuando algo falla. Escrito el 18 de septiembre de 2026 y
+revisado el 9 de diciembre de 2026, con la v0.1.60.
 
 > **Esto no es producción todavía.** Todos los datos son sintéticos. Por la dirección con
 > HTTPS la pantalla viaja cifrada; por la 8006, todavía no. Lo que falta está al final.
@@ -118,6 +119,22 @@ guía corran Python fuera de una caja.
 En un pull request hacia `develop` corre solo el CI. Así el PR queda revisado antes de
 tocar parra.
 
+**Un PR a la vez.** El CD despliega el commit de cada CI que termina bien, en el orden en que
+terminan, y no revisa si en parra ya hay uno más nuevo. Si se fusionan dos PR seguidos y el CI
+del más viejo termina después, parra queda en el más viejo hasta la próxima fusión. Por eso:
+
+- a `develop` se fusiona un PR a la vez, y se espera su CD antes de fusionar el siguiente;
+- nunca se relanza el CI de un commit que no sea el último de `develop`: al terminar bien,
+  el CD desplegaría ese commit viejo;
+- el commit que quedó en parra se lee en el registro del CD: en la línea «HEAD is now at» del
+  `git reset --hard`, y en el nombre del respaldo, «Respaldo de la base:
+  krishna-AAAA-MM-DD-HHMM-<commit>», con los siete primeros caracteres del commit. Tiene que
+  ser el último de `develop`.
+
+**Cada fusión reinicia KRISHNA.** El CI corre con cualquier push a `develop`, aunque solo
+toque el informe, y si pasa, el CD recrea las cajas en el paso 9, también la de la base:
+KRISHNA deja de responder unos segundos. No hay que fusionar nada durante una demostración.
+
 **El runner.** Un runner es el programa que ejecuta los trabajos de GitHub Actions. El del CD
 está instalado en parra: se conecta a GitHub, pide trabajo y lo ejecuta ahí mismo. Hasta el 4 de
 noviembre de 2026, una máquina de GitHub entraba a parra por SSH; desde entonces no lo alcanza
@@ -157,7 +174,17 @@ anterior, y con eso podman-compose 1.5, sin `--no-deps`, baja todas las cajas an
 comando: la base vuelve a partir justo cuando el comando se conecta. Así falló el despliegue de la
 v0.1.54, y KRISHNA quedó caído hasta relanzarlo. Con `--no-deps` corre solo el comando: la base ya
 quedó al día en el paso 4, y el servicio y la pantalla siguen atendiendo hasta el paso 9. Los
-atajos de usuarios también lo usan.
+atajos de usuarios también lo usan. El paso 9 sí va sin `--no-deps`, así que recrea también la
+caja de la base; los datos siguen en su volumen.
+
+**Las imágenes de base no se renuevan solas.** El paso 3 arma las cajas sobre `python:3.14-slim`,
+`node:24-alpine` y `nginx:1.29-alpine`, y la base corre en `postgres:16`. Podman baja una imagen
+solo si no la tiene, así que se quedan como llegaron la primera vez, sin los arreglos de
+seguridad que salgan después. Para renovarlas, en parra; el siguiente despliegue las usa:
+
+```bash
+podman pull docker.io/library/postgres:16 && podman pull docker.io/library/python:3.14-slim && podman pull docker.io/library/node:24-alpine && podman pull docker.io/library/nginx:1.29-alpine
+```
 
 **El catálogo.** El paso 8 carga en parra lo que dice `catalogo/`: dónde está cada
 tabla del REM y la receta de cada indicador. Va en cada despliegue y no hace falta
@@ -205,9 +232,13 @@ Hay un sexto estado que ya no se produce: **sin validar**. Lo tienen las cargas 
 y el 14 de septiembre de 2026, que se procesaron con un código que todavía no validaba.
 Sus casillas y mediciones están; nadie revisó esas casillas.
 
-De a uno a propósito: la búsqueda de la medición vigente y el reemplazo no están
-protegidos contra dos cargas simultáneas del mismo mes. Un candado de la base asegura
-que haya un solo procesador.
+De a uno a propósito. Dos cargas del mismo mes procesadas a la vez buscarían la misma
+medición vigente para reemplazarla. La base no deja que queden dos vigentes, así que la
+segunda chocaría y quedaría rechazada aunque su libro estuviera bien. Un candado de la base
+asegura que haya un solo procesador, y así ninguna carga de la cola choca con otra.
+Recalcular no toma ese candado: si coincide con el procesado de otro libro del mismo mes y
+serie, uno de los dos falla —el libro queda rechazado, o el recálculo responde con un error— y
+hay que repetirlo.
 
 **Si el servicio se reinicia a la mitad**, lo que estaba procesándose vuelve a la cola
 y la cola se retoma sola al arrancar. Su transacción se había deshecho con la caída,
@@ -239,6 +270,15 @@ Solo un libro archivado se puede eliminar, y eso sí borra sus casillas, sus med
 su archivo del volumen `krishna-libros`; queda anotado en `cruda.carga_eliminada` qué
 libro era y cuándo se eliminó. Archivar y eliminar solo lo pueden hacer la U. Información
 para la Gestión y el administrador.
+
+**Eliminar un libro puede recortar el linaje de mediciones de otros libros.** Los
+indicadores que juntan la serie A con la P guardan su medición con el libro A del mes, pero
+apuntan también a casillas del libro P de la foto y de los libros A de los meses entre la
+foto y ese mes. Al eliminar uno de esos libros se borran sus casillas y lo que apuntaba a
+ellas: las versiones anteriores de esas mediciones quedan con su cifra, pero sin esa parte de
+su linaje. Las vigentes que se ven ya se habían vuelto a calcular sin él al archivarlo, salvo
+las de un mes que entonces no se pudo calcular por observaciones bloqueantes en otro libro:
+esas siguen publicadas y también pierden esa parte de su linaje.
 
 Los errores que nadie previó también terminan como rechazo con motivo, y el detalle
 completo queda en el registro del servicio:
@@ -367,6 +407,13 @@ la cuenta, y entre un pedido y el siguiente hay que esperar dos minutos. Un corr
 **verificado** cuando su dueño usa un enlace que le llegó ahí; cambiarlo lo deja sin
 verificar.
 
+**El tope de enlaces.** Desde la v0.1.60, en 24 horas una persona puede pedirse a lo más cinco
+enlaces, sumando los dos caminos. Cualquiera que sepa su usuario o su correo puede gastárselos
+sin entrar, y dejarla un día sin poder pedirse uno. La salida es `enlace`: los que manda el
+administrador no cuentan para el tope y salen siempre. «¿Olvidaste tu contraseña?» no dice que
+se llegó al tope, porque diría que la cuenta existe; «Cambiar mi contraseña» sí lo dice, y
+pide acudir al administrador.
+
 ### Los dos pasos
 
 Con el enlace, primero la persona configura una app de autenticación en su teléfono
@@ -379,7 +426,8 @@ fallido, igual que una contraseña.
 
 - Un enlace que pide la persona misma —«¿Olvidaste tu contraseña?» o «Cambiar mi contraseña»—
   le pide el código de su app: quien entró a su correo sin tener su teléfono no puede
-  cambiarle la contraseña. Al quinto código equivocado, el enlace deja de servir.
+  cambiarle la contraseña. Al quinto código equivocado, el enlace deja de servir. Cada código
+  equivocado queda en la bitácora como una entrada rechazada.
 - Un enlace que manda el administrador con `enlace` vuelve a configurar la app. Es la
   salida de quien **perdió el teléfono**.
 - **Sin la app no se entra**, desde la v0.1.57. Quien se creó antes de los dos pasos, o
@@ -437,9 +485,12 @@ servidor nuevo basta con clonar el proyecto en `~/krishna` y agregar la misma l�
 nginx acepta veinte intentos de entrada por minuto desde una misma dirección, con diez de
 holgura, contando también los pedidos de enlaces; pasado eso responde «demasiados
 intentos» por un rato. En parra esa dirección sería la misma para todos (ver «Qué falta»).
-La sesión dura diez horas. La cookie no la puede leer la página ni
-la manda otro sitio; con su llave viaja además solo cifrada y solo a `/cvp` (ver «La llave
-de la cookie»).
+La sesión dura diez horas. La cookie no la puede leer la página, y el navegador no la manda
+desde otro sitio. Pero para el navegador el sitio es ubiobio.cl: una página de cualquier otro
+subdominio de ubiobio.cl es el mismo sitio, y puede hacer que el navegador mande a KRISHNA
+pedidos con la cookie de quien tiene la sesión abierta. KRISHNA todavía no revisa de dónde
+viene cada pedido (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §8). Con su llave, la cookie
+viaja además solo cifrada y solo a `/cvp` (ver «La llave de la cookie»).
 
 ### La llave de la cookie
 
@@ -503,7 +554,10 @@ comprueba el despliegue en el paso 10 de la sección 3, antes de borrar las imá
 `/api/` no sirve para esto: responde `200` aunque el servicio no llegue a la base.
 
 **Si parra se reinicia**, las cajas sin root no se levantan solas, aunque el runner sí. Hay
-que volver a entrar y correr `cd ~/krishna && podman compose up -d`.
+que volver a entrar y correr `cd ~/krishna && podman compose up -d`. Si el último despliegue se
+detuvo antes de migrar y cambió `compose.yaml` o una variable del `.env` que este use, eso
+recrea las cajas con la versión nueva sobre la base sin migrar (sección 7): primero hay que
+desplegar bien. Si no cambiaron, vuelven a partir las cajas de antes, con la versión anterior.
 
 **Si un despliegue queda esperando**, el runner no está conectado. GitHub espera hasta 24 horas
 a que vuelva, y después da el despliegue por fallido. Primero, si el servicio está andando:
@@ -526,6 +580,27 @@ systemctl --user restart krishna-runner
 
 **Si hace falta desplegar sin el runner**, el comando `desplegar-krishna` corre los mismos pasos
 del CD con lo último de `develop`. No espera a que pasen las pruebas.
+
+**Si el CI queda en rojo por un aviso de una dependencia**, el CD no corre y parra se queda en la
+versión anterior. El CI revisa todas las versiones fijadas, también las que solo sirven para
+probar o para armar la pantalla: las del backend con `pip-audit -r requisitos.lock`, y las del
+frontend con `npm audit --audit-level=high`. Primero se mira en qué paso falló y si el paquete
+llega a parra:
+
+- Del backend, la imagen instala solo las dependencias del proyecto en `pyproject.toml`.
+  `pytest`, `httpx` y `ruff` están en `requisitos.lock` pero no llegan, y tampoco lo que solo
+  ellos traen.
+- Del frontend, la caja de la pantalla lleva solo lo que arma `npm run build`. Adentro va el
+  código de `react` y `react-dom`, y el de `scheduler`, que trae `react-dom`: eso llega al
+  navegador. Las de `devDependencies`, como `vite` o `typescript`, y lo que ellas traen, sirven
+  solo para armarla.
+
+Si el aviso ya tiene una versión corregida, se sube en un PR. Si no la tiene, se espera: cuando
+salga, se sube en un PR; si antes se retira el aviso, basta relanzar el CI del último commit de
+`develop`. El CD no se relanza: su condición mira el CI que lo lanzó, y ese sigue en rojo. Si el
+paquete no llega a parra y urge desplegar, `desplegar-krishna` lo hace sin esperar las pruebas.
+Los pasos del CI que venían después del aviso no corrieron: después de `pip-audit`, todo lo del
+frontend; después de `npm audit`, la revisión y el armado de la pantalla.
 
 **Si podman dice `disk quota exceeded`**, la cuenta se quedó sin espacio. La cuota es de
 8 GB blandos y 10 GB duros; pasado el blando hay un plazo de gracia, y cuando se vence no
@@ -594,11 +669,27 @@ desechable se borra aunque falle. Prueba que el respaldo vuelve entero en este s
 prueba que vuelva en otro, ni que reprocesar un libro dé las mismas cifras: solo que el archivo
 es idéntico, que es lo que hace falta para reprocesarlo.
 
+**El respaldo y el simulacro corren con el código nuevo sobre la base de antes de migrar.**
+Leen la versión de las migraciones, de cada carga su número, su huella y su ruta, cuántas
+casillas y mediciones hay, y la bitácora entera. Una migración que renombre o borre algo de eso
+va en dos despliegues: primero la migración, con el respaldo y el simulacro como estaban, y en
+uno siguiente el código que lee lo nuevo. Si van juntos, el código nuevo no encuentra lo que
+busca en la base sin migrar, y cada despliegue se detiene antes de migrar. El detalle, y por qué
+con la bitácora van tres despliegues, está en `backend/migraciones/README`.
+
 **Si algo falla, el despliegue se detiene antes de migrar**, con la versión anterior en pie: la
 base no se toca sin un respaldo que se pueda usar. Si el problema es un libro —falta en el
 volumen o cambió desde que llegó—, el registro del despliegue dice de qué carga es. El respaldo
 queda hecho igual, y si alguna vez tuvo ese libro lo sigue guardando como llegó:
 `devolver-libros` lo pone de vuelta (más abajo).
+
+**Pero queda a medio camino.** El servicio y la pantalla siguen en sus cajas con la versión
+anterior, y la base sin migrar. Lo demás ya es nuevo: el código de `~/krishna`, `compose.yaml`,
+los atajos y las imágenes con su nombre. Los comandos de usuarios correrían con el código nuevo
+contra la base sin migrar. Un `podman compose up -d` recrea las cajas solo si cambió
+`compose.yaml` o una variable del `.env` que este use, y entonces levantaría la versión nueva
+sobre ella. Hasta que un despliegue termine bien no se corre ninguno de los dos: se arregla lo
+que lo detuvo y se despliega de nuevo.
 
 **Cuántos quedan.** Los treinta respaldos de despliegue más nuevos, base y libros juntos. De
 `libros/` sale lo que ya no nombra ningún manifiesto: un libro eliminado desde la pantalla sigue
@@ -683,9 +774,13 @@ dos cosas están en «Qué falta».
   toca a la universidad (`docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §10).
 - **La sesión, solo para KRISHNA.** El servidor de la universidad aloja otras
   aplicaciones de estudiantes bajo el mismo nombre. La llave de la cookie la limita a
-  `/cvp`, pero una página de otra aplicación con ese nombre igual puede pedirle datos con
-  ella. Lo único que aísla de verdad es un nombre propio para KRISHNA, y eso lo da la
-  universidad.
+  `/cvp`, pero una página de otra aplicación con ese nombre es del mismo origen y puede
+  pedirle cualquier cosa con ella. Un nombre propio para KRISHNA la deja en otro origen, y
+  eso lo da la universidad. Bajo ubiobio.cl seguiría siendo el mismo sitio, así que no basta.
+- **Revisar de dónde viene cada pedido que cambia algo.** Hoy una página de cualquier otro
+  subdominio de ubiobio.cl puede hacer que el navegador de quien tiene la sesión abierta suba,
+  archive o reintente libros a su nombre. Revisar `Origin` y `Sec-Fetch-Site` es trabajo
+  futuro (`docs/TRABAJO-FUTURO.md`; el detalle, en `docs/SEGURIDAD-DE-LA-AUTENTICACION.md`, §8).
 - **El límite de intentos, uno solo para todos.** nginx cuenta los intentos por la
   dirección que ve. Por HTTPS todos llegan desde el servidor de la universidad, y según la
   documentación de Podman 5.8, Podman sin root cambia la dirección de origen por una
@@ -707,6 +802,42 @@ dos cosas están en «Qué falta».
   se detiene con error y deja arriba los contenedores nuevos; la imagen anterior queda en
   parra, sin nombre, y volver a ella o al respaldo del paso 5 es a mano.
 - **Que las cajas se levanten solas** después de un reinicio del servidor.
+- **Que el despliegue renueve las imágenes de base.** Hoy se bajan a mano (sección 3).
+- **El servicio, sin root.** Ni su receta ni `compose.yaml` le dan otro usuario, así que corre
+  como root dentro de su caja, igual que el proceso principal de nginx. Con Podman sin root, ese
+  root es la cuenta de parra y no el del servidor, pero igual sobra.
+- **Un límite de memoria.** `compose.yaml` no le pone límite de memoria a ninguna caja, y un
+  libro armado a propósito ocupa mucha más que uno real. El tope de 200 MB descomprimidos no
+  alcanza: en el Mac, un libro con la hoja NOMBRE de 20 MB descomprimida, y menos de 50 KB
+  comprimido, tardó 8 segundos y ocupó 430 MB solo en abrirse; con las casillas vacías, 18
+  segundos y 1,3 GB. Crece en proporción al tamaño (se midió con 10, 20 y 40 MB), así que
+  justo bajo el tope serían cerca de 80 segundos y 4 GB, o 3 minutos y 12 GB. Lo puede subir
+  quien maneja libros, o una página de otro subdominio de ubiobio.cl con su sesión. Al menos
+  no se abren más de dos a la vez: uno que se sube y otro que se procesa.
+- **Lo necesario para montarlo en otro servidor.** No se ha hecho nunca; según el código, hace
+  falta:
+  - Podman sin root, con `Linger=yes` en la cuenta para que el runner parta solo.
+  - Una llave de despliegue de solo lectura y el proyecto clonado en `~/krishna`.
+  - El `.env` con `KRISHNA_DB_CLAVE`; `KRISHNA_URL`, con la dirección donde se abrirá la
+    pantalla, y, si se mandan correos, las variables de «El correo». Sin `KRISHNA_URL`, los
+    enlaces llevan a parra, se manden correos o no, y con la llave prendida la cookie va solo a
+    `/cvp`, la carpeta de parra. Las otras dos claves las crea el despliegue. Si se traen los
+    datos de parra, `KRISHNA_CLAVE_DOS_PASOS` se copia de allá: con otra, nadie entra con su
+    app hasta recibir un enlace (sección 7).
+  - El runner con su guardia (sección 3), y los atajos en el `~/.bashrc` (sección 5).
+  - Las tablas antes del primer despliegue. Sin ellas, el simulacro restaura una base vacía,
+    no encuentra lo que busca y detiene el despliegue antes de migrar. Para empezar de cero, se
+    corren a mano los pasos 3, 4 y 6 de la sección 3, con sus comandos de
+    `.github/workflows/cd.yml`: el 4 usa la función `esperar_a_la_base`, que se define antes, y
+    el 6, la línea que define `clave_del_dueno`. Para seguir con los datos de parra, se corren
+    los pasos 3 y 4, se copia entero el volumen `krishna-respaldos` y se vuelve a un respaldo con
+    sus libros (sección 7); sin los libros, el respaldo del primer despliegue también se detiene.
+    Como todavía no existe la caja del servicio, en el comando que restaura y en el de
+    `devolver-libros` (`backend/herramientas/atajos.sh`) va `localhost/krishna_servicio`, la
+    imagen que deja el paso 3, en vez de `"$(k-imagen)"`.
+  - El establecimiento. Ningún comando lo crea, y un libro de un establecimiento que no está
+    en `nucleo.establecimiento` se rechaza al subirlo. Se inserta con su código DEIS, su
+    nombre, su servicio de salud, su tipo de dependencia y quién lo administra.
 - **Datos reales fuera de aquí.** El informe exige que los datos del CESFAM vivan en la
   infraestructura de la Unidad TIC del establecimiento, no en un servidor de la
   universidad.

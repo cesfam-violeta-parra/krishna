@@ -1,6 +1,7 @@
 # KRISHNA — la idea completa
 
-Adónde va el sistema, de principio a fin. La tesis construye el primer tramo.
+Adónde va KRISHNA — Plataforma de Gobernanza de Indicadores para la APS — de principio a fin.
+La tesis construye el primer tramo.
 
 ---
 
@@ -85,7 +86,7 @@ cuatro cortes ejercitan la proyección.
                            con su origen a la vista
 ```
 
-Un módulo, cuatro familias. Y además el **núcleo** sobre el que se paran todos los que
+Un módulo y una familia, IAAPS. Y además el **núcleo** sobre el que se paran todos los que
 vengan después.
 
 ```
@@ -275,7 +276,7 @@ Hoy ese circuito está cortado en **calcular**. Por eso la conducción es reacti
 atención directiva va donde apareció el reclamo, no donde está la brecha mayor.
 
 Cerrarlo es el propósito del sistema. La tesis cierra el tramo `registrar → calcular` para
-cuatro familias, y deja construido el núcleo del que cuelga todo lo demás.
+la familia IAAPS, y deja construido el núcleo del que cuelga todo lo demás.
 
 ---
 
@@ -295,9 +296,12 @@ cuatro familias, y deja construido el núcleo del que cuelga todo lo demás.
          └─────────────────┘
 ```
 
-No es un tablero de indicadores: es **la primera pieza de una plataforma, con su mecanismo
-de crecimiento demostrado**. La demostración no es retórica — está planificada como la
-extracción de un módulo a servicio propio en el incremento 3.
+No es un tablero de indicadores: es **la primera pieza de una plataforma**. Hoy es una sola
+aplicación, y su crecimiento se prueba con los puertos. El cálculo pide las casillas al puerto
+`FuenteDeCasillas`, y una prueba carga, valida y calcula un período con una fuente en memoria,
+sin abrir ningún Excel; lo que el puerto promete se revisa con los dos adaptadores, el del
+Excel y el de memoria (`backend/tests/test_fuente_alternativa.py`). Ningún módulo se separó en
+un servicio propio.
 
 ---
 

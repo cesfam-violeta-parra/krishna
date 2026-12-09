@@ -1,10 +1,18 @@
 # La proyeccion de cumplimiento, sin base de datos: la cifra al cierre si el indicador
-# sigue al ritmo que lleva, y si con eso llega a su meta (A13, OE5).
+# sigue al ritmo que lleva, y si con eso llega a su meta (RF08, OE5).
 
 from decimal import Decimal
 
 import pytest
 
+from krishna.dominio.catalogo import (
+    DENOMINADOR_DEL_REM,
+    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
+    IndicadorDeclarado,
+    ParteDeclarada,
+)
+from krishna.dominio.plantilla import SI_O_NO, PlantillaDeclarada
 from krishna.dominio.proyeccion import (
     ACUMULA,
     CUMPLIDO,
@@ -15,6 +23,7 @@ from krishna.dominio.proyeccion import (
     PROPORCION,
     SIN_META,
     al_cierre,
+    clase_de,
     proyectar,
 )
 
@@ -66,3 +75,61 @@ def test_hacia_abajo_llega_quien_se_queda_bajo_la_meta():
 def test_sin_meta_se_proyecta_pero_no_se_juzga():
     sin_meta = proyectar(ACUMULA, D("1.10"), 10, None, "hacia_arriba")
     assert (sin_meta.al_cierre, sin_meta.estado) == (D("1.32"), SIN_META)
+
+
+# De que clase es cada indicador: eso decide si se lleva a los doce meses o queda como esta.
+
+def receta(**cambios):
+    """Una receta del REM que divide por la poblacion inscrita, como IAAPS-3."""
+    base = {
+        "codigo": "IAAPS-X",
+        "familia": "IAAPS",
+        "anio_normativo": 2026,
+        "enunciado": "Indicador de prueba",
+        "factor": D(1),
+        "denominador_fuente": POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
+        "partes_del_numerador": (ParteDeclarada("A04", "A", {"grupo": "RANGO ETARIO Y SEXO"}),),
+    }
+    return IndicadorDeclarado(**(base | cambios))
+
+
+@pytest.mark.parametrize("fuente", [POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR])
+def test_lo_que_se_divide_por_la_poblacion_se_acumula(fuente):
+    """IAAPS-3: las consultas crecen con el año y la poblacion queda fija."""
+    assert clase_de(receta(denominador_fuente=fuente), es_foto=False, divide_por_una_foto=False) == ACUMULA
+
+
+def test_dos_cifras_del_rem_que_crecen_juntas_son_una_proporcion():
+    """IAAPS-12: los ingresos precoces y todos los ingresos crecen mes a mes, juntos."""
+    precoz = receta(denominador_fuente=DENOMINADOR_DEL_REM)
+
+    assert clase_de(precoz, es_foto=False, divide_por_una_foto=False) == PROPORCION
+
+
+def test_lo_que_se_divide_por_una_foto_de_la_serie_p_se_acumula():
+    """IAAPS-7: las evaluaciones crecen con el año; los niños en control son una foto."""
+    desarrollo = receta(denominador_fuente=DENOMINADOR_DEL_REM)
+
+    assert clase_de(desarrollo, es_foto=False, divide_por_una_foto=True) == ACUMULA
+
+
+def test_una_foto_queda_como_foto_aunque_divida_por_la_poblacion():
+    """IAAPS-9.1: las personas en control de salud mental se cuentan a una fecha."""
+    assert clase_de(receta(), es_foto=True, divide_por_una_foto=False) == FOTO
+
+
+def test_una_foto_que_divide_por_otra_foto_sigue_siendo_foto():
+    """IAAPS-18: los niños con estado nutricional normal y los niños en control salen los dos
+    de P2, a una fecha. Que el denominador sea del REM no la vuelve algo que se acumula."""
+    normalidad = receta(denominador_fuente=DENOMINADOR_DEL_REM)
+
+    assert clase_de(normalidad, es_foto=True, divide_por_una_foto=True) == FOTO
+
+
+def test_lo_que_no_tiene_un_ritmo_que_seguir_no_se_proyecta():
+    """Una plantilla se anota por corte; sin partes no hay cifra; sin fuente, nada que dividir."""
+    plantilla = PlantillaDeclarada(SI_O_NO, "¿Esta autoevaluado en el modelo MAIS?")
+
+    assert clase_de(receta(plantilla=plantilla), es_foto=False, divide_por_una_foto=False) is None
+    assert clase_de(receta(partes_del_numerador=()), es_foto=False, divide_por_una_foto=False) is None
+    assert clase_de(receta(denominador_fuente=None), es_foto=False, divide_por_una_foto=False) is None

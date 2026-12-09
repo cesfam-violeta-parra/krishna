@@ -59,7 +59,9 @@ LIMITE_DE_LA_SINTESIS = 3
 
 
 @pytest.fixture
-def servicio(principal, motor, usuarios, conexion, monkeypatch, tmp_path):  # noqa: F811
+def servicio(
+    principal, motor, usuarios, conexion, monkeypatch, tmp_path  # noqa: F811
+):
     """El servicio con el catalogo, el CESFAM, un usuario de cada rol y un dia fijo.
 
     El referente es de Curso de Vida, la unidad del ingreso precoz (IAAPS-12) y no la de
@@ -96,7 +98,9 @@ def numero(valor):
     return Decimal(str(valor))
 
 
-def test_un_anio_de_trabajo_de_punta_a_punta(servicio, libro_de_prueba, libro_p_de_prueba, libro_de_marzo_de_2025):  # noqa: F811
+def test_un_anio_de_trabajo_de_punta_a_punta(
+    servicio, libro_de_prueba, libro_p_de_prueba, libro_de_marzo_de_2025  # noqa: F811
+):
     uig = con_sesion(servicio, INFORMACION_PARA_LA_GESTION)
     gestion = con_sesion(servicio, GESTION_ESTRATEGICA)
     direccion = con_sesion(servicio, DIRECCION)

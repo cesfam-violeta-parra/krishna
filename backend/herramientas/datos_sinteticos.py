@@ -19,7 +19,6 @@ from krishna.ingesta.excel import es_casilla_de_dato
 # dice la hoja NOMBRE viene ya escrito en el formato, y es lo que el sistema lee.
 BACKEND = Path(__file__).parents[1]
 FORMATOS = {
-    ("A", 2024): BACKEND.parent / "formatos-rem" / "2024" / "SA_24_V1.1.xlsm",
     ("A", 2025): BACKEND.parent / "formatos-rem" / "2025" / "SA_25_V1.5.xlsm",
     ("A", 2026): BACKEND.parent / "formatos-rem" / "2026" / "SA_26_V1.2(19.02.26).xlsm",
     ("P", 2026): BACKEND.parent / "formatos-rem" / "2026" / "SP_26_V1.2.xlsm",

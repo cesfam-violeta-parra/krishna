@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from krishna.dominio.catalogo import META_NO_APLICA, META_NUMERO, IndicadorDeclarado
 from krishna.dominio.indice import (
     CERO_DE_CERO,
     INCOMPLETO,
@@ -11,6 +12,7 @@ from krishna.dominio.indice import (
     cumplido,
     esperado,
     nota_del_corte,
+    por_que_no_se_evalua,
     tramo_de,
 )
 
@@ -136,3 +138,53 @@ def test_sin_nada_que_evaluar_no_hay_tramo():
 
     assert nota.aportes == ()
     assert nota.tramo is None
+
+
+def test_el_cuarto_corte_se_mide_pero_no_lleva_rebaja():
+    """La rebaja del año se aplica en los tres primeros cortes; el tramo se dice igual."""
+    assert [nota_del_corte(corte, []).con_rebaja for corte in (1, 2, 3, 4)] == [True, True, True, False]
+
+    cuarto = nota_del_corte(4, [indicador("A", 5, D(50))])
+    assert cuarto.tramo == (4, D(12))
+    assert not cuarto.con_rebaja
+
+
+# Que indicador entra a la nota de un corte, y por que no entra el que no.
+
+def receta(peso="5", cortes=(1, 2, 3, 4)):
+    return IndicadorDeclarado(
+        codigo="IAAPS-X", familia="IAAPS", anio_normativo=2026, enunciado="Indicador de prueba",
+        factor=D(1), denominador_fuente=None, partes_del_numerador=(),
+        peso_en_el_indice=D(peso), cortes=cortes,
+    )
+
+
+def test_entra_el_que_pesa_y_se_evalua_en_el_corte_aunque_no_tenga_meta():
+    """Sin meta entra igual: no queda fuera de la nota."""
+    assert por_que_no_se_evalua(receta(), META_NUMERO, 1) is None
+    assert por_que_no_se_evalua(receta(), None, 1) is None
+
+
+def test_lo_que_no_pesa_se_mide_para_conocer_la_linea_base():
+    """IAAPS-16 e IAAPS-19 pesan cero este año."""
+    assert por_que_no_se_evalua(receta(peso="0"), META_NUMERO, 1) == (
+        "No pesa en el índice: este año se mide para conocer la línea base."
+    )
+
+
+def test_una_meta_que_no_aplica_saca_al_indicador_de_la_nota():
+    assert por_que_no_se_evalua(receta(), META_NO_APLICA, 1) == "La meta dice que este año no se evalúa."
+
+
+def test_fuera_de_sus_cortes_no_se_evalua():
+    """IAAPS-1, la autoevaluacion MAIS, solo en los cortes 3 y 4."""
+    solo_al_final = receta(cortes=(3, 4))
+
+    assert por_que_no_se_evalua(solo_al_final, META_NUMERO, 1) == "Se evalúa solo en los cortes 3, 4."
+    assert por_que_no_se_evalua(solo_al_final, META_NUMERO, 3) is None
+
+
+def test_si_hay_mas_de_una_razon_se_dice_la_primera():
+    """Primero el peso, despues la meta, despues el corte."""
+    assert "línea base" in por_que_no_se_evalua(receta(peso="0", cortes=(3,)), META_NO_APLICA, 1)
+    assert por_que_no_se_evalua(receta(cortes=(3,)), META_NO_APLICA, 1) == "La meta dice que este año no se evalúa."

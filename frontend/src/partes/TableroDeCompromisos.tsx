@@ -1,4 +1,4 @@
-// Los compromisos en un tablero, con una columna por estado (RF12, HU-12).
+// Los compromisos en un tablero, con una columna por estado (RF12).
 //
 // Arrastrar una tarjeta a otra columna es anotarle un seguimiento. Al soltarla pide una
 // nota opcional, y recien con Guardar queda anotado: lo anotado no se borra, y arrastrar

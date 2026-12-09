@@ -30,7 +30,7 @@ function conMayuscula(texto: string) {
 }
 
 // Lo que explica el estado, en palabras. Es lo que abre la «i».
-export function porQue(indicador: IndicadorEnSuCorte, corte: number) {
+function porQue(indicador: IndicadorEnSuCorte, corte: number) {
   // Lo de la serie P es una foto: no «lleva» nada acumulado, tiene lo que habia a junio.
   const foto = indicador.a_la_fecha
   const aFecha = foto ? `a ${MESES[foto - 1]}` : `a ${HASTA_QUE_MES[corte]}`

@@ -4,6 +4,14 @@ Guion y acta de la actividad A15: mostrar a Dirección que KRISHNA — Plataform
 Gobernanza de Indicadores para la APS — calcula y proyecta la familia IAAPS por corte, y
 que cada rol entra solo a lo suyo.
 
+> **Es el acta del incremento 2, tal como se usó.** Para preparar una demostración hoy,
+> los usuarios se crean con los atajos de la terminal —`crear-usuario`, `asignar-unidad` y los
+> demás; `ayuda` los muestra— o con los comandos de
+> [`DESPLIEGUE-PARRA.md`](DESPLIEGUE-PARRA.md), sección 5 («Usuarios»). Los de «Un usuario por
+> rol», más abajo, son los de entonces: hoy `crear` pide `--correo`, los comandos llevan
+> `--no-deps` para no bajar las cajas, y desde la v0.1.57 nadie entra sin la app de
+> autenticación.
+
 > **Todo opera sobre datos sintéticos.** La demostración prueba que el flujo funciona, no
 > que las cifras sean las del CESFAM. Eso lo prueba el contraste contra el cálculo manual,
 > en el incremento 4. Hay que decirlo al empezar.

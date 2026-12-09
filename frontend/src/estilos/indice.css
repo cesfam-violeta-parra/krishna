@@ -127,11 +127,6 @@
   background: repeating-linear-gradient(135deg, var(--azul-borde) 0 3px, var(--azul-claro) 3px 6px);
 }
 
-.leyenda-tramos {
-  flex-basis: 100%;
-  color: var(--texto-tenue);
-}
-
 /* La columna puede quedar mas angosta que lo que lleva adentro, igual que la lista de
    metas: sin eso, en un telefono, el enunciado mas largo estiraba la tarjeta. */
 .lista-indice {

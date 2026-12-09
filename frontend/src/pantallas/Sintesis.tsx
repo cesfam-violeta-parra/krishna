@@ -10,6 +10,7 @@
 // Verde y rojo dicen aqui lo mismo que en el resto del sistema: si alcanza lo esperado
 // del corte. Lo que no se sabe va en gris, y no se pinta de ningun color de cumplimiento.
 
+import { api } from '../datos/api'
 import type { CuadroSintesis, EstadoEnLaSintesis, IndicadorDelCatalogo } from '../datos/tipos'
 import { useEstablecimientos } from '../datos/useEstablecimientos'
 import { useSintesis } from '../datos/useSintesis'
@@ -265,7 +266,7 @@ export default function Sintesis(props: Props) {
 
       {elegido !== null && (
         <div className="sintesis-acciones">
-          <BotonExportar direccion={`api/establecimientos/${elegido}/sintesis/exportar`} que="el cuadro síntesis" />
+          <BotonExportar alExportar={(formato) => api.exportarSintesis(elegido, formato)} que="el cuadro síntesis" />
         </div>
       )}
 

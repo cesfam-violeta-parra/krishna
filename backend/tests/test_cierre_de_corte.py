@@ -39,7 +39,9 @@ def cesfam(conexion):
     ).scalar()
 
 
-def subir(motor, ruta):  # noqa: F811
+def subir(
+    motor, ruta  # noqa: F811
+):
     carga = guardar_libro(motor, LibroREM(ruta), "pytest")
     procesar_carga(motor, carga["id"], abrir)
     return carga
@@ -55,7 +57,9 @@ def iaaps_3(estado):
 
 
 @pytest.fixture
-def con_marzo(conexion, motor, libro_de_prueba):  # noqa: F811
+def con_marzo(
+    conexion, motor, libro_de_prueba  # noqa: F811
+):
     """Un libro de marzo procesado y la meta de IAAPS-3 puesta. Devuelve la meta."""
     subir(motor, libro_de_prueba("MARZO"))
     return poner(conexion, "1.3")
@@ -102,7 +106,9 @@ def test_corregir_la_meta_despues_no_cambia_lo_cerrado(conexion, con_marzo):
     assert tres["hoy"]["que_cambio"] == ["meta"] and tres["hoy"]["meta"] == Decimal("2.0")
 
 
-def test_un_libro_que_llega_despues_aparece_como_cambio(conexion, motor, con_marzo, libro_de_prueba):  # noqa: F811
+def test_un_libro_que_llega_despues_aparece_como_cambio(
+    conexion, motor, con_marzo, libro_de_prueba  # noqa: F811
+):
     cerrar_corte(conexion, cesfam(conexion), 2026, 1, EN_JUNIO, quien="gestion")
     al_cerrar = iaaps_3(estado_en_el_corte(conexion, cesfam(conexion), EN_JUNIO))["valor"]
 

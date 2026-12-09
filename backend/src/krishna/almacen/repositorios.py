@@ -1,4 +1,4 @@
-﻿# El adaptador de almacenamiento para la carga de un libro y el calculo de sus
+# El adaptador de almacenamiento para la carga de un libro y el calculo de sus
 # indicadores: aqui vive el SQL, y en ninguna otra parte de ese camino.
 #
 # Cada funcion recibe la conexion ya abierta y devuelve datos simples. Quien las llama
@@ -483,10 +483,15 @@ def recetas_cruzadas(conexion, anio_normativo):
 
 
 def libros_a_la_vista(conexion, establecimiento_id, anios, procesadas):
-    """El libro que cuenta de cada mes y serie, como {(año, mes, serie): carga}.
+    """El libro del que salen, en cada mes y serie, los indicadores que juntan dos series
+    (calcular_cruzadas), como {(año, mes, serie): carga}.
 
-    Es el ultimo que se proceso. Si ese esta archivado, el mes no tiene libro: archivar
-    el mas nuevo deja ese mes sin cifras en las pantallas, y aqui tambien.
+    Es el ultimo que se subio de los que ya se procesaron —el de id mas alto entre los
+    que estan en un estado de procesadas—, aunque otro haya terminado de procesarse
+    despues. Los indicadores de una sola serie no lo miran: para ellos vale la medicion
+    del ultimo libro procesado o recalculado. Los dos solo difieren si se reintenta o
+    recalcula un libro viejo cuando ya hay uno nuevo. Si este libro esta archivado, el
+    mes no tiene libro y no hay cruzados de ese mes.
     """
     filas = conexion.execute(
         text(

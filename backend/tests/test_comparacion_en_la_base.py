@@ -1,5 +1,6 @@
-# Comparar IAAPS completa entre dos años con libros de verdad (RF16, HU-07): el mismo corte
-# de cada año, cada cifra con la receta de su año, y los compromisos de entremedio.
+# Comparar IAAPS completa entre dos años (RF16), con libros sintéticos armados sobre el
+# formato del MINSAL: el mismo corte de cada año, cada cifra con la receta de su año, y
+# los compromisos de entremedio.
 
 from datetime import date
 from pathlib import Path
@@ -49,7 +50,9 @@ def fila(comparacion, corte, codigo):
     return next(i for i in comparacion["cortes"][corte - 1]["indicadores"] if i["codigo"] == codigo)
 
 
-def test_cada_corte_pone_un_anio_al_lado_del_otro(conexion, motor, libro_de_prueba, libro_de_marzo_de_2025):  # noqa: F811
+def test_cada_corte_pone_un_anio_al_lado_del_otro(
+    conexion, motor, libro_de_prueba, libro_de_marzo_de_2025  # noqa: F811
+):
     # La poblacion de 2024 es la que divide los indicadores de 2025.
     conexion.execute(text(
         "INSERT INTO nucleo.poblacion_inscrita_validada (establecimiento_id, anio, cantidad, fuente, registrado_por)"
@@ -69,7 +72,9 @@ def test_cada_corte_pone_un_anio_al_lado_del_otro(conexion, motor, libro_de_prue
     assert (hospitalizaciones["codigo_entonces"], hospitalizaciones["como_era"]) == (None, NO_EXISTIA)
 
 
-def test_los_compromisos_de_entremedio_van_al_lado(conexion, motor):  # noqa: F811
+def test_los_compromisos_de_entremedio_van_al_lado(
+    conexion, motor  # noqa: F811
+):
     def anotar(tipo=COMPROMISO):
         pedido = (
             CompromisoPedido(COMPROMISO, "Rescatar gestantes", "Matrona", date(2026, 11, 30))
@@ -90,7 +95,9 @@ def test_los_compromisos_de_entremedio_van_al_lado(conexion, motor):  # noqa: F8
     }
 
 
-def test_solo_se_comparan_dos_anios_con_catalogo(conexion, motor):  # noqa: F811
+def test_solo_se_comparan_dos_anios_con_catalogo(
+    conexion, motor  # noqa: F811
+):
     with pytest.raises(ComparacionRechazada, match="dos años distintos"):
         comparar(conexion, cesfam(conexion), 2026, 2026, HOY)
     with pytest.raises(ComparacionRechazada, match="no tiene indicadores de 2019"):

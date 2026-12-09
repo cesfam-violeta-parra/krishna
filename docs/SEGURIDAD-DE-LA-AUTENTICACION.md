@@ -7,7 +7,10 @@ autenticación) y 0.1.40 (el código QR visible en parra). Revisado el 10 de nov
 2026 con la 0.1.52, en que la entrada ya no deja saber qué cuentas existen y la cookie de
 la sesión tiene una llave para viajar solo cifrada (§7 y §8), y con la 0.1.54, en que el
 secreto de la app se guarda cifrado (§9). Revisado el 12 de noviembre de 2026 con la 0.1.57,
-en que nadie entra sin la app (§6).
+en que nadie entra sin la app (§6). Revisado el 9 de diciembre de 2026 con la 0.1.60, en que
+los intentos que llegan a la vez se cuentan de a uno, «¿Olvidaste tu contraseña?» tiene un
+tope y los códigos equivocados de un enlace quedan en la bitácora (§5 a §7), y se corrigió lo
+que esta guía decía de `SameSite` (§3, §8 y §12).
 
 ---
 
@@ -62,12 +65,16 @@ Desde el incremento 2, antes de este trabajo:
 - **La contraseña se guarda procesada con argon2id**, hecho para ser lento: probar
   millones de contraseñas contra una base filtrada cuesta demasiado.
 - **La sesión es un token al azar** en una cookie que la página no puede leer (`HttpOnly`)
-  y que el navegador no manda desde otro sitio (`SameSite=Strict`). En la base queda solo
+  y que el navegador no manda desde otro sitio (`SameSite=Strict`). Para el navegador, el
+  sitio de parra.chillan.ubiobio.cl es ubiobio.cl: una página de cualquier otro subdominio
+  de ubiobio.cl es el mismo sitio, y sus pedidos llevan la cookie (§8). En la base queda solo
   su huella sha256. Cerrar sesión o desactivar al usuario la corta al instante. Dura diez
   horas.
-- **Usuario o contraseña equivocados reciben el mismo mensaje, y tardan lo mismo**: así no
-  se puede averiguar qué usuarios existen. Hasta la v0.1.52 eso valía solo hasta el cuarto
-  intento (§7).
+- **Usuario o contraseña equivocados reciben el mismo mensaje**: así no se puede averiguar
+  qué usuarios existen. Hasta la v0.1.52 eso valía solo hasta el cuarto intento (§7). Todos
+  los intentos pasan por argon2, que es casi todo lo que tarda la respuesta. Una cuenta sin
+  bloquear, con la contraseña equivocada, hace dos consultas más que una que no existe: esa
+  diferencia se puede medir solo hasta que la cuenta se bloquea.
 - **Cinco intentos fallidos seguidos bloquean la cuenta quince minutos.**
 - **nginx acepta veinte intentos de entrada por minuto desde una misma dirección**, con
   diez de holgura. En parra esa dirección no es la de cada computador (§12).
@@ -105,15 +112,29 @@ al menos 10 caracteres, sin el nombre de usuario.
 **«¿Olvidaste tu contraseña?»**, en la entrada, pide el usuario o el correo y manda un
 enlace que vence en una hora:
 
-- Responde lo mismo exista o no la cuenta, y el correo sale después de responder: no se
+- Responde antes de buscar la cuenta (desde la v0.1.60): buscarla, abrir el enlace y mandar
+  el correo van después de responder. Así responde lo mismo exista o no la cuenta, y no se
   puede averiguar quién tiene cuenta, ni por lo que dice ni por lo que tarda.
-- Entre un pedido y el siguiente hay que esperar dos minutos, para que nadie llene de
-  enlaces el correo de otro.
+- Entre un pedido y el siguiente hay que esperar dos minutos, y en 24 horas se piden a lo
+  más cinco (desde la v0.1.60). Cualquiera que sepa un usuario o un correo puede pedirlos
+  sin entrar, y cada pedido es un correo más y un enlace más donde probar códigos: con la
+  espera sola serían hasta 720 al día.
+- **El tope tiene un costo.** Quien pida esos cinco deja a la persona 24 horas sin poder
+  pedirse un enlace. La salida es el administrador: sus enlaces no cuentan para el tope, y
+  siempre puede mandar uno. La pantalla no dice que se llegó al tope, porque diría que la
+  cuenta existe: responde lo de siempre, que termina en «Si no llega, pídeselo al
+  administrador.».
+- Los pedidos a una misma cuenta se atienden de a uno (desde la v0.1.60): el que llega
+  espera a que el anterior termine y ve su enlace. Así la espera y el tope valen también
+  para pedidos seguidos o a la vez.
 - Cuenta para el mismo límite de intentos de nginx que la entrada.
 
 **Cambiarla desde adentro**, con «Cambiar mi contraseña» en el menú de sus iniciales, arriba
 a la derecha, manda también un enlace al correo. Tener la sesión abierta no basta: puede ser
-un computador que otro dejó abierto.
+un computador que otro dejó abierto. Cuenta para la misma espera y el mismo tope, y pasado el
+tope responde «Se llegó al tope de cinco enlaces en 24 horas. Pídele uno al administrador del
+sistema.». No espera el turno de la cuenta: dos pedidos suyos en el mismo instante pueden
+pasar los dos, pero cada uno pide la sesión.
 
 **Cada enlace**:
 
@@ -142,7 +163,9 @@ que pone una contraseña a mano (`docs/DESPLIEGUE-PARRA.md`, «Usuarios»).
 
 **El código es el TOTP del RFC 6238**: HMAC-SHA1, 6 dígitos, uno nuevo cada 30 segundos.
 Lo calculan KRISHNA y la app con un secreto de 160 bits al azar que comparten. El cálculo
-se prueba con los valores de referencia del RFC.
+se prueba con los valores de referencia del RFC. SonarCloud marca el SHA1 como inseguro, y es
+un falso positivo: es el del RFC y el que leen todas las apps, y la debilidad conocida de
+SHA1, encontrar dos textos con la misma huella, no alcanza a un HMAC.
 
 **El enlace va en dos pantallas** (desde la v0.1.41). Primero la app: si toca configurarla,
 un código QR (`otpauth://totp/KRISHNA:usuario?…`) y la clave para escribirla a mano si no se
@@ -156,9 +179,16 @@ mientras se escribe la contraseña. Antes iban las dos cosas en la misma pantall
 
 - Se acepta el de los 30 segundos anteriores y el de los siguientes, porque los relojes del
   teléfono y del servidor nunca van exactos.
-- Cada código sirve una sola vez, ni siquiera el que se usó al configurar la app.
+- Cada código sirve una sola vez, ni siquiera el que se usó al configurar la app. Tampoco
+  si llega dos veces a la vez, en dos entradas o en una entrada y un enlace: solo uno de los
+  dos lo usa, y la marca del último código usado nunca retrocede.
 - Un código equivocado cuenta como un intento fallido: al quinto, la cuenta se bloquea
   quince minutos, igual que con la contraseña.
+- **Los intentos que llegan a la vez se cuentan de a uno** (desde la v0.1.60). argon2
+  compara la contraseña sin candado; después la fila de la cuenta se relee con candado, y el
+  bloqueo, el contador y el último código usado salen de esa relectura. Antes, varias
+  contraseñas equivocadas mandadas a la vez podían contar como una, y un mismo código mandado
+  dos veces a la vez podía abrir dos sesiones, o confirmar un enlace y además abrir una sesión.
 
 **Qué pide cada enlace:**
 
@@ -166,6 +196,10 @@ mientras se escribe la contraseña. Antes iban las dos cosas en la misma pantall
 |---|---|
 | El primero, o uno que manda el administrador | La configura de nuevo. Es la salida de quien perdió el teléfono |
 | Uno que pide la persona misma, si ya tiene la app | Pide el código de su app: quien entró a un correo ajeno sin el teléfono no puede cambiar la contraseña. Al quinto código equivocado, el enlace deja de servir |
+
+Cada código equivocado que se escribe en un enlace queda en la bitácora como una entrada
+rechazada, con su motivo, y el quinto dice además que el enlace se cerró (desde la v0.1.60).
+Cuenta solo para el enlace, no para el bloqueo de la cuenta.
 
 **Sin la app no se entra** (desde la v0.1.57). Hasta esa versión, quien se creó antes de
 los dos pasos, o tenía una contraseña puesta a mano, entraba solo con la contraseña, y RF20
@@ -204,7 +238,9 @@ bloqueo:
 El mensaje dice la regla para que la entienda quien de verdad quedó bloqueado, sin que
 nadie más sepa si lo está. Durante el bloqueo la contraseña pasa por argon2 igual, y la
 respuesta no dice si coincidía: si lo dijera, se podrían seguir probando contraseñas
-mientras dura.
+mientras dura. Hace además las mismas consultas que una cuenta que no existe: una lectura y la
+bitácora. No pasa por la relectura con candado que agregó la v0.1.60 (§6), porque esa consulta
+de más se notaría en el tiempo.
 
 **El código de la app sí avisa.** Al quinto código equivocado responde «Demasiados intentos
 fallidos…», porque quien llega al código ya escribió bien la contraseña. La bitácora anota
@@ -213,7 +249,9 @@ cada bloqueo, con su motivo, como antes.
 **Lo que no se corrigió: cualquiera puede bloquear a otro.** Basta saber su nombre de
 usuario y mandar cinco contraseñas equivocadas cada quince minutos. Tiene dos salidas: el
 enlace de «¿Olvidaste tu contraseña?» desbloquea la cuenta, aunque obliga a poner otra
-contraseña, y el administrador puede mandar uno. Lo que lo corrige de verdad es contar los
+contraseña, y el administrador puede mandar uno. Desde la v0.1.60, quien bloquea puede además
+gastarle los cinco enlaces del día (§5), y entonces queda solo el del administrador. Lo que lo
+corrige de verdad es contar los
 intentos por cuenta y por dirección de origen, y por HTTPS KRISHNA todavía no conoce esa
 dirección (§12).
 
@@ -257,9 +295,22 @@ estos documentos, no hacía nada. Ahora la nombra, y una prueba
 (`tests/test_variables_de_entorno.py`) revisa que cada variable que lee el backend le llegue
 al servicio, salvo tres que en parra no van, cada una con su razón.
 
-**La carpeta no aísla del todo.** Una página de otra aplicación con el mismo nombre, por
-HTTPS, puede pedirle datos a `/cvp/api/…`, y el navegador le agrega la cookie, porque es el
-mismo sitio. Lo único que aísla de verdad es un nombre propio para KRISHNA (§12).
+**Ni la carpeta ni el nombre aíslan del todo.** Una página de otra aplicación con el mismo
+nombre, por HTTPS, es del mismo origen que KRISHNA: puede pedirle cualquier cosa a
+`/cvp/api/…`, el navegador le agrega la cookie y la página lee la respuesta. Una página de
+cualquier otro subdominio de ubiobio.cl es de otro origen pero del mismo sitio, y
+`SameSite=Strict` tampoco la frena: sus pedidos llevan la cookie, aunque no pueda leer las
+respuestas.
+
+**No hay chequeo de origen.** KRISHNA no revisa de dónde viene un pedido que cambia algo: no
+mira `Origin` ni `Sec-Fetch-Site`. Revisarlos queda como trabajo futuro
+(`docs/TRABAJO-FUTURO.md`), porque solo se puede probar de verdad en parra. Mientras tanto, una
+página de otro subdominio de ubiobio.cl puede hacer que el navegador de quien tiene la sesión
+abierta mande los pedidos que no llevan JSON: subir un libro, archivar todos los libros,
+reintentar, archivar o sacar del archivo uno por su número, y pedir el enlace de «Cambiar mi
+contraseña». La bitácora los anota a nombre de esa persona. Los pedidos con JSON y los DELETE
+no pasan: el navegador pide permiso antes de mandarlos, y KRISHNA no se lo da. Las
+exportaciones, que son GET, también se pueden provocar, y quedan en la bitácora a su nombre.
 
 **Cómo se comprobó:** pruebas que miran la cookie que responde el servicio, con la llave y
 sin ella, al entrar y al salir, y que `compose.yaml` pase la variable. Cada una falla si se
@@ -340,9 +391,9 @@ lo manda.
 
 ## 11 · Cómo se comprobó
 
-- **619 pruebas automáticas** del backend, que corren en cada push: los valores del RFC
-  6238, la vida de cada enlace, los bloqueos, los códigos repetidos, qué rutas atienden
-  sin sesión y cuáles con ella.
+- **882 pruebas automáticas** del backend, que corren en cada push: los valores del RFC
+  6238, la vida de cada enlace, el tope de enlaces, los bloqueos, los códigos repetidos, los
+  intentos que llegan a la vez, qué rutas atienden sin sesión y cuáles con ella.
 - **En el navegador**, en el Mac, de punta a punta:
   - Crear un usuario y recibir el enlace.
   - Configurar la app con el QR, con un código equivocado y con uno bueno, y recién
@@ -370,11 +421,17 @@ lo manda.
   cookie (§8). Mientras alguien entre por la 8006, la llave lo deja afuera. Cuando nada de
   ese nombre vaya por HTTP, la universidad puede mandar HSTS (§10).
 - **Un nombre propio para KRISHNA.** La llave limita la cookie a `/cvp`, pero una página de
-  otra aplicación con el mismo nombre igual puede pedirle datos con ella (§8). Lo que aísla
-  es un nombre propio, y eso lo da la universidad.
+  otra aplicación con el mismo nombre es del mismo origen y puede pedirle cualquier cosa con
+  ella (§8). Un nombre propio la deja en otro origen, y eso lo da la universidad. Bajo
+  ubiobio.cl seguiría siendo el mismo sitio: no reemplaza al punto siguiente.
+- **Revisar de dónde viene cada pedido que cambia algo** (`Origin` y `Sec-Fetch-Site`). Hoy
+  no se revisa (§8), y una página de otro subdominio de ubiobio.cl puede subir, archivar o
+  reintentar libros con la sesión de otro. Lo que falta, y por qué quedó fuera, está en
+  `docs/TRABAJO-FUTURO.md`.
 - **Que nadie pueda bloquear a otro.** Con cinco contraseñas equivocadas cada quince
-  minutos, cualquiera puede tener bloqueada una cuenta ajena (§7). Para contar los intentos
-  por cuenta y por dirección hace falta lo del punto siguiente.
+  minutos, cualquiera puede tener bloqueada una cuenta ajena (§7), y con cinco pedidos de
+  «¿Olvidaste tu contraseña?» dejarla un día sin enlaces propios (§5). Para contar los
+  intentos por cuenta y por dirección hace falta lo del punto siguiente.
 - **El límite de nginx, uno solo para todos.** nginx cuenta los intentos por la dirección
   que ve, y en parra esa no es la de cada computador. Por HTTPS todos llegan desde el
   servidor de la universidad, y según la documentación de Podman 5.8, Podman sin root
@@ -394,6 +451,16 @@ lo manda.
 - **Decidir si se guarda una copia de `KRISHNA_CLAVE_DOS_PASOS` fuera de parra.** Sin ella,
   un respaldo restaurado en otro servidor deja a todos sin su app hasta recibir un enlace;
   con ella, esa copia hay que cuidarla como a la base.
+- **La bitácora nombra a cada persona por su nombre de usuario, y ese nombre se puede volver
+  a usar.** Al renombrar a alguien, el nombre anterior queda libre para otra persona. A quien
+  se renombró se lo puede además eliminar, porque eliminar mira solo lo que registró con su
+  nombre de ahora. Si otra persona recibe el nombre viejo, la bitácora mezcla a las dos. El
+  cambio de nombre queda anotado, así que el rastro se puede seguir a mano. Lo corrige no dar
+  un nombre que ya aparezca en la bitácora.
+- **Un referente ve las observaciones de todo el libro.** En el mes de un indicador de su
+  unidad, «Libro de origen» muestra las observaciones de validación de todas las hojas del
+  libro, también las de secciones que alimentan indicadores de otras unidades. Son cifras
+  agregadas, sin datos de personas.
 - **En producción**, todo esto vive en la infraestructura TIC del CESFAM. Lo natural ahí
   sería entrar con las cuentas de la institución.
 
@@ -420,4 +487,4 @@ lo manda.
 | «Cambiar mi contraseña», en la barra de arriba | `frontend/src/partes/BarraSuperior.tsx` |
 | Límite de intentos y cabeceras de seguridad | `frontend/nginx.conf` y `frontend/cabeceras-de-seguridad.conf` |
 | Configuración del correo y de la dirección | `compose.yaml` y el `.env` de parra |
-| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_rutas_protegidas.py`, `test_variables_de_entorno.py` y `test_secreto_cifrado.py` |
+| Las pruebas | `backend/tests/test_dos_pasos.py`, `test_enlaces_de_clave.py`, `test_comando_usuarios.py`, `test_correo.py`, `test_acceso*.py`, `test_entradas_a_la_vez.py`, `test_rutas_protegidas.py`, `test_variables_de_entorno.py` y `test_secreto_cifrado.py` |

@@ -5,16 +5,24 @@
 # la esquina de arriba a la izquierda y None en el resto. En la hoja A04 eso afecta
 # a 1.023 celdas.
 
+import errno
+import logging
 import re
 import zipfile
+import zlib
+from contextlib import contextmanager
+from xml.etree.ElementTree import ParseError
 
 import openpyxl
 from openpyxl.cell.read_only import EmptyCell
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import coordinate_to_tuple
+from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.worksheet.cell_range import CellRange
 
 from krishna.comun.errores import FuenteNoDisponible
+
+log = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -120,16 +128,58 @@ class HojaLeida:
         return self.cell(fila, columna)
 
 
+# Lo que lanzan openpyxl y zipfile al leer un archivo que no trae un libro que se pueda
+# leer. Un .zip o un .ods renombrados no traen [Content_Types].xml: KeyError. Un .docx
+# renombrado no trae hoja de calculo: OSError. Una parte que no es XML da ParseError. Una
+# que openpyxl no entiende da ValueError, como una celda que dice ser fecha y no lo es. Una
+# parte dañada da BadZipFile o zlib.error. Una con una version del formato ZIP o un metodo
+# de compresion que zipfile no conoce da NotImplementedError: pasa con el Deflate64 de
+# 7-Zip. Una que dice venir cifrada da RuntimeError. Una que se acaba antes del largo que
+# declara da EOFError. Y una posicion dañada, que manda a leer antes del comienzo del
+# archivo, da OSError con EINVAL. InvalidFileException es por la extension y solo llega por
+# la terminal: la subida solo acepta .xlsm y .xlsx.
+#
+# Un atributo que tiene que ser un numero y trae texto, como el tamaño de una letra en los
+# estilos o un margen de la hoja, da TypeError, y ese no esta aqui: TypeError es tambien lo
+# que lanza un error de programacion, y traducirlo lo esconderia. Al subir un archivo asi,
+# la ruta responde 500, lo borra y no deja ninguna carga.
+_NO_ES_UN_LIBRO = (
+    KeyError, OSError, ParseError, ValueError, zipfile.BadZipFile, zlib.error, InvalidFileException,
+    NotImplementedError, RuntimeError, EOFError,
+)
+
+
+@contextmanager
+def fallas_del_archivo(ruta):
+    """Lo que falla adentro por culpa del archivo sale como FuenteNoDisponible, con la causa
+    en el registro. Una falla del sistema sale tal cual."""
+    try:
+        yield
+    except _NO_ES_UN_LIBRO as falla:
+        # Un OSError es culpa del archivo si no trae numero de error, como el de openpyxl, o
+        # si es EINVAL, el de una posicion dañada. Con otro numero es una falla del sistema,
+        # como no tener permiso o un disco que falla, y sigue siendo un error. El archivo que
+        # falta lo dice LibroREM con su frase.
+        if isinstance(falla, OSError) and falla.errno not in (None, errno.EINVAL):
+            raise
+        # La causa queda en el registro: si alguna vez es una falla de verdad, ahi se ve.
+        log.warning("No se pudo leer %r como libro de Excel: %r", str(ruta), falla)
+        raise FuenteNoDisponible("El archivo no es un libro de Excel que se pueda leer.") from falla
+
+
 class LibroLeido:
     """Un libro REM abierto rapido. Cada hoja se lee la primera vez que se pide."""
 
     def __init__(self, ruta):
         self.ruta = ruta
-        self._libro = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
+        with fallas_del_archivo(ruta):
+            self._libro = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
         self.sheetnames = self._libro.sheetnames
         self._leidas = {}
 
     def __getitem__(self, nombre):
+        # En modo de solo lectura, la hoja se lee del archivo recien aqui, y lo que falle al
+        # leerla sale tal cual. La falla de la hoja NOMBRE la traduce LibroREM.identidad().
         if nombre not in self._leidas:
             hoja = self._libro[nombre]
             self._leidas[nombre] = HojaLeida(hoja, _combinadas_del_archivo(self.ruta, hoja))
@@ -151,11 +201,8 @@ def revisar_que_sea_un_libro(ruta, maximo=TAMANO_DESCOMPRIMIDO_MAXIMO):
 
     El tamaño declarado en el ZIP alcanza: al leer, Python no entrega mas que eso.
     """
-    try:
-        with zipfile.ZipFile(ruta) as archivo:
-            total = sum(parte.file_size for parte in archivo.infolist())
-    except zipfile.BadZipFile as falla:
-        raise FuenteNoDisponible("El archivo no es un libro de Excel: no se pudo abrir.") from falla
+    with fallas_del_archivo(ruta), zipfile.ZipFile(ruta) as archivo:
+        total = sum(parte.file_size for parte in archivo.infolist())
     if total > maximo:
         raise FuenteNoDisponible(
             f"El libro descomprimido pesa {total // 1_000_000} MB, y un REM pesa unos 12:"

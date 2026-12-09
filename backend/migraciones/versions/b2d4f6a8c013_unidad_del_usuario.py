@@ -17,8 +17,8 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-# El acceso por rol ya existia; faltaba el alcance por unidad que piden RF14, RNF02, RN7 y
-# HU-02: un referente de programa ve los indicadores de su unidad y no los de otras. La
+# El acceso por rol ya existia; faltaba el alcance por unidad que piden RF14, RNF02 y
+# RN7: un referente de programa ve los indicadores de su unidad y no los de otras. La
 # unidad es la de la estructura interna del CESFAM (RE 206 de 2026), escrita igual que en
 # el catalogo, donde cada indicador dice de que unidad es.
 #

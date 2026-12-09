@@ -27,14 +27,6 @@
   margin-top: 0;
 }
 
-.resultado-carga {
-  margin-top: 18px;
-  padding: 16px 18px;
-  border: 1px solid var(--borde);
-  border-radius: var(--r-control);
-  background: var(--superficie-2);
-}
-
 .lineas-informe {
   display: grid;
   gap: 4px;
@@ -127,11 +119,6 @@
   margin-top: 12px;
 }
 
-.libros-explica {
-  color: var(--texto-medio);
-  font-size: 13px;
-}
-
 .libros-barra .boton-chico {
   flex: none;
   white-space: nowrap;
@@ -191,9 +178,9 @@
    grilla y lleva botones distintos, y con ancho automatico cada una se acomodaba a lo
    suyo y las filas quedaban desalineadas entre si.
 
-   La fila se acomoda al ancho de la lista y no al de la ventana, porque el panel
-   lateral se abre y se cierra: ancha, todo en una linea; mediana, el resumen baja a una
-   segunda linea; angosta, bajan tambien los botones. */
+   La fila se acomoda al ancho de la lista, que es el espacio que de verdad tiene, y no al
+   de la ventana: ancha, todo en una linea; mediana, el resumen baja a una segunda linea;
+   angosta, bajan tambien los botones. */
 .lista-libros {
   container-type: inline-size;
 }

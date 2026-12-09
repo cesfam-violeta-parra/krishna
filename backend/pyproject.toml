@@ -1,6 +1,6 @@
 [project]
 name = "krishna"
-version = "0.1.2"
+version = "0.1.60"
 requires-python = ">=3.12"
 
 
@@ -46,7 +46,12 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "B"]
+# F811 avisa de un nombre definido dos veces, como una prueba copiada con el mismo nombre:
+# pytest junta solo la ultima. Una prueba que recibe como parametro una fixture importada
+# de otro archivo la redefine a proposito, porque asi la encuentra pytest: «# noqa: F811»
+# va en la linea de esos parametros, nunca en la del def, porque ahi callaria tambien el
+# aviso de una prueba copiada. RUF100 avisa de un «# noqa» que ya no apaga nada.
+select = ["E4", "E7", "E9", "F", "B", "RUF100"]
 # Depends() como valor por defecto es como FastAPI declara lo que pide una ruta.
 ignore = ["B008"]
 
@@ -54,6 +59,3 @@ ignore = ["B008"]
 # El servicio carga el .env antes de importar lo demas, para que los modulos que leen
 # variables de entorno al importarse ya las encuentren.
 "src/krishna/servicio/principal.py" = ["E402"]
-# Las pruebas importan fixtures de otros archivos y las reciben como parametro con el
-# mismo nombre: asi las encuentra pytest.
-"tests/*" = ["F811"]

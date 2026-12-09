@@ -1,15 +1,14 @@
 // Los iconos de la aplicacion, dibujados a mano en una grilla de 16 por 16 y en el color
-// del texto que los rodea. Los usan la barra de arriba y las pantallas, para que cada
-// seccion tenga siempre el mismo.
+// del texto que los rodea. Los usa la barra de arriba, para que cada seccion tenga
+// siempre el mismo.
 
 import type { ReactNode } from 'react'
 
 export type NombreIcono =
-  | 'indicadores' | 'subir' | 'familia' | 'indicador' | 'anio' | 'mes' | 'buscar' | 'colapsar'
-  | 'desplegar' | 'chevron' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis' | 'auditoria' | 'compromiso'
-  | 'salir' | 'inicio' | 'mas' | 'llave'
+  | 'indicadores' | 'subir' | 'buscar' | 'meta' | 'poblacion' | 'plantilla' | 'indice' | 'sintesis'
+  | 'auditoria' | 'compromiso' | 'salir' | 'inicio' | 'mas' | 'llave'
 
-export function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }) {
+export function Icono({ nombre }: { nombre: NombreIcono }) {
   const dibujos: Record<NombreIcono, ReactNode> = {
     indicadores: (
       <>
@@ -26,38 +25,11 @@ export function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }
         <path d="M2.5 11.5v1.2a1 1 0 001 1h9a1 1 0 001-1v-1.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </>
     ),
-    familia: <path d="M1.5 4h4.2l1.6 1.6h7.2v7.4h-13z" fill="currentColor" />,
-    indicador: (
-      <>
-        <rect x="2" y="8" width="3" height="6" rx="0.6" fill="currentColor" />
-        <rect x="6.5" y="4.5" width="3" height="9.5" rx="0.6" fill="currentColor" />
-        <rect x="11" y="2" width="3" height="12" rx="0.6" fill="currentColor" />
-      </>
-    ),
-    anio: (
-      <>
-        <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M2.25 6.75h11.5" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="4.75" y="9" width="6.5" height="2.75" rx="0.8" fill="currentColor" />
-      </>
-    ),
-    mes: (
-      <>
-        <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M2.25 6.75h11.5M5.5 1.75v3M10.5 1.75v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </>
-    ),
     buscar: (
       <>
         <circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M10.3 10.3l3.3 3.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </>
-    ),
-    colapsar: (
-      <path d="M9.5 3.5L5 8l4.5 4.5M13 3.5L8.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    ),
-    desplegar: (
-      <path d="M6.5 3.5L11 8l-4.5 4.5M3 3.5L7.5 8 3 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     ),
     meta: (
       <>
@@ -143,12 +115,9 @@ export function Icono({ nombre, color }: { nombre: NombreIcono; color?: string }
         <path d="M7.2 8.8L13 3M11 5l1.75 1.75M9.4 6.6l1.4 1.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </>
     ),
-    chevron: (
-      <path d="M6.25 4L10.25 8l-4 4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    ),
   }
   return (
-    <svg className="icono" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={color ? { color } : undefined}>
+    <svg className="icono" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       {dibujos[nombre]}
     </svg>
   )

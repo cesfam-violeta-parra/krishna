@@ -23,11 +23,12 @@ from sqlalchemy.exc import IntegrityError
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen
 from krishna.almacen.errores import es_por_unicidad
+from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.auditoria import META_PUESTA
 from krishna.dominio.catalogo import META_PUESTA_A_MANO, MetaDeclarada, problema_de_la_meta
 
 
-class MetaRechazada(Exception):
+class MetaRechazada(ErrorDeDominio):
     """El pedido no se puede guardar como viene."""
 
 

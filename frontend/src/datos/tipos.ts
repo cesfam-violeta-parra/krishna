@@ -90,8 +90,6 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   denominador_descripcion: string | null
   fuente_denominador: string | null
   anio_poblacion: number | null
-  // De donde sale el denominador: la poblacion inscrita, un tramo de ella por sexo y
-  // edad, o el mismo libro REM.
   // Si sale de una plantilla de estructura y proceso y no de un libro: su cifra ya es
   // la del corte, y su origen es una anotacion.
   de_plantilla: boolean
@@ -105,6 +103,8 @@ export type Medicion = Omit<Resumen, 'familia'> & {
   // Si el denominador del REM cuenta personas a una fecha: los niños en control del libro
   // P de IAAPS-7. No sale del mismo libro del mes.
   denominador_a_una_fecha: boolean
+  // De donde sale el denominador: la poblacion inscrita, un tramo de ella por sexo y
+  // edad, o el mismo libro REM.
   denominador_fuente:
     | 'poblacion_inscrita_validada_anio_anterior'
     | 'poblacion_por_tramo_anio_anterior'
@@ -621,7 +621,7 @@ export type CuadroSintesis = {
   brechas: Brecha[]
 }
 
-// GET /auditoria: una pagina de la bitacora, de lo mas nuevo a lo mas viejo (RF15, HU-30).
+// GET /auditoria: una pagina de la bitacora, de lo mas nuevo a lo mas viejo (RF15).
 export type RegistroDeAuditoria = {
   id: number
   posicion: number
@@ -646,8 +646,6 @@ export type IntegridadDeLaBitacora = { registros: number; primero_alterado: numb
 
 export type FiltrosDeLaBitacora = { accion?: string; usuario?: string; desde?: string; hasta?: string }
 
-// GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
-// usa solo para no ofrecer lo que despues se rechazaria.
 // GET /establecimientos/{id}/compromisos. Lo que se acordo hacer frente a un indicador que
 // va mal, o una observacion sobre su cifra. Un compromiso no se cambia: lo que paso despues
 // es su seguimiento, y su estado es el del ultimo.
@@ -705,6 +703,8 @@ export type Permiso =
   | 'ver_compromisos'
   | 'anotar_compromisos'
 
+// GET /sesion: quien esta adentro. Los permisos los decide el servicio; la pantalla los
+// usa solo para no ofrecer lo que despues se rechazaria.
 export type Sesion = {
   usuario: string
   nombre: string

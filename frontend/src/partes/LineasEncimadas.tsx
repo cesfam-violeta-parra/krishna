@@ -61,6 +61,12 @@ function cuanto(diferencia: number) {
   return Math.abs(diferencia) < 0.005 ? 'menos de 0,01' : dosDecimales.format(Math.abs(diferencia))
 }
 
+// La flecha que va con esa cifra. Un movimiento que se ve 0,00 no subio ni bajo: lleva «=».
+// El tramo se sigue pintando segun su signo, con el cero como subida.
+function flecha(diferencia: number) {
+  return Math.abs(diferencia) < 0.005 ? '=' : diferencia > 0 ? '↑' : '↓'
+}
+
 const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
 type Punto = { punto: number; medicion: Resumen | undefined }
@@ -395,7 +401,7 @@ export default function LineasEncimadas(props: {
                       y={(y(salto.a) + y(salto.b)) / 2 - 16}
                       textAnchor="middle"
                     >
-                      {salto.diferencia >= 0 ? '↑' : '↓'}{' '}
+                      {flecha(salto.diferencia)}{' '}
                       {Math.abs(salto.diferencia) < 0.005 ? '<0,01' : dosDecimales.format(Math.abs(salto.diferencia))}
                     </text>
                   ),
@@ -518,14 +524,14 @@ export default function LineasEncimadas(props: {
                     )}
                     <div
                       className={
-                        saltoMirado === null || saltoMirado === undefined
+                        saltoMirado === null || saltoMirado === undefined || flecha(saltoMirado.diferencia) === '='
                           ? 'globo-salto'
                           : `globo-salto ${saltoMirado.sube ? 'sube' : 'baja'}`
                       }
                     >
                       {saltoMirado === null || saltoMirado === undefined
                         ? `sin ${porColumnas ? 'año' : 'mes'} anterior con cifra`
-                        : `${saltoMirado.sube ? '↑' : '↓'} ${cuanto(saltoMirado.diferencia)} respecto de ${nombreLargoDelPunto(dominio[alMirar - 1])}`}
+                        : `${flecha(saltoMirado.diferencia)} ${cuanto(saltoMirado.diferencia)} respecto de ${nombreLargoDelPunto(dominio[alMirar - 1])}`}
                     </div>
                   </>
                 )}
@@ -566,7 +572,7 @@ export default function LineasEncimadas(props: {
                   <span className="ata-serie-mes">{serie.nombre}</span>
                   {total !== null && (
                     <span className="ata-serie-total">
-                      {total >= 0 ? '↑' : '↓'} {cuanto(total)} de {nombreLargoDelPunto(primero.punto)} a{' '}
+                      {flecha(total)} {cuanto(total)} de {nombreLargoDelPunto(primero.punto)} a{' '}
                       {nombreLargoDelPunto(ultimo.punto)}
                     </span>
                   )}

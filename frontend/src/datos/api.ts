@@ -130,6 +130,23 @@ async function enviar<T>(direccion: string, pedido?: object): Promise<T> {
   return respuesta.json()
 }
 
+// Baja un archivo que arma el servicio. Va por fetch y no por un enlace: asi un rechazo
+// se dice en palabras, en vez de bajar un archivo que adentro trae el error.
+async function descargar(direccion: string) {
+  const respuesta = await llamar(direccion)
+  if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+  const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? 'krishna'
+  const enlace = document.createElement('a')
+  enlace.href = URL.createObjectURL(await respuesta.blob())
+  enlace.download = nombre
+  enlace.click()
+  URL.revokeObjectURL(enlace.href)
+}
+
+// Las planillas que el servicio sabe armar (RF13).
+export type FormatoDePlanilla = 'xlsx' | 'csv'
+
 export const api = {
   // Quien esta adentro. Sin sesion responde 401, y eso no es un error: es el inicio.
   sesion: () => pedir<Sesion>('api/sesion'),
@@ -237,19 +254,15 @@ export const api = {
   },
   integridadDeLaBitacora: () => pedir<IntegridadDeLaBitacora>('api/auditoria/integridad'),
 
-  // Baja un archivo que arma el servicio. Va por fetch y no por un enlace: asi un rechazo
-  // se dice en palabras, en vez de bajar un archivo que adentro trae el error.
-  async descargar(direccion: string) {
-    const respuesta = await llamar(direccion)
-    if (!respuesta.ok) throw new Error(await motivoDelRechazo(respuesta))
-    const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
-    const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? 'krishna'
-    const enlace = document.createElement('a')
-    enlace.href = URL.createObjectURL(await respuesta.blob())
-    enlace.download = nombre
-    enlace.click()
-    URL.revokeObjectURL(enlace.href)
-  },
+  // Exportar el cuadro sintesis o el detalle de un indicador. El servicio anota cada
+  // exportacion en la bitacora (RN9).
+  exportarSintesis: (establecimiento: number, formato: FormatoDePlanilla) =>
+    descargar(`api/establecimientos/${establecimiento}/sintesis/exportar?formato=${formato}`),
+  exportarIndicador: (codigo: string, establecimiento: number, formato: FormatoDePlanilla) =>
+    descargar(
+      `api/indicadores/${encodeURIComponent(codigo)}/exportar?establecimiento=${establecimiento}&formato=${formato}`,
+    ),
+
   plantillaDeLaMedicion: (id: number) => pedir<OrigenDePlantilla>(`api/mediciones/${id}/plantilla`),
 
   async anotarPlantilla(establecimiento: number, codigo: string, pedido: AnotacionPedida): Promise<void> {
@@ -347,8 +360,9 @@ export const api = {
   cierresDelCorte: (establecimiento: number, anio: number, corte: number) =>
     pedir<CierreGuardado[]>(`api/establecimientos/${establecimiento}/indice/${anio}/cortes/${corte}/cierres`),
 
-  // El recalculo es el unico que escribe, y el unico que puede volver con un motivo
-  // de rechazo que hay que mostrar tal cual lo dijo el servicio.
+  // Vuelve a calcular una carga desde el mismo libro, con el motivo que se anota. Responde
+  // las mediciones que salieron; si el servicio lo rechaza, su motivo tal cual, o el
+  // codigo en palabras si no dio ninguno.
   async recalcular(cargaId: number, motivo: string): Promise<Recalculo> {
     const respuesta = await llamar(`api/cargas/${cargaId}/recalcular`, {
       method: 'POST',

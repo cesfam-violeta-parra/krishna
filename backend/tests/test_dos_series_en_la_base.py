@@ -1,6 +1,7 @@
-# Los indicadores que juntan la serie A con la P, con libros de verdad: cada mes se divide
-# por la foto que rige en el, la medicion espera la foto que falta y se rearma cuando
-# llega, y si se archiva un libro del que sale, deja de contar.
+# Los indicadores que juntan la serie A con la P, con libros sintéticos armados sobre el
+# formato del MINSAL: cada mes se divide por la foto que rige en el, la medicion espera la
+# foto que falta y se rearma cuando llega, y si se archiva un libro del que sale, deja de
+# contar.
 #
 # Las cifras se saben de antemano. El libro A de prueba tiene un 1 en cada casilla de sus
 # hojas y nada en A03, asi que IAAPS-7 cuenta solo lo que la prueba escribe ahi. El libro

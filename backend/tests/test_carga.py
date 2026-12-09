@@ -1,4 +1,4 @@
-﻿from contextlib import contextmanager
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from krishna.almacen import repositorios
+from krishna.almacen import consultas, repositorios
 from krishna.ingesta.fuente_excel import LibroREM
 from krishna.servicio.cargas import (
     LibroRechazado,
@@ -162,7 +162,9 @@ def test_un_indicador_puede_calcular_el_denominador_desde_el_rem(
 
 
 # RN3: recalcular crea una medicion nueva que reemplaza a la vigente, nunca a
-# una que ya fue reemplazada, y guarda el motivo.
+# una que ya fue reemplazada, y guarda el motivo. El historial (RF06) trae todas
+# las versiones desde cualquiera de ellas, de la mas nueva a la mas antigua, y
+# dice cual rige.
 
 def test_recalcular_reemplaza_a_la_vigente_con_su_motivo(conexion, catalogo, libro_de_prueba):
     carga, _ = cargar(conexion, libro_de_prueba("MAYO"))
@@ -180,6 +182,12 @@ def test_recalcular_reemplaza_a_la_vigente_con_su_motivo(conexion, catalogo, lib
         {"id": tercera["medicion"]},
     ).scalar()
     assert motivo == "motivo dos"
+
+    # Pedido desde la del medio, el historial sale entero.
+    versiones = consultas.versiones_de_medicion(conexion, segunda["medicion"])
+    assert [v["id"] for v in versiones] == [tercera["medicion"], segunda["medicion"], primera["medicion"]]
+    assert [v["vigente"] for v in versiones] == [True, False, False]
+    assert [v["motivo_reemplazo"] for v in versiones] == ["motivo dos", "motivo uno", None]
 
 
 def test_recalcular_una_carga_entera_reemplaza_con_su_motivo(conexion, catalogo, libro_de_prueba):
@@ -205,15 +213,17 @@ def test_la_base_no_deja_reemplazar_sin_motivo(conexion, catalogo, libro_de_prue
     carga, _ = cargar(conexion, libro_de_prueba("MARZO"))
     [medicion] = calcular_mediciones(conexion, carga)
 
-    with pytest.raises(IntegrityError):
+    # La fila va completa menos el motivo: asi la rechaza la falta de motivo y no otra
+    # columna vacia.
+    with pytest.raises(IntegrityError, match="medicion_reemplazo_con_motivo"):
         with conexion.begin_nested():
             conexion.execute(
                 text(
                     "INSERT INTO indicadores.medicion"
-                    "   (definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-                    "    no_calculable, causa_no_calculable, reemplaza_a)"
-                    " SELECT definicion_id, version_definicion, establecimiento_id, periodo_id, corte,"
-                    "        true, 'prueba', id"
+                    "   (definicion_id, version_definicion, codigo, anio_normativo, establecimiento_id,"
+                    "    periodo_id, corte, no_calculable, causa_no_calculable, reemplaza_a)"
+                    " SELECT definicion_id, version_definicion, codigo, anio_normativo, establecimiento_id,"
+                    "        periodo_id, corte, true, 'prueba', id"
                     "   FROM indicadores.medicion WHERE id = :id"
                 ),
                 {"id": medicion["medicion"]},
@@ -264,7 +274,7 @@ def test_la_base_no_deja_dos_cargas_del_mismo_archivo(
     fuente = LibroREM(libro_de_prueba("MARZO"))
     carga, _ = cargar(conexion, libro_de_prueba("MARZO"))
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError, match="ix_carga_huella"):
         with conexion.begin_nested():
             repositorios.anotar_carga(
                 conexion,

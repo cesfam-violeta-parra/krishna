@@ -1,8 +1,9 @@
 # La proyeccion de cada indicador del año que corre, con lo que hay cargado hoy.
 #
-# Las reglas estan en dominio/proyeccion.py. Aqui se junta lo que necesitan: lo que cada
-# indicador lleva desde enero hasta su ultimo mes con libro, de que clase es —si se
-# acumula hacia la meta, si es una proporcion o una foto de la serie P— y su meta del año.
+# Las reglas estan en dominio/proyeccion.py, tambien la que dice de que clase es cada
+# indicador: si se acumula hacia la meta, si es una proporcion o una foto de la serie P.
+# Aqui se junta lo que necesitan: lo que cada indicador lleva desde enero hasta su ultimo
+# mes con libro, si su numerador o su denominador es una foto, y su meta del año.
 #
 # No es un veredicto: el unico es el del ultimo corte terminado (servicio/sintesis.py). Es
 # una estimacion de hacia donde va el año, y se pide aparte para que nunca se confunda con
@@ -12,39 +13,15 @@ from decimal import Decimal
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import consultas
-from krishna.dominio.catalogo import (
-    DENOMINADOR_DEL_REM,
-    META_NUMERO,
-    POBLACION_INSCRITA_DEL_ANIO_ANTERIOR,
-    POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR,
-)
+from krishna.dominio.catalogo import META_NUMERO
 from krishna.dominio.motor import Definicion
-from krishna.dominio.proyeccion import ACUMULA, FOTO, PROPORCION, proyectar
-from krishna.servicio.catalogo import cifra_del_corte
+from krishna.dominio.proyeccion import FOTO, clase_de, proyectar
+from krishna.servicio.catalogo import cifra_de_lo_sumado
 from krishna.servicio.sintesis import anio_a_mirar
 
 # La cifra acumulada se arma como la del corte de diciembre, el que va de enero al año
 # entero: aqui se mira todo lo que hay cargado.
 CORTE_DE_DICIEMBRE = 4
-
-
-def _clase(receta, fotos, fotos_abajo):
-    """Como se proyecta un indicador, o None si no se proyecta.
-
-    Una plantilla se anota por corte y un indicador sin receta no tiene cifra: ninguno
-    de los dos tiene un ritmo que seguir. Lo que se divide por una foto de la serie P
-    —las evaluaciones del año contra los niños en control— crece con el año igual que lo
-    que se divide por la poblacion.
-    """
-    if receta.plantilla is not None or not receta.partes_del_numerador:
-        return None
-    if receta.codigo in fotos:
-        return FOTO
-    if receta.denominador_fuente in (POBLACION_INSCRITA_DEL_ANIO_ANTERIOR, POBLACION_POR_TRAMO_DEL_ANIO_ANTERIOR):
-        return ACUMULA
-    if receta.denominador_fuente == DENOMINADOR_DEL_REM:
-        return ACUMULA if receta.codigo in fotos_abajo else PROPORCION
-    return None
 
 
 def _cifra(conexion, establecimiento_id, anio, receta, desde, hasta, fotos_abajo):
@@ -54,7 +31,7 @@ def _cifra(conexion, establecimiento_id, anio, receta, desde, hasta, fotos_abajo
     )
     if not sumado:
         return None, 0
-    cifra = cifra_del_corte(
+    cifra = cifra_de_lo_sumado(
         sumado[0], CORTE_DE_DICIEMBRE, Definicion(receta.codigo, receta.version, receta.factor, ""),
         receta.denominador_fuente, receta.codigo in fotos_abajo,
     )
@@ -87,7 +64,7 @@ def proyeccion_del_anio(conexion, establecimiento_id, hoy):
 
     indicadores = []
     for _, receta in almacen_catalogo.indicadores_vigentes(conexion, anio):
-        clase = _clase(receta, fotos, fotos_abajo)
+        clase = clase_de(receta, receta.codigo in fotos, receta.codigo in fotos_abajo)
         if clase is None:
             continue
         ultimo_mes = del_anio[receta.codigo]["ultimo_mes"] if receta.codigo in del_anio else None

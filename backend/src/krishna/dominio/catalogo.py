@@ -20,7 +20,7 @@
 # Nada de esto sabe de YAML ni de SQL. Quien lee el archivo es ingesta, quien lo
 # guarda es almacen.
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -337,11 +337,6 @@ def como_era(receta: IndicadorDeclarado, la_de_entonces: IndicadorDeclarado | No
     if la_de_entonces.no_calculable_porque and not receta.no_calculable_porque:
         return NO_SE_CALCULABA
     return OTRA_RECETA if cambio_de_receta(receta, la_de_entonces) else MISMA_RECETA
-
-
-def como_version(indicador: IndicadorDeclarado, version: int) -> IndicadorDeclarado:
-    """El mismo indicador, numerado."""
-    return replace(indicador, version=version)
 
 
 # ---------------------------------------------------------------------------

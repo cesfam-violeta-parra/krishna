@@ -11,6 +11,7 @@ from krishna.ingesta.excel import (
     abrir_libro,
     buscar_secciones,
     casillas_de_seccion,
+    fallas_del_archivo,
     identidad_del_libro,
     mapa_de_combinadas,
     serie_del_libro,
@@ -33,7 +34,15 @@ class LibroREM:
             ) from falla
 
     def identidad(self) -> dict:
-        datos = identidad_del_libro(self.libro)
+        # Una planilla cualquiera se abre bien, pero sin la hoja NOMBRE no se sabe de quien
+        # ni de que mes es, y no se sigue.
+        if "NOMBRE" not in self.libro:
+            raise FuenteNoDisponible("El libro no tiene la hoja NOMBRE: no parece un libro REM.")
+        # Abrir el libro no lee sus hojas: NOMBRE se lee recien aqui, al anotar la carga. Si no
+        # se puede leer, el archivo no es un libro que se pueda leer, igual que si no se pudiera
+        # abrir. Las hojas de datos se leen al procesar, y ahi su falla no se traduce.
+        with fallas_del_archivo(self.ruta):
+            datos = identidad_del_libro(self.libro)
         # La version del formato la escribe el MINSAL en la hoja NOMBRE.
         datos["version"] = str(self.libro["NOMBRE"]["A9"].value)
         # La serie no la escribe en ninguna parte: se sabe por como se llaman las hojas.
@@ -47,6 +56,10 @@ class LibroREM:
         return str(self.ruta.resolve())
 
     def casillas_de(self, seccion: Seccion) -> list[dict]:
+        # Lo que promete el puerto: si la fuente no tiene la seccion, SeccionNoEncontrada.
+        # Tambien cuando le falta la hoja entera, que openpyxl diria con un KeyError.
+        if seccion.hoja not in self.libro:
+            raise SeccionNoEncontrada(seccion.hoja, seccion.fila_marcador)
         hoja = self.libro[seccion.hoja]
         mapa = mapa_de_combinadas(hoja)
 

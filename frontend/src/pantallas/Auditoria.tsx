@@ -1,4 +1,4 @@
-// La bitacora de auditoria (HU-30): quien hizo que, cuando y sobre que. Es del
+// La bitacora de auditoria (RF15): quien hizo que, cuando y sobre que. Es del
 // administrador.
 //
 // Arriba se dice si la bitacora sigue como se escribio: la base revisa la cadena de

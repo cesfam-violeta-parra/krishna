@@ -19,7 +19,6 @@ html.oscuro[data-tema='halloween'] {
   /* Lo que sale de ellos. */
   --azul-oscuro: #ffd3a8;
   --azul-profundo: #0f0a17;
-  --panel: linear-gradient(180deg, #1e1530 0%, #0a0710 100%);
   --azul-claro: rgb(255 154 60 / 12%);
   --azul-borde: rgb(255 154 60 / 32%);
   --borde: rgb(222 210 240 / 18%);
@@ -29,9 +28,6 @@ html.oscuro[data-tema='halloween'] {
 
   /* Estados, con el tono que tienen en todos los temas; Riesgo en amarillo, lejos del naranja
      del acento. */
-  --cumplido: #3ddbc0;
-  --cumplido-bg: rgb(61 219 192 / 15%);
-  --cumplido-bd: rgb(61 219 192 / 35%);
   --en-rango: #9be38a;
   --en-rango-bg: rgb(155 227 138 / 14%);
   --en-rango-bd: rgb(155 227 138 / 35%);

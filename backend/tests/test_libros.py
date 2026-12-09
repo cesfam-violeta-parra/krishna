@@ -4,10 +4,13 @@
 # que falla queda guardado con su motivo y sin nada a medias, y que la cola no se
 # atasca ni se procesa dos veces.
 
+import re
 import shutil
+import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import openpyxl
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -198,6 +201,40 @@ def test_un_error_que_nadie_previo_tambien_termina_rechazado(conexion, motor, li
     rechazada = estado_de(conexion, carga["id"])
     assert rechazada["estado"] == "rechazada"
     assert "OSError" in rechazada["motivo_rechazo"]
+
+
+def con_una_fecha_que_no_es_fecha(libro, hoja, copia):
+    """Una copia del libro donde la casilla E13 de esa hoja dice ser una fecha y trae otra
+    cosa. openpyxl recien lo nota al leer la hoja."""
+    abierto = openpyxl.load_workbook(libro, read_only=True)
+    # Donde esta la hoja dentro del ZIP. Es el mismo atributo que usa el lector.
+    parte = abierto[hoja]._worksheet_path.lstrip("/")
+    abierto.close()
+    with zipfile.ZipFile(libro) as original, zipfile.ZipFile(copia, "w", zipfile.ZIP_DEFLATED) as nuevo:
+        for cada_una in original.infolist():
+            datos = original.read(cada_una)
+            if cada_una.filename == parte:
+                datos, cambiadas = re.subn(
+                    rb'<c r="E13"[^>]*?(?:/>|>.*?</c>)', b'<c r="E13" t="d"><v>no-es-fecha</v></c>', datos,
+                    count=1, flags=re.S,
+                )
+                assert cambiadas == 1
+            nuevo.writestr(cada_una, datos)
+    return copia
+
+
+def test_una_hoja_de_datos_que_no_se_puede_leer_deja_su_causa(conexion, motor, libro_de_prueba, tmp_path):
+    """La hoja NOMBRE se lee al guardar el libro; las de datos, recien al procesarlo. Una hoja
+    de datos que openpyxl no puede leer no se disfraza de «no es un libro de Excel», que la
+    subida ya acepto: el motivo dice que fallo y por que, como con un error que nadie previo."""
+    libro = con_una_fecha_que_no_es_fecha(libro_de_prueba("MARZO"), "A04", tmp_path / "marzo.xlsm")
+    carga = guardar_libro(motor, LibroREM(libro), "pytest")
+
+    with pytest.raises(ProcesadoRechazado):
+        procesar_carga(motor, carga["id"], abrir)
+
+    motivo = estado_de(conexion, carga["id"])["motivo_rechazo"]
+    assert motivo == "No se pudo leer el libro (ValueError: Invalid datetime value no-es-fecha)."
 
 
 def test_si_falta_el_archivo_el_motivo_lo_dice_con_una_frase(

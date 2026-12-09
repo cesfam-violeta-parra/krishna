@@ -1,5 +1,5 @@
-# Comparar IAAPS completa entre dos años, corte por corte (RF16, HU-07): para que el
-# comite vea si lo que decidio tuvo efecto.
+# Comparar IAAPS completa entre dos años, corte por corte (RF16): para que el comite vea
+# si lo que decidio tuvo efecto.
 #
 # Cada año se mira como se ve en su indice: un corte cerrado, como quedo al cerrarlo; uno
 # abierto, como esta hoy. Cada cifra se calculo con la receta de su año, que RF16 pide
@@ -11,13 +11,14 @@ from collections import Counter
 
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import compromisos as almacen_compromisos
+from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.catalogo import como_era
 from krishna.dominio.compromisos import COMPROMISO
 from krishna.servicio.catalogo import identidades
 from krishna.servicio.cierres import indice_como_se_ve
 
 
-class ComparacionRechazada(Exception):
+class ComparacionRechazada(ErrorDeDominio):
     """Los dos años no se pueden comparar."""
 
 

@@ -3,6 +3,7 @@
 # Aqui no hay SQL ni reglas de calculo. Cada ruta abre la conexion, le pide al almacen
 # lo que necesita y arma la respuesta.
 
+import gc
 import logging
 import os
 import threading
@@ -209,7 +210,11 @@ def dato_que_la_base_no_admite(_pedido: Request, _error: DataError):
 # ---------------------------------------------------------------------------
 
 # La cookie de la sesion. La pagina no la puede leer (HttpOnly) y el navegador no la manda
-# en pedidos que nacen en otro sitio (SameSite=Strict).
+# en pedidos que nacen en otro sitio (SameSite=Strict). Pero para el navegador el sitio es
+# ubiobio.cl, no parra.chillan.ubiobio.cl: una pagina de cualquier otro subdominio de
+# ubiobio.cl es el mismo sitio, y sus pedidos a KRISHNA llevan la cookie. De esas paginas
+# SameSite no protege. Revisar de donde viene cada pedido que cambia algo (los encabezados
+# Origin y Sec-Fetch-Site) queda como trabajo futuro (docs/TRABAJO-FUTURO.md).
 #
 # Con KRISHNA_COOKIE_SEGURA=1 viaja ademas solo cifrada (Secure) y solo hacia la carpeta de
 # KRISHNA_URL, que en parra es /cvp: asi no les llega a las otras aplicaciones que la
@@ -272,7 +277,7 @@ PARA_LOS_LIBROS = [Depends(exigir(MANEJAR_LIBROS))]
 PARA_LA_AUDITORIA = [Depends(exigir(VER_AUDITORIA))]
 
 
-# El alcance por unidad (RN7, HU-02): un referente ve los indicadores de su unidad. Lo que
+# El alcance por unidad (RN7): un referente ve los indicadores de su unidad. Lo que
 # no existe responde 404 antes de mirar la unidad, para no decir de quien es algo que no
 # hay; lo de otra unidad responde 403.
 
@@ -374,23 +379,39 @@ def _mandar(enlace):
         anotar_envio(conexion, enlace)
 
 
+def _pedir_y_mandar(usuario_o_correo):
+    """Busca la cuenta, abre el enlace y lo manda, si hay a quien. Corre despues de
+    responder, con su propia transaccion. Si falla, queda en el registro: la respuesta ya
+    salio."""
+    try:
+        with motor.begin() as conexion:
+            enlace = pedir_enlace(conexion, usuario_o_correo)
+    except Exception:
+        log.exception("No se pudo atender un pedido de «¿Olvidaste tu contraseña?»")
+        return
+    if enlace is not None:
+        _mandar(enlace)
+
+
 class EnlacePedido(BaseModel):
-    usuario: str = Field(max_length=254)
+    # Sin el caracter NUL, que la base no admite en un texto. La cuenta se busca despues de
+    # responder: con un NUL, la busqueda fallaria ahi y dejaria su traceback en el registro, y
+    # cualquiera puede mandar estos pedidos sin sesion. Se rechaza aqui, con un 422 que
+    # depende solo de lo escrito y no dice si la cuenta existe.
+    usuario: str = Field(max_length=254, pattern=r"^[^\x00]*$")
 
 
 @app.post("/clave/olvido", status_code=202)
 def olvide_la_clave(pedido: EnlacePedido, en_segundo_plano: BackgroundTasks):
     """Manda un enlace para poner una contraseña nueva, si hay a quien mandarselo.
 
-    Responde lo mismo exista o no la cuenta, y el correo sale despues de responder: asi no
-    se puede averiguar quien tiene cuenta, ni por lo que dice ni por lo que tarda.
+    Responde antes de buscar la cuenta: buscarla, abrir el enlace y mandarlo van despues de
+    responder, en segundo plano. Asi la respuesta es la misma exista o no la cuenta, en lo
+    que dice y en lo que tarda.
     """
     if correo is None:
         raise HTTPException(status_code=503, detail=SIN_CORREO)
-    with motor.begin() as conexion:
-        enlace = pedir_enlace(conexion, pedido.usuario)
-    if enlace is not None:
-        en_segundo_plano.add_task(_mandar, enlace)
+    en_segundo_plano.add_task(_pedir_y_mandar, pedido.usuario)
     return {"pedido": "recibido"}
 
 
@@ -621,8 +642,24 @@ def carga_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(VER_I
 # Los libros: se guardan al subirlos y se procesan despues, en segundo plano.
 # ---------------------------------------------------------------------------
 
+# Abrir un libro y anotar su carga va de a una subida a la vez. Para saber de quien y de que
+# mes es, guardar_libro lee entera a memoria la hoja NOMBRE, y un libro armado para eso
+# ocupa en memoria mucho mas de lo que pesa: con varias subidas a la vez, esa memoria se
+# suma una vez por cada una. Y la lee con la transaccion abierta: mientras tanto cada subida
+# tiene tomada una de las quince conexiones del pool, y con muchas a la vez las demas rutas
+# se quedarian esperando una libre hasta fallar. Solo eso va de a uno: recibir el archivo y
+# guardarlo en el disco no, y las demas rutas no piden el candado. La subida que espera si
+# ocupa uno de los cuarenta hilos con que FastAPI atiende las rutas def, asi que las demas
+# rutas lo notarian recien con decenas de subidas a la vez. La pantalla ya manda los
+# archivos de a uno: solo espera la subida que coincide con la de otra persona.
+_UN_LIBRO_A_LA_VEZ = threading.Lock()
+
+
+# Va con def y no con async def, como las demas rutas: abrir el libro y anotar la carga
+# bloquean, y FastAPI corre una ruta def en un hilo aparte. Asi, mientras se abre un libro,
+# el servicio sigue atendiendo a los demas.
 @app.post("/libros", status_code=201)
-async def subir_libro(
+def subir_libro(
     archivo: UploadFile,
     en_segundo_plano: BackgroundTasks,
     quien: Usuario = Depends(exigir(MANEJAR_LIBROS)),
@@ -638,9 +675,10 @@ async def subir_libro(
     if Path(nombre).suffix.lower() not in EXTENSIONES_DE_LIBRO:
         raise HTTPException(status_code=400, detail="El archivo tiene que ser un libro REM .xlsm o .xlsx")
 
-    contenido = await archivo.read(TAMANO_MAXIMO + 1)
+    # Un byte mas que el tope basta para saber si se paso, sin leer el resto.
+    contenido = archivo.file.read(TAMANO_MAXIMO + 1)
     if len(contenido) > TAMANO_MAXIMO:
-        raise HTTPException(status_code=413, detail="El archivo pesa más de 25 MB")
+        raise HTTPException(status_code=413, detail=f"El archivo pesa más de {TAMANO_MAXIMO // (1024 * 1024)} MB")
 
     # El original se guarda tal cual y no se toca nunca mas (RN4). La fecha y la hora,
     # hasta el microsegundo, evitan que dos libros que se llaman igual se pisen; y se
@@ -652,15 +690,28 @@ async def subir_libro(
     with ruta.open("xb") as destino:
         destino.write(contenido)
 
+    rechazo = None
     try:
-        carga = guardar_libro(motor, LibroREM(ruta), quien.usuario, nombre_archivo=nombre)
-    except (LibroRechazado, FuenteNoDisponible) as motivo:
-        # FuenteNoDisponible: no es un libro de Excel, o descomprimido pesa demasiado.
-        ruta.unlink(missing_ok=True)
-        raise HTTPException(status_code=409, detail=str(motivo)) from motivo
+        with _UN_LIBRO_A_LA_VEZ:
+            try:
+                carga = guardar_libro(motor, LibroREM(ruta), quien.usuario, nombre_archivo=nombre)
+            except (LibroRechazado, FuenteNoDisponible) as motivo:
+                # FuenteNoDisponible: no es un libro de Excel que se pueda leer, no tiene la hoja
+                # NOMBRE (no es un REM) o descomprimido pesa demasiado. Se guarda solo el texto:
+                # si se guardara la excepcion, su traceback retendria el libro, y el
+                # gc.collect() de abajo no lo soltaria.
+                rechazo = str(motivo)
+            # openpyxl deja ciclos de referencias entre el libro y sus hojas, y su memoria
+            # vuelve recien cuando pasa el recolector de ciclos. Se le llama aqui, con el
+            # candado tomado, para que la subida siguiente no abra su libro con este todavia
+            # en memoria.
+            gc.collect()
     except Exception:
         ruta.unlink(missing_ok=True)
         raise
+    if rechazo is not None:
+        ruta.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail=rechazo)
 
     en_segundo_plano.add_task(procesar_lo_pendiente)
     return {"carga": carga["id"], "anio": carga["anio"], "mes": carga["mes"], "estado": "recibida"}
@@ -999,7 +1050,7 @@ def indice(establecimiento_id: int, anio: int):
 
 @app.get("/establecimientos/{establecimiento_id}/indice/{anio}/comparacion", dependencies=PARA_EL_INDICE)
 def comparar_dos_anios(establecimiento_id: int, anio: int, con: int):
-    """El indice de un año al lado del de otro, corte por corte (RF16, HU-07).
+    """El indice de un año al lado del de otro, corte por corte (RF16).
 
     De cada indicador, su cifra en los dos años, si la receta era la misma y los
     compromisos que tuvo entre uno y otro.
@@ -1178,7 +1229,7 @@ def plantilla_de_la_medicion(medicion_id: int, quien: Usuario = Depends(exigir(V
 
 
 # ---------------------------------------------------------------------------
-# Compromisos de gestion y observaciones (RF12, HU-11, HU-12, HU-28).
+# Compromisos de gestion y observaciones (RF12).
 #
 # Los ve la unidad del indicador y Dirección; un referente, solo los de su unidad, igual
 # que sus indicadores. Los anota Gestión Estratégica.
@@ -1258,7 +1309,7 @@ def seguir_un_compromiso(
 
 
 # ---------------------------------------------------------------------------
-# Exportaciones (RF13) y bitacora de auditoria (RF15, HU-30).
+# Exportaciones (RF13) y bitacora de auditoria (RF15).
 # ---------------------------------------------------------------------------
 
 def _como_descarga(exportacion):

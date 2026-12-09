@@ -300,7 +300,7 @@ function OlvideLaClave({
       <div className="sesion-campos">
         {pedido ? (
           <div className="sesion-aviso sesion-aviso-hecho" role="status">
-            Si la cuenta existe, te llegará un enlace al correo. Vence en una hora.
+            Si la cuenta existe, te llegará un enlace al correo. Vence en una hora. Si no llega, pídeselo al administrador.
           </div>
         ) : (
           <CampoDeVidrio

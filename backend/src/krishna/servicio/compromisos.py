@@ -1,5 +1,4 @@
-# Anotar compromisos de gestion y observaciones, y su seguimiento (RF12, HU-11, HU-12,
-# HU-28).
+# Anotar compromisos de gestion y observaciones, y su seguimiento (RF12).
 #
 # Las reglas de lo que se puede anotar estan en dominio/compromisos.py; aqui se revisa que
 # el establecimiento y el indicador existan, se guarda y se deja en la bitacora. Quien
@@ -10,6 +9,7 @@
 from krishna.almacen import auditoria
 from krishna.almacen import catalogo as almacen_catalogo
 from krishna.almacen import compromisos as almacen
+from krishna.comun.errores import ErrorDeDominio
 from krishna.dominio.auditoria import COMPROMISO_ANOTADO, COMPROMISO_SEGUIDO
 from krishna.dominio.compromisos import (
     CompromisoPedido,
@@ -20,7 +20,7 @@ from krishna.dominio.compromisos import (
 from krishna.dominio.motor import ULTIMO_MES_DEL_CORTE
 
 
-class CompromisoRechazado(Exception):
+class CompromisoRechazado(ErrorDeDominio):
     """Lo que se quiere anotar no se puede guardar como viene."""
 
 

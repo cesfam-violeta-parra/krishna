@@ -21,11 +21,15 @@ depends_on: Union[str, Sequence[str], None] = None
 # los cambios del catalogo, las cifras que se publican, las metas, la poblacion, las
 # plantillas, las entradas al sistema y las exportaciones (RN9).
 #
-# Es inalterable de dos maneras (RNF09). La primera: la base no deja cambiar ni borrar un
-# registro, ni vaciar la tabla. La segunda alcanza tambien a quien es dueño de la base y
-# podria saltarse eso: cada registro guarda una huella hecha con su contenido y con la
-# huella del anterior, como los eslabones de una cadena. Cambiar un registro viejo cambia
-# su huella y rompe la cadena desde ahi, y la revision lo encuentra.
+# Se protege de dos maneras (RNF09). La primera impide alterarla: la base no deja cambiar
+# ni borrar un registro, ni vaciar la tabla. La segunda permite notar una alteracion:
+# cada registro guarda una huella hecha con su contenido y con la huella del anterior,
+# como los eslabones de una cadena. Cambiar un registro viejo cambia su huella y rompe la
+# cadena desde ahi, y la revision lo encuentra.
+#
+# La cadena no alcanza a quien es dueño de la base. La huella no lleva una clave secreta:
+# el dueño puede apagar los disparadores, cambiar un registro y rehacer las huellas que
+# lo siguen, o borrar los ultimos, y la revision no lo nota.
 #
 # posicion ordena la cadena. No es el id: dos registros que se escriben a la vez sacan su
 # id en un orden y pueden terminar en otro, y la cadena necesita uno solo. Se asigna
