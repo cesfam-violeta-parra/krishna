@@ -1,8 +1,10 @@
 # Seguridad contra la inyección de SQL
 
-Cómo se defiende KRISHNA — Plataforma de Gobernanza de Indicadores para la APS de la inyección
+Cómo se defiende KRISHNA — Plataforma de Gobernanza de Indicadores para la APS — de la inyección
 de SQL en sus tres formas: en banda, a ciegas y fuera de banda. Qué se encontró al revisarla,
 qué se cambió y cómo se comprobó. Escrito el 3 de noviembre de 2026, con la versión 0.1.44.
+Revisado el 9 de diciembre de 2026 con la 0.1.60: los permisos que el servicio web tiene y no
+usa (sección 10).
 
 ---
 
@@ -230,6 +232,21 @@ entra con el rol sin ser superusuario, y sigue llegando a `smtp.gmail.com:587` p
 
 ## 10 · Lo que falta
 
+- **El servicio web tiene permisos que no usa.** El servicio y los comandos de terminal entran
+  con el mismo rol, y hay escrituras que solo hacen los comandos:
+  - las del catálogo, en `curada.serie_rem`, `curada.seccion_rem`,
+    `indicadores.definicion_indicador` e `indicadores.componente_definicion`, que carga
+    `krishna.comandos.catalogo`;
+  - el INSERT y el DELETE de `nucleo.usuario`, que usa `krishna.comandos.usuarios`.
+
+  Ninguna ruta llega a ellas, y la prueba que compara los permisos con el SQL no lo nota,
+  porque lee todo el backend, comandos incluidos. Un rol aparte para el servicio web protegería
+  de verdad las tablas del catálogo: con una inyección no se podría cambiar una receta ni dónde
+  está una sección. Más no protegería. El servicio necesita INSERT y DELETE en
+  `indicadores.medicion`, así que ni con permisos por columna se impide falsificar una
+  medición. Y necesita INSERT en `nucleo.sesion`, donde una sesión vale si existe su huella,
+  que es el sha256 del token, sin ningún secreto del servidor: una inyección que pueda escribir
+  abre una sesión a nombre de cualquier cuenta activa sin tocar `nucleo.usuario`.
 - **La clave del dueño se ve un momento.** Mientras corren las migraciones va en la línea de un
   comando, y en un servidor compartido otra cuenta podría verla con `ps`. `podman-compose` hace lo
   mismo con todas las variables, también con la clave del correo, así que ya pasaba antes de esto.

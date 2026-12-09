@@ -1,1 +1,144 @@
-Generic single-database configuration.
+Migraciones de la base de KRISHNA — Plataforma de Gobernanza de Indicadores para la APS
+
+Cada archivo de versions/ es un paso de Alembic: upgrade() lo aplica y downgrade() lo deshace.
+Son 45, en una sola cadena. En parra las aplica el despliegue, con el dueño de la base
+(docs/DESPLIEGUE-PARRA.md, sección 3). Las pruebas arman con ellas la base de pruebas
+(backend/tests/conftest.py). En el Mac se aplican con:
+
+    cd backend
+    .venv/bin/alembic upgrade head
+
+Alembic usa la base de KRISHNA_BD_URL: la de la terminal, si está definida, y si no, la de
+backend/.env (backend/migraciones/env.py).
+
+
+Cuatro reglas para escribir una migración
+-----------------------------------------
+
+1. Darle permisos al rol en cada tabla nueva.
+
+   El servicio y los comandos no entran con el dueño, sino con krishna_servicio. Sus permisos
+   se dieron una vez, en c1f4a8e26d37_rol_del_servicio.py, y no alcanzan a lo que se cree
+   después. Cada tabla o vista nueva de nucleo, cruda, curada o indicadores necesita:
+
+   - SELECT;
+   - USAGE en su secuencia, si tiene una columna serial o bigserial;
+   - las escrituras que hace el código (INSERT, UPDATE, DELETE), y ninguna más.
+
+   Por ejemplo:
+
+       op.execute("GRANT SELECT, INSERT ON nucleo.nueva TO krishna_servicio")
+       op.execute("GRANT USAGE ON SEQUENCE nucleo.nueva_id_seq TO krishna_servicio")
+
+   En el Mac se entra con el dueño, así que una migración sin permisos anda ahí y falla en
+   parra. Dos pruebas de backend/tests/test_inyeccion_sql.py lo atajan antes:
+   test_el_rol_lee_todas_las_tablas_y_usa_todas_las_secuencias, y
+   test_el_rol_escribe_justo_lo_que_el_codigo_escribe, que compara las escrituras concedidas
+   con el SQL del backend.
+
+2. Volver a crear las vistas hechas con *.
+
+   Una vista guarda sus columnas al crearse: si su tabla recibe una columna nueva, la vista no
+   la trae. Cinco vistas se arman con *:
+
+   - indicadores.medicion_a_la_vista, sobre indicadores.medicion;
+   - indicadores.meta_vigente, sobre indicadores.meta_indicador;
+   - indicadores.cierre_vigente, sobre indicadores.cierre_de_corte;
+   - nucleo.poblacion_inscrita_vigente, sobre nucleo.poblacion_inscrita_validada;
+   - nucleo.poblacion_por_tramos_vigente, sobre nucleo.poblacion_por_tramos.
+
+   La migración que agrega una columna a una de esas tablas vuelve a crear su vista con
+   CREATE OR REPLACE VIEW, como f3a8d2c6b917_quien_puso_la_meta.py. CREATE OR REPLACE acepta
+   columnas nuevas al final, que es donde las deja ADD COLUMN, y conserva los permisos del rol.
+   Con DROP VIEW y CREATE VIEW se pierden, y hay que volver a darle SELECT. Para borrar una
+   columna que la vista trae hay que borrar antes la vista.
+
+   Hoy medicion_a_la_vista no trae cuatro columnas de indicadores.medicion:
+   registro_de_plantilla_id, codigo, anio_normativo y es_primera. Nadie las lee por la vista.
+
+3. No cambiar lo que leen el respaldo y el simulacro.
+
+   Cada despliegue respalda la base antes de migrar y prueba el respaldo en un simulacro, con
+   el código de la imagen nueva (docs/DESPLIEGUE-PARRA.md, sección 7). Ese código lee, de la
+   base sin migrar:
+
+   - la versión de alembic_version;
+   - id, huella_sha256 y archivo_ruta de cruda.carga;
+   - cuántas filas tienen curada.celda_origen e indicadores.medicion;
+   - nucleo.registro_auditoria entera, con la función nucleo.huella_de_auditoria.
+
+   Está en backend/src/krishna/almacen/respaldos.py, en CADENA de
+   backend/src/krishna/almacen/auditoria.py y en backend/src/krishna/comandos/respaldos.py.
+
+   Una migración que renombre o borre algo de eso va en dos despliegues: primero la
+   migración, sin tocar ese código, y en uno siguiente el código que lee lo nuevo. Si van
+   juntos, el código nuevo no encuentra lo que busca en la base sin migrar, y cada despliegue
+   se detiene antes de migrar. Ninguna prueba corre ese código sobre una base de antes de
+   migrar.
+
+   CADENA la usa también el servicio para revisar la bitácora (/auditoria/integridad, en
+   revisar_la_cadena). Con la bitácora, esa receta deja la revisión fallando entre los dos
+   despliegues, con la consulta vieja sobre la base ya migrada. Ahí no se renombra ni se
+   borra: un despliegue agrega lo nuevo sin quitar lo viejo, el siguiente pasa el código a lo
+   nuevo y un tercero borra lo viejo.
+
+4. Bajar migraciones solo en una base de pruebas.
+
+   alembic downgrade deshace en la base de KRISHNA_BD_URL sin preguntar. Las pruebas se niegan
+   a correr en una base cuyo nombre no termine en _prueba; Alembic no revisa nada. Antes de
+   bajar una migración hay que mirar a qué base apunta. En parra no se baja nunca: para volver
+   atrás está el respaldo de cada despliegue (docs/DESPLIEGUE-PARRA.md, sección 7).
+
+   Ninguna prueba corre los downgrade(): si uno falla, nadie lo sabe hasta usarlo.
+
+
+Las vueltas atrás que pierden datos
+-----------------------------------
+
+Toda vuelta atrás que borra una tabla, una columna o filas se lleva lo que tenía, y para bajar
+una migración hay que bajar antes todas las que vienen después. Lo que sale de los libros y del
+catálogo se puede volver a cargar; lo demás, no.
+
+Se llevan tablas enteras con datos que no salen de los libros:
+
+- 4f7b973c1f12_tabla_establecimiento: el establecimiento, que se inserta a mano.
+- 44afd02929e4_tabla_carga: las cargas, con quién subió cada libro y cuándo.
+- 99dddfba4705_tabla_poblacion_inscrita_validada: la población inscrita de cada año.
+- a89dfb902cd9_tabla_meta_indicador: todas las metas, también las puestas a mano.
+- b81d4e6f2a07_poblacion_por_tramos: la población por sexo y edad.
+- c5e2a9b7d813_libros_archivados: el registro de los libros eliminados
+  (cruda.carga_eliminada), y qué libros estaban archivados.
+- d7a3f1c9e842_plantillas: los registros de las plantillas y sus respuestas.
+- e4b9c2a7f165_usuarios_y_sesiones: todas las cuentas y sus sesiones.
+- d2f8b6a4c917_bitacora_de_auditoria: la bitácora de auditoría entera.
+- f7a1c3e5b902_cierre_de_corte: los cortes cerrados.
+- e8b0d2f4a637_compromisos_de_gestion: los compromisos y su seguimiento.
+- b7d4e1a9c362_correo_y_enlaces_de_clave: los enlaces para poner la contraseña, y el correo
+  de cada cuenta.
+
+Se llevan filas o columnas que tampoco salen de ellos:
+
+- cb40bb35e0b6_separar_administrador_de_servicio_de_: el tipo de dependencia del
+  establecimiento y quién lo administra.
+- 2c0c9aa1b228_reemplazo_de_mediciones: qué medición reemplazó a cuál, y el motivo de cada
+  recálculo.
+- 34cd14971dd5_guardar_y_procesar_separados: el nombre con que se subió cada libro.
+- 5b2d7c9e0f13_historial_de_metas: las versiones anteriores de cada meta, y de dónde salió
+  cada una.
+- f3a8d2c6b917_quien_puso_la_meta: quién puso cada meta.
+- a3d5f7b9c104_historial_de_la_poblacion_total: las versiones anteriores de la población de
+  cada año.
+- b2d4f6a8c013_unidad_del_usuario: la unidad de cada referente.
+- c3e8a5d1f7b4_dos_pasos_con_app: la app de autenticación de cada cuenta.
+
+
+Las vueltas atrás que fallan si hay datos
+-----------------------------------------
+
+- d48a2c6e1f37_iaaps_3_version_2: borra la versión 2 de IAAPS-3 de 2026, y falla si ya hay
+  mediciones calculadas con ella.
+- 9e41bdad5976_catalogo_iaaps_4_2026: lo mismo con la versión 1 de IAAPS-4 de 2026.
+- 34cd14971dd5_guardar_y_procesar_separados: vuelve a admitir solo los estados recibida,
+  validada y en_cuarentena, y falla si hay cargas rechazadas o procesándose.
+- b5d9e3a7c214_secreto_de_la_app_cifrado: descifra los secretos de la app, y si hay alguno
+  falla sin KRISHNA_CLAVE_DOS_PASOS o con otra clave.
