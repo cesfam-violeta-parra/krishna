@@ -6,22 +6,6 @@ import type { IndicadorDelCatalogo } from '../datos/tipos'
 import { direccionDe, rutaDeLaDireccion, tokenDeClave } from './rutas'
 import type { Vista } from './rutas'
 
-// La medicion mas reciente de todo el catalogo: la que se abre cuando se entra sin
-// direccion. Cada indicador trae ya la suya; aqui solo se elige la mas nueva.
-function laMasReciente(catalogo: IndicadorDelCatalogo[]) {
-  let mejor: IndicadorDelCatalogo | null = null
-  for (const indicador of catalogo) {
-    if (indicador.medicion === null || indicador.anio === null || indicador.mes === null) continue
-    const masNueva =
-      mejor === null ||
-      indicador.anio > mejor.anio! ||
-      (indicador.anio === mejor.anio && indicador.mes > mejor.mes!) ||
-      (indicador.anio === mejor.anio && indicador.mes === mejor.mes && indicador.medicion > mejor.medicion!)
-    if (masNueva) mejor = indicador
-  }
-  return mejor?.medicion ?? null
-}
-
 // Los pisos del recorrido de los indicadores. A uno de ellos se puede llegar desde otra
 // seccion —el cuadro sintesis, el indice, un libro—, y entonces se ofrece volver ahi.
 const PISOS: Vista[] = ['indicadores', 'familia', 'indicador', 'mes']
@@ -37,8 +21,8 @@ function rutaPermitida(permitida: (vista: Vista) => boolean) {
 // cuando alguien cierra sesion en una pantalla y entra otra persona con otro rol.
 export function useNavegacion(
   catalogo: IndicadorDelCatalogo[],
-  vistaDeEntrada: Vista = 'mes',
-  permitida: (vista: Vista) => boolean = () => true,
+  vistaDeEntrada: Vista,
+  permitida: (vista: Vista) => boolean,
 ) {
   // La direccion manda al abrir: asi un enlace compartido llega a donde apunta.
   const [vista, setVista] = useState<Vista>(() => rutaPermitida(permitida)?.vista ?? vistaDeEntrada)
@@ -81,9 +65,7 @@ export function useNavegacion(
 
     const pedida = rutaPermitida(permitida)
     if (pedida?.vista === 'indicador' && pedida.codigo) completarIndicador(pedida.codigo, catalogo)
-    // Si se entra al detalle de un mes sin direccion, se abre la medicion mas reciente.
-    else if (pedida === null && vistaDeEntrada === 'mes') setElegida(laMasReciente(catalogo))
-  }, [catalogo, vistaDeEntrada, permitida])
+  }, [catalogo, permitida])
 
   // Cada piso deja su huella en la direccion. Asi el enlace se puede compartir y el
   // boton de atras devuelve al piso anterior, sea cual sea.

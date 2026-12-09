@@ -13,7 +13,7 @@
 //   segundos; cuando no queda ninguno, se deja de pedir.
 //
 // Vive en el armazon y no en la pantalla de libros para que la subida siga aunque se
-// cambie de pantalla, y para que el panel pueda decir cuantos faltan.
+// cambie de pantalla, y para que la barra de arriba pueda decir cuantos faltan.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'

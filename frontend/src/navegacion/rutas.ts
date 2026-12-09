@@ -2,10 +2,10 @@
 // que medicion se mira. Asi el boton de atras devuelve al lugar donde uno venia —el
 // indicador, la familia— y no al mes anterior.
 
-// Los pisos del recorrido, los mismos del arbol: las familias, los indicadores de una
-// familia, un indicador con sus meses, y el detalle de un mes. Aparte, el cuadro
-// sintesis, el indice, los libros REM, las metas, la poblacion, las plantillas y los
-// compromisos, que no son pisos de nada.
+// Los pisos del recorrido de los indicadores: las familias, los indicadores de una
+// familia, un indicador con sus meses, y el detalle de un mes. Aparte, el inicio y las
+// demas secciones de la barra —el cuadro sintesis, el indice, los libros REM, las metas,
+// la poblacion, las plantillas, la auditoria y los compromisos—, que no son pisos de nada.
 export type Vista =
   | 'inicio'
   | 'indicadores'

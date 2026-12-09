@@ -22,13 +22,13 @@ export type Filtro = {
 // con sus dos selectores, y a los cortes no les sirve el de meses.
 export type Grupo = 'anios' | 'meses' | 'cortes' | 'sinCifra'
 
-export const TODOS_LOS_MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+const TODOS_LOS_MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 // Los colores con que se distingue una serie de otra en los graficos. Son tonos de azul
 // y violeta: los del estado del indicador —verde, ambar, rojo— no se usan para otra cosa.
 // Van como variables para que el diseno oscuro ponga los suyos (oscuro.css); el segundo
 // valor es el del diseno claro.
-export const COLORES_DE_SERIE = [
+const COLORES_DE_SERIE = [
   'var(--serie-1, #0e5a9c)',
   'var(--serie-2, #8b5cf6)',
   'var(--serie-3, #0e7c8f)',
@@ -45,7 +45,7 @@ export function colorDelAnio(anios: number[], anio: number) {
   return colorDeSerie(anios.indexOf(anio))
 }
 
-export function todoDe(aniosPosibles: number[], cortesPosibles: number[]): Filtro {
+function todoDe(aniosPosibles: number[], cortesPosibles: number[]): Filtro {
   return {
     anios: aniosPosibles,
     cortes: cortesPosibles,

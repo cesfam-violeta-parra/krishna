@@ -8,12 +8,7 @@
    al hacer scroll, y un desenfoque en vivo habria que recalcularlo en cada cuadro. Sobre
    ese fondo el texto gris queda sobre 8 a 1, y el oscuro de la pastilla clara sobre 15. */
 
-/* Sin panel, el contenido ocupa todo el ancho y se centra cuando sobra pantalla. */
-.app.sin-panel {
-  grid-template-columns: minmax(0, 1fr);
-  padding-left: 0;
-}
-
+/* El contenido ocupa todo el ancho y se centra cuando sobra pantalla. */
 .app.sin-panel .contenido {
   width: 100%;
   margin: 0 auto;

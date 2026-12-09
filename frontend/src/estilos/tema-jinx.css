@@ -3,8 +3,8 @@
    que las hojas de la entrada, la barra y el Inicio usan con una variable y, de respaldo, el
    azul de Medianoche: sin este tema puesto, todo queda exactamente como estaba.
 
-   Los estados conservan el tono que tienen en todos los temas (turquesa, verde, ámbar, rojo
-   y gris), y sube y baja son azul y violeta, que no son de ningún estado. Contraste medido
+   Los estados conservan el tono que tienen en todos los temas (verde, ámbar, rojo y gris),
+   y sube y baja son azul y violeta, que no son de ningún estado. Contraste medido
    contra lo que de verdad queda detrás: el punto más claro del video, desenfocado bajo el
    vidrio de la entrada y sin desenfocar bajo las tarjetas de adentro. Todo el texto queda
    sobre 4,5:1; el título de la entrada, letra grande, sobre 3:1. */
@@ -20,7 +20,6 @@ html.oscuro[data-tema='jinx'] {
   /* Lo que sale de ellos. «azul-oscuro» es el acento fuerte, claro sobre lo oscuro. */
   --azul-oscuro: #ffc2e1;
   --azul-profundo: #101827;
-  --panel: linear-gradient(180deg, #1c2740 0%, #0c121f 100%);
   --azul-claro: rgb(255 92 173 / 12%);
   --azul-borde: rgb(255 150 205 / 32%);
   --borde: rgb(205 190 240 / 20%);
@@ -29,9 +28,6 @@ html.oscuro[data-tema='jinx'] {
   --texto-tenue: #a6b0c0;
 
   /* Estados. */
-  --cumplido: #24d6a6;
-  --cumplido-bg: rgb(36 214 166 / 15%);
-  --cumplido-bd: rgb(36 214 166 / 35%);
   --en-rango: #8cf08a;
   --en-rango-bg: rgb(140 240 138 / 14%);
   --en-rango-bd: rgb(140 240 138 / 35%);

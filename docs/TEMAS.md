@@ -4,8 +4,8 @@ Medianoche, Jinx, Navidad y Fiestas Patrias están aplicados desde la v0.1.48, y
 v0.1.51. Lo que dice **por decidir** todavía no
 está acordado.
 
-Un tema cambia el aspecto de KRISHNA: sus colores y su fondo. No cambia qué se muestra, dónde
-va cada cosa ni lo que dice cada pantalla.
+Un tema cambia los colores y el fondo de KRISHNA — Plataforma de Gobernanza de Indicadores para
+la APS. No cambia qué se muestra, dónde va cada cosa ni lo que dice cada pantalla.
 
 ## Qué trae cada tema
 
@@ -15,19 +15,19 @@ va cada cosa ni lo que dice cada pantalla.
 | Fondo | Un video corto en bucle, sin sonido, con su primer cuadro como imagen. También puede ser solo una imagen. Los archivos se llaman `fondo-paleta{n}` |
 | Cinco colores principales | Fondo, tarjetas, botón principal, acento y texto. Son la muestra que se ve en la lista |
 | Colores derivados | Texto medio y tenue, bordes, y los menús y ventanas que flotan |
-| Estados del indicador | Cumplido, en rango, riesgo, bajo y sin dato. Siempre van con su etiqueta y su glifo, nunca solo con el color |
+| Estados del indicador | En rango, riesgo, bajo y sin dato. Siempre van con su etiqueta y su glifo, nunca solo con el color |
 | Gráficos | Sube y baja, y seis colores para comparar varios años |
 
-**Cuántos colores.** Se eligen 16: cinco principales, cinco de estado y seis de gráficos. Los
-dos primeros de gráficos sirven también para sube y baja. El código usa unos 40, pero los otros
-24 salen de esos 16: tonos más suaves, bordes, transparencias, y el fondo y el borde de cada
+**Cuántos colores.** Se eligen 15: cinco principales, cuatro de estado y seis de gráficos. Los
+dos primeros de gráficos sirven también para sube y baja. El código usa unos 40, pero los demás
+salen de esos 15: tonos más suaves, bordes, transparencias, y el fondo y el borde de cada
 estado.
 
-**Lo que no cambia entre temas.** Cada estado tiene el mismo tono en todos los temas: turquesa
-para cumplido, verde para en rango, ámbar para riesgo, rojo para bajo y gris para sin dato. Sube
-y baja son siempre azul y violeta, que no son de ningún estado: subir no es bueno ni malo
-mientras no haya una meta, y en varios indicadores subir es lo malo. Así, al cambiar de tema,
-cada color sigue diciendo lo mismo.
+**Lo que no cambia entre temas.** Cada estado tiene el mismo tono en todos los temas: verde para
+en rango, ámbar para riesgo, rojo para bajo y gris para sin dato; y el compromiso cumplido va
+siempre en cian (`estilos/oscuro.css`). Sube y baja son siempre azul y violeta, que no son de ningún
+estado: subir no es bueno ni malo mientras no haya una meta, y en varios indicadores subir es lo
+malo. Así, al cambiar de tema, cada color sigue diciendo lo mismo.
 
 **Los errores tienen su propio color.** Lo que no resultó —el enlace para cambiar la contraseña
 que no se pudo mandar, un recálculo que falló, una bitácora alterada— va en magenta, `#ff8aff`,
@@ -79,7 +79,6 @@ Derivados: texto medio `#b3c4d6`, tenue `#9db0c4`; menús `#0f1c2c` y `#13243a`.
 
 | Estado | Color |
 |---|---|
-| Cumplido | `#5eead4` |
 | En rango | `#86efac` |
 | Riesgo | `#fcd34d` |
 | Bajo | `#fca5a5` |
@@ -114,7 +113,6 @@ adentro el 97 % (Medianoche, 90 %). Medido en el peor punto: el gris de la entra
 
 | Estado | Color | Sobre su fondo de estado |
 |---|---|---|
-| Cumplido | `#24d6a6` | 5,48 |
 | En rango | `#8cf08a` | 6,86 |
 | Riesgo | `#ffb347` | 5,80 |
 | Bajo | `#ff8080` | 4,53 |
@@ -136,7 +134,7 @@ Gráficos: sube `#33b5ff` y baja `#b69aff`. Años: `#33b5ff`, `#b69aff`, `#ff5ca
 | Baja y año 2 | `#f02d91` | `#b69aff` | Una bajada en rosa se leía como «bajo lo esperado» |
 | Año 3 | `#b69aff` | `#ff5cad` | El violeta pasó a baja; el rosa queda como un año |
 
-Se mantienen el fondo, las tarjetas, el botón cian, el texto, Cumplido, Riesgo y los años 4 a 6.
+Se mantienen el fondo, las tarjetas, el botón cian, el texto, Riesgo y los años 4 a 6.
 
 ## Tema 3 · Navidad
 
@@ -166,7 +164,6 @@ El dorado del acento queda cerca del naranjo de Riesgo, pero más pálido y amar
 
 | Estado | Color | Sobre su fondo de estado |
 |---|---|---|
-| Cumplido | `#3ddcb8` | 6,29 |
 | En rango | `#8fe388` | 6,82 |
 | Riesgo | `#ff9a3c` | 5,51 |
 | Bajo | `#ff7b7b` | 4,86 |
@@ -203,7 +200,6 @@ gráficos son azul cielo.
 
 | Estado | Color | Sobre su fondo de estado |
 |---|---|---|
-| Cumplido | `#3dd6c0` | 6,34 |
 | En rango | `#8ee08f` | 7,02 |
 | Riesgo | `#ffb547` | 6,66 |
 | Bajo | `#ff7676` | 4,88 |
@@ -241,7 +237,6 @@ Medianoche. El acento y Riesgo quedan tan separados como el dorado y Riesgo en N
 
 | Estado | Color | Sobre su fondo de estado |
 |---|---|---|
-| Cumplido | `#3ddbc0` | 7,59 |
 | En rango | `#9be38a` | 8,33 |
 | Riesgo | `#fcd34d` | 8,65 |
 | Bajo | `#ff6b6b` | 5,15 |
@@ -273,7 +268,6 @@ oscureció.
 
 | Estado | Color | Sobre su fondo de estado |
 |---|---|---|
-| Cumplido | `#0e7c66` | 4,53 |
 | En rango | `#2a7a4b` | 4,71 |
 | Riesgo | `#a35c00` | 4,67 |
 | Bajo | `#c0392b` | 4,75 |
@@ -300,7 +294,7 @@ Lo demás —derivados, estados y gráficos— sale de eso y se mide antes de pu
 - [x] El fondo de Jinx: `fondo-paleta2.mp4`.
 - [x] Jinx: la paleta reorganizada, aplicada en la v0.1.48.
 - [x] El botón de los temas va en la esquina de abajo a la derecha de la entrada.
-- [ ] El ícono: hoy es una paleta dibujada; se cambia por `paletaIcono.png` cuando esté.
+- [x] El ícono: la paleta blanca de `frontend/src/imagenes/icono-paleta.png`, desde la v0.1.48.
 - [ ] Si el botón va también adentro, en la barra de arriba.
 - [ ] Dónde se guarda el tema elegido. Hoy, en el navegador. En la cuenta, el tema seguiría a
       la persona en cualquier computador, pero hay que guardarlo en la base.

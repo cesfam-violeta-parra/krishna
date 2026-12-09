@@ -3,8 +3,8 @@
    indicador. */
 
 /* Encabezado de pantalla: donde estoy, como se llama esto y que puedo hacer aqui.
-   Va dentro del contenido y se va con el scroll. Antes esto era una barra fija arriba;
-   se saco porque no hacia nada mas que repetir lo que ya dice el arbol. */
+   Va dentro del contenido y se va con el scroll; lo que queda pegado arriba es la barra
+   de las secciones (barra.css). */
 .encabezado {
   display: grid;
   gap: 6px;
@@ -224,9 +224,9 @@
   line-height: 1.55;
 }
 
-/* Dos por fila, los mismos cuadros en los dos pisos del recorrido: con cuatro familias
-   queda parejo y cada cuadro alcanza a ser grande. En pantallas angostas, uno abajo de
-   otro. */
+/* Los cuadros de las familias con indicadores, en la portada: dos por fila, para que cada
+   uno alcance a ser grande. Con el alcance de hoy es uno solo, IAAPS; las familias de
+   trabajo futuro van en una linea aparte. En pantallas angostas, uno abajo de otro. */
 .cuadros {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -540,8 +540,8 @@
   }
 }
 
-/* El resumen del indicador: una sola tarjeta, con la cifra del ultimo mes mandando a
-   la izquierda y el resto de los datos al lado, separados por una linea. Cinco cajas
+/* El resumen del indicador: una sola tarjeta, con la cifra del corte mandando a la
+   izquierda y el resto de los datos al lado, separados por una linea. Cinco cajas
    sueltas se veian como cinco huecos. */
 .resumen {
   display: grid;
@@ -601,8 +601,7 @@
 }
 
 /* Cada cifra es un boton que abre el mes del que habla, con el mismo resplandor de la
-   cifra del ultimo mes —explicado alla arriba— y su propio color. La ultima no abre nada
-   —no habla de un mes sino de cuantos hay— y va quieta, sin resplandor.
+   cifra del corte —explicado alla arriba— y su propio color.
 
    Los cuatro tonos son frios y del mismo aire a proposito. El resplandor decora y no
    informa: si «el mas alto» fuera calido y «el mas bajo» frio, el color estaria diciendo
@@ -623,7 +622,7 @@
   text-align: left;
 }
 
-.resumen-dato:not(.quieto)::before {
+.resumen-dato::before {
   content: '';
   position: absolute;
   top: calc(var(--luz-reposo-y) * 100%);
@@ -654,7 +653,7 @@
   opacity: 0.12;
 }
 
-.resumen-dato:not(:disabled):not(.quieto):hover::before {
+.resumen-dato:not(:disabled):hover::before {
   opacity: 0.62;
 }
 
@@ -663,7 +662,7 @@
   z-index: 1;
 }
 
-.resumen-dato:not(:disabled):not(.quieto):hover .familia-flecha {
+.resumen-dato:not(:disabled):hover .familia-flecha {
   transform: translateX(3px);
 }
 
@@ -1483,7 +1482,6 @@
   opacity: 0.7;
 }
 
-.comparador-fijo,
 .leyenda {
   display: flex;
   align-items: center;
@@ -1514,12 +1512,6 @@
   align-items: center;
   gap: 8px 18px;
   margin-top: 12px;
-}
-
-.comparador-aviso {
-  margin-left: auto;
-  color: var(--texto-tenue);
-  font-size: 12px;
 }
 
 @keyframes dibujar {
@@ -1724,13 +1716,6 @@ button.mini-celda:hover {
   font-size: 12.5px;
 }
 
-/* La nota chica al lado del titulo de una tarjeta: dice de que es el dibujo. */
-.cabecera-nota {
-  color: var(--texto-tenue);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
 /* Quien pidio menos movimiento en su sistema lo ve todo puesto de una vez. */
 @media (prefers-reduced-motion: reduce) {
   .matriz-celda,
@@ -1742,7 +1727,7 @@ button.mini-celda:hover {
   }
 }
 
-/* El estado debajo de la cifra grande del ultimo mes. */
+/* El estado debajo de la cifra grande del corte. */
 .resumen-estado {
   display: flex;
   justify-content: center;

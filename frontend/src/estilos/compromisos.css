@@ -261,8 +261,8 @@
 
 /* El tablero: una columna por estado. Cada una termina donde termina su ultima tarjeta;
    mientras se arrastra, todas llegan hasta abajo, para que se pueda soltar a la altura de
-   la tarjeta sin subir hasta la columna. Cuantas caben lado a lado depende del ancho que
-   le deja el panel lateral, no del de la ventana. */
+   la tarjeta sin subir hasta la columna. Cuantas caben lado a lado depende del ancho del
+   tablero, no del de la ventana. */
 .tablero-de-compromisos {
   margin-top: 12px;
   container-type: inline-size;
