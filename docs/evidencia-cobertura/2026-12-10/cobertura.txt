@@ -1,0 +1,71 @@
+Name                                    Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------
+src/krishna/__init__.py                     0      0      0      0   100%
+src/krishna/almacen/__init__.py             0      0      0      0   100%
+src/krishna/almacen/acceso.py              67      0      0      0   100%
+src/krishna/almacen/auditoria.py           22      1      4      1    92%   21
+src/krishna/almacen/catalogo.py            89      2     12      0    98%   287-290
+src/krishna/almacen/cierres.py             12      0      0      0   100%
+src/krishna/almacen/compromisos.py         17      0      2      0   100%
+src/krishna/almacen/conexion.py             4      0      0      0   100%
+src/krishna/almacen/consultas.py           41      1      2      1    95%   246
+src/krishna/almacen/errores.py              3      0      0      0   100%
+src/krishna/almacen/plantilla.py           19      2      0      0    89%   113-121
+src/krishna/almacen/poblacion.py           22      0      2      0   100%
+src/krishna/almacen/repositorios.py       117      6     16      4    92%   268, 354, 388, 513, 522, 648
+src/krishna/almacen/respaldos.py            4      0      0      0   100%
+src/krishna/comandos/__init__.py            0      0      0      0   100%
+src/krishna/comandos/cargar.py             29     29     10      0     0%   8-47
+src/krishna/comandos/catalogo.py           36     36     10      0     0%   13-69
+src/krishna/comandos/firma.py               4      0      0      0   100%
+src/krishna/comandos/recalcular.py         21     21      6      0     0%   6-36
+src/krishna/comandos/respaldos.py         529     76    212     25    84%   148-149, 209, 233-234, 292-295, 438, 453-454, 459-461, 467, 470-471, 538->537, 548->547, 585-590, 620, 622, 626, 629, 632, 637-638, 657, 659, 681-682, 687, 695, 723-732, 737-749, 754->exit, 785-788, 790-791, 797-799, 801-803, 806, 815-817
+src/krishna/comandos/usuarios.py          148     16     44      5    87%   130, 136, 144, 207-211, 263-269, 273
+src/krishna/comun/__init__.py               0      0      0      0   100%
+src/krishna/comun/errores.py                9      2      0      0    78%   7-8
+src/krishna/comun/tiempo.py                 9      0      0      0   100%
+src/krishna/comun/tipos.py                 10      1      0      0    90%   12
+src/krishna/dominio/__init__.py             0      0      0      0   100%
+src/krishna/dominio/acceso.py              83      0     14      0   100%
+src/krishna/dominio/auditoria.py          110     17     52     13    81%   120, 122, 124, 126, 128, 141, 150, 152, 154, 156, 158-160, 162, 164-166
+src/krishna/dominio/catalogo.py           154      1     48      0    99%   344
+src/krishna/dominio/cierre.py              45      0     22      0   100%
+src/krishna/dominio/compromisos.py         52      1     26      1    97%   89
+src/krishna/dominio/dos_pasos.py           35      0      6      0   100%
+src/krishna/dominio/indice.py              77      1     22      1    98%   136
+src/krishna/dominio/motor.py               67      0     22      0   100%
+src/krishna/dominio/plantilla.py           41      3     16      3    89%   55, 57, 63
+src/krishna/dominio/poblacion.py           70      0     34      0   100%
+src/krishna/dominio/proyeccion.py          35      0     12      0   100%
+src/krishna/dominio/puertos.py             21      0      0      0   100%
+src/krishna/dominio/sintesis.py            47      0      6      0   100%
+src/krishna/ingesta/__init__.py             0      0      0      0   100%
+src/krishna/ingesta/catalogo_yaml.py      291     26    130     20    89%   127, 200, 207, 229-230, 271, 304, 311-312, 501, 503, 610, 614, 723, 725, 727, 729, 731, 740-741, 743, 752-755, 791, 828-829
+src/krishna/ingesta/excel.py              137      1     42      0    99%   139
+src/krishna/ingesta/fuente_excel.py        30      0      6      0   100%
+src/krishna/ingesta/validar.py             25      1      6      1    94%   66
+src/krishna/salida/__init__.py              0      0      0      0   100%
+src/krishna/salida/codigo_qr.py             3      0      0      0   100%
+src/krishna/salida/correo.py               63      2     10      1    96%   61->63, 80-81
+src/krishna/salida/planilla.py             62      0     24      0   100%
+src/krishna/servicio/__init__.py            0      0      0      0   100%
+src/krishna/servicio/acceso.py            354     11    112     13    95%   199, 223, 269, 272, 290->296, 344, 346, 365, 380, 382, 447, 508->exit, 724
+src/krishna/servicio/alcance.py            21      0      6      0   100%
+src/krishna/servicio/auditoria.py           8      0      0      0   100%
+src/krishna/servicio/cargas.py            432     33    152     14    90%   94, 233-235, 249, 260, 291, 422, 542-548, 553, 567, 613-614, 754, 798, 922, 945, 999-1000, 1016, 1028-1041
+src/krishna/servicio/catalogo.py          192     14     60      7    91%   109, 233-234, 266, 283, 288-289, 353-355, 359-360, 363, 416
+src/krishna/servicio/cierres.py            91      4     24      1    94%   120-123, 237->236
+src/krishna/servicio/cifrado.py            38      0      6      0   100%
+src/krishna/servicio/comparacion.py        41      0     14      0   100%
+src/krishna/servicio/compromisos.py        37      1     12      1    96%   67
+src/krishna/servicio/en_el_corte.py        22      0      4      0   100%
+src/krishna/servicio/exportaciones.py      85      7     24      5    87%   56, 75-77, 100, 168, 184, 185->195
+src/krishna/servicio/indice.py             63      0     18      0   100%
+src/krishna/servicio/metas.py              41      1     12      1    96%   98
+src/krishna/servicio/plantillas.py         81      5     30      2    92%   85, 99, 108-110
+src/krishna/servicio/poblacion.py          67      7     30      1    88%   67, 86-88, 147-149
+src/krishna/servicio/principal.py         639     49    104     15    91%   170-177, 370-372, 429-430, 464, 555, 586, 606, 612-614, 639, 643, 661-663, 702-710, 720-721, 731, 741-742, 752, 764, 773, 1069, 1088, 1094, 1113, 1156-1162, 1254, 1298->1300
+src/krishna/servicio/proyeccion.py         52      3     22      3    92%   47, 56, 72
+src/krishna/servicio/sintesis.py           22      2      4      2    85%   34, 51
+-----------------------------------------------------------------------------------
+TOTAL                                    4946    383   1452    141    91%

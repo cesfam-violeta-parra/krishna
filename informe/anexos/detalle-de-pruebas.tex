@@ -3,7 +3,8 @@
 
 % Anexo con el detalle del capítulo de Pruebas: la cobertura por paquete y las pruebas de
 % seguridad. Las cifras de cobertura salen de coverage.py sobre el commit b445c19, con la suite
-% completa contra una base de pruebas local. Las de seguridad salen de backend/tests/
+% completa contra una base de pruebas local; el informe de coverage.py está en
+% docs/evidencia-cobertura/2026-12-10/. Las de seguridad salen de backend/tests/
 % (test_inyeccion_sql.py, test_rutas_protegidas.py, test_alcance_*.py, test_dos_pasos.py,
 % test_enlaces_de_clave.py, test_secreto_cifrado.py) y de docs/SEGURIDAD-CONTRA-INYECCION-SQL.md y
 % docs/SEGURIDAD-DE-LA-AUTENTICACION.md.
@@ -15,7 +16,28 @@ Este anexo completa el capítulo de Pruebas (capítulo~\ref{cap:pruebas}) con la
 \section{Cobertura de las pruebas}
 \label{sec:anx-pru-cobertura}
 
-La cobertura se midió con coverage.py 7.17, con medición de ramas, sobre una copia del código de la versión probada, con las 827 pruebas automáticas y una base de pruebas local. La tabla~\ref{tab:anx-pru-cobertura} la desglosa por paquete del servicio. Una línea cubierta es una línea que alguna prueba ejecutó, y una rama cubierta, un camino de una decisión, como cada lado de un \texttt{if}, que alguna prueba recorrió.
+\subsection{Cómo se midió}
+\label{sec:anx-pru-cobertura-metodo}
+
+La cobertura se midió con coverage.py 7.17, con medición de ramas, sobre una copia del código de la versión probada: el commit \texttt{b445c19}, que corresponde a la versión 0.1.59 con los cambios de las versiones 0.1.57 y 0.1.58. Se ejecutó la suite completa, de 827 pruebas automáticas, contra una base de datos de pruebas creada para la medición en el computador de desarrollo, y las 827 aprobaron. Solo se mide el código del servicio, en \texttt{backend/src/krishna}; la interfaz no tiene pruebas automáticas, así que su cobertura no se mide. Desde la carpeta \texttt{backend}, la medición son dos órdenes:
+
+\begin{center}
+\texttt{coverage run -{}-branch -{}-source=src/krishna -m pytest}\\
+\texttt{coverage report -m}
+\end{center}
+
+La herramienta registra qué líneas del código ejecuta al menos una prueba y qué caminos de cada decisión recorre. Una \emph{línea cubierta} es una línea que alguna prueba ejecutó, y una \emph{rama cubierta}, uno de los caminos de una decisión, como cada lado de un \texttt{if}, que alguna prueba recorrió. La cobertura de un módulo o de un paquete suma las líneas y las ramas cubiertas, y las divide por el total de líneas y ramas. Para el servicio completo:
+
+\begin{center}
+cobertura = (4\,563 + 1\,237) / (4\,946 + 1\,452) = 5\,800 / 6\,398 = 90,7\,\%
+\end{center}
+
+Por separado, las pruebas ejecutan el 92,3\,\% de las líneas (4\,563 de 4\,946) y recorren el 85,2\,\% de las ramas (1\,237 de 1\,452). El informe completo de la herramienta, con las líneas que quedan sin cubrir en cada módulo, está en el repositorio, en \texttt{docs/evidencia-cobertura/2026-12-10/cobertura.txt}.
+
+\subsection{Cobertura por paquete}
+\label{sec:anx-pru-cobertura-paquete}
+
+La tabla~\ref{tab:anx-pru-cobertura} desglosa la cobertura por paquete del servicio.
 
 \begin{table}[H]
 \centering
@@ -34,9 +56,93 @@ La cobertura se midió con coverage.py 7.17, con medición de ramas, sobre una c
 \texttt{comandos} & 767 & 589 & 282 & 204 & 75,6\,\% \\ \hline
 \textbf{Total} & \textbf{4\,946} & \textbf{4\,563} & \textbf{1\,452} & \textbf{1\,237} & \textbf{90,7\,\%} \\ \gruesa
 \end{tabular}}
-\notaleyenda{La cobertura de cada paquete suma las líneas y las ramas cubiertas, y las divide por el total de líneas y ramas. Tres comandos de terminal (cargar un libro, cargar el catálogo y recalcular una carga) no tienen pruebas propias: solo llaman a funciones del servicio que sí las tienen.}
+\notaleyenda{La cobertura de cada paquete se calcula como se explica en la sección~\ref{sec:anx-pru-cobertura-metodo}.}
 \end{table}
 
+\subsection{Cobertura por módulo}
+\label{sec:anx-pru-cobertura-modulo}
+
+La tabla~\ref{tab:anx-pru-cobertura-modulo} da la cobertura de cada módulo, con su número de la especificación de módulos (tabla~\ref{tab:mod-propios}). De los 59 módulos, 26 tienen una cobertura del 100\,\%, 35 superan el 95\,\% y 13 quedan bajo el 90\,\%.
+
+{\fuentetabla
+\begin{xltabular}{\linewidth}{@{}L{0.9cm}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{1.2cm}>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.2cm}>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.6cm}@{}}
+\caption{Cobertura de las pruebas automáticas por módulo.}\label{tab:anx-pru-cobertura-modulo}\\
+\gruesa
+\textbf{N.\textsuperscript{o}} & \textbf{Módulo} & \textbf{Líneas} & \textbf{Líneas cubiertas} & \textbf{Ramas} & \textbf{Ramas cubiertas} & \textbf{Cobertura} \\ \hline
+\endfirsthead
+\caption[]{Cobertura de las pruebas automáticas por módulo (continuación).}\\
+\gruesa
+\textbf{N.\textsuperscript{o}} & \textbf{Módulo} & \textbf{Líneas} & \textbf{Líneas cubiertas} & \textbf{Ramas} & \textbf{Ramas cubiertas} & \textbf{Cobertura} \\ \hline
+\endhead
+\grupo{7}{\texttt{comun}}
+M01 & \texttt{errores.py} & 9 & 7 & 0 & 0 & 77,8\,\% \\ \hline
+M02 & \texttt{tiempo.py} & 9 & 9 & 0 & 0 & 100,0\,\% \\ \hline
+M03 & \texttt{tipos.py} & 10 & 9 & 0 & 0 & 90,0\,\% \\ \hline
+\grupo{7}{\texttt{dominio}}
+M04 & \texttt{acceso.py} & 83 & 83 & 14 & 14 & 100,0\,\% \\ \hline
+M05 & \texttt{auditoria.py} & 110 & 93 & 52 & 39 & 81,5\,\% \\ \hline
+M06 & \texttt{catalogo.py} & 154 & 153 & 48 & 48 & 99,5\,\% \\ \hline
+M07 & \texttt{cierre.py} & 45 & 45 & 22 & 22 & 100,0\,\% \\ \hline
+M08 & \texttt{compromisos.py} & 52 & 51 & 26 & 25 & 97,4\,\% \\ \hline
+M09 & \texttt{dos\_pasos.py} & 35 & 35 & 6 & 6 & 100,0\,\% \\ \hline
+M10 & \texttt{indice.py} & 77 & 76 & 22 & 21 & 98,0\,\% \\ \hline
+M11 & \texttt{motor.py} & 67 & 67 & 22 & 22 & 100,0\,\% \\ \hline
+M12 & \texttt{plantilla.py} & 41 & 38 & 16 & 13 & 89,5\,\% \\ \hline
+M13 & \texttt{poblacion.py} & 70 & 70 & 34 & 34 & 100,0\,\% \\ \hline
+M14 & \texttt{proyeccion.py} & 35 & 35 & 12 & 12 & 100,0\,\% \\ \hline
+M15 & \texttt{puertos.py} & 21 & 21 & 0 & 0 & 100,0\,\% \\ \hline
+M16 & \texttt{sintesis.py} & 47 & 47 & 6 & 6 & 100,0\,\% \\ \hline
+\grupo{7}{\texttt{ingesta}}
+M17 & \texttt{catalogo\_yaml.py} & 291 & 265 & 130 & 110 & 89,1\,\% \\ \hline
+M18 & \texttt{excel.py} & 137 & 136 & 42 & 42 & 99,4\,\% \\ \hline
+M19 & \texttt{fuente\_excel.py} & 30 & 30 & 6 & 6 & 100,0\,\% \\ \hline
+M20 & \texttt{validar.py} & 25 & 24 & 6 & 5 & 93,5\,\% \\ \hline
+\grupo{7}{\texttt{almacen}}
+M21 & \texttt{acceso.py} & 67 & 67 & 0 & 0 & 100,0\,\% \\ \hline
+M22 & \texttt{auditoria.py} & 22 & 21 & 4 & 3 & 92,3\,\% \\ \hline
+M23 & \texttt{catalogo.py} & 89 & 87 & 12 & 12 & 98,0\,\% \\ \hline
+M24 & \texttt{cierres.py} & 12 & 12 & 0 & 0 & 100,0\,\% \\ \hline
+M25 & \texttt{compromisos.py} & 17 & 17 & 2 & 2 & 100,0\,\% \\ \hline
+M26 & \texttt{conexion.py} & 4 & 4 & 0 & 0 & 100,0\,\% \\ \hline
+M27 & \texttt{consultas.py} & 41 & 40 & 2 & 1 & 95,3\,\% \\ \hline
+M28 & \texttt{errores.py} & 3 & 3 & 0 & 0 & 100,0\,\% \\ \hline
+M29 & \texttt{plantilla.py} & 19 & 17 & 0 & 0 & 89,5\,\% \\ \hline
+M30 & \texttt{poblacion.py} & 22 & 22 & 2 & 2 & 100,0\,\% \\ \hline
+M31 & \texttt{repositorios.py} & 117 & 111 & 16 & 12 & 92,5\,\% \\ \hline
+M32 & \texttt{respaldos.py} & 4 & 4 & 0 & 0 & 100,0\,\% \\ \hline
+\grupo{7}{\texttt{salida}}
+M33 & \texttt{codigo\_qr.py} & 3 & 3 & 0 & 0 & 100,0\,\% \\ \hline
+M34 & \texttt{correo.py} & 63 & 61 & 10 & 9 & 95,9\,\% \\ \hline
+M35 & \texttt{planilla.py} & 62 & 62 & 24 & 24 & 100,0\,\% \\ \hline
+\grupo{7}{\texttt{servicio}}
+M36 & \texttt{acceso.py} & 354 & 343 & 112 & 99 & 94,8\,\% \\ \hline
+M37 & \texttt{alcance.py} & 21 & 21 & 6 & 6 & 100,0\,\% \\ \hline
+M38 & \texttt{auditoria.py} & 8 & 8 & 0 & 0 & 100,0\,\% \\ \hline
+M39 & \texttt{cargas.py} & 432 & 399 & 152 & 128 & 90,2\,\% \\ \hline
+M40 & \texttt{catalogo.py} & 192 & 178 & 60 & 51 & 90,9\,\% \\ \hline
+M41 & \texttt{cierres.py} & 91 & 87 & 24 & 21 & 93,9\,\% \\ \hline
+M42 & \texttt{cifrado.py} & 38 & 38 & 6 & 6 & 100,0\,\% \\ \hline
+M43 & \texttt{comparacion.py} & 41 & 41 & 14 & 14 & 100,0\,\% \\ \hline
+M44 & \texttt{compromisos.py} & 37 & 36 & 12 & 11 & 95,9\,\% \\ \hline
+M45 & \texttt{en\_el\_corte.py} & 22 & 22 & 4 & 4 & 100,0\,\% \\ \hline
+M46 & \texttt{exportaciones.py} & 85 & 78 & 24 & 17 & 87,2\,\% \\ \hline
+M47 & \texttt{indice.py} & 63 & 63 & 18 & 18 & 100,0\,\% \\ \hline
+M48 & \texttt{metas.py} & 41 & 40 & 12 & 11 & 96,2\,\% \\ \hline
+M49 & \texttt{plantillas.py} & 81 & 76 & 30 & 26 & 91,9\,\% \\ \hline
+M50 & \texttt{poblacion.py} & 67 & 60 & 30 & 25 & 87,6\,\% \\ \hline
+M51 & \texttt{principal.py} & 639 & 590 & 104 & 85 & 90,8\,\% \\ \hline
+M52 & \texttt{proyeccion.py} & 52 & 49 & 22 & 19 & 91,9\,\% \\ \hline
+M53 & \texttt{sintesis.py} & 22 & 20 & 4 & 2 & 84,6\,\% \\ \hline
+\grupo{7}{\texttt{comandos}}
+M54 & \texttt{cargar.py} & 29 & 0 & 10 & 0 & 0,0\,\% \\ \hline
+M55 & \texttt{catalogo.py} & 36 & 0 & 10 & 0 & 0,0\,\% \\ \hline
+M56 & \texttt{firma.py} & 4 & 4 & 0 & 0 & 100,0\,\% \\ \hline
+M57 & \texttt{recalcular.py} & 21 & 0 & 6 & 0 & 0,0\,\% \\ \hline
+M58 & \texttt{respaldos.py} & 529 & 453 & 212 & 169 & 83,9\,\% \\ \hline
+M59 & \texttt{usuarios.py} & 148 & 132 & 44 & 35 & 87,0\,\% \\ \gruesa
+\end{xltabular}}
+
+Los tres módulos con menor cobertura son comandos de terminal sin pruebas propias: cargar un libro (M54), cargar el catálogo (M55) y recalcular una carga (M57). Cada uno solo lee sus argumentos y llama a una función del servicio que sí tiene pruebas, en M39 y M40. Los otros diez módulos bajo el 90\,\% quedan entre el 77,8\,\% y el 89,5\,\%; entre ellos están los respaldos (M58, 83,9\,\%), el cuadro síntesis (M53, 84,6\,\%) y las exportaciones (M46, 87,2\,\%).
 
 \section{Desempeño bajo carga}
 \label{sec:anx-pru-carga}
