@@ -1,51 +1,149 @@
+
 \capitulo{Conclusiones}
 \label{cap:conclusiones}
 
-% Capítulo de Conclusiones. Sigue la plantilla de la Escuela: primero contrasta los objetivos
-% del proyecto y del software con lo alcanzado; después, el ajuste de la metodología, las
-% herramientas y la planificación, y al final las conclusiones generales, académicas y
-% personales. Las cifras salen del capítulo de Pruebas.
+% Capítulo de Conclusiones. Sigue la plantilla de la Escuela:
+% primero contrasta los objetivos del proyecto y del software
+% con lo alcanzado; después, revisa la metodología, las
+% herramientas y la planificación. Finaliza con las conclusiones
+% generales, académicas y personales.
+% Las cifras provienen del capítulo de Pruebas.
 
-Este capítulo contrasta los objetivos del proyecto y del software con lo alcanzado al término del proyecto, revisa el ajuste de la metodología, las herramientas y la planificación, y presenta las conclusiones generales. Una distinción recorre todo el capítulo: hasta la entrega, KRISHNA operó con datos sintéticos, que demuestran que el flujo funciona y que las reglas se cumplen, pero no que sus cifras coincidan con las que calcula hoy el CESFAM.
+Este capítulo presenta una evaluación de los resultados obtenidos durante el desarrollo de KRISHNA, considerando el cumplimiento de los objetivos del proyecto, las funcionalidades implementadas, las decisiones metodológicas y las herramientas utilizadas. Además, se identifican las principales limitaciones, las actividades pendientes y los aprendizajes derivados de su desarrollo.
+
+Para interpretar los resultados, es necesario distinguir entre la implementación técnica de la plataforma y su validación institucional. Las pruebas realizadas con datos sintéticos permiten verificar el funcionamiento de sus componentes, pero no demuestran todavía la concordancia de las cifras con los cálculos efectuados por el CESFAM Violeta Parra. Esta distinción permite establecer con precisión los logros alcanzados y los aspectos que requieren una evaluación posterior.
 
 \section{Objetivos del proyecto}
 \label{sec:concl-objetivos-proyecto}
 
-El objetivo general era desarrollar una plataforma que automatizara la transformación de los Resúmenes Estadísticos Mensuales y de los datos de estructura y proceso en indicadores verificables y trazables, aplicada a la familia IAAPS. KRISHNA cumple ese objetivo en su alcance: recibe los libros REM de las series A y P, los valida, calcula los indicadores IAAPS y muestra, para cada cifra, las casillas y el libro de los que proviene. Los objetivos específicos se alcanzaron como sigue:
+El objetivo general del proyecto consistió en desarrollar una plataforma que automatizara la transformación de los Resúmenes Estadísticos Mensuales (REM) y de la información complementaria del establecimiento en indicadores de gestión verificables, trazables y organizados por familia, aplicada inicialmente a los indicadores IAAPS.
+
+Este objetivo se considera alcanzado dentro del alcance técnico definido. KRISHNA permite recibir archivos REM de las series A y P, validar su contenido, procesar los datos necesarios y calcular los indicadores correspondientes. Asimismo, conserva los antecedentes utilizados en cada cálculo, facilitando la revisión de sus resultados.
+
+El cumplimiento de los objetivos específicos se analiza a continuación, considerando los componentes implementados y su relación con la problemática identificada.
 
 \begin{description}
-  \item[OE1.] El proceso actual se caracterizó en el capítulo~\ref{cap:contexto}: sus fuentes, responsables y plazos, y el modelo BPMN del ciclo del dato.
-  \item[OE2.] La base de datos integra las series A y P, la población inscrita validada y las metas en cuatro capas, y el linaje une cada medición con sus casillas de origen (sección~\ref{sec:bd-capas}).
-  \item[OE3.] La ingesta valida cada libro con las reglas de su serie y conserva el original sin modificarlo. El formato de cada serie se declara por año normativo: el formato de 2025 se incorporó solo con el catálogo, sin modificar el código (RNF05).
-  \item[OE4.] Cada indicador se define en un catálogo YAML versionado por año normativo, con su numerador, su denominador, su meta y su fuente; un cambio en la forma de calcular entra como una versión nueva y las mediciones anteriores conservan la suya (RN2).
-  \item[OE5.] La proyección compara el avance acumulado con el esperado a la fecha y estima la cifra al cierre del año, marcada como estimación y separada de lo medido (RF08 y RN6).
-  \item[OE6.] La interfaz web presenta los indicadores, las brechas y el cuadro síntesis según el rol y la unidad de cada usuario, con cinco roles y once permisos (sección~\ref{sec:rbac}).
+
+  \item[OE1.] Se caracterizó el proceso actual de generación de indicadores del establecimiento, identificando sus fuentes de información, responsables, períodos de evaluación y principales dificultades. El levantamiento permitió reconocer la dispersión de los datos, la dependencia de procedimientos de consolidación y las limitaciones para disponer oportunamente de resultados. Estos antecedentes fundamentaron el modelamiento BPMN del ciclo del dato, presentado en el capítulo~\ref{cap:contexto}, además de orientar la definición de los requerimientos.
+
+  \item[OE2.] Se diseñó e implementó una arquitectura de datos que integra las series A y P del REM, la población inscrita validada, las metas y otros antecedentes del establecimiento. La información se organiza en cuatro esquemas de PostgreSQL, permitiendo separar los registros originales, los datos procesados y los resultados calculados. El mecanismo de linaje relaciona cada medición con sus casillas de origen, proporcionando una base para verificar las cifras obtenidas (sección~\ref{sec:bd-capas}).
+
+  \item[OE3.] Se implementaron procesos controlados de recepción, validación, normalización y almacenamiento de archivos REM. Cada libro se verifica según las reglas correspondientes a su serie y año normativo, conservando el archivo original sin modificaciones. La incorporación del formato de 2025 mediante el catálogo, sin alterar el código del lector, permitió comprobar la capacidad del diseño para adaptarse a nuevas versiones de los formularios (RNF05).
+
+  \item[OE4.] Se desarrolló un catálogo YAML que permite definir los indicadores mediante configuraciones versionadas por año normativo. Cada definición contempla las fuentes, el numerador, el denominador, el período de evaluación y la meta correspondiente. Esta separación permite incorporar modificaciones normativas sin intervenir directamente el motor de cálculo. Además, cada medición conserva la referencia a la versión utilizada, manteniendo la trazabilidad de sus resultados (RN2).
+
+  \item[OE5.] Se implementó un componente de proyección que compara el avance acumulado con el esperado para una fecha determinada. A partir de esta información, la plataforma estima el comportamiento de los indicadores al cierre del período. Las proyecciones se identifican como valores estimados, diferenciándolos de los resultados efectivamente medidos. Esta funcionalidad permite reconocer posibles brechas de cumplimiento antes del cierre anual (RF08 y RN6).
+
+  \item[OE6.] Se desarrolló una interfaz web que presenta indicadores, brechas y cuadros de síntesis según las atribuciones de cada usuario. El sistema contempla cinco roles y once permisos, además de restricciones asociadas a las unidades del establecimiento. Esta organización permite representar las responsabilidades institucionales, controlar el acceso a la información y limitar las operaciones disponibles según el perfil correspondiente (sección~\ref{sec:rbac}).
+
 \end{description}
+
+Los resultados obtenidos muestran que los seis objetivos específicos se materializaron en componentes funcionales de la plataforma. No obstante, el alcance contempla ciertas restricciones. Los indicadores que dependen de fuentes externas no integradas se presentan como no calculables, indicando el motivo correspondiente. De esta manera, el sistema evita generar resultados a partir de información incompleta.
+
+El principal aporte del proyecto no consiste únicamente en automatizar cálculos, sino en establecer un proceso que permite conservar las fuentes, las definiciones normativas y los antecedentes asociados a cada indicador. Esta característica responde directamente a la necesidad de contar con información verificable para apoyar la gestión del establecimiento.
 
 \section{Objetivos del software}
 \label{sec:concl-objetivos-software}
 
-Los objetivos del software se cumplen con su uso, por lo que al término del proyecto solo es posible evaluar si KRISHNA ofrece las funciones que los hacen posibles. Las funciones de los objetivos OS1 a OS6 están implementadas: la carga y validación de libros, el cálculo trazable, el registro de los datos del establecimiento, el seguimiento antes del corte, el seguimiento de los compromisos y el control de acceso con bitácora. Todas tienen pruebas automáticas, salvo el buscador y la marca de estimación, que existen solo en la interfaz. Las 827 pruebas automáticas aprueban, y cubren el 91\,\% del código del servicio (sección~\ref{sec:pru-cobertura}).
+Los objetivos del software establecen las capacidades que KRISHNA debe proporcionar para apoyar las actividades del CESFAM. Su evaluación requiere distinguir entre las funcionalidades implementadas y la comprobación de sus resultados durante la operación institucional.
 
-Tres verificaciones quedaron pendientes, y de ellas depende afirmar que los objetivos del software se cumplen en el CESFAM. La primera es el contraste de las cifras de KRISHNA contra el cálculo manual de un corte cerrado: sin él, la exactitud de los indicadores frente al cálculo del establecimiento no está demostrada. La segunda es la demostración de autonomía del personal del CESFAM (RNF04). La tercera es la marcha blanca, que mide la disponibilidad en la infraestructura en que KRISHNA opere (RNF03).
+En relación con los objetivos definidos en el capítulo de requerimientos, se obtuvieron los siguientes resultados:
+
+\begin{description}
+
+  \item[OS1.] Se implementó la carga y validación de libros REM, incluyendo la conservación de los archivos originales. El procesamiento considera las reglas correspondientes al formato declarado para cada serie y año normativo.
+
+  \item[OS2.] Se desarrolló el cálculo trazable de indicadores IAAPS, utilizando definiciones versionadas. Cada medición conserva información sobre su origen, permitiendo revisar las casillas utilizadas y las reglas aplicadas.
+
+  \item[OS3.] Se incorporaron funcionalidades para registrar información complementaria del establecimiento, incluyendo población inscrita validada, metas y antecedentes documentados. Los registros mantienen su historial, facilitando la consulta de los datos utilizados durante cada período.
+
+  \item[OS4.] Se implementó la consulta del estado de los indicadores, sus proyecciones de cumplimiento y los cuadros de síntesis. Estas funcionalidades permiten visualizar el avance registrado, además de identificar posibles brechas antes del cierre de cada corte.
+
+  \item[OS5.] Se desarrollaron mecanismos para registrar compromisos de gestión, observaciones y cierres de corte. Su propósito es apoyar el seguimiento de las acciones acordadas frente a los resultados de los indicadores.
+
+  \item[OS6.] Se implementaron mecanismos de autenticación, control de acceso por rol y unidad, junto con una bitácora de auditoría. Estos componentes permiten restringir las operaciones según las atribuciones del usuario y conservar antecedentes sobre las acciones realizadas.
+
+\end{description}
+
+La evaluación técnica contempló 827 pruebas automatizadas aprobadas, distribuidas en 410 pruebas unitarias, 355 de integración, 60 de sistema y 2 de punta a punta. Estas verificaciones alcanzaron una cobertura global del 91\,\% del código del servicio, con un 92,3\,\% de cobertura de líneas y un 85,2\,\% de ramas de decisión (sección~\ref{sec:pru-cobertura}).
+
+Los resultados permiten comprobar el funcionamiento de las reglas de cálculo, la integración de los componentes, las restricciones de acceso y distintos recorridos operativos. Sin embargo, las pruebas automatizadas se concentraron en el servicio. La interfaz web todavía no cuenta con una cobertura equivalente, por lo que sus funcionalidades requieren verificaciones adicionales.
+
+Las pruebas de desempeño también permitieron identificar limitaciones. En el entorno de desarrollo, el cuadro de síntesis mantuvo tiempos de respuesta inferiores al umbral establecido hasta 50 clientes simultáneos, pero superó dicho límite al alcanzar 100. Asimismo, durante ráfagas de numerosos archivos se observaron dificultades para confirmar algunas cargas. Estos resultados evidencian la necesidad de optimizar el comportamiento de la plataforma ante mayores niveles de concurrencia.
+
+Por otra parte, permanecen pendientes tres verificaciones fundamentales. La primera corresponde al contraste entre los indicadores calculados por KRISHNA y los resultados obtenidos manualmente por el CESFAM durante un período cerrado. La segunda consiste en evaluar la autonomía de los funcionarios al utilizar las funcionalidades del sistema (RNF04). Finalmente, se requiere realizar una marcha blanca que permita comprobar su disponibilidad y estabilidad en la infraestructura donde opere (RNF03).
+
+En consecuencia, las capacidades asociadas a los seis objetivos del software fueron implementadas dentro del alcance establecido. Las pruebas ejecutadas proporcionan evidencia de su funcionamiento técnico, aunque el cumplimiento efectivo de estos objetivos en el contexto institucional todavía debe comprobarse.
 
 \section{Metodología, herramientas y planificación}
 \label{sec:concl-metodologia}
 
-La planificación en cuatro incrementos, cada uno una rebanada vertical que atraviesa la ingesta, el cálculo, los servicios y la interfaz, resultó adecuada: cada incremento terminó en algo demostrable, y los problemas de integración aparecieron temprano, cuando corregirlos era barato.
+El proyecto se desarrolló mediante una adaptación de Scrum, ajustada a un equipo de dos integrantes y a un período de catorce semanas. La planificación se organizó en cuatro incrementos, cada uno orientado a desarrollar funcionalidades que integraran la ingesta, el cálculo, los servicios y la interfaz.
 
-La planificación tuvo un ajuste importante: el 29 de octubre de 2026 el alcance se redujo a la familia IAAPS, y COMGES, las metas sanitarias y los PRAPS pasaron a trabajo futuro. La reducción permitió terminar una familia completa, con su cálculo, su seguimiento y su cierre, en vez de varias a medias. El incremento final, que incluía el contraste contra el cálculo manual y las pruebas con el personal del CESFAM, no alcanzó a ejecutarse, porque ambas actividades dependen de la disponibilidad del establecimiento.
+Esta estrategia permitió avanzar de manera progresiva, obtener resultados demostrables e identificar dificultades de integración durante las primeras etapas. Además, facilitó la revisión de decisiones técnicas conforme se profundizaba en las reglas de cálculo y en las necesidades del establecimiento.
 
-Las herramientas elegidas en el diseño se mantuvieron durante todo el proyecto: Pandera permitió declarar las reglas de validación por serie, PostgreSQL sostuvo con sus restricciones varias reglas de negocio y el catálogo YAML separó las reglas de cálculo del código. La integración y el despliegue continuos, con un respaldo que se restaura antes de cada migración, permitieron desplegar con frecuencia sin perder datos.
+Uno de los ajustes más relevantes ocurrió el 29 de octubre de 2026, cuando se delimitó el alcance a la familia IAAPS. Las familias COMGES, metas sanitarias y PRAPS quedaron consideradas como posibles ampliaciones futuras. Esta decisión permitió concentrar los recursos disponibles en completar las funcionalidades previstas para IAAPS dentro del alcance definido, en lugar de desarrollar parcialmente diferentes familias de indicadores.
+
+Respecto de las herramientas utilizadas, PostgreSQL permitió organizar la información mediante esquemas diferenciados, relaciones y restricciones de integridad. Python con FastAPI proporcionó la base para implementar los servicios del sistema. Por su parte, React y TypeScript facilitaron el desarrollo de la interfaz web.
+
+La biblioteca Pandera permitió declarar reglas de validación para los archivos REM, mientras que el catálogo YAML contribuyó a mantener las definiciones normativas separadas del código de procesamiento. Esta decisión resulta especialmente relevante debido a que las orientaciones técnicas pueden modificarse entre períodos de evaluación.
+
+La separación de responsabilidades entre los componentes también favoreció la organización del código. Las reglas de negocio se mantuvieron diferenciadas de los mecanismos de entrada, almacenamiento y presentación, facilitando su modificación y la incorporación de nuevas funcionalidades.
+
+Asimismo, las pruebas automatizadas y los mecanismos de integración y despliegue continuos contribuyeron a detectar errores durante el desarrollo. El uso de migraciones versionadas, respaldos y simulacros de restauración permitió verificar procedimientos necesarios para mantener la integridad de la información frente a cambios en la base de datos.
+
+Sin embargo, la planificación presentó limitaciones. Las actividades de contraste con cálculos manuales y las pruebas de aceptación con funcionarios no pudieron completarse dentro del período establecido. Ambas dependían de la disponibilidad del establecimiento, por lo que su ejecución quedó pendiente.
+
+Esta situación evidenció la importancia de considerar las dependencias externas desde las primeras etapas de un proyecto. En soluciones destinadas a instituciones reales, la disponibilidad de usuarios, documentos y condiciones de operación influye directamente en las posibilidades de validar los resultados.
+
+En términos generales, la metodología y las herramientas seleccionadas permitieron desarrollar una solución coherente con los requerimientos establecidos. El principal aprendizaje relacionado con la planificación fue la necesidad de equilibrar el alcance técnico, los recursos disponibles y las condiciones necesarias para evaluar el sistema en su entorno de destino.
 
 \section{Trabajo futuro}
 \label{sec:concl-futuro}
 
-El trabajo futuro se ordena por prioridad. Primero, el contraste de las cifras contra el cálculo manual de un corte cerrado, con datos reales del CESFAM, y la demostración de autonomía del personal. Segundo, el traslado de KRISHNA a una infraestructura autorizada por el establecimiento, con entrada solo por HTTPS. Tercero, las mejoras que mostraron las pruebas: la síntesis, que se vuelve lenta desde unos cien clientes simultáneos; la confirmación de las subidas en ráfagas grandes; la cobertura del servicio, que debe subir del 91\,\% actual hacia el 98\,\%, empezando por los comandos de terminal, y las pruebas automáticas de la interfaz, que hoy no tiene. Por último, la incorporación de las familias COMGES, metas sanitarias y PRAPS, que el diseño admite como nuevas definiciones del catálogo.
+Las actividades futuras deben orientarse principalmente a completar la validación institucional de KRISHNA, mejorar los aspectos técnicos identificados durante las pruebas y preparar las condiciones necesarias para su utilización en el CESFAM.
+
+La primera prioridad corresponde al contraste de los indicadores calculados por la plataforma con los resultados obtenidos manualmente por el establecimiento. Para ello, será necesario utilizar información real de un período cerrado, revisar las diferencias identificadas y verificar la correcta aplicación de las definiciones normativas.
+
+Posteriormente, se deberán ejecutar pruebas de aceptación con funcionarios que representen los distintos roles contemplados en el sistema. Estas actividades permitirán evaluar la comprensión de la interfaz, la ejecución autónoma de las tareas y la adecuación de los procesos implementados a las necesidades del establecimiento.
+
+También será necesario realizar una marcha blanca en infraestructura autorizada por el CESFAM. Esta etapa deberá considerar el acceso mediante HTTPS, la definición de responsabilidades de administración, los procedimientos de respaldo y la evaluación de la disponibilidad del sistema durante su funcionamiento.
+
+En el ámbito técnico, se propone optimizar el desempeño del cuadro de síntesis ante mayores niveles de concurrencia. Asimismo, será necesario mejorar la confirmación de cargas masivas, ampliar las pruebas automatizadas de la interfaz y aumentar la cobertura del servicio, que actualmente alcanza el 91\,\%, comenzando por los componentes con menor cobertura.
+
+Finalmente, la arquitectura desarrollada proporciona una base para incorporar otras familias de indicadores, como COMGES, metas sanitarias y PRAPS. Estas ampliaciones requerirán identificar las fuentes correspondientes, incorporar nuevas definiciones normativas y validar los cálculos junto con los responsables institucionales.
+
+La ejecución de estas actividades permitiría avanzar desde una plataforma verificada técnicamente hacia una solución validada para su utilización en el establecimiento.
 
 \section{Conclusiones generales}
 \label{sec:concl-generales}
 
-\paragraph{Desde el punto de vista académico.} El proyecto aplicó, sobre un problema real del sector público de salud, los contenidos de la carrera: el levantamiento de procesos con BPMN, la especificación de requerimientos y casos de uso, el modelamiento de datos, el diseño de una arquitectura que aísla las reglas de negocio, la seguridad de una aplicación web y las pruebas automáticas. La mayor dificultad no fue técnica, sino de dominio: comprender las orientaciones técnicas del Ministerio de Salud y traducirlas a reglas de cálculo verificables. La trazabilidad de cada cifra hasta su casilla de origen, que fue el eje del diseño, es también la respuesta al problema planteado: un indicador en el que no se confía no sirve para decidir.
+Desde una perspectiva general, el desarrollo de KRISHNA permitió abordar una problemática relacionada con la generación, consolidación y seguimiento de indicadores de gestión en la Atención Primaria de Salud. El proyecto dio como resultado una plataforma que reúne procesos de recepción, validación, cálculo y consulta de información, proporcionando mecanismos para verificar la procedencia de las cifras obtenidas.
 
-\paragraph{Desde el punto de vista personal.} El proyecto exigió trabajar con una institución real, con sus plazos, sus documentos y su lenguaje, y sostener durante catorce semanas un ritmo de entregas demostrables. La experiencia mostró el valor de distinguir lo demostrado de lo estimado y de declarar con precisión lo que queda pendiente.
+El principal aporte de la solución se encuentra en la trazabilidad de los indicadores. La posibilidad de relacionar cada resultado con su fuente, período y definición normativa facilita la revisión de la información utilizada para evaluar el cumplimiento de metas. Esta característica responde directamente a las dificultades identificadas durante el levantamiento del proceso actual.
+
+No obstante, los resultados técnicos no permiten afirmar todavía que KRISHNA haya reducido los tiempos de trabajo del establecimiento o mejorado sus decisiones de gestión. Estos beneficios deberán evaluarse mediante su utilización con información real, considerando la participación de los funcionarios responsables.
+
+\paragraph{Desde el punto de vista académico.}
+
+El proyecto permitió aplicar de manera integrada los conocimientos adquiridos durante la formación en Ingeniería Civil en Informática. Su desarrollo involucró levantamiento de procesos mediante BPMN, ingeniería de requerimientos, modelamiento de datos, arquitectura de software, programación web, seguridad informática y evaluación mediante pruebas.
+
+Uno de los principales desafíos consistió en comprender las orientaciones técnicas del Ministerio de Salud y transformarlas en reglas de cálculo verificables. Esta experiencia demostró que el desarrollo de una solución informática requiere conocer el contexto donde será utilizada, interpretar correctamente sus procesos y representar las necesidades institucionales mediante componentes tecnológicos.
+
+Las decisiones relacionadas con el versionamiento de indicadores, la conservación de registros originales y la separación de responsabilidades también permitieron comprender la importancia de diseñar sistemas mantenibles. En un contexto donde las normas pueden cambiar entre períodos, estas características resultan necesarias para facilitar futuras modificaciones y conservar la interpretación de los resultados anteriores.
+
+Asimismo, el proceso de evaluación permitió reconocer el valor de las pruebas como mecanismo para fundamentar los resultados del desarrollo. La identificación de limitaciones de desempeño y de verificaciones pendientes demostró que una implementación funcional no equivale necesariamente a una solución validada en condiciones reales.
+
+\paragraph{Desde el punto de vista personal.}
+
+El desarrollo de KRISHNA representó una experiencia de trabajo vinculada con una institución real, con necesidades, documentos, responsabilidades y restricciones propias. Esto exigió fortalecer las capacidades de organización, comunicación, análisis y resolución de problemas, además de mantener una planificación compartida durante las distintas etapas del proyecto.
+
+La experiencia permitió comprender que el desarrollo de software no depende únicamente de los conocimientos técnicos. También requiere establecer prioridades, adaptarse a nuevas condiciones y tomar decisiones fundamentadas cuando existen limitaciones de tiempo o recursos.
+
+El ajuste del alcance constituyó uno de los aprendizajes más relevantes, ya que permitió reconocer la importancia de concentrar los esfuerzos en funcionalidades que pudieran completarse dentro del período disponible. Del mismo modo, las actividades pendientes evidenciaron la necesidad de planificar con mayor anticipación las instancias de validación que dependen de actores externos.
+
+Finalmente, el trabajo permitió fortalecer una visión profesional basada en la responsabilidad sobre los resultados entregados. Esto implica reconocer los logros alcanzados, documentar las limitaciones y evitar presentar como demostrados aquellos beneficios que todavía requieren evaluación.
+
+En conclusión, KRISHNA constituye una plataforma desarrollada para apoyar el cálculo y seguimiento de indicadores IAAPS mediante un proceso organizado, trazable y verificable. Los objetivos técnicos del proyecto se alcanzaron dentro del alcance establecido, dejando una base para continuar su validación institucional.
+
+Más allá de la automatización de cálculos, el aporte central del proyecto consiste en proporcionar mecanismos para conocer el origen, las reglas y los antecedentes asociados a cada indicador. De esta manera, el trabajo demuestra cómo la Ingeniería Civil en Informática puede contribuir a mejorar la organización de la información y apoyar los procesos de gestión en el ámbito de la salud pública.
