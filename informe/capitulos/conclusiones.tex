@@ -40,8 +40,6 @@ El cumplimiento de los objetivos específicos se analiza a continuación, consid
 
 Los resultados obtenidos muestran que los seis objetivos específicos se materializaron en componentes funcionales de la plataforma. No obstante, el alcance contempla ciertas restricciones. Los indicadores que dependen de fuentes externas no integradas se presentan como no calculables, indicando el motivo correspondiente. De esta manera, el sistema evita generar resultados a partir de información incompleta.
 
-El principal aporte del proyecto no consiste únicamente en automatizar cálculos, sino en establecer un proceso que permite conservar las fuentes, las definiciones normativas y los antecedentes asociados a cada indicador. Esta característica responde directamente a la necesidad de contar con información verificable para apoyar la gestión del establecimiento.
-
 \section{Objetivos del software}
 \label{sec:concl-objetivos-software}
 
@@ -65,11 +63,11 @@ En relación con los objetivos definidos en el capítulo de requerimientos, se o
 
 \end{description}
 
-La evaluación técnica contempló 827 pruebas automatizadas aprobadas, distribuidas en 410 pruebas unitarias, 355 de integración, 60 de sistema y 2 de punta a punta. Estas verificaciones alcanzaron una cobertura global del 91\,\% del código del servicio, con un 92,3\,\% de cobertura de líneas y un 85,2\,\% de ramas de decisión (sección~\ref{sec:pru-cobertura}).
+La evaluación técnica contempló 827 pruebas automatizadas aprobadas, que cubren el 91\,\% del código del servicio (sección~\ref{sec:pru-cobertura}).
 
 Los resultados permiten comprobar el funcionamiento de las reglas de cálculo, la integración de los componentes, las restricciones de acceso y distintos recorridos operativos. Sin embargo, las pruebas automatizadas se concentraron en el servicio. La interfaz web todavía no cuenta con una cobertura equivalente, por lo que sus funcionalidades requieren verificaciones adicionales.
 
-Las pruebas de desempeño también permitieron identificar limitaciones. En el entorno de desarrollo, el cuadro de síntesis mantuvo tiempos de respuesta inferiores al umbral establecido hasta 50 clientes simultáneos, pero superó dicho límite al alcanzar 100. Asimismo, durante ráfagas de numerosos archivos se observaron dificultades para confirmar algunas cargas. Estos resultados evidencian la necesidad de optimizar el comportamiento de la plataforma ante mayores niveles de concurrencia.
+Las pruebas de desempeño también identificaron limitaciones ante una mayor concurrencia (sección~\ref{sec:pru-carga}), que se abordan en el trabajo futuro.
 
 Por otra parte, permanecen pendientes tres verificaciones fundamentales. La primera corresponde al contraste entre los indicadores calculados por KRISHNA y los resultados obtenidos manualmente por el CESFAM durante un período cerrado. La segunda consiste en evaluar la autonomía de los funcionarios al utilizar las funcionalidades del sistema (RNF04). Finalmente, se requiere realizar una marcha blanca que permita comprobar su disponibilidad y estabilidad en la infraestructura donde opere (RNF03).
 
@@ -124,6 +122,8 @@ El principal aporte de la solución se encuentra en la trazabilidad de los indic
 
 No obstante, los resultados técnicos no permiten afirmar todavía que KRISHNA haya reducido los tiempos de trabajo del establecimiento o mejorado sus decisiones de gestión. Estos beneficios deberán evaluarse mediante su utilización con información real, considerando la participación de los funcionarios responsables.
 
+En conclusión, KRISHNA constituye una plataforma desarrollada para apoyar el cálculo y seguimiento de indicadores IAAPS mediante un proceso organizado, trazable y verificable. Los objetivos técnicos del proyecto se alcanzaron dentro del alcance establecido, dejando una base para continuar su validación institucional. De esta manera, el trabajo muestra cómo la Ingeniería Civil en Informática puede contribuir a mejorar la organización de la información y apoyar los procesos de gestión en el ámbito de la salud pública.
+
 \paragraph{Desde el punto de vista académico.}
 
 El proyecto permitió aplicar de manera integrada los conocimientos adquiridos durante la formación en Ingeniería Civil en Informática. Su desarrollo involucró levantamiento de procesos mediante BPMN, ingeniería de requerimientos, modelamiento de datos, arquitectura de software, programación web, seguridad informática y evaluación mediante pruebas.
@@ -143,7 +143,3 @@ La experiencia permitió comprender que el desarrollo de software no depende ún
 El ajuste del alcance constituyó uno de los aprendizajes más relevantes, ya que permitió reconocer la importancia de concentrar los esfuerzos en funcionalidades que pudieran completarse dentro del período disponible. Del mismo modo, las actividades pendientes evidenciaron la necesidad de planificar con mayor anticipación las instancias de validación que dependen de actores externos.
 
 Finalmente, el trabajo permitió fortalecer una visión profesional basada en la responsabilidad sobre los resultados entregados. Esto implica reconocer los logros alcanzados, documentar las limitaciones y evitar presentar como demostrados aquellos beneficios que todavía requieren evaluación.
-
-En conclusión, KRISHNA constituye una plataforma desarrollada para apoyar el cálculo y seguimiento de indicadores IAAPS mediante un proceso organizado, trazable y verificable. Los objetivos técnicos del proyecto se alcanzaron dentro del alcance establecido, dejando una base para continuar su validación institucional.
-
-Más allá de la automatización de cálculos, el aporte central del proyecto consiste en proporcionar mecanismos para conocer el origen, las reglas y los antecedentes asociados a cada indicador. De esta manera, el trabajo demuestra cómo la Ingeniería Civil en Informática puede contribuir a mejorar la organización de la información y apoyar los procesos de gestión en el ámbito de la salud pública.
