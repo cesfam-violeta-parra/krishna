@@ -99,7 +99,7 @@ La tabla~\ref{tab:pru-atributos} da el resultado de cada atributo de calidad.
 \gruesa
 \textbf{Atributo} & \textbf{Qué se hizo} & \textbf{Resultado} \\ \hline
 \endhead
-RNF01 & Un libro completo se procesó en 3,3 s y la síntesis respondió en 0,04 s, en el computador de desarrollo & Cumple, sin medir en parra \\ \hline
+RNF01 & Un libro completo se procesó en 3,3 s y la síntesis respondió en 0,04 s, en el computador de desarrollo & Cumple en desarrollo; pendiente en parra \\ \hline
 RNF02 & Cada rol contra cada ruta, y un referente contra los datos de otra unidad & Cumple \\ \hline
 RNF03 & Requiere la marcha blanca & No ejecutada \\ \hline
 RNF04 & Requiere personal del CESFAM & No ejecutada \\ \hline
@@ -131,6 +131,7 @@ Las pruebas de aceptación no se ejecutaron: el contraste contra el cálculo man
 \section{Conclusiones de prueba}
 \label{sec:pru-conclusiones}
 
-Las 827 pruebas automáticas aprueban, corren solas en cada cambio y cubren el 91\,\% del código del servicio, bajo el 98\,\% que se espera en la industria; subirla, empezando por los comandos de terminal, queda como trabajo futuro. Con datos sintéticos se demuestran el acceso por rol y por unidad, el formato anual nuevo y la fuente sustituible. Las pruebas también encontraron fallas: la síntesis se pone lenta desde unos 100 clientes simultáneos y, en ráfagas grandes, la subida pierde su confirmación.
 
-Lo probado demuestra que KRISHNA funciona. Que sus cifras sean las del CESFAM queda para el contraste contra el cálculo manual y para las pruebas con su personal.
+Las 827 pruebas automáticas aprueban, corren solas en cada cambio y cubren el 91\,\% del código del servicio. Aunque este resultado refleja una cobertura amplia, aumentarla, especialmente en los comandos de terminal, queda como trabajo futuro. Con datos sintéticos se demuestran el acceso por rol y por unidad, el formato anual nuevo y la fuente sustituible. Las pruebas también encontraron limitaciones: la síntesis se vuelve más lenta desde unos 100 clientes simultáneos y, en ráfagas grandes, la subida puede perder su confirmación.
+
+Lo probado demuestra que KRISHNA funciona en los escenarios evaluados. La concordancia de sus cifras con los cálculos del CESFAM queda pendiente para el contraste manual y las pruebas con su personal.
