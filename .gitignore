@@ -22,3 +22,7 @@ __pycache__/
 # sirven para poner una contraseña.
 *.eml
 
+
+# El informe del proyecto de título no va en el repositorio del código: se lleva aparte,
+# por ClickUp. Sus fuentes pueden estar en esta carpeta, pero git no las sigue.
+informe/
